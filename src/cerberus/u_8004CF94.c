@@ -17,7 +17,7 @@ void func_8004CFD8(void)
 {
     Object *object;
 
-    for (object = D_800DE8F0; object != NULL; object = object->next) {
+    for (object = g_objectList; object != NULL; object = object->next) {
         D_800DE770 = 0;
         if (!(object->flags & 0x2000)) {
             func_8004CAE8(object);
@@ -67,7 +67,7 @@ void func_8004CFD8(void)
                 speed.x = object->velocity.x - other->velocity.x;
                 speed.y = object->velocity.y - other->velocity.y;
                 speed.z = object->velocity.z - other->velocity.z;
-                reach = ((size + other->unk7A) << 5) + func_8003524C(speed.x, speed.y, speed.z);
+                reach = ((size + other->unk7A) << 5) + EstimateLength(speed.x, speed.y, speed.z);
                 if (first <= 0 && second <= 0) {
                     reach = IS_WITHIN(&position, &other->lastPosition, reach);
                 } else {
@@ -77,7 +77,7 @@ void func_8004CFD8(void)
                     delta.x = other->lastPosition.x - position.x;
                     delta.y = other->lastPosition.y - position.y;
                     delta.z = other->lastPosition.z - position.z;
-                    distance = func_8003524C(delta.x, delta.y, delta.z) + 1;
+                    distance = EstimateLength(delta.x, delta.y, delta.z) + 1;
                     if (distance < first) {
                         first = moves(object, other, distance);
                     } else if (first > 0) {

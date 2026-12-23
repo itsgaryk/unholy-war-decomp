@@ -52,7 +52,7 @@ void func_80059524(Object *object)
             pickup->timer = 60;
         }
         pickup->heading = VectorAngle(-pickup->velocity.z, -pickup->velocity.x);
-        func_8009EB70(&pickup->rotation, pickup->heading + 0x800);
+        MakeRotationY(&pickup->rotation, pickup->heading + 0x800);
         speed = 0x1000000 / (pickup->timer << 12);
         VEC_SCALE(&pickup->velocity, &pickup->velocity, speed, 12);
         pickup->heading = 0x1000;
@@ -108,14 +108,14 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
     }
     if (count != 0) {
         if (free != 0) {
-            func_80036D84(object, found[NextRandom() % count], func_80059800);
+            PlaceOnGround(object, found[NextRandom() % count], func_80059800);
             return 1;
         }
     } else {
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x180;
         do {
-            func_80036D84(object, NULL, NULL);
+            PlaceOnGround(object, NULL, NULL);
             if (walls == 0) {
                 return 1;
             }
@@ -248,7 +248,7 @@ void func_8005A21C(Object *object)
         object->timer--;
     }
     if (object->timer <= 0 || (g_flags & 0x1200)
-        || ((g_flags & 0x80) && func_80038850())) {
+        || ((g_flags & 0x80) && HasStageList())) {
         object->unk91 = 0;
         object->nodeFlags |= NODE_DELETE;
     }

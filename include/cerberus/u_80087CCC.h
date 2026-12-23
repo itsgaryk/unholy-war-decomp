@@ -22,9 +22,9 @@ void func_80088050(void);
 void func_80088104(void);
 
 /* Functions of other areas that no header declares yet. */
-void func_800342E8(void);
+void FreeSceneObjects(void);
 s32 DrawAcceptPrompt(s32 a);
-void func_80095CDC(s32 a);
+void OpenSaveMatchScreen(s32 a);
 void UpdateSaveGameScreen(void);
 
 #endif

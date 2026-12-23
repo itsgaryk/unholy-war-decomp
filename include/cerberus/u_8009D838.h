@@ -45,33 +45,33 @@ extern s32 D_800DE8AC[];
 extern u16 D_800CA10C[][16]; /* how likely a character beats another, 0x1000 for sure */
 extern s16 D_800CA30C[][16]; /* what the terrain adds to that for each character */
 
-void func_8009D838(s32 x, s32 y, s32 z);
-void func_8009D924(MATRIX *m, s16 angle);
-void func_8009D9D8(MATRIX *m, s16 angle);
-void func_8009DA88(MATRIX *m, s16 angle);
-void func_8009DB38(MATRIX *m, s16 angleX, s16 angleY);
-void func_8009DC84(RotMatrix *rotation, s16 angleX, s16 angleY);
-void func_8009DE98(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ);
-void func_8009E338(MATRIX *m, Turn *turn);
-void func_8009E4B4(RotMatrix *to, RotMatrix *from, s16 angle);
-void func_8009E638(RotMatrix *to, RotMatrix *from, s16 angle);
-void func_8009E7BC(RotMatrix *to, RotMatrix *from, s16 angleX, s16 angleY);
-void func_8009EAA4(RotMatrix *rotation, s16 angle);
-void func_8009EB70(RotMatrix *rotation, s16 angle);
-void func_8009EC3C(RotMatrix *rotation, s32 angle);
-void func_8009ED08(RotMatrix *rotation, s16 angleX, s16 angleY);
-void func_8009EEEC(RotMatrix *rotation, s16 angleX, s16 angleY);
-void func_8009F0D0(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ);
-void func_8009F520(RotMatrix *rotation, Turn *turn);
-s32 func_8009F800(void);
-void func_800A53C8(s32 index, s32 value);
-s32 func_800A53E4(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain);
-s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain);
+void NormalizeToScratch(s32 x, s32 y, s32 z);
+void TurnByX(MATRIX *m, s16 angle);
+void TurnByY(MATRIX *m, s16 angle);
+void TurnByZ(MATRIX *m, s16 angle);
+void TurnByYX(MATRIX *m, s16 angleX, s16 angleY);
+void TurnLoadedMatrixYX(RotMatrix *rotation, s16 angleX, s16 angleY);
+void TurnLoadedMatrixXYZ(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ);
+void ApplyTurn(MATRIX *m, Turn *turn);
+void MultiplyRotationZ(RotMatrix *to, RotMatrix *from, s16 angle);
+void MultiplyRotationX(RotMatrix *to, RotMatrix *from, s16 angle);
+void MultiplyRotationYX(RotMatrix *to, RotMatrix *from, s16 angleX, s16 angleY);
+void MakeRotationX(RotMatrix *rotation, s16 angle);
+void MakeRotationY(RotMatrix *rotation, s16 angle);
+void MakeRotationZ(RotMatrix *rotation, s32 angle);
+void MakeRotationYX(RotMatrix *rotation, s16 angleX, s16 angleY);
+void MakeRotationXY(RotMatrix *rotation, s16 angleX, s16 angleY);
+void MakeRotationXYZ(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ);
+void MatrixToTurn(RotMatrix *rotation, Turn *turn);
+s32 NextTick(void);
+void SetComputerButtons(s32 index, s32 value);
+s32 SimulateAiFight(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain);
+s32 RateTerrainFights(s32 side, s32 entry, s32 enemy, s32 terrain);
 
 /* Makes a vector one unit (0x1000) long. */
 #define VEC_NORMALIZE(v)                      \
     do {                                      \
-        func_8009D838((v)->x, (v)->y, (v)->z); \
+        NormalizeToScratch((v)->x, (v)->y, (v)->z); \
         (v)->x = SCRATCHPAD->normal.vx;       \
         (v)->y = SCRATCHPAD->normal.vy;       \
         (v)->z = SCRATCHPAD->normal.vz;       \
@@ -80,12 +80,12 @@ s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain);
 /* Keeps the direction of a vector and gives it another length. */
 #define VEC_SET_LENGTH(v, length)                              \
     do {                                                       \
-        func_8009D838((v)->x, (v)->y, (v)->z);                 \
+        NormalizeToScratch((v)->x, (v)->y, (v)->z);                 \
         (v)->x = FixedMul(SCRATCHPAD->normal.vx, (length), 12); \
         (v)->y = FixedMul(SCRATCHPAD->normal.vy, (length), 12); \
         (v)->z = FixedMul(SCRATCHPAD->normal.vz, (length), 12); \
     } while (0)
 
-s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last);
+s32 FindTurnStopCell(MapPos *to, Mover *mover, MapPos *found, MapPos *last);
 
 #endif

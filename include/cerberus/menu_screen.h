@@ -77,12 +77,12 @@ extern s32 D_80124818;
 extern void (*g_drawPromptsCallback)();
 extern void (*g_drawMenuCallback)();
 
-void func_8003427C(void);
-void func_80038E54(void);
-void func_80038EB0(s32 a, s32 b);
-s32 func_80038CA0(CVECTOR *color);
-s32 func_800394C8(Vec3 *position, s32 radius, s32 brightness, s32 ambient, CVECTOR *color);
-void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
+void ResetWorld(void);
+void ResetSceneLighting(void);
+void ScaleLighting(s32 a, s32 b);
+s32 GetFlatLitColor(CVECTOR *color);
+s32 SetLightLevels(Vec3 *position, s32 radius, s32 brightness, s32 ambient, CVECTOR *color);
+void MakeRotationYX(RotMatrix *rotation, s16 a, s16 b);
 void DrawMenu(void);
 void DrawMenuPrompts(void);
 void SetUpMenuScene(void);

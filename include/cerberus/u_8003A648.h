@@ -63,7 +63,7 @@ extern Object *D_8011B724;
 extern void *D_800DE9B0; /* also in message_box.h */
 s8 func_8003C8F4(Vec3 *position, MapPos *cell);
 s8 func_8003BD90(MapPos *from, CellRef *to);
-void func_8003697C();
+void SnapToGround();
 void func_8003B1B4(void);
 s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading);
 void func_8003BF1C(void);

@@ -68,7 +68,7 @@ void func_80082D90(void);
 void func_80083788(void);
 
 /* Functions of other areas that no header declares yet. */
-void func_8003517C(Object **objects, s32 count, s32 flags);
+void LoadObjects(Object **objects, s32 count, s32 flags);
 void func_800351FC(Object **objects, s32 count);
 void func_8005AFEC(s32 colour);
 void func_8005B010(void);

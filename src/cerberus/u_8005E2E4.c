@@ -198,7 +198,7 @@ s32 StepPingPong(PingPong *p)
     do {                                                                \
         SVECTOR *normal;                                                \
                                                                         \
-        func_8009D838((v)->x, (v)->y, (v)->z);                          \
+        NormalizeToScratch((v)->x, (v)->y, (v)->z);                          \
         normal = &g_scratch.normal;                                     \
         do {                                                            \
             (v)->x = normal->vx;                                        \
@@ -335,7 +335,7 @@ s32 GetComputerButtons(Object *object, WarriorData *data)
         chase->until = 0;
     }
     ready = IsWeaponReady(data, 0);
-    if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+    if (ready && IsShotClear(object, data->weapons[0].target)) {
         buttons |= D_800DE6BC[0];
     }
     if (!(object->flags & 0x20) && HAS_SURE_AIM(data, 1) &&
@@ -378,7 +378,7 @@ s32 GetComputerButtons(Object *object, WarriorData *data)
                     (s8)func_80043618(object, data->weapons[2].weapon) &&
                     data->energy >= func_80043548(data->weapons[2].weapon) &&
                     data->opponent != NULL && data->opponentDistance > 0x4B000 &&
-                    (g_settings.unk00 == 1 || !func_8002A2D0(object, data->opponent))) {
+                    (g_settings.unk00 == 1 || !IsShotClear(object, data->opponent))) {
                     buttons |= D_800DE6BC[2];
                 } else if ((data->energy == data->side->maxEnergy &&
                             (busy >= 0 || enemy->mover.unk10 == 0)) ||
@@ -409,7 +409,7 @@ s32 GetComputerButtons(Object *object, WarriorData *data)
                 data->energy >= func_80043548(data->weapons[0].weapon) * 2) {
                 if (data->opponent != NULL &&
                     (data->opponentDistance <= 0x1DFFF ||
-                     (data->opponentDistance <= 0x3BFFF && func_8002A2D0(object, data->opponent)))) {
+                     (data->opponentDistance <= 0x3BFFF && IsShotClear(object, data->opponent)))) {
                     jump = 1;
                     if (data->energy >= func_80043548(data->weapons[0].weapon)) {
                         SET_CHASE_STATE(chase, 0, 0);
@@ -433,7 +433,7 @@ s32 GetComputerButtons(Object *object, WarriorData *data)
                         if ((FixedMul(delta.x, other.x, 12) + FixedMul(delta.z, other.z, 12) > 0 &&
                              FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <
                                  FixedMul(other.x, other.x, 12) + FixedMul(other.z, other.z, 12)) ||
-                            !func_8002A2D0(data->opponent, data->other)) {
+                            !IsShotClear(data->opponent, data->other)) {
                             break;
                         }
                     }
@@ -461,7 +461,7 @@ search:
                 !(HELD_BUTTONS(data) & 0xF000) &&
                 (!(NextRandom() & 3) ||
                  (!(object->flags & 0x20) && !(buttons & D_800DE6BC[0]) &&
-                  (ready || !func_8002A2D0(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
+                  (ready || !IsShotClear(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
                 TAKE_OPPONENT(chase, data, target, 15);
                 goto follow;
             }

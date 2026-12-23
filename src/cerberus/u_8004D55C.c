@@ -4,12 +4,12 @@
 #include "gte.h"
 #include "strategy.h"
 #include "u_80098270.h"
-#include "u_8003427C.h"
+#include "scene.h"
 #include "frontend_imports.h"
 #include "u_8009D838.h"
 #include "u_800539F8.h"
 #include "u_8005242C.h"
-#include "u_8001D494.h"
+#include "object_draw.h"
 #include "u_80083BBC.h"
 #include "u_800451F4.h"
 #include "u_80040340.h"
@@ -61,7 +61,7 @@ void func_8004D55C(Object *object)
     if ((flags & 0x110) != 0x110) {
         inAir = flags & 0x20;
 
-        ground = object->ground = func_8003642C(object, &object->groundIndex);
+        ground = object->ground = MoveOverGround(object, &object->groundIndex);
         if (ground == NULL || (object->flags & 0x20)) {
             step.x = object->position.y;
             if (object->position.y < old.y) {
@@ -73,10 +73,10 @@ void func_8004D55C(Object *object)
 
                 GET_STACK(stack);
                 SET_STACK(g_scratchStack);
-                func_8003697C(object);
+                SnapToGround(object);
                 SET_STACK(stack);
             } else {
-                func_8003697C(object);
+                SnapToGround(object);
             }
             object->position.y = step.x;
             if (way == 1) {
@@ -98,7 +98,7 @@ void func_8004D55C(Object *object)
                 reach = 0x155;
             }
             step.y = object->position.y;
-            func_800353B4(ground, object->groundIndex, &object->position, &object->position);
+            ProjectOntoFace(ground, object->groundIndex, &object->position, &object->position);
             if (object->unkC8 != NULL) {
                 if (object->flags & 4) {
                     object->unkC8->unk40.x = object->unkC8->unk40.y = object->unkC8->unk40.z = 0;
@@ -118,7 +118,7 @@ void func_8004D55C(Object *object)
                                       (SVECTOR *)&ground->faces[object->groundIndex].normalX);
                         object->position.y += reach;
                     } else {
-                        object->unk40 = ground->unk40;
+                        object->unk40 = ground->movement;
                     }
                     if (inAir) {
                         if (object->flags & 0x200) {
@@ -486,7 +486,7 @@ void func_8004ECD0(Object *object, MoverData *data, PushPart *part, Vec3 *step, 
     if (part->limit != 0) {
         if (part->limit & PUSH_FADES) {
             VEC_SUB(&push, &part->position, &object->position);
-            distance = func_8003524C(push.x, push.y, push.z);
+            distance = EstimateLength(push.x, push.y, push.z);
             range = part->sizes[0];
             if (range < part->sizes[1]) {
                 range = part->sizes[1];
@@ -504,7 +504,7 @@ void func_8004ECD0(Object *object, MoverData *data, PushPart *part, Vec3 *step, 
             do {
                 push.y = 0;
             } while (0);
-            func_8009D838(push.x, 0, push.z);
+            NormalizeToScratch(push.x, 0, push.z);
             push.x = FixedMul(SCRATCHPAD->normal.vx, distance, 12);
             push.y = FixedMul(SCRATCHPAD->normal.vy, distance, 12);
             push.z = FixedMul(SCRATCHPAD->normal.vz, distance, 12);
@@ -516,7 +516,7 @@ void func_8004ECD0(Object *object, MoverData *data, PushPart *part, Vec3 *step, 
                 push.z = part->position.z - object->position.z;
                 push.y = 0;
             } while (0);
-            func_8009D838(push.x, 0, push.z);
+            NormalizeToScratch(push.x, 0, push.z);
             push.x = FixedMul(SCRATCHPAD->normal.vx, part->strength, 12);
             push.y = FixedMul(SCRATCHPAD->normal.vy, part->strength, 12);
             push.z = FixedMul(SCRATCHPAD->normal.vz, part->strength, 12);
@@ -591,7 +591,7 @@ __inline__ s32 func_8004F378(Object *from, Object *to, Vec3 *delta)
     delta->x = to->position.x - from->position.x;
     delta->y = to->position.y - from->position.y;
     delta->z = to->position.z - from->position.z;
-    distance = func_8003524C(delta->x, delta->y, delta->z);
+    distance = EstimateLength(delta->x, delta->y, delta->z);
     range = to->unk7A << 5;
     return Falloff(distance, range);
 }
@@ -608,7 +608,7 @@ static __inline__ s32 Pull(Object *object, Object *source, Vec3 *delta)
     delta->x = source->position.x - object->position.x;
     delta->y = source->position.y - object->position.y;
     delta->z = source->position.z - object->position.z;
-    distance = func_8003524C(delta->x, delta->y, delta->z);
+    distance = EstimateLength(delta->x, delta->y, delta->z);
     range = source->unk7A << 5;
     if (distance < range) {
         return 0x1000 - FixedMul(distance, 0x40000000 / range, 18);
@@ -632,7 +632,7 @@ void func_8004F45C(Object *object, MoverData *data, Vec3 *step)
                     strength = FixedMul(strength, change->amount, 12);
                 } while (0);
                 delta.y = 0;
-                func_8009D838(delta.x, delta.y, delta.z);
+                NormalizeToScratch(delta.x, delta.y, delta.z);
                 delta.x = FixedMul(SCRATCHPAD->normal.vx, strength, 12);
                 delta.y = FixedMul(SCRATCHPAD->normal.vy, strength, 12);
                 delta.z = FixedMul(SCRATCHPAD->normal.vz, strength, 12);
@@ -818,7 +818,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
                 } else {
                     object->unkBA = func_800524D0(0, object->unkBA, lean * 2);
                 }
-                func_8009E4B4(&object->rotation, &object->rotation, object->unkBA);
+                MultiplyRotationZ(&object->rotation, &object->rotation, object->unkBA);
             }
         }
         part = data->effects[0].unk00;
@@ -885,7 +885,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
                 length = VEC_LENGTH_LONG(&object->velocity);
                 if (length != 0) {
                     VEC_ADD(step, &object->position, &object->velocity);
-                    func_800353B4(object->ground, object->groundIndex, step, step);
+                    ProjectOntoFace(object->ground, object->groundIndex, step, step);
                     VEC_SUB(step, step, &object->position);
                     slowed = VEC_LENGTH_LONG(step);
                     if (slowed != 0) {
@@ -1052,7 +1052,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
                 push = func_800434E8(other);
                 if (push != 0) {
                     VEC_SUB(&delta, &object->lastPosition, &other->lastPosition);
-                    delta.x = func_8003524C(delta.x, delta.y, delta.z);
+                    delta.x = EstimateLength(delta.x, delta.y, delta.z);
                     if (delta.x > push << 12) {
                         continue;
                     }
@@ -1089,7 +1089,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
             }
             {
                 push = FixedMul(data->unk4C, push, 12);
-                func_8009D838(contact->unk10.x, contact->unk10.y, contact->unk10.z);
+                NormalizeToScratch(contact->unk10.x, contact->unk10.y, contact->unk10.z);
                 delta.x = FixedMul(SCRATCHPAD->normal.vx, push, 12);
                 delta.y = FixedMul(SCRATCHPAD->normal.vy, push, 12);
                 delta.z = FixedMul(SCRATCHPAD->normal.vz, push, 12);
@@ -1155,7 +1155,7 @@ __inline__ void func_800515DC(Object *object)
 __inline__ void func_80051614(Object *object)
 {
     object->flags &= ~8;
-    func_800350C4(object->unk60, 0);
+    StartModelAnimation(object->unk60, 0);
     func_80051598(object);
     func_800515DC(object);
 }
@@ -1297,7 +1297,7 @@ Object *func_800518CC(Object *object)
     object->unk04 = NULL;
     object->nodeFlags = 0;
     object->flags &= ~8;
-    func_800350C4(object->unk60, 0);
+    StartModelAnimation(object->unk60, 0);
     {
         s32 count = object->trackCount;
 
@@ -1332,10 +1332,10 @@ Object *func_800518CC(Object *object)
     object->spheres = NULL;
     object->flags |= 4;
     if (object->flags & 0x10000000) {
-        return PushObject(&D_800DE9CC, object);
+        return PushObject(&g_shadowedObjectsTail, object);
     }
     if (object->flags & 0x2000000) {
-        return PushObject(&D_800DE9C8, object);
+        return PushObject(&g_unshadowedObjectsTail, object);
     }
     object->next = g_world->objects;
     g_world->objects = object;

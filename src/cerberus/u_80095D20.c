@@ -198,7 +198,7 @@ void UpdateLoadGameScreen(void)
         if (--g_cardMenu.timer == 0) {
             g_cardMenu.flags &= ~CARD_OPEN;
         }
-        func_800957C4(result);
+        DrawSaveSlots(result);
     } else if (g_cardMenu.flags & CARD_LISTED) {
         if (!(g_cardMenu.flags & CARD_BUSY)) {
             pressed = PRESSED(g_cardMenu.player);
@@ -216,7 +216,7 @@ void UpdateLoadGameScreen(void)
                 MoveChoice(pressed);
             }
         }
-        func_800957C4(result);
+        DrawSaveSlots(result);
     } else if (g_cardMenu.status >= 0) {
         DrawShadowedText(XY(160, 116), D_800CA0A0[g_cardMenu.status], 9, g_fontSheets);
     }
@@ -233,9 +233,9 @@ void UpdateLoadGameScreen(void)
         func_8005B010();
     }
     EndFrame();
-    func_80095B5C();
+    PlayCardMenuSound();
     if (!(g_cardMenu.flags & CARD_OPEN)) {
-        func_800959F4();
+        CloseCardScreen();
     }
 }
 
@@ -396,7 +396,7 @@ void UpdateSaveGameScreen(void)
         if (--g_cardMenu.timer == 0) {
             g_cardMenu.flags &= ~CARD_OPEN;
         }
-        func_800957C4(result);
+        DrawSaveSlots(result);
     } else if (g_cardMenu.flags & CARD_LISTED) {
         if (!(g_cardMenu.flags & (CARD_BUSY | CARD_SAVE))) {
             if (g_cardMenu.flags & CARD_ASK_OVERWRITE) {
@@ -429,7 +429,7 @@ void UpdateSaveGameScreen(void)
                 }
             }
         }
-        func_800957C4(result);
+        DrawSaveSlots(result);
     } else if (g_cardMenu.status >= 0) {
         DrawShadowedText(XY(160, 116), D_800CA0A0[g_cardMenu.status], 9, g_fontSheets);
         if (g_cardMenu.status == 4) {
@@ -471,9 +471,9 @@ void UpdateSaveGameScreen(void)
         func_8005B010();
     }
     EndFrame();
-    func_80095B5C();
+    PlayCardMenuSound();
     if (!(g_cardMenu.flags & CARD_OPEN)) {
-        func_800959F4();
+        CloseCardScreen();
     }
 }
 

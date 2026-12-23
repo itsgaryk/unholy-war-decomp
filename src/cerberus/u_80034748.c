@@ -19,7 +19,7 @@ void func_80034750(void)
 
 /* Animates the palette of a texture: moves some of its colours round, or without `cycles` takes
  * another palette. */
-void func_80034758(Texture *texture, ColorCycle *cycles, s32 time)
+void AnimatePalette(Texture *texture, ColorCycle *cycles, s32 time)
 {
     u16 buffer[16];
     u16 *copy;
@@ -108,13 +108,13 @@ void func_80034758(Texture *texture, ColorCycle *cycles, s32 time)
 }
 
 /* Adds the parts of a sheet to the ones with animated textures. */
-void func_80034A40(SheetRef *sheet)
+void AddAnimatedSheet(SheetRef *sheet)
 {
     s32 **list;
     s32 left;
 
     if (sheet->parts != NULL) {
-        list = D_800E017C;
+        list = g_animatedSheets;
         left = 10;
         for (;;) {
             if (*list == NULL) {
@@ -129,14 +129,14 @@ void func_80034A40(SheetRef *sheet)
     }
 }
 
-void func_80034AA4(SheetRef *sheet)
+void RemoveAnimatedSheet(SheetRef *sheet)
 {
     s32 **list;
     s32 left;
     s32 *parts = sheet->parts;
 
     if (parts != NULL) {
-        list = D_800E017C;
+        list = g_animatedSheets;
         left = 10;
         for (;;) {
             if (*list == parts) {
@@ -151,25 +151,25 @@ void func_80034AA4(SheetRef *sheet)
     }
 }
 
-void func_80034AF0(void)
+void AnimateSheets(void)
 {
     s32 **list;
     s32 *parts;
     s32 left;
 
     ResetPaletteSlots();
-    list = D_800E017C;
+    list = g_animatedSheets;
     for (left = 10; left != 0; left--) {
         parts = *list++;
         if (parts != NULL) {
-            func_800350F0(parts);
+            AnimateModel(parts);
         }
     }
 }
 
 /* Moves the animated texture of a part to a time. Returns 0 once one that plays only once is
  * over. */
-s8 func_80034B4C(s32 *parts, s32 time)
+s8 AnimateTexture(s32 *parts, s32 time)
 {
     BankPart *entry;
     void *data;
@@ -183,7 +183,7 @@ s8 func_80034B4C(s32 *parts, s32 time)
     data = entry->data;
     switch (entry->kind) {
     case PART_PALETTE:
-        func_80034758((Texture *)entry, data, time);
+        AnimatePalette((Texture *)entry, data, time);
         break;
     case PART_SCROLL: {
         u32 width = IMAGE_WIDTH((DrawnImage *)entry->image);
@@ -283,14 +283,14 @@ s8 func_80034B4C(s32 *parts, s32 time)
     return 1;
 }
 
-void func_800350C4(void *model, s32 frame)
+void StartModelAnimation(void *model, s32 frame)
 {
     if (model != NULL) {
         ((ModelHeader *)model)[-1].time = g_time + frame;
     }
 }
 
-s8 func_800350F0(s32 *parts)
+s8 AnimateModel(s32 *parts)
 {
     if (parts != NULL) {
         ModelHeader header = ((ModelHeader *)parts)[-1];
@@ -298,15 +298,15 @@ s8 func_800350F0(s32 *parts)
         s32 count = header.count;
 
         while (--count != 0) {
-            func_80034B4C(parts, time);
+            AnimateTexture(parts, time);
             parts++;
         }
-        return func_80034B4C(parts, time);
+        return AnimateTexture(parts, time);
     }
     return 1;
 }
 
-void func_8003517C(Object **objects, s32 count, s32 flags)
+void LoadObjects(Object **objects, s32 count, s32 flags)
 {
     s32 i;
 
@@ -322,7 +322,7 @@ void func_800351FC(void)
 }
 
 /* Clones an object that is only shown. */
-Object *func_80035204(Object *source)
+Object *CloneDisplayObject(Object *source)
 {
     Object *object = func_800518CC(source);
 
@@ -336,7 +336,7 @@ Object *func_80035204(Object *source)
 }
 
 /* About the length of a vector. */
-s32 func_8003524C(s32 x, s32 y, s32 z)
+s32 EstimateLength(s32 x, s32 y, s32 z)
 {
     s32 least;
     s32 middle;
@@ -377,7 +377,7 @@ s32 func_8003524C(s32 x, s32 y, s32 z)
 }
 
 /* The square root of a number with 12 fraction bits. */
-u32 func_80035368(u32 value)
+u32 FixedSqrt(u32 value)
 {
     u32 rest = 0;
     u32 root = 0;
@@ -455,7 +455,7 @@ u32 func_80035368(u32 value)
     } while (0)
 
 /* Finds the point of a face that is above or below a position. */
-void func_800353B4(Ground *ground, s32 index, Vec3 *position, Vec3 *to)
+void ProjectOntoFace(Ground *ground, s32 index, Vec3 *position, Vec3 *to)
 {
     /* Needed for a match: the original leaves room on its stack for it. Its purpose is unknown. */
     s32 unused[4];
@@ -549,13 +549,13 @@ void func_800353B4(Ground *ground, s32 index, Vec3 *position, Vec3 *to)
     }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", func_80035C98);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", FindExitEdge);
 #else
 /* What is left: only registers: fromX should be in a1, face in a0, lastX in s0. The unused array
  * gives the right stack use. The original copies ground and face to other registers first, as for an
  * inline function, but a plain wrapper around one changes nothing. */
 /* The edge of a face over which a path leaves it, or -1. */
-s32 func_80035C98(Ground *ground, GroundFace *face, SVECTOR *from, SVECTOR *to)
+s32 FindExitEdge(Ground *ground, GroundFace *face, SVECTOR *from, SVECTOR *to)
 {
     s32 unused[4];
     SVECTOR rotated;
@@ -596,7 +596,7 @@ s32 func_80035C98(Ground *ground, GroundFace *face, SVECTOR *from, SVECTOR *to)
 }
 #endif
 
-/* One edge for func_80035F58. A position right on the edge counts as above the face. */
+/* One edge for IsOverFace. A position right on the edge counts as above the face. */
 #define COUNT_CROSSING(from, to)                                                                   \
     lastSide = (from)->z - z;                                                                      \
     side = (to)->z - z;                                                                            \
@@ -622,14 +622,14 @@ s32 func_80035C98(Ground *ground, GroundFace *face, SVECTOR *from, SVECTOR *to)
     }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", func_80035F58);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", IsOverFace);
 #else
 /* What is left: 2 words, `addiu $v0, 0x10; addu $t0, $sp` for `addiu $v1, $sp, 0x10; addu $t0, $v1`.
  * It is exact with rotated[2] behind 16 unused bytes, the byte offset (i & 1) << 3 in a variable, and
  * `turned = rotated` in a do-while of its own, but that adds a number to a byte pointer. Pointers,
  * structs, inline functions and `? :` for the choice of the corner don't give that order. */
 /* Tests if a position is above a face, by counting the edges on one side of it. */
-s8 func_80035F58(Ground *ground, GroundFace *face, Vec3 *position)
+s8 IsOverFace(Ground *ground, GroundFace *face, Vec3 *position)
 {
     SVECTOR rotated[4]; /* only the last two are used */
     GroundVertex *vertex;
@@ -710,7 +710,7 @@ static __inline__ GroundFace *StepOverEdge(Ground *ground, GroundFace **face, s3
 }
 
 /* The same as a function. */
-GroundFace *func_800362A8(Ground *ground, GroundFace *face, s32 *edge)
+GroundFace *StepToNeighbourFace(Ground *ground, GroundFace *face, s32 *edge)
 {
     return StepOverEdge(ground, &face, edge);
 }
@@ -743,7 +743,7 @@ s32 func_800363F8(Ground *ground, s32 index)
 
 /* Where an object that moves over its ground gets to: the face goes to `index`. NULL if it leaves
  * the ground. */
-Ground *func_8003642C(Object *object, s16 *index)
+Ground *MoveOverGround(Object *object, s16 *index)
 {
     Vec3 target;
     SVECTOR from;
@@ -771,7 +771,7 @@ Ground *func_8003642C(Object *object, s16 *index)
         VEC_ADD(&target, &object->position, &object->velocity);
     }
     start = &ground->faces[object->groundIndex];
-    if (func_80035F58(ground, start, &target)) {
+    if (IsOverFace(ground, start, &target)) {
         *index = object->groundIndex;
     } else {
         face = start;
@@ -796,8 +796,8 @@ Ground *func_8003642C(Object *object, s16 *index)
             to.vy = target.y >> 5;
             to.vz = target.z >> 5;
         } while (0);
-        while ((edge = func_80035C98(ground, face, &from, &to)) >= 0) {
-            next = func_800362A8(ground, face, &edge);
+        while ((edge = FindExitEdge(ground, face, &from, &to)) >= 0) {
+            next = StepToNeighbourFace(ground, face, &edge);
             if (next == NULL) {
                 if (object->flags & 0x2800) {
                     return NULL;
@@ -836,10 +836,9 @@ Ground *func_8003642C(Object *object, s16 *index)
     face = (owner)->faces;                                                                         \
     left_ = (owner)->faceCount;                                                                    \
     do {                                                                                           \
-        if ((face->flags & FACE_ALWAYS_WALKABLE) &&                                                \
-            func_80035F58(shape, face, &object->position)) {                                       \
+        if ((face->flags & FACE_ALWAYS_WALKABLE) && IsOverFace(shape, face, &object->position)) {  \
             index_ = face - (shape)->faces;                                                        \
-            func_800353B4(shape, index_, &object->position, &point);                               \
+            ProjectOntoFace(shape, index_, &object->position, &point);                             \
             if (height < point.y && point.y - 0x555 < object->position.y) {                        \
                 ground = (shape);                                                                  \
                 index = index_;                                                                    \
@@ -851,7 +850,7 @@ Ground *func_8003642C(Object *object, s16 *index)
     } while (--left_ != 0)
 
 /* Finds the ground below an object, and puts the object on it unless it is in the air. */
-void func_8003697C(Object *object)
+void SnapToGround(Object *object)
 {
     Vec3 point; /* first the way from the thing that is looked at */
     Ground *ground;
@@ -865,7 +864,7 @@ void func_8003697C(Object *object)
     ground = object->ground;
     if (ground != NULL) {
         index = object->groundIndex;
-        func_800353B4(ground, index, &object->position, &point);
+        ProjectOntoFace(ground, index, &object->position, &point);
         height = point.y;
     } else {
         index = -1;
@@ -879,7 +878,7 @@ void func_8003697C(Object *object)
             point.x = object->position.x - other->position.x;
             point.y = object->position.y - other->position.y;
             point.z = object->position.z - other->position.z;
-            distance = func_8003524C(point.x, 0, point.z) >> 5;
+            distance = EstimateLength(point.x, 0, point.z) >> 5;
             if (((Prop *)other)->radius >= distance && ((Prop *)other)->radius >= -(point.y >> 5)) {
                 shape = other;
                 if (other->unk56 <= 0) {
@@ -897,7 +896,7 @@ void func_8003697C(Object *object)
             point.x = object->position.x - other->center.x;
             point.y = object->position.y - other->center.y;
             point.z = object->position.z - other->center.z;
-            distance = func_8003524C(point.x, 0, point.z) >> 5;
+            distance = EstimateLength(point.x, 0, point.z) >> 5;
             if (other->radius >= distance && other->radius >= -(point.y >> 5)) {
                 FIND_HIGHER_FACE(other, other);
             }
@@ -926,7 +925,7 @@ void func_8003697C(Object *object)
     } while (0)
 
 /* Puts an object somewhere on the ground: where `place` says, or else anywhere in the world. */
-void func_80036D84(Object *object, void *source, s32 (*place)(void *, Vec3 *, s32))
+void PlaceOnGround(Object *object, void *source, s32 (*place)(void *, Vec3 *, s32))
 {
     RotMatrix saved;
     Vec3 *position;
@@ -950,7 +949,7 @@ again:
         object->position.z = g_world->least.z +
                              NextRandom() % (g_world->most.z - g_world->least.z + 1);
     }
-    func_8003697C(object);
+    SnapToGround(object);
     ground = object->ground;
     if (ground == NULL) {
         goto again;
@@ -971,14 +970,14 @@ again:
     ApplyRotMatrixLV((VECTOR *)&object->offset, (VECTOR *)&object->position);
     gte_SetRotMatrix(&saved);
     VEC_ADD_TO(&object->position, &ground->position);
-    func_800353B4(ground, object->groundIndex, position, position);
+    ProjectOntoFace(ground, object->groundIndex, position, position);
     if (place != NULL && !(s8)place(source, position, 1)) {
         goto again;
     }
 }
 
 /* Measures a line of text. */
-void func_800371D0(char *text, TextSize *size, u8 *font)
+void MeasureText(char *text, TextSize *size, u8 *font)
 {
     DrawnImage *image;
     BankFrame *characters;

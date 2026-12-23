@@ -94,7 +94,7 @@ void func_8008824C(Object *object)
     pressed = (data->flags & 8) != 0;
     func_80056C10(object, data);
     if (own->timer != 0 && --own->timer == 0) {
-        effect = own->effect = func_80035204(own->unk34[0]);
+        effect = own->effect = CloneDisplayObject(own->unk34[0]);
         if (effect != NULL) {
             effect->flags &= ~0x800000;
             own->effect->position = object->position;
@@ -146,7 +146,7 @@ s32 func_800887C4(Object *object, WarriorData *data)
 
     busy = func_8002C9FC(data, &enemy);
     ready = IsWeaponReady(data, 0);
-    if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+    if (ready && IsShotClear(object, data->weapons[0].target)) {
         buttons |= D_800DE6BC[0];
     }
     if (own->swapped & 1) {
@@ -275,7 +275,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
         if (arg == NULL) {
             func_800539F8(object, event, 0);
             D_801246DC[data->side->side] = func_8008824C;
-            if ((own->swapped & 1) && func_80038850()) {
+            if ((own->swapped & 1) && HasStageList()) {
                 Weapon *weapon = data->unk45C.weapon;
 
                 data->unk45C.weapon = data->weapons[1].weapon;
@@ -294,7 +294,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
         }
         break;
     case 1:
-        func_8003517C(own->unk34, 1, object->flags & 0x8000);
+        LoadObjects(own->unk34, 1, object->flags & 0x8000);
         break;
     case 2:
         if (own->unk34[0] != NULL) {
@@ -318,7 +318,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
         break;
     }
     case 5:
-        if (own->effect != NULL && func_80038850()) {
+        if (own->effect != NULL && HasStageList()) {
             own->effect->nodeFlags |= NODE_DELETE;
             own->effect = NULL;
         }
@@ -356,7 +356,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
                     if (mover->unk16 & 8) {
                         value *= 2;
                     }
-                    func_800A7FF4(mover, value);
+                    RateAttackMove(mover, value);
                 }
             }
         }
@@ -406,7 +406,7 @@ void func_80089814(Object *object)
                 } else {
                     burrow->hidden = 1;
                     burrow->timer = 5;
-                    func_80036D84(&burrow->target, &object->position, func_8008AC50);
+                    PlaceOnGround(&burrow->target, &object->position, func_8008AC50);
                     object->velocity.x = object->velocity.y = object->velocity.z = 0;
                     object->flags &= ~0x20;
                     func_80052E60(object, &burrow->unk64, 10);
@@ -445,7 +445,7 @@ s32 func_80089A48(Object *object, WarriorData *data)
         return D_800DE6BC[1];
     }
     ready = IsWeaponReady(data, 0);
-    if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+    if (ready && IsShotClear(object, data->weapons[0].target)) {
         buttons |= D_800DE6BC[0];
     }
     if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
@@ -453,7 +453,7 @@ s32 func_80089A48(Object *object, WarriorData *data)
         ((data->fullEnergyFrames != 0 && g_settings.unk00 == 2) ||
          (buttons == 0 && data->opponent != NULL && enemy->mover.unk0A == 0 &&
           (data->opponentDistance > 0x64000 ||
-           (data->opponentDistance > 0x46000 && !func_8002A2D0(object, data->opponent)))))) {
+           (data->opponentDistance > 0x46000 && !IsShotClear(object, data->opponent)))))) {
         buttons = D_800DE6BC[2];
         if (own->chase.unk01 == 3) {
             SET_CHASE_STATE(&own->chase, 0, 0);
@@ -605,11 +605,11 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
             if (turns != 0) {
                 mover->distance += (mover->info->movement << 12) * ((turns + 1) >> 1);
             }
-            score = func_800A81B0(mover);
+            score = RateCellEffect(mover);
             mover->distance += mover->info->movement << 13;
             if (mover->unk16 == 0x40 &&
                 (mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost)) != 0) {
-                func_800A7284(mover, (MapPos *)mover->to, mover->distance, mover->unk16 | 2, score);
+                AddPlan(mover, (MapPos *)mover->to, mover->distance, mover->unk16 | 2, score);
             } else if ((mover->distance >> 12) > mover->info->movement + 1) {
                 s32 i;
 
@@ -621,7 +621,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
                     if (func_8003D2F4(&pos) && func_8003BD90(&pos, mover->to)) {
                         mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                         if (mover->unk2C != 0) {
-                            func_800A7284(mover, &pos, mover->distance, mover->unk16 | 2, score);
+                            AddPlan(mover, &pos, mover->distance, mover->unk16 | 2, score);
                         }
                     }
                 }
