@@ -97,7 +97,7 @@ void func_800374C0(s32 xy, s32 a, DrawnImage *image, s32 c);
 void func_80037600(s32 a, u8 *value);
 void func_80037710(s32 colour);
 void func_80037848(s32 x);
-void func_80037EBC(s32 x);
+s32 func_80037EBC(s32 x);
 void func_800383C4(char *in, u16 *out, s32 length);
 void func_8004045C(SheetRef *sheet, s32 index, DrawnImage **image);
 void func_8005AFEC(s32 colour);

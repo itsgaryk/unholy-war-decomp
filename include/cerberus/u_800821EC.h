@@ -12,12 +12,12 @@ typedef struct {
     s16 height;
     s8 player;
     s8 kind; /* 2 adds the two answer lines */
-    s8 unk0A;
+    s8 choice; /* the answer the pad is on */
     s8 lineCount;
     s16 lineHeight;
     s16 unk0E;
-    s32 openTime;
-    s32 unk14;
+    u32 openTime;
+    s8 *answer; /* where the chosen answer goes when the box closes */
     char *source;
     char *lines[5];
     char text[0xCD];

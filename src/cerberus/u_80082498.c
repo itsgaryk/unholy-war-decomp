@@ -49,7 +49,7 @@ s32 func_80082498(s32 index)
         char *text;
 
         D_800E09A8.kind = 0;
-        D_800E09A8.unk14 = 0;
+        D_800E09A8.answer = NULL;
         text = D_800C9DF0[index];
         g_flags2 = flags | 2;
         func_800821EC(text);
@@ -63,8 +63,8 @@ s32 func_80082498(s32 index)
 void func_80082510(s32 index, s32 kind, s8 *answer)
 {
     D_800E09A8.kind = 2;
-    D_800E09A8.unk0A = kind;
-    D_800E09A8.unk14 = (s32)answer;
+    D_800E09A8.choice = kind;
+    D_800E09A8.answer = answer;
     g_flags |= 0x20000000;
     g_flags2 &= ~2;
     *answer = -1;

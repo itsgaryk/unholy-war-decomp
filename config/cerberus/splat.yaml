@@ -54,6 +54,7 @@ segments:
       - [0xEF4, .rodata, u_80071BFC]
       - [0xFB8, .rodata, u_80079138]
       - [0x12D8, .rodata, u_8007EC44]
+      - [0x13AC, rodata, messages] # the texts that the data points to
       - [0x3E30, .rodata, u_80082498]
       - [0x3E3C, .rodata, u_80083BBC]
       - [0x3E8C, .rodata, u_80087CCC]
