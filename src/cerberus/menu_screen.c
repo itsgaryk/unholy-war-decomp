@@ -203,12 +203,12 @@ void UpdateMenuModel(void)
     }
     if (g_nextAnim != -1) {
         model->flags &= ~0x400000;
-        func_8002F238(model, 0, g_nextAnim);
+        SetAnimFrame(model, 0, g_nextAnim);
         g_currentAnim = g_nextAnim;
         g_nextAnim = -1;
     }
     g_lastMenuLine = g_menuLine;
-    time = func_8002F164(g_shownModels[0]);
+    time = GetAnimProgress(g_shownModels[0]);
     if (time >= 0xE66) {
         model->unk84 = 0x80;
     }
@@ -285,7 +285,7 @@ void StartModelMove(s32 to, s32 from)
         i++;
     }
     if (anim != -1) {
-        func_8002F238(g_movingModel, 0, anim);
+        SetAnimFrame(g_movingModel, 0, anim);
         if (loop != 0) {
             g_movingModel->unk84 = 0x100;
         } else {
@@ -349,7 +349,7 @@ void StartModelGesture(void)
 {
     Move *move;
 
-    func_8002F238(g_movingModel, 0, 3);
+    SetAnimFrame(g_movingModel, 0, 3);
     g_modelMoveState = 2;
     g_movingModel->flags &= ~0x400000;
     QueueBankSfx(D_800DE8E0, 4);
@@ -367,13 +367,13 @@ void StopModelMove(void)
 {
     g_modelMoveState = 0;
     g_movingModel->flags &= ~0x400000;
-    func_8002F238(g_movingModel, 0, 0);
+    SetAnimFrame(g_movingModel, 0, 0);
 }
 
 /* Moves the character along, and ends its move. */
 void StepModelMove(void)
 {
-    s32 t = func_8002F164(g_movingModel);
+    s32 t = GetAnimProgress(g_movingModel);
 
     if (g_modelMoveState != 1 && g_modelMoveState != 3) {
         return;
@@ -385,7 +385,7 @@ void StepModelMove(void)
         }
         g_modelMoveState = 0;
         g_movingModel->flags &= ~0x400000;
-        func_8002F238(g_movingModel, 0, 0);
+        SetAnimFrame(g_movingModel, 0, 0);
     } else if (g_modelMoveState == 1) {
         g_movingModel->position.x = MoveEvenly(t, g_moveStartX, g_moveEndX);
         g_movingModel->position.z = EaseInOut(t, g_moveStartZ, g_moveEndZ);
@@ -407,7 +407,7 @@ void PlaceMenuModel(void)
     g_cameras[0].view.from.x = 0;
     g_cameras[0].view.from.y = 0x52000;
     g_cameras[0].view.from.z = 0;
-    func_80030D60(&g_cameras[0].view);
+    MeasureView(&g_cameras[0].view);
     g_cameras[0].view.heading = 0x800;
     move = &g_modelMoves[g_menuScreen - 1][0];
     g_modelMove = move;
@@ -1013,7 +1013,7 @@ void SetUpMenuScene(void)
     g_currentAnim = -1;
     g_drawMenuCallback = DrawMenu;
     g_drawPromptsCallback = DrawMenuPrompts;
-    func_80031210(0);
+    SetCameraWait(0);
     D_8011DFC0.from = NULL;
     D_8011DFC0.to = NULL;
     g_flags = (g_flags | 0x10) & ~0x7000;

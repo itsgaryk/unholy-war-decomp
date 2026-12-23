@@ -21,7 +21,7 @@ void UpdateFightTransition(void);
 void UpdateFightIntro(void);
 void UpdateBriefingScreen(void);
 s8 UpdateDemo(void);
-void func_80033848(void);
+void UpdateCamera(void);
 void DrawScene(void);
 void UpdateLoadGameScreen(void);
 

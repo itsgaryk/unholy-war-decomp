@@ -202,7 +202,7 @@ s32 ThinkSwapper(Object *object, WarriorData *data)
             /* fall through */
         case 1:
             target =
-                func_8002C628(object, data, &own->chase, GetWeaponRange(data->weapons[0].weapon));
+                ChooseChaseTarget(object, data, &own->chase, GetWeaponRange(data->weapons[0].weapon));
             if (own->chase.unk08 < g_time) {
                 SET_CHASE_STATE(&own->chase, 0, 0);
             }
@@ -220,7 +220,7 @@ search:
         delta.x = data->opponent->position.x - object->position.x;
         delta.y = data->opponent->position.y - object->position.y;
         delta.z = data->opponent->position.z - object->position.z;
-        heading = func_8002BB58(&delta, &buttons);
+        heading = DirectionToButtons(&delta, &buttons);
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
@@ -238,12 +238,12 @@ search:
     }
     goto end;
 follow:
-    way = func_8002B57C(object, target, &delta);
+    way = FindWayToObject(object, target, &delta);
     STEER_UP(object, data, way, &delta, buttons, 0x238);
     if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
         goto search;
     }
-    buttons |= func_8002BC74(&object->position);
+    buttons |= GetPathStepButtons(&object->position);
 end:
     return buttons;
 }
@@ -473,7 +473,7 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
             /* fall through */
         case 1:
             target =
-                func_8002C628(object, data, &own->chase, GetWeaponRange(data->weapons[0].weapon));
+                ChooseChaseTarget(object, data, &own->chase, GetWeaponRange(data->weapons[0].weapon));
             if (own->chase.unk08 >= g_time) {
                 break;
             }
@@ -534,7 +534,7 @@ search:
         delta.x = data->opponent->position.x - object->position.x;
         delta.y = data->opponent->position.y - object->position.y;
         delta.z = data->opponent->position.z - object->position.z;
-        heading = func_8002BB58(&delta, &buttons);
+        heading = DirectionToButtons(&delta, &buttons);
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
@@ -552,12 +552,12 @@ search:
     }
     goto end;
 follow:
-    way = func_8002B57C(object, target, &delta);
+    way = FindWayToObject(object, target, &delta);
     STEER_UP(object, data, way, &delta, buttons, 0x31C);
     if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
         goto search;
     }
-    buttons |= func_8002BC74(&object->position);
+    buttons |= GetPathStepButtons(&object->position);
 end:
     return buttons;
 }

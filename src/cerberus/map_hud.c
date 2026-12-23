@@ -439,7 +439,7 @@ void DrawMapHud(void)
             if (g_turn.phase == 0 && g_turn.baseAction == 0) {
                 confirm = 1;
             }
-            if (g_turn.phase == -2 || (g_flags & 0x6000) || func_800311E8()) {
+            if (g_turn.phase == -2 || (g_flags & 0x6000) || GetCameraWait()) {
                 goto none;
             }
             if (g_turn.action == 3) {
@@ -510,7 +510,7 @@ void DrawMapHud(void)
                               (s32)g_fontSheets);
             }
         } while (0);
-        if (!(g_flags & 0x6000) && !func_800311E8() && g_turn.state != TURN_ASK_END) {
+        if (!(g_flags & 0x6000) && !GetCameraWait() && g_turn.state != TURN_ASK_END) {
             DRAW_BUTTON(260, 4, icon);
             DrawShadowedText(POSITION(260 + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE44, 8,
                           (s32)g_fontSheets);
@@ -595,7 +595,7 @@ void FinishMove(void)
     if (!SAME_CELL(&from, &to)) {
         GET_VIEW(&view);
         view.to = g_turn.unit->object->position;
-        func_80031220(&view, 0);
+        MoveCameraTo(&view, 0);
     }
     PositionToCell(&g_turn.unit->position, &from);
     SET_CELL_OWNER(&from, -1, -1);
@@ -655,7 +655,7 @@ s8 MoveInsaneUnit(Team *team, PieceInfo **info)
 
         for (i = 0, unit = team->units; i < TEAM_UNITS; i++, unit++) {
             if (unit->health > 0 && !((g_match.state.movedUnits >> i) & 1) && unit->insaneTurns > 0) {
-                if (!(g_flags & 0x6000) && !func_800311E8()) {
+                if (!(g_flags & 0x6000) && !GetCameraWait()) {
                     team->current = i;
                     D_8011BF0C[0] = unit;
                     ResetCursor();
@@ -679,7 +679,7 @@ s8 MoveInsaneUnit(Team *team, PieceInfo **info)
         }
         return 0;
     }
-    if (g_turn.state == TURN_MOVE && !(g_flags & 0x6000) && !func_800311E8()) {
+    if (g_turn.state == TURN_MOVE && !(g_flags & 0x6000) && !GetCameraWait()) {
         if (g_turn.action == -1) {
             if ((g_playerButtons[side] & 0x40) && !(g_lastPlayerButtons[side] & 0x40)) {
                 FinishMove();
@@ -707,7 +707,7 @@ s8 MoveInsaneUnit(Team *team, PieceInfo **info)
                 pos = found[NextRandom() % count];
                 GET_VIEW(&view);
                 view.to = D_8011BF0C[0]->object->position;
-                func_80031220(&view, 0);
+                MoveCameraTo(&view, 0);
                 g_turn.action = -1;
                 GetCellCentre(&pos, &D_8011BF0C[0]->object->position);
             } else {

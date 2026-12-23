@@ -107,7 +107,7 @@ typedef struct {
 extern SceneData *g_sceneData;
 
 /* Functions of other areas. */
-void func_8003083C(Object *object, s32 direction);
+void StepObjectAnim(Object *object, s32 direction);
 s8 MatchEvents();
 
 Object *CloneDisplayObject(Object *source);

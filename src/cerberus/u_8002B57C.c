@@ -39,7 +39,7 @@
 
 /* Finds the way of a warrior to something and the way to its first step, and tells with bits what
  * that step and the two sectors are like. */
-s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
+s32 FindWayToObject(Object *object, Object *target, Vec3 *delta)
 {
     s32 answer;
     s32 targetAnswer;
@@ -137,7 +137,7 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
     return result;
 }
 
-s16 func_8002BB58(Vec3 *direction, s32 *buttons)
+s16 DirectionToButtons(Vec3 *direction, s32 *buttons)
 {
     s32 x = direction->x;
     s16 sector;
@@ -183,7 +183,7 @@ static __inline__ s32 CrossGround(Vec3 *a, Vec3 *b)
     return FixedMul(a->x, b->z, 12) - FixedMul(a->z, b->x, 12);
 }
 
-s32 func_8002BC74(Vec3 *position)
+s32 GetPathStepButtons(Vec3 *position)
 {
     PathStep *step = g_objectPath;
     s32 left = g_objectPath[0].count;
@@ -307,7 +307,7 @@ s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
 
 /* Finds a place away from an enemy: the one out of its reach that is closest to the line from the
  * enemy to the object, or a random one if there is none. */
-LinkedNode *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range)
+LinkedNode *FindRetreatPlace(Object *object, Object *enemy, Chase *chase, s32 range)
 {
     Vec3 from;
     Vec3 way;
@@ -377,7 +377,7 @@ Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase)
             target = chase->target;
         }
     } else if (data->opponent != 0) {
-        chase->target = func_8002C1C4(object, data->opponent, chase, 0x32000);
+        chase->target = FindRetreatPlace(object, data->opponent, chase, 0x32000);
         target = chase->target;
         if (target != NULL) {
             chase->until = g_time + 15;
@@ -398,7 +398,7 @@ Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase)
 
 /* Picks whom the computer goes after: its opponent, something else of interest if that is close and
  * roughly in the same direction, or a place to retreat to. A choice is kept for 15 frames. */
-Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range)
+Object *ChooseChaseTarget(Object *object, void *moverData, Chase *chase, s32 range)
 {
     WarriorData *data = moverData;
     Vec3 toItem;
@@ -450,7 +450,7 @@ enemy:
                 (target == NULL && data->mover.unk10 == 0 && object->ground != NULL &&
                  OBJECT_SECTOR(object) >= 0 &&
                  ((g_world->level->sectors + OBJECT_SECTOR(object))->flags & 2))) {
-                target = (Object *)func_8002C1C4(object, data->opponent, chase, range + 0xA000);
+                target = (Object *)FindRetreatPlace(object, data->opponent, chase, range + 0xA000);
             }
         }
         chase->target = target;
@@ -512,7 +512,7 @@ s32 func_8002C9FC(WarriorData *data, WarriorData **opponent)
         (chase)->unk01 = (state);                                             \
         (chase)->unk02 = 0                                                   
 
-void func_8002CCB4(Object *object, Object *enemy)
+void StartRetreat(Object *object, Object *enemy)
 {
     WarriorData *data = object->data;
     Chase *chase = data->unk4C0;
@@ -596,7 +596,7 @@ s32 func_8002CF00(s32 side)
         if (object != NULL) {
             Object *other = GetSideObject(1 - side);
 
-            func_8002CCB4(object, other);
+            StartRetreat(object, other);
             if (g_time >= 15 && !(g_flags & 0x11C073E0) && other != NULL && object->unk91 != 3) {
                 WarriorData *data = object->data;
 
@@ -659,7 +659,7 @@ s32 func_8002CF00(s32 side)
 
 /* How much of the time between two keys has gone, 0x100000 for all of it. `when` is that of the
  * second key at first, then the length between the two. */
-s32 func_8002D3B8(s32 time, u32 when, u32 from, u32 to, u32 *keys)
+s32 GetKeyBlend(s32 time, u32 when, u32 from, u32 to, u32 *keys)
 {
     u32 begin = KEY_TIME(from);
     u32 inverse;
@@ -742,7 +742,7 @@ s32 func_8002D3B8(s32 time, u32 when, u32 from, u32 to, u32 *keys)
      + FixedMul(last->leave.m, leave, 12) + FixedMul(key->enter.m, enter, 12))
 
 /* Where an object of a track is at a time. Before time 0 it moves towards the first key. */
-void func_8002D78C(s32 time, KeyTrack *track, Vec3 *value)
+void GetTrackPosition(s32 time, KeyTrack *track, Vec3 *value)
 {
     PlaceKey *key;
     PlaceKey *last;
@@ -798,7 +798,7 @@ void func_8002D78C(s32 time, KeyTrack *track, Vec3 *value)
     }
     /* The match needs this loop: perhaps a macro. */
     do {
-        s32 t = func_8002D3B8(time, when, last->time, key->time, track->keys);
+        s32 t = GetKeyBlend(time, when, last->time, key->time, track->keys);
         u32 square = (u32)FixedMul(t, t, 12) >> 8;
         u32 cube = (u32)FixedMul(square, t, 12) >> 8;
 
@@ -830,7 +830,7 @@ static __inline__ void CompareTurns(Quaternion *a, Quaternion *b, s32 *cosine)
 }
 
 /* Moves a turn towards the first key of a track, which it is to reach at time 0. */
-void func_8002DDE0(s32 time, KeyTrack *track, Quaternion *turn)
+void ApproachFirstTurn(s32 time, KeyTrack *track, Quaternion *turn)
 {
     s32 part = 0x4000 - -0x200000 / (time - 0x80);
     Quaternion *to;
@@ -875,7 +875,7 @@ void func_8002DDE0(s32 time, KeyTrack *track, Quaternion *turn)
 }
 
 /* The turn of a track at a time. Before time 0 it moves towards the first key. */
-void func_8002E170(s32 time, KeyTrack *track, Quaternion *turn)
+void GetTrackTurn(s32 time, KeyTrack *track, Quaternion *turn)
 {
     TurnKey *key;
     TurnKey *last;
@@ -884,7 +884,7 @@ void func_8002E170(s32 time, KeyTrack *track, Quaternion *turn)
     s32 left;
 
     if (time < 0) {
-        func_8002DDE0(time, track, turn);
+        ApproachFirstTurn(time, track, turn);
         return;
     }
     if (track->keys == NO_TRACK) {
@@ -915,7 +915,7 @@ void func_8002E170(s32 time, KeyTrack *track, Quaternion *turn)
         } while (time >= when);
         last = key - 1;
     }
-    part = func_8002D3B8(time, when, last->time, key->time, track->keys) >> 6;
+    part = GetKeyBlend(time, when, last->time, key->time, track->keys) >> 6;
     if (key->spins == 0) {
         left = 0x4000 - part;
         turn->x = ((last->turn.x * left) >> 14) + ((key->turn.x * part) >> 14);
@@ -985,7 +985,7 @@ s32 func_8002E680(s32 time, KeyTrack *track)
     return ((key - track->keys) + 1) & 1;
 }
 
-void func_8002E79C(s32 time, KeyTrack *track, s16 *value)
+void GetTrackValue(s32 time, KeyTrack *track, s16 *value)
 {
     CurveKey *key;
     CurveKey *last;
@@ -1028,7 +1028,7 @@ void func_8002E79C(s32 time, KeyTrack *track, s16 *value)
     }
     /* The match needs this loop: perhaps a macro. */
     do {
-        s32 t = func_8002D3B8(time, when, last->time, key->time, track->keys);
+        s32 t = GetKeyBlend(time, when, last->time, key->time, track->keys);
         u32 square = (u32)FixedMul(t, t, 12) >> 8;
         u32 cube = (u32)FixedMul(square, t, 12) >> 8;
 
@@ -1042,7 +1042,7 @@ void func_8002E79C(s32 time, KeyTrack *track, s16 *value)
               + FixedMul(last->leave, leave, 12) + FixedMul(key->enter, enter, 12)) >> 12;
 }
 
-void func_8002E9B4(Mesh *mesh, MeshPart *part)
+void ComputePartNormals(Mesh *mesh, MeshPart *part)
 {
     s32 count = part->faceCount;
     ModelVertex *vertices = mesh->vertices;
@@ -1100,7 +1100,7 @@ void func_8002E9B4(Mesh *mesh, MeshPart *part)
     } while (0)
 
 /* Gives the points of a part the shape that a track has at a time, and works out its normals. */
-void func_8002ECE0(s32 time, KeyTrack *track, Mesh *mesh, MeshPart *part)
+void MorphPart(s32 time, KeyTrack *track, Mesh *mesh, MeshPart *part)
 {
     ShapeKey *key;
     ShapeKey *last;
@@ -1168,7 +1168,7 @@ void func_8002ECE0(s32 time, KeyTrack *track, Mesh *mesh, MeshPart *part)
         }
         from = mesh->shapes[last->shape];
         to = mesh->shapes[key->shape];
-        ratio = func_8002D3B8(time, when, last->time, key->time, track->keys) >> 8;
+        ratio = GetKeyBlend(time, when, last->time, key->time, track->keys) >> 8;
         left = 0x1000 - ratio;
         count = part->vertexCount;
         vertex = &mesh->vertices[part->firstVertex];
@@ -1190,10 +1190,10 @@ void func_8002ECE0(s32 time, KeyTrack *track, Mesh *mesh, MeshPart *part)
         } while (--count != 0);
     }
 done:
-    func_8002E9B4(mesh, part);
+    ComputePartNormals(mesh, part);
 }
 
-s32 func_8002F134(Object *object)
+s32 GetAnimIndex(Object *object)
 {
     s32 index;
 
@@ -1205,7 +1205,7 @@ s32 func_8002F134(Object *object)
     return index & 0xFF;
 }
 
-s32 func_8002F164(Object *object)
+s32 GetAnimProgress(Object *object)
 {
     s32 frame;
     Anim *anim;
@@ -1220,7 +1220,7 @@ s32 func_8002F164(Object *object)
     return 0x1000;
 }
 
-void func_8002F238(Object *object, u32 frame, s32 anim)
+void SetAnimFrame(Object *object, u32 frame, s32 anim)
 {
     Anim *place = object->unk7C;
     s32 count;

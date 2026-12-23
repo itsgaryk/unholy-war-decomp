@@ -1170,7 +1170,7 @@ void func_800516C0(Object *object)
     func_800521F4(object);
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
     object->unk40.x = object->unk40.y = object->unk40.z = 0;
-    func_8002F238(object, 0, 0);
+    SetAnimFrame(object, 0, 0);
     object->spheres = NULL;
     object->flags |= 4;
 }
@@ -1328,7 +1328,7 @@ Object *func_800518CC(Object *object)
     func_800521F4(object);
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
     object->unk40.x = object->unk40.y = object->unk40.z = 0;
-    func_8002F238(object, 0, 0);
+    SetAnimFrame(object, 0, 0);
     object->spheres = NULL;
     object->flags |= 4;
     if (object->flags & 0x10000000) {
