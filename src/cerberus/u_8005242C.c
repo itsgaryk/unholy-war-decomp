@@ -73,7 +73,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800524D0);
 #else
 /* What is left: register use and the order of the tests. func_80052548 is probably func_800524D0
  * inlined; no signature tried gives either. */
-s16 func_800524D0(s32 target, s16 current, s16 range)
+s32 func_800524D0(s16 target, s16 current, s16 range)
 {
     s32 step;
     s32 half;

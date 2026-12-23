@@ -29,7 +29,7 @@ s32 func_800986F0(s32 xy, s32 a, s32 b, s32 c);
 u32 func_8005BAE0(void);
 #include "u_8005C068.h"
 void func_80034480(void);
-s32 func_80031220(View *view, s32 time);
+void func_80031220(View *view, s32 time);
 s8 func_8003D2F4(void *cell);
 s32 func_80082498(s32 a);
 void func_8005AFEC(s32 a);

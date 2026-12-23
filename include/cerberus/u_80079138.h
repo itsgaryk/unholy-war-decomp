@@ -127,7 +127,7 @@ s8 func_8007DEF4(MapPos *pos);
 s32 func_8007E144(MapPos *pos, s32 *cost);
 
 /* Functions of other areas that no header declares yet. */
-s32 func_80031220(View *view, s32 time);
+void func_80031220(View *view, s32 time);
 void func_8003BCD0(s32 side);
 void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken);
 Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot);
