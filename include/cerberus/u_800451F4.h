@@ -34,7 +34,7 @@ extern void (*D_8011DCC0)();
 extern void (*D_80124700)();
 
 /* Defined in u_80040340. */
-void func_80040C5C();
+s32 func_80040C5C(Object *projectile, Object *target, s32 when);
 void func_80042B1C();
 
 void func_80045B54();

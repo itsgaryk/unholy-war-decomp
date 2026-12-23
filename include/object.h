@@ -193,23 +193,32 @@ typedef struct {
     u32 unk00_31 : 1;
     u16 unk04; /* bits for whom it can't hit, and for whom it can: see func_800407A4 */
     u16 unk06;
-    u8 unk08[4];
+    s8 minCount; /* a random number in ProjectileData.unk1C: at least minCount, and up to */
+    s8 spread;   /* spread more (func_800444A0) */
+    s16 scatter; /* how far a shot may go off to a side */
     s16 unk0C;
-    u8 unk0E[6];
+    s16 maxTurn; /* towards its target (func_80041D00) */
+    s16 turn;    /* added to the heading of a shot, */
+    s16 tilt;    /* and to its pitch */
     s32 unk14;
     s32 unk18;
-    u8 unk1C[4];
+    s32 push; /* added to the speed of a shot that is steered (func_800423F4) */
     s16 unk20;
     s16 unk22;
-    u8 unk24[0xA];
+    s32 gravity;
+    s32 bounce; /* what is left of the speed upwards of a shot when it hits the ground */
+    u8 unk2C[2];
     s16 unk2E;
     u8 unk30[2];
     u8 unk32;
     u8 unk33;
-    u8 unk34[8];
+    u8 unk34[4];
+    s16 pitch; /* below 0: aimed so that it falls on its target (func_80041EF4) */
+    s16 unk3A;
     s16 damage;
     s16 cost; /* energy taken from WarriorData.energy (func_80056DDC) */
-    u8 unk40[4];
+    u8 unk40[2];
+    u16 unk42;
 } Attack;
 
 typedef struct {
@@ -226,14 +235,17 @@ typedef struct {
     s16 unk0E;
     u16 unk10;
     u16 unk12;
-    u8 unk14[4];
+    s16 unk14; /* where a shot starts: how far ahead, */
+    s16 unk16; /* and how high (func_800444A0) */
     SfxBank *sounds;
     void *parts[3]; /* each a Summon or a Weapon */
     Object *models[4]; /* the last one is optional? */
     s32 soundRange;
     s32 unk3C;
     s16 unk40;
-    u8 unk42[0xE];
+    u8 unk42[6];
+    u8 chances[8]; /* of each attack, for a shot that is over: the first at least as high as a
+                    * random number (func_80042B1C) */
     Attack attacks[1]; /* as many as the weapon has levels */
 } Weapon;
 
@@ -250,20 +262,27 @@ typedef struct {
     s32 unk14;
 } WeaponSlot;
 
+/* Another shot that a shot has met. */
+typedef struct {
+    Object *object;
+    u32 time;
+    u32 until; /* it does not count again before */
+} ShotContact;
+
 typedef struct {
     Object *owner;
     WeaponSlot slot;
     u16 unk1C; /* the low four bits are the level of the weapon when it fired */
-    u8 unk1E[2];
+    s16 unk1E;
     u8 unk20;
     u8 unk21;
     u8 unk22;
     u8 unk23;
-    s32 unk24;
-    u8 unk28[0x60];
+    u32 unk24; /* the time when it was fired */
+    ShotContact contacts[8];
     Object *hits[6];
     u16 hitTimes[6];
-    u8 unkAC[0x48];
+    Vec3 pushes[6]; /* what each hit does to the speed (func_800490B0) */
     u8 hitCount;
     u8 unkF5;
     s16 unkF6[3];

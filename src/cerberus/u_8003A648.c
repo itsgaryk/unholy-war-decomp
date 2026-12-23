@@ -582,7 +582,39 @@ void func_8003D3C8(s32 side, s32 index)
     func_8009EB70(&unit->object->rotation, (side << 11) + 0x800);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003D438);
+/* Sends a piece of the side being played to another place. */
+void func_8003D438(s32 index, Vec3 *place)
+{
+    Team *team = &D_8011C1C8.teams[D_8011C1C8.state.side];
+    TeamUnit *unit = &team->units[index];
+    UnitMove *move;
+    MapPos pos;
+    s32 length; /* then the part of the way that one frame takes */
+
+    unit->object->position = *place;
+    move = &D_8011BEEC[D_8011C1C8.state.side];
+    func_8003C8F4(&unit->position, &pos);
+    SET_CELL_OWNER(&pos, -1, -1);
+    func_8003C8F4(place, &pos);
+    func_8003A700(&pos, &unit->position);
+    move->step.x = unit->position.x - unit->object->position.x;
+    move->step.y = unit->position.y - unit->object->position.y;
+    move->step.z = unit->position.z - unit->object->position.z;
+    length = VEC_LENGTH_LONG(&move->step);
+    if (length < 0x1001) {
+        move->timer = 2;
+        length = 0x800;
+    } else if (length >= 0x14000) {
+        move->timer = 7;
+        length = 0x249;
+    } else {
+        length = FixedMul(length - 0x1000, 0x35E5, 18);
+        move->timer = ((length * 5) >> 12) + 2;
+        length = 0x1000000 / (move->timer << 12);
+    }
+    VEC_SCALE(&move->step, &move->step, length, 12);
+    move->unit = index;
+}
 
 s32 func_8003D828(Object *object, GroundFace *from, GroundFace *to)
 {
