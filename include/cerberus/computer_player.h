@@ -1,5 +1,5 @@
-#ifndef U_800A8698_H
-#define U_800A8698_H
+#ifndef COMPUTER_PLAYER_H
+#define COMPUTER_PLAYER_H
 
 #include "object.h"
 #include "strategy.h"

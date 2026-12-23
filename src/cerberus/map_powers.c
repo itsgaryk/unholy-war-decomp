@@ -5,26 +5,26 @@
 #include "u_8003A648.h"
 #include "u_80040340.h"
 #include "scene_load.h"
-#include "u_80087CCC.h"
+#include "question.h"
 #include "random_trig.h"
 #include "u_8005CCB0.h"
 #include "u_800634F0.h"
 #include "u_80071BFC.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 #include "message_box.h"
 #include "u_8005944C.h"
 #include "music_and_relocate.h"
-#include "u_800837B0.h"
+#include "settings_changes.h"
 #include "draw_2d.h"
 #include "character_select.h"
 #include "u_8003427C.h"
 #include "u_80038CA0.h"
 #include "ui_common.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 #include "u_80083BBC.h"
-#include "u_800A8698.h"
+#include "computer_player.h"
 #include "sdk.h"
-#include "u_8006CA3C.h"
+#include "map_hud.h"
 #include "menu_screen.h"
 
 s8 g_promptAnswer; /* the answer to a question: -1 none yet, 0 yes, 1 no */
@@ -406,7 +406,7 @@ static __inline__ s32 AtLeastOne(s32 width)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80079138", ShowMatchResults);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/map_powers", ShowMatchResults);
 #else
 /* What is left: allWidth and nowWidth have each other's register (29 words), because
  * nowWidth has the higher priority here. Tried: other declarations, do-while around each group of
@@ -1463,35 +1463,35 @@ __inline__ s32 TryPowerOnCell(MapPos *pos, s32 *cost)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80018FC4);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80018FC4);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80018FD0);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80018FD0);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80018FDC);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80018FDC);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80018FE8);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80018FE8);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80018FF4);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80018FF4);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80019000);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80019000);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_8001900C);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_8001900C);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80019018);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80019018);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80019024);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80019024);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80019030);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80019030);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_8001903C);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_8001903C);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80019048);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80019048);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80019054);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80019054);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80019060);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_80019060);
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_800190F8);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_powers", D_800190F8);
 #endif
 
 /* Steps through the use of a special power: 3 asks whether the side can pay for it, 1 starts it,

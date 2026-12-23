@@ -7,16 +7,16 @@
 #include "u_8005CCB0.h"
 #include "u_8005E2E4.h"
 #include "u_800634F0.h"
-#include "u_8006CA3C.h"
+#include "map_hud.h"
 #include "u_80071BFC.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 #include "u_80083BBC.h"
 #include "u_8008824C.h"
 #include "draw_2d.h"
 #include "main_loop.h"
 #include "message_box.h"
 #include "u_8009D838.h"
-#include "u_800A8698.h"
+#include "computer_player.h"
 
 s32 g_bestPlanScore; /* the best sum of scores so far */
 s32 g_searchTriesLeft; /* how many more combinations to look at */
@@ -535,7 +535,7 @@ void ConsiderCell(Mover *mover, MapPos *to, s32 flags)
 
 #ifndef NON_MATCHING
 /* Name guessed. */
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800A8698", FindPlans);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/computer_player", FindPlans);
 #else
 /* What is left: the address of the owners is in a register before the last loop (1 word more). The
  * compiler moves it there only if the loop loads it twice, or uses it later than in the next

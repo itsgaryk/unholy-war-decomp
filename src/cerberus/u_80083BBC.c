@@ -6,7 +6,7 @@
 #include "u_800539F8.h"
 #include "random_trig.h"
 #include "u_8005CCB0.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 #include "u_80083BBC.h"
 #include "u_8009D838.h"
 #include "draw_2d.h"

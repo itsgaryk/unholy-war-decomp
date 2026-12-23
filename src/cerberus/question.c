@@ -4,7 +4,7 @@
 #include "u_800386AC.h"
 #include "u_8005944C.h"
 #include "u_8005CCB0.h"
-#include "u_80087CCC.h"
+#include "question.h"
 #include "draw_2d.h"
 #include "frame.h"
 #include "timer.h"

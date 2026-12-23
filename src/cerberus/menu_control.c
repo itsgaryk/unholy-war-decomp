@@ -17,11 +17,11 @@
 #include "u_800539F8.h"
 #include "u_8005A098.h"
 #include "u_8005E2E4.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 #include "pad.h"
-#include "u_800837B0.h"
-#include "u_80079138.h"
-#include "u_8006F3AC.h"
+#include "settings_changes.h"
+#include "map_powers.h"
+#include "turn.h"
 
 s8 *g_menuChoice;
 

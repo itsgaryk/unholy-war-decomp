@@ -7,7 +7,7 @@
 #include "image_sheets.h"
 #include "u_8005CCB0.h"
 #include "character_select.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 #include "sound_memory.h"
 #include "world.h"
 

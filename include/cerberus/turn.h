@@ -1,5 +1,5 @@
-#ifndef U_8006F3AC_H
-#define U_8006F3AC_H
+#ifndef TURN_H
+#define TURN_H
 
 #include "types.h"
 

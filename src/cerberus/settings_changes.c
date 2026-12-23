@@ -1,5 +1,5 @@
 #include "common.h"
-#include "u_800837B0.h"
+#include "settings_changes.h"
 #include "music_and_relocate.h"
 
 void ChangeSfxVolume(s32 steps)

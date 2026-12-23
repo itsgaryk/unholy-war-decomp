@@ -1,5 +1,5 @@
-#ifndef U_80079138_H
-#define U_80079138_H
+#ifndef MAP_POWERS_H
+#define MAP_POWERS_H
 
 #include "strategy.h"
 #include "u_800539F8.h"

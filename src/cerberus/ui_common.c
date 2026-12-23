@@ -1,7 +1,7 @@
 #include "common.h"
 #include "frontend_imports.h"
 #include "scratch.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 #include "draw_2d.h"
 #include "pad.h"
 #include "package_file.h"

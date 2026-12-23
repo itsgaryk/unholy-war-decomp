@@ -1,5 +1,5 @@
-#ifndef U_8006CA3C_H
-#define U_8006CA3C_H
+#ifndef MAP_HUD_H
+#define MAP_HUD_H
 
 #include "types.h"
 #include "strategy.h"

@@ -11,7 +11,7 @@
 #include "u_800539F8.h"
 #include "u_8002F7F4.h"
 #include "u_8008824C.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 #include "sfx_queue.h"
 #include "ui_common.h"
 #include "u_80071BFC.h"

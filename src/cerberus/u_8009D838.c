@@ -9,11 +9,11 @@
 #include "u_8005E2E4.h"
 #include "u_80071BFC.h"
 #include "u_800634F0.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 #include "u_80083BBC.h"
 #include "u_8008824C.h"
 #include "u_8009D838.h"
-#include "u_800A8698.h"
+#include "computer_player.h"
 
 void func_8009D838(s32 x, s32 y, s32 z)
 {

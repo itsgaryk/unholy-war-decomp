@@ -4,7 +4,7 @@
 #include "scratch.h"
 #include "sfx_queue.h"
 #include "u_8005CCB0.h"
-#include "u_800837B0.h"
+#include "settings_changes.h"
 #include "movie.h"
 #include "card_screens.h"
 #include "draw_2d.h"

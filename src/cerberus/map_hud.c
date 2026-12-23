@@ -7,13 +7,13 @@
 #include "u_800539F8.h"
 #include "u_8005CCB0.h"
 #include "u_800634F0.h"
-#include "u_8006CA3C.h"
+#include "map_hud.h"
 #include "u_80071BFC.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 #include "message_box.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 #include "u_8009D838.h"
-#include "u_800A8698.h"
+#include "computer_player.h"
 
 void DrawSummonPanel(s32 side, Team *team)
 {

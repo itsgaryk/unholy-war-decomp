@@ -11,7 +11,7 @@
 #include "random_trig.h"
 #include "u_8005CCB0.h"
 #include "message_box.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 #include "menu_control.h"
 #include "draw_2d.h"
 #include "frame.h"

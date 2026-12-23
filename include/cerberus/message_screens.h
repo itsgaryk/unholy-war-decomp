@@ -1,5 +1,5 @@
-#ifndef U_80082498_H
-#define U_80082498_H
+#ifndef MESSAGE_SCREENS_H
+#define MESSAGE_SCREENS_H
 
 #include "object.h"
 #include "settings.h"

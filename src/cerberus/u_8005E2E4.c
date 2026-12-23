@@ -10,7 +10,7 @@
 #include "image_sheets.h"
 #include "package_file.h"
 #include "u_8005CCB0.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 #include "u_800539F8.h"
 #include "u_8005A098.h"
 #include "music_and_relocate.h"
