@@ -1,5 +1,7 @@
 #include "common.h"
+#include "fixed.h"
 #include "frontend_imports.h"
+#include "u_8009D838.h"
 #include "u_8005E2E4.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005E2E4);
@@ -50,11 +52,11 @@ void func_8005F01C(Widget *w, s32 value)
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F054);
 #else
-/* What is left: the original multiplies with mflo before mfhi into $v0/$v1; long long gives another
- * register order and a dead shift. Probably a fixed-point macro. */
+/* What is left: 11 words: the original copies half to $a0 before the zero test and lays out
+ * the return 0 path differently. */
 s32 func_8005F054(Widget *w, s16 step)
 {
-    s32 half = step >> 1;
+    s16 half = step >> 1;
     s32 scale;
     s32 width;
 
@@ -62,26 +64,20 @@ s32 func_8005F054(Widget *w, s16 step)
         return 0;
     }
     scale = 0x40000000 / (func_8005BC24(half) >> 2);
-    width = ((long long)(func_8005BC24(0x400 - half) >> 2) * (w->width << 11)) >> 12;
-    return ((long long)width * scale) >> 18;
+    width = FixedMul(func_8005BC24(0x400 - half) >> 2, w->width << 11, 12);
+    return FixedMul(width, scale, 18);
 }
 #endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F124);
-#else
-/* What is left: the original multiplies with mflo before mfhi into $v0/$v1; long long gives another
- * register order and a dead shift. Probably a fixed-point macro. */
 s32 func_8005F124(Widget *w)
 {
     s32 scale;
     s32 width;
 
     scale = 0x40000000 / (func_8005BC24(0x187) >> 2);
-    width = ((long long)(func_8005BC24(0x279) >> 2) * (w->width << 11)) >> 12;
-    return ((long long)width * scale) >> 18;
+    width = FixedMul(func_8005BC24(0x279) >> 2, w->width << 11, 12);
+    return FixedMul(width, scale, 18);
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F1D0);
 

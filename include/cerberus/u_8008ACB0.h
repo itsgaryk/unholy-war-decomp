@@ -2,20 +2,14 @@
 #define U_8008ACB0_H
 
 #include "types.h"
+#include "u_8009A3DC.h"
 
-/* Guess: a loaded sound bank. */
-typedef struct {
-    u8 unk00[4];
-    u16 vab;
-    s16 unk06;
-    u8 unk08[0xC];
-} SoundBank;
 
 extern s8 D_800DE808;
 extern s8 D_800DE800[4];
 extern s8 D_800DE8B8;
-extern SoundBank D_800E0AC0;
-extern SoundBank D_800E0AD4;
+extern MusicHandle D_800E0AC0;
+extern MusicHandle D_800E0AD4;
 extern s32 D_800DE63C;
 extern s32 D_800DE80C;
 

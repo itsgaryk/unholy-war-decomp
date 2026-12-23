@@ -18,5 +18,6 @@ void func_80060898(void);
 s32 func_800609E8(s32 index);
 void func_80060A04(s32 index, s32 *out);
 void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite);
+void func_800632F4(s32 player, s8 *list, s32 *values);
 
 #endif

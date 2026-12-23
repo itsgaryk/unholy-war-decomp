@@ -1,5 +1,9 @@
 #include "common.h"
 #include "frontend_imports.h"
+#include "scratch.h"
+#include "u_80098270.h"
+#include "u_80099C40.h"
+#include "u_8009CC78.h"
 #include "u_80037384.h"
 
 s32 D_800DE994;
@@ -53,7 +57,7 @@ void func_800374C0(s32 xy, s32 a, s32 b, s32 c)
 void func_80037600(s32 a, s32 value)
 {
     D_800DE998 = value;
-    func_8009CC78(a, value, 0);
+    func_8009CC78(a, (void *)value, 0);
 }
 
 void func_80037624(void)
@@ -64,9 +68,68 @@ void func_80037624(void)
     D_800DE9A8 = 0;
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037644);
+#else
+/* What is left: the original keeps neither 0x30000 nor 0x20000 in a saved register across
+ * the loop; this hoists one of them. */
+void func_80037644(s32 a, s32 b)
+{
+    u32 now = SCRATCHPAD->ticks;
+    s32 remaining = 15;
+    s32 i = 14;
+    s32 grey = 0xEEE;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037710);
+    for (; i >= 0; i--) {
+        func_800992E4();
+        func_8009978C(a);
+        if (i != 0) {
+            if (b == 0) {
+                func_80098B2C(0, 0xF00140, grey | 0x30000, 0xFFFFFF);
+            } else {
+                func_80098B2C(0, 0xF00140, grey | 0x20000, 0xFFFFFF);
+            }
+        }
+        func_800993E4();
+        grey -= 0x111;
+        now = func_80099E38(now, &remaining);
+    }
+}
+#endif
+
+void func_80037710(s32 colour)
+{
+    u32 now = SCRATCHPAD->ticks;
+    s32 remaining = 15;
+    s32 i = 15;
+    s32 grey = 0x111;
+
+    func_8005CA00();
+    for (; i != 0; i--) {
+        func_800992E4();
+        if (colour == 0) {
+            goto whole;
+        }
+        if (colour == 0xFFFFFF) {
+        whole:
+            func_80099834(0x1000);
+            if (colour == 0) {
+                func_80098B2C(0, 0xF00140, grey | 0x30000, 0xFFFFFF);
+            } else {
+                func_80098B2C(0, 0xF00140, grey | 0x20000, 0xFFFFFF);
+            }
+        } else {
+            func_80098B2C(0, 0xF00140, grey | 0x30000, ~colour | 0xFFFFFF);
+            func_80098B2C(0, 0xF00140, grey | 0x20000, colour);
+        }
+        grey += 0x111;
+        func_800993E4();
+        if (grey > 0x1000) {
+            grey = 0x1000;
+        }
+        now = func_80099E38(now, &remaining);
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037848);
 
@@ -76,7 +139,50 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037EBC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_8003814C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_800383C4);
+/* Turns ASCII into the two-byte codes of the console's font, high byte first. */
+void func_800383C4(u8 *in, u16 *out, s32 length)
+{
+    s32 code;
+    s32 c;
+    s32 base;
+    s32 range;
+
+    while ((code = *in++) != 0) {
+        length--;
+        c = code;
+        if ((u32)(code - 0x20) >= 0x5F) {
+            code = 0;
+        } else {
+            base = 0;
+            if (code < 0x30) {
+                base = 1;
+            } else if (code < 0x3A) {
+                range = 0;
+            } else if (code < 0x41) {
+                base = 0xB;
+            } else if (code < 0x5B) {
+                range = 1;
+            } else if (code < 0x61) {
+                base = 0x25;
+            } else if (code < 0x7B) {
+                range = 2;
+            } else if (code < 0x7F) {
+                base = 0x3F;
+            }
+            if (base != 0) {
+                s32 first = base + 0x1F;
+
+                code = D_800C5DD0[c - first];
+            } else {
+                code = D_800C5DC4[range].code + c - D_800C5DC4[range].first;
+            }
+        }
+        *out++ = ((u32)(code & 0xFF00) >> 8) | ((code & 0xFF) << 8);
+    }
+    while (length-- != 0) {
+        *out++ = 0;
+    }
+}
 
 s32 func_80038504(s32 key)
 {

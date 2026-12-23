@@ -5,6 +5,7 @@
 
 s32 D_800DE7C8;
 s32 D_800DE7CC;
+s32 D_800DE98C;
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007E290", func_8007E290);
 
@@ -15,7 +16,48 @@ s32 func_8007E9B0(s32 *out)
     return D_800E090E;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007E290", func_8007E9D8);
+s32 func_8007E9D8(s32 arg)
+{
+    s32 result;
+
+    D_800DE98C = 0;
+    result = func_8007E290();
+    if (result == 3) {
+        if (D_8011DFB0[0] != 0x2000) {
+            result = 1;
+            if (D_800E0910 == 0) {
+                if (D_8011DFB0[0] >= 0x1000) {
+                    D_8011DFB0[0] = 0x1000;
+                } else if (D_8011DFB0[0] >= 0x800) {
+                    D_800E0914++;
+                } else if (D_8011DFB0[0] == 0) {
+                    D_8011DFB0[0] = 1;
+                }
+            } else {
+                if (D_8011DFB0[0] <= 0) {
+                    D_8011DFB0[0] = 0;
+                } else if (D_8011DFB0[0] == 0x1000) {
+                    D_8011DFB0[0] = 0xFFF;
+                }
+            }
+            if (D_800E0924[-1](2, D_800DE8CC) != 0) {
+                D_8011DFB0[0] = 0x2000;
+            }
+        }
+    } else if (result == 2 || (arg != 0 && (D_800DDD00[D_8011C1C9] & 0x10) &&
+                               !(D_800DDD08[D_8011C1C9] & 0x10))) {
+        result = 2;
+    }
+    if (result == 3) {
+        D_800E0912[0] = -1;
+        D_800E0924[-1](1, D_800DE8CC);
+        if (D_800E0912[0] != -1) {
+            func_80082498(D_800E0912[0] | 0x80000000);
+            func_80031220(0, 0x1E);
+        }
+    }
+    return result;
+}
 
 s32 func_8007EBAC(s32 player)
 {
