@@ -1,7 +1,13 @@
 #include "common.h"
 #include "u_8003A648.h"
+#include "u_8004D55C.h"
+#include "u_8005242C.h"
+#include "u_800539F8.h"
+#include "u_8005CCB0.h"
 
+s32 D_800DE754;
 s32 D_800DE758;
+Map *D_800DE958;
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003A648);
 
@@ -11,11 +17,59 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003A934);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003AAE0);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003ACA0);
+void func_8003ACA0(TeamUnit *unit)
+{
+    Object *object = func_800518CC(D_8011B728[unit->character]);
+
+    if (object != NULL) {
+        u16 heading;
+
+        object->flags |= 0x100;
+        heading = unit->heading;
+        object->targetHeading = heading;
+        object->heading = heading;
+        func_8009EB70(&object->rotation, heading + 0x800);
+        object->position = unit->position;
+        object->lastPosition = object->position;
+        object->unk74 = object->unk76 = object->unk78 = object->unk7A = D_800DE958->unk04 >> 5;
+    }
+    unit->object = object;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003AD84);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003B1B4);
+void func_8003B1B4(void)
+{
+    s32 side;
+    s32 i;
+
+    for (side = 0; side < 2; side++) {
+        TeamUnit *unit;
+
+        D_8011BEEC[side].timer = 0;
+        for (i = 0, unit = D_8011C5B4[side].units; i < TEAM_UNITS; i++, unit++) {
+            if (unit->health > 0) {
+                Object *object = func_800518CC(D_8011B728[unit->character]);
+
+                if (object != NULL) {
+                    u16 heading;
+
+                    object->flags |= 0x100;
+                    heading = unit->heading;
+                    object->targetHeading = heading;
+                    object->heading = heading;
+                    func_8009EB70(&object->rotation, heading + 0x800);
+                    object->position = unit->position;
+                    object->lastPosition = object->position;
+                    object->unk74 = object->unk76 = object->unk78 = object->unk7A =
+                        (u32)D_800DE958->unk04 >> 5;
+                }
+                unit->object = object;
+                func_80077E70(unit, side, i);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003B33C);
 
@@ -23,11 +77,36 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003B394);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BCD0);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BD04);
+#else
+/* What is left: one move of the second argument is scheduled after the load of D_8011BE5C, not before it. */
+s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading)
+{
+    TeamUnit *unit;
+
+    if (D_8011BE5C == 2) {
+        return 0;
+    }
+    unit = &D_8011C5B4[side].units[D_8011C5B4[side].current];
+    *position = unit->position;
+    *heading = unit->heading;
+    return 1;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BD90);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BF1C);
+void func_8003BF1C(void)
+{
+    Object *object = func_800572CC(D_8011C1C9);
+
+    if (object != NULL) {
+        WarriorData *data = object->data;
+
+        data->unk3D6 = 2;
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BF58);
 
@@ -59,7 +138,11 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CBEC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CC64);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CCF0);
+void func_8003CCF0(void)
+{
+    D_8011BDFE[0][0] = D_8011BE12[0][0] = 0x1002;
+    D_8011BDFE[1][0] = D_8011BE12[1][0] = 0x1002;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CD1C);
 
@@ -69,7 +152,14 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CE9C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003D2F4);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003D3C8);
+void func_8003D3C8(s32 side, s32 index)
+{
+    Team *team = &D_8011C5B4[side];
+    TeamUnit *unit = &team->units[index];
+
+    unit->heading = side << 11;
+    func_8009EB70(&unit->object->rotation, (side << 11) + 0x800);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003D438);
 
@@ -77,11 +167,67 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003D828);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003D9F4);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DA60);
+#else
+/* What is left: 8 words: the order in which the move and the team addresses are worked out, and their registers. */
+void func_8003DA60(void)
+{
+    s32 side;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DBEC);
+    for (side = 0; side < 2; side++) {
+        Object *warrior = func_800572CC(side);
+        UnitMove *move = &D_8011BEEC[side];
+        Team *team = &D_8011C5B4[side];
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DC44);
+        if (move->timer > 0) {
+            TeamUnit *unit = &team->units[move->unit];
+
+            if (unit->health > 0) {
+                if (--move->timer == 0) {
+                    unit->object->position = unit->position;
+                } else {
+                    unit->object->position.x += move->step.x;
+                    unit->object->position.y += move->step.y;
+                    unit->object->position.z += move->step.z;
+                }
+                unit->object->lastPosition = unit->object->position;
+                unit->object->unk74 = unit->object->unk76 = unit->object->unk78 =
+                    unit->object->unk7A = (u32)D_800DE958->unk04 >> 5;
+                if (warrior != NULL) {
+                    warrior->position = unit->object->position;
+                }
+                func_800781D4(unit->object, side, move->unit, unit);
+            }
+        }
+    }
+}
+#endif
+
+s32 func_8003DBEC(s32 side)
+{
+    TeamUnit *unit = D_8011C5B4[side].units;
+    s32 i = TEAM_UNITS;
+
+    do {
+        i--;
+        if (unit->health > 0) {
+            return 0;
+        }
+        unit++;
+    } while (i != 0);
+    return 1;
+}
+
+Object *func_8003DC44(s32 index)
+{
+    Object *object = func_80035204(D_8011B6F8[index]);
+
+    if (object != NULL) {
+        object->flags &= ~0x800000;
+    }
+    return object;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DC94);
 
@@ -89,13 +235,50 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DE30);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DF18);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003E0E8);
+void func_8003E0E8(void)
+{
+    D_8011BE60 = D_8011BE61 = -1;
+    D_8011BE62 = 0;
+    if (!(g_scratch.flags & 0x800000)) {
+        func_8005904C(0);
+        func_8005904C(1);
+    }
+    D_8011BE5C = 1;
+    D_8011BE5D = 0;
+}
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003E158);
+#else
+/* What is left: the original reloads D_8011BE8C before every use. Declaring it as an array gets to 17 words, where the store of D_8011BE88 is still ordered differently. */
+void func_8003E158(void)
+{
+    if (D_8011BE8C != NULL) {
+        if (D_8011BE88 == 0) {
+            D_8011BE8C->object->flags &= ~0x100000;
+        } else {
+            D_8011BE8C->object->flags |= 0x100000;
+            D_8011BE88 = 0;
+            *(CVECTOR *)&D_8011BE8C->object->red = D_8011BE85;
+        }
+        D_8011BE8C = NULL;
+    }
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003E210);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003E424);
+void func_8003E424(s32 side, s8 other, s16 time)
+{
+    D_8011BE90 = side;
+    D_8011BE91 = other;
+    D_8011BE92 = time;
+    D_8011BE94 = side == D_8011C1C9;
+    if (D_8011BE94) {
+        func_80057E64(side, 1);
+    }
+    func_80038EB0(0, 0);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003E488);
 
@@ -109,7 +292,21 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003F3FC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003F524);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003F6CC);
+s32 func_8003F6CC(void)
+{
+    if (g_scratch.flags & (4 << D_8011C1C9)) {
+        func_800AAC54(D_800DE754, &D_800DE758);
+    }
+    if ((D_800DE758 & 3) == 1) {
+        D_800DE758 &= ~1;
+        if (D_800DE754 == 2) {
+            D_800DE754 = 0;
+        } else if (D_800DE754 == 1) {
+            D_800DE754 = -1;
+        }
+    }
+    return D_800DE754;
+}
 
 void func_8003F760(void)
 {
