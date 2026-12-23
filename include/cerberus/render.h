@@ -166,12 +166,14 @@ typedef struct {
         }                                                                     \
     } while (0)
 
-/* The last of the four colors that are kept for a face also has marks in the high byte. */
-#define KEEP_LAST_COLOR(colors, packet)                                       \
+/* The last corner's color. Among the four that are kept, it has marks in the high byte. */
+#define KEEP_LAST_COLOR(last, packet)                                         \
     do {                                                                      \
-        u32 mark_ = (colors)[3] | 0x40000000;                                 \
+        u32 mark_;                                                            \
                                                                               \
-        (colors)[3] = mark_ | ((packet)->color3 & 0xFFFFFF);                  \
+        gte_strgb(&(packet)->color3);                                         \
+        mark_ = *(last) | 0x40000000;                                         \
+        *(last) = mark_ | ((packet)->color3 & 0xFFFFFF);                      \
     } while (0)
 
 /* The place in the ordering table for a depth of the coprocessor (times 4), so much further back. */
