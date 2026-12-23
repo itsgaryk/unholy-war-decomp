@@ -237,7 +237,7 @@ void func_8009EB70(RotMatrix *rotation, s16 angle)
     *rotation = g_rotationY;
 }
 
-void func_8009EC3C(RotMatrix *rotation, s16 angle)
+void func_8009EC3C(RotMatrix *rotation, s32 angle)
 {
     s32 cosine = func_8005BC24(0x400 - angle) >> 2;
     s32 sine = func_8005BC24(angle) >> 2;

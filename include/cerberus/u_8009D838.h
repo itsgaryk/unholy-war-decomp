@@ -56,7 +56,7 @@ void func_8009E638(RotMatrix *to, RotMatrix *from, s16 angle);
 void func_8009E7BC(RotMatrix *to, RotMatrix *from, s16 angleX, s16 angleY);
 void func_8009EAA4(RotMatrix *rotation, s16 angle);
 void func_8009EB70(RotMatrix *rotation, s16 angle);
-void func_8009EC3C(RotMatrix *rotation, s16 angle);
+void func_8009EC3C(RotMatrix *rotation, s32 angle);
 void func_8009ED08(RotMatrix *rotation, s16 angleX, s16 angleY);
 void func_8009EEEC(RotMatrix *rotation, s16 angleX, s16 angleY);
 void func_8009F0D0(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ);
