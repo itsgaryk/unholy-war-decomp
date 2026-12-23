@@ -23,6 +23,7 @@ typedef struct {
     s8 unk02;
     s8 unk03;
     HitMark marks[8];
+    SheetRef sheets[5]; /* the bar's frame, the pieces that fill it, their end, the marks by side */
 } HitLog;
 
 /* The loading screen: which sheet it shows, -1 before it is loaded, and for how many frames. */

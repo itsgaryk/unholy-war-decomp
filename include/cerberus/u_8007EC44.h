@@ -6,6 +6,7 @@
 #include "world.h"
 #include "frontend_imports.h"
 #include "u_8005E2E4.h"
+#include "u_8007E290.h"
 
 /* Guess: one move of a character shown on the select screen. */
 typedef struct {
@@ -32,7 +33,6 @@ extern s32 D_800DE670;
 extern s32 D_800DE674;
 extern s32 D_800DE678;
 extern Move *D_800DE690;
-extern Object *D_800DE7D8[2];
 extern Object *D_800DE7E8;
 extern s32 D_800DE9A0;
 /* Guess: one picture of a menu sprite sheet. */

@@ -27,7 +27,7 @@ typedef struct {
     s8 unk03;
     s8 unk04;
     s16 text; /* the message that says what happened, or why it can't be used. NO_TEXT for none */
-    u16 unk08;
+    s16 unk08;
     u8 unk0A[6];
     s32 side;
     MapPos pos; /* of the unit */
@@ -66,6 +66,8 @@ typedef struct {
 extern Power D_800C96F0[][3]; /* by character */
 extern PowerUse D_800E090C;
 extern PowerClock D_8011DFB0;
+extern s32 D_800C91F0[][20]; /* by character and number */
+extern MapPos D_800DE924;
 
 void func_80079138(s32 side);
 s8 func_80079224(MapPos *pos, s32 side);

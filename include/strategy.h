@@ -81,6 +81,14 @@ typedef struct {
         *(unitTo) = owner_->unit;                                             \
     } while (0)
 
+/* Gives a cell to a piece, or to nobody with -1 for both. */
+#define SET_CELL_OWNER(pos, newSide, newUnit)                                 \
+    do {                                                                      \
+        CellOwner *owner_ = CELL_OWNER(pos);                                  \
+        owner_->side = (newSide);                                             \
+        owner_->unit = (newUnit);                                             \
+    } while (0)
+
 /* Something that lasts for some turns on a cell (func_8007867C). */
 typedef struct {
     s8 turns; /* 0: not used */
@@ -105,7 +113,7 @@ typedef struct {
 
 /* A piece. */
 typedef struct {
-    u8 unk00;
+    s8 number; /* tells it from others of its character, 0 to 19 */
     s8 unk01;
     s8 unk02; /* turns that it can't do anything? */
     u8 character;

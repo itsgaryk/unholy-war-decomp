@@ -24,7 +24,7 @@ extern Plan D_80118494[TEAM_SLOTS][PLANS];
 /* The entries of the menu of pieces? */
 typedef struct {
     s32 unit;
-    s32 unk04;
+    MapPos pos;
 } PieceEntry;
 
 extern PieceEntry D_8011DCF4[2][12];
@@ -52,6 +52,5 @@ s32 func_800AC118(s32 side);
 s32 func_800A57D0(void);
 void func_80078F34(void);
 void func_8003CD1C(void);
-void func_8006F2AC(s32 side, s32 unit);
 
 #endif
