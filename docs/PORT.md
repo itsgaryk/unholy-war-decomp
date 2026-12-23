@@ -41,6 +41,9 @@ Things that every part has to know:
 - **Drawing** can be checked with `--draw-test`, which needs a window but no disc. It compares blending,
   textures, lines and more with the console's rules, pixel by pixel. GitHub's machines have no OpenGL
   3.3, so run it under Wine with `Xvfb` after a change to `port/draw_list.c` or `port/render*`.
+- **Sound**: `--write-sound F` writes what is played to a `.wav` file, also with `--headless`.
+  `tools/port/compare_sound.py` plays the sequenced music with the port and with the original's machine code
+  and compares every note.
 - **Division by zero** ends the program on Windows. The original has a `break` there, so it never
   divides by zero either: such a crash means that a value before it is wrong.
 
@@ -90,7 +93,7 @@ The game code calls 107 named library functions and 14 without a name (nearly al
 | Fixed-point assembly | `FixedMul`, `VEC_DOT`, `VEC_DOT_SV`, `SV_DOT` | 64-bit C multiplication, in the header |
 | libgte | `SquareRoot12`, `MulRotMatrix(0)`, `ApplyRotMatrixLV`, `VectorNormalSS`, `InitGeom` | `gte.c`, exact as well (table-based, so compare with the original for all inputs that matter) |
 | libgpu | Ordering table, `DrawOTag`, `LoadImage`, `MoveImage`, `ClearImage`, draw and display settings, sync callbacks | `draw_list.c` walks the finished table once per frame and turns each packet into triangles; `render_gl.c` draws them |
-| libspu | 24 voices, keys, volume, pitch, envelope, reverb setting, sample upload | `mixer.c`: decodes the samples and mixes at 44.1 kHz |
+| libspu | 24 voices, keys, volume, pitch, envelope, reverb setting, sample upload | `mixer.c`: decodes the samples, adds the reverb and mixes at 44.1 kHz |
 | libsnd | Sequenced music: open, play, pause, stop, volume, instrument bank | `sequencer.c`: plays the SEQ data through the mixer |
 | libcd | File search, `CdRead`, `TRACK*.XA` music with volume | `disc.c`: reads `.cue`/`.bin` or `.iso`; `xa.c`: decodes the music. An `.iso` has no usable XA music or video, so say so to the player. |
 | libpress, streaming | `PlayMovie` only | `movie.c` replaces the unit `movie`: reads the `.STR` file, decodes video and sound |
@@ -241,7 +244,7 @@ Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty
 | 2d | **Platform and disc**: window, controllers, time, file reading | `port/platform.c`, `port/host*`, `port/disc.*` | 1 |
 | 2e | **Drawing** | `port/draw_list.c`, `port/render*` | 1 |
 | 3 | **First picture**: title screen and menus, no sound | `port/main.c`, fixes | 2a, 2d, 2e |
-| 4a | **Sound**: mixer, sequencer, XA music | `port/mixer.c`, `port/sequencer.c`, `port/xa.c` | 1 |
+| 4a | **Sound**: mixer, sequencer, XA music | `port/mixer.*`, `port/sequencer.c`, `port/xa.c` | done |
 | 4b | **Movies** | `port/movie.c` | 2d, 2e |
 | 4c | **Memory card** | `port/card.c` | 1 |
 | 4d | **Parked functions** checked | drafts in `src/` | 2a, 2b |
