@@ -19,7 +19,7 @@ come later.
 |---|---:|---:|---:|
 | **Functions matched** | 145 | 796 | 18.2% |
 | **Code matched, in bytes** | 12,140 | 587,092 | 2.07% |
-| Written, but not matching yet | 48 | | |
+| Written, but not matching yet | 50 | | |
 
 Both executables rebuild byte-exact. Functions that are not C yet are filled in with
 assembly generated from your own copy of the game.
