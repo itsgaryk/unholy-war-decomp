@@ -32,7 +32,7 @@ typedef struct {
 
 extern MessageBox g_messageBox;
 extern s32 D_800DE94C;
-extern void *D_800DE9B0;
+extern void *g_strategySounds;
 
 void MeasureText(char *text, TextSize *size, u8 *font);
 void OpenMessageBox(char *text);

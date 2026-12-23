@@ -15,7 +15,7 @@ extern s32 g_mapScrollRow;
 extern s32 g_backgroundPicture;
 extern s32 g_menuImageFiles[];
 extern u8 g_commonMenuSheet[];
-extern SfxBank *D_800DE8E0;
+extern SfxBank *g_menuScreenSounds;
 
 void SetAnimFrame(Object *object, u32 frame, s32 anim);
 void RequestCharacter(s32 side, s32 character);

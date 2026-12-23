@@ -81,7 +81,7 @@ void EndScene(void)
     }
     if (!(g_flags2 & 0x4000000)) {
         StopMusic();
-        CloseMusic(&D_8011B7A4);
+        CloseMusic(&g_sceneMusic);
     }
     StopBankSfx(g_levelSounds);
     g_levelSounds = NULL;
@@ -100,7 +100,7 @@ void StartScene(void)
     if (!(g_world->sceneStarted & 1)) {
         g_time = 0;
         FillData(g_counters, 0, 0x19);
-        D_80123E3B = 0;
+        g_sceneReady = 0;
         ResetSceneLighting();
         g_world->sceneStarted |= 1;
         for (i = 0; i < 7; i++) {
@@ -129,8 +129,8 @@ void StartScene(void)
             }
             func_8005861C();
         }
-        D_80123E3B = 1;
+        g_sceneReady = 1;
         g_flags &= ~0x100080;
-        StartMusic(&D_8011B7A4);
+        StartMusic(&g_sceneMusic);
     }
 }

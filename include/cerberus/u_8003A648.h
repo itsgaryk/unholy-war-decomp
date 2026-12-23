@@ -43,7 +43,7 @@ extern Handover g_fightIntro;
 
 extern s32 D_800DE750; /* how fast the view of the map moves */
 extern s32 g_searchState;
-extern s32 D_800DE8D0; /* colour of the marked cell */
+extern s32 g_markedCellColor; /* colour of the marked cell */
 extern s32 g_searchFlags;
 
 /* Functions of other areas that no header declares yet. */
@@ -60,7 +60,7 @@ s32 GetFocusPosition(Vec3 *position);
 
 extern TeamUnit *D_8011BF0C[];
 extern Object *D_8011B724;
-extern void *D_800DE9B0; /* also in message_box.h */
+extern void *g_strategySounds; /* also in message_box.h */
 s8 PositionToCell(Vec3 *position, MapPos *cell);
 s8 AreCellsAdjacent(MapPos *from, CellRef *to);
 void SnapToGround();

@@ -165,7 +165,7 @@ placed:
     if (object->unk93 > 0) {
         D_8011B774[object->unk93](object);
     } else if (object->unk91 != 0) {
-        D_801246D8[object->unk91](object);
+        g_objectSteps[object->unk91](object);
     }
     object->unk40.x = object->position.x - old.x;
     object->unk40.y = object->position.y - old.y;

@@ -955,13 +955,13 @@ void SetComputerButtons(s32 index, s32 value)
  * loss. */
 s32 SimulateAiFight(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
 {
-    s32 ours = D_800CA10C[unit->character][enemy->character];
+    s32 ours = g_winOdds[unit->character][enemy->character];
     s32 theirs = 0x1000 - ours; /* then how much better the enemy is, then what the unit loses */
     s32 loss;                   /* of the enemy. First what makes ours and theirs 0x1000 together */
     s32 gain;
 
-    ours += D_800CA30C[terrain][unit->character];
-    theirs += D_800CA30C[terrain][enemy->character];
+    ours += g_terrainOdds[terrain][unit->character];
+    theirs += g_terrainOdds[terrain][enemy->character];
     if (ours + theirs != 0x1000) {
         loss = 0x1000000 / (ours + theirs);
         ours = FixedMul(ours, loss, 12);
@@ -1011,7 +1011,7 @@ s32 RateTerrainFights(s32 side, s32 entry, s32 enemy, s32 terrain)
     s32 i;
 
     if (entry < 0 ||
-        (unit = &g_teams[side].units[D_8011DCF4[side][entry].unit])->health == 0) {
+        (unit = &g_teams[side].units[g_sidePieces[side][entry].unit])->health == 0) {
         home = &pos;
         if (!GetBaseCell(home, side)) {
             home = NULL;
@@ -1021,7 +1021,7 @@ s32 RateTerrainFights(s32 side, s32 entry, s32 enemy, s32 terrain)
         if (i > 0) {
             i = 0;
         }
-        piece = &D_8011DCF4[side][i];
+        piece = &g_sidePieces[side][i];
         for (piece++, i++; piece->unit != -1; i++, piece++) {
             unit = &g_teams[side].units[piece->unit];
             if (unit->health > 0 && (home == NULL || !SAME_CELL(&piece->pos, home))) {
@@ -1035,7 +1035,7 @@ s32 RateTerrainFights(s32 side, s32 entry, s32 enemy, s32 terrain)
         if (enemy < 0) {
             return best;
         }
-        if (best > 0 || (home != NULL && SAME_CELL(&D_800DE924, home))) {
+        if (best > 0 || (home != NULL && SAME_CELL(&g_fightCell, home))) {
             return entry;
         }
         return -1;
@@ -1046,7 +1046,7 @@ s32 RateTerrainFights(s32 side, s32 entry, s32 enemy, s32 terrain)
         home = NULL;
     }
     if (enemy < 0 ||
-        (foe = &g_teams[1 - side].units[D_8011DCF4[1 - side][enemy].unit])->health == 0) {
+        (foe = &g_teams[1 - side].units[g_sidePieces[1 - side][enemy].unit])->health == 0) {
         total = 0;
     } else {
         foeHealth = foe->health;
@@ -1061,7 +1061,7 @@ s32 RateTerrainFights(s32 side, s32 entry, s32 enemy, s32 terrain)
             tried |= 1 << i;
             i = 0;
         }
-        piece = &D_8011DCF4[1 - side][i];
+        piece = &g_sidePieces[1 - side][i];
         for (piece++, i++; piece->unit != -1; i++, piece++) {
             foe = &g_teams[1 - side].units[piece->unit];
             if (foe->health > 0 && !(tried & (1u << i)) &&
@@ -1206,7 +1206,7 @@ s32 SimulateCellFights(MapPos *pos, Mover *mover)
         turns = 2;
     }
     for (side = 0; side < 2; side++) {
-        D_8011DCF4[side][0].unit = -1;
+        g_sidePieces[side][0].unit = -1;
         /* BUG: only the first TEAM_UNITS pieces have steps. The others read the next side's, or
          * what comes after the cell. */
         for (i = 0, unit = g_teams[side].units; i < TEAM_SLOTS; i++, unit++) {
@@ -1222,7 +1222,7 @@ s32 SimulateCellFights(MapPos *pos, Mover *mover)
                         time += 0x1000;
                     }
                     if (time >> 12 <= turns) {
-                        PieceEntry *entry = D_8011DCF4[side];
+                        PieceEntry *entry = g_sidePieces[side];
 
                         while (entry->unit != -1 &&
                                (cell->steps[side][entry->unit] << 12) /
@@ -1232,7 +1232,7 @@ s32 SimulateCellFights(MapPos *pos, Mover *mover)
                             entry++;
                         }
                         MoveData((u8 *)(entry + 1), (u8 *)entry,
-                                      (11 - (entry - D_8011DCF4[side])) * sizeof(PieceEntry));
+                                      (11 - (entry - g_sidePieces[side])) * sizeof(PieceEntry));
                         entry->unit = i;
                     }
                 }
@@ -1241,8 +1241,8 @@ s32 SimulateCellFights(MapPos *pos, Mover *mover)
     }
     foe = NULL;
     unit = NULL;
-    ours = &D_8011DCF4[mover->side][-1];
-    theirs = &D_8011DCF4[1 - mover->side][-1];
+    ours = &g_sidePieces[mover->side][-1];
+    theirs = &g_sidePieces[1 - mover->side][-1];
     total = mover->unit->bias << 5;
     while (1) {
         u8 steps;

@@ -22,7 +22,7 @@
 #include "scene.h"
 #include "u_8002F398.h"
 
-s32 D_800DE93C;
+s32 g_flashLevel;
 u8 *D_800DE774;
 u8 *D_800DE778;
 Side *g_characters;
@@ -624,7 +624,7 @@ s32 HandleDefaultEvent(Object *object, s32 event, s32 arg)
     case 0:
         if (arg == 0) {
             D_8011DCB4[data->side->side] = SteerWarrior;
-            D_801246D8[data->side->side + 1] = StepWarrior;
+            g_objectSteps[data->side->side + 1] = StepWarrior;
         }
         break;
     case 7:
@@ -764,7 +764,7 @@ void UpdateDyingWarrior(Object *object)
 
     if (!(object->nodeFlags & NODE_HIDDEN) && data->unk3F8 == 1 && (object->flags & 0x4020) &&
         data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
-        D_801246D8[object->unk91]();
+        g_objectSteps[object->unk91]();
         return;
     }
     object->unk90 = 0;
@@ -802,7 +802,7 @@ void UpdateDyingWarrior(Object *object)
     if (data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
         return;
     }
-    D_80123E3B = 0;
+    g_sceneReady = 0;
     g_flags |= 0x80;
     if (enemy != NULL && enemy->unk3F8 == 0) {
         SetBattleHealth(enemy->side->side, enemy->health);
@@ -839,17 +839,17 @@ void UpdateDyingWarrior(Object *object)
 
 void func_800545F8(s32 value)
 {
-    D_800DE93C = value;
+    g_flashLevel = value;
 }
 
-/* Lowers D_800DE93C by the given amount and keeps it between 0 and 0x1000 (1.0). */
+/* Lowers g_flashLevel by the given amount and keeps it between 0 and 0x1000 (1.0). */
 void func_80054604(s32 amount)
 {
-    D_800DE93C -= amount;
-    if (D_800DE93C <= 0) {
-        D_800DE93C = 0;
-    } else if (D_800DE93C > 0x1000) {
-        D_800DE93C = 0x1000;
+    g_flashLevel -= amount;
+    if (g_flashLevel <= 0) {
+        g_flashLevel = 0;
+    } else if (g_flashLevel > 0x1000) {
+        g_flashLevel = 0x1000;
     }
 }
 
@@ -938,8 +938,8 @@ s8 AimVictoryCamera(Object *object)
         eye->flags &= ~4;
         target->flags &= ~4;
         if (data->unk3F8 == 5) {
-            D_8011DFC0.from = NULL;
-            D_8011DFC0.to = NULL;
+            g_shownView.from = NULL;
+            g_shownView.to = NULL;
             g_flags |= 0x10;
             return 1;
         }
@@ -2381,7 +2381,7 @@ void ReadyFighter(s32 side, s32 kind)
         if (g_flags & 2) {
             do {
                 D_8011DCB4[fighter->side] = SteerWarrior;
-                D_801246D8[fighter->side + 1] = StepWarrior;
+                g_objectSteps[fighter->side + 1] = StepWarrior;
             } while (0);
             data->mover.move = *(MoveParams *)D_800DE778;
             RESET_TURN_RATE(&data->mover);

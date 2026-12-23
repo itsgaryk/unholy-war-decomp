@@ -52,7 +52,7 @@ typedef struct {
 
 extern char *g_messages[];
 extern LoadingScreen g_loadingScreen;
-extern MusicHandle D_8011B7A4;
+extern MusicHandle g_sceneMusic;
 extern s16 g_levelId;
 
 s32 ShowMessage(s32 index);

@@ -5,7 +5,7 @@
 #include "u_8001D088.h"
 #include "u_8002B57C.h"
 
-extern s32 D_800DE93C;
+extern s32 g_flashLevel; /* Name guessed. */
 extern Side g_sides[2];
 
 /* State of a fight, straight after the two sides. */

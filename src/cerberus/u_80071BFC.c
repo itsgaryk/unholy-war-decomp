@@ -1637,7 +1637,7 @@ void UnloadMapAssets(void)
     }
     FreePanelSheets();
     func_800401DC(g_hudSheets, 42);
-    FREE_SOUNDS(D_800DE9B0);
+    FREE_SOUNDS(g_strategySounds);
     func_800351FC(g_mapObjectModels, 12);
     for (i = 12; i < 28; i++) {
         func_800582C0(g_unitModels, i - 12);
@@ -1657,7 +1657,7 @@ void LoadMapAssets(void)
     g_pieceInfo = (PieceInfo *)(g_fileData + GetFileOffset(g_nextFile++));
     g_mapCells = (MapColumn *)(g_fileData + GetFileOffset(g_nextFile++));
     g_map = (Map *)&g_mapCells[MAP_SIZE];
-    D_800DE9B0 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
+    g_strategySounds = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
     LoadObjects(g_mapObjectModels, 12, 0x2000000);
     for (i = 12; i < 28; i++) {
         LoadFighterModel(g_unitModels, i - 12);

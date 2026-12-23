@@ -6,8 +6,8 @@
 #include "render.h"
 #include "sound_memory.h"
 
-extern char D_800DE6D4[]; /* the format of a slot's title */
-extern SfxBank *D_800DE8E0;
+extern char g_slotTitleFormat[]; /* Name guessed. The format of a slot's title */
+extern SfxBank *g_menuScreenSounds;
 extern u8 *g_loadBuffer;
 
 void OpenLoadMatchScreen(s32 player);

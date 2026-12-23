@@ -156,7 +156,7 @@ void LoadMenuFiles(void)
         RelocateImageBankAs(g_menuImageFiles[i], i + 6);
         g_nextFile++;
     }
-    D_800DE8E0 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
+    g_menuScreenSounds = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
     OpenMenuMusic(screen);
 }
 
@@ -352,7 +352,7 @@ void StartModelGesture(void)
     SetAnimFrame(g_movingModel, 0, 3);
     g_modelMoveState = 2;
     g_movingModel->flags &= ~0x400000;
-    QueueBankSfx(D_800DE8E0, 4);
+    QueueBankSfx(g_menuScreenSounds, 4);
     move = g_modelMove;
     if (move != NULL) {
         Object *model = g_movingModel;
@@ -1014,8 +1014,8 @@ void SetUpMenuScene(void)
     g_drawMenuCallback = DrawMenu;
     g_drawPromptsCallback = DrawMenuPrompts;
     SetCameraWait(0);
-    D_8011DFC0.from = NULL;
-    D_8011DFC0.to = NULL;
+    g_shownView.from = NULL;
+    g_shownView.to = NULL;
     g_flags = (g_flags | 0x10) & ~0x7000;
     InitPingPong(&g_linePulse, 7, 0x70000, 0x7F003F);
 }
@@ -1176,7 +1176,7 @@ void UpdateMessageBox(void)
             g_messageBox.choice = 1 - g_messageBox.choice;
         }
         for (i = 0; i < g_messageBox.lineCount - 2; i++) {
-            DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)D_8011BF48);
+            DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)g_messageSheets);
             y += g_messageBox.lineHeight;
         }
         g_drawColor = 0;
@@ -1186,7 +1186,7 @@ void UpdateMessageBox(void)
         } else {
             g_drawColor = 0x80404040;
         }
-        DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)D_8011BF48);
+        DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)g_messageSheets);
         i++;
         y += g_messageBox.lineHeight;
         if (g_messageBox.choice == 1) {
@@ -1194,12 +1194,12 @@ void UpdateMessageBox(void)
         } else {
             g_drawColor = 0x80404040;
         }
-        DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)D_8011BF48);
+        DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)g_messageSheets);
         g_drawColor = 0;
         DrawAcceptPrompt(0x7C);
     } else {
         for (i = 0; i < g_messageBox.lineCount; i++) {
-            DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)D_8011BF48);
+            DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)g_messageSheets);
             y += g_messageBox.lineHeight;
         }
         g_drawColor = 0;

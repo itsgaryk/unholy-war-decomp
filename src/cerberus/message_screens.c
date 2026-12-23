@@ -272,7 +272,7 @@ void UpdateIntroScreen(void)
                 if (g_flags2 & 0x4000000) {
                     g_flags2 &= ~0x4000000;
                     StopMusic();
-                    CloseMusic(&D_8011B7A4);
+                    CloseMusic(&g_sceneMusic);
                     if (!(g_flags2 & 0x80000)) {
                         g_flags |= 0x8040;
                     }
@@ -364,8 +364,8 @@ void UpdateBriefingScreen(void)
         g_drawMenuCallback = DrawLoadingBackground;
         g_drawPromptsCallback = DrawLoadingPrompts;
         SetCameraWait(0);
-        D_8011DFC0.from = NULL;
-        D_8011DFC0.to = NULL;
+        g_shownView.from = NULL;
+        g_shownView.to = NULL;
         g_flags = (g_flags | 0x10) & ~0x17040;
         StartScreenFade(0);
         g_loadingScreen.time = 0;
@@ -387,7 +387,7 @@ void UpdateBriefingScreen(void)
                     g_flags2 &= ~0x8000000;
                     CloseMenuMusic();
                 } else {
-                    CloseMusic(&D_8011B7A4);
+                    CloseMusic(&g_sceneMusic);
                 }
                 g_drawMenuCallback = NULL;
                 g_drawPromptsCallback = NULL;

@@ -33,7 +33,7 @@ void AnimatePalette(Texture *texture, ColorCycle *cycles, s32 time)
     s32 move;
 
     if (texture->info->flags & 0x200) {
-        copy = D_800DFF7C;
+        copy = g_paletteCopy;
     } else {
         copy = buffer;
     }

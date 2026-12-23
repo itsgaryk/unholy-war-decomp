@@ -14,7 +14,7 @@ void OpenMessageBox(char *text)
     char *line;
     char *end;
 
-    QueueBankSfx((SfxBank *)D_800DE9B0, 0x16);
+    QueueBankSfx((SfxBank *)g_strategySounds, 0x16);
     strcpy(g_messageBox.text, text);
     line = g_messageBox.text;
     g_messageBox.source = line;
@@ -24,25 +24,25 @@ void OpenMessageBox(char *text)
     while ((end = strchr(line, '\n')) != NULL) {
         g_messageBox.lines[g_messageBox.lineCount++] = line;
         *end = 0;
-        MeasureText(line, &size, D_8011BF48);
+        MeasureText(line, &size, g_messageSheets);
         if (size.width > g_messageBox.width) {
             g_messageBox.width = size.width;
         }
         line = end + 1;
     }
     g_messageBox.lines[g_messageBox.lineCount++] = line;
-    MeasureText(line, &size, D_8011BF48);
+    MeasureText(line, &size, g_messageSheets);
     if (size.width > g_messageBox.width) {
         g_messageBox.width = size.width;
     }
     if (g_messageBox.kind == 2) {
         g_messageBox.lines[g_messageBox.lineCount++] = g_firstAnswerText;
-        MeasureText(g_firstAnswerText, &size, D_8011BF48);
+        MeasureText(g_firstAnswerText, &size, g_messageSheets);
         if (size.width > g_messageBox.width) {
             g_messageBox.width = size.width;
         }
         g_messageBox.lines[g_messageBox.lineCount++] = g_secondAnswerText;
-        MeasureText(g_secondAnswerText, &size, D_8011BF48);
+        MeasureText(g_secondAnswerText, &size, g_messageSheets);
         if (size.width > g_messageBox.width) {
             g_messageBox.width = size.width;
         }

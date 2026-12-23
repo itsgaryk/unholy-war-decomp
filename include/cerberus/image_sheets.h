@@ -37,7 +37,7 @@ extern ImageBank *g_imageBanks[5];
 extern SheetRef g_gameSheets[];
 extern SheetRef D_8011D644[];
 extern SheetRef g_fontSheets[]; /* fonts */
-extern SheetRef D_8011BF48[];
+extern SheetRef g_messageSheets[]; /* Name guessed. */
 extern SheetRef D_8011BF50[]; /* the pictures of buttons */
 
 /* Functions of other areas. */
