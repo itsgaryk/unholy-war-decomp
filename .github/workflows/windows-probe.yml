@@ -1,0 +1,25 @@
+name: windows-probe
+on:
+  push:
+    branches: ["claude/project-thread-hl7f57"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          ls /c/ | tr '\n' ' '; ls /c/msys64 2>/dev/null | head -20 | tr '\n' ' '
+          x86_64-w64-mingw32-gcc --version | head -1 || true
+          i686-w64-mingw32-gcc --version | head -1 || true
+      - shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvarsall.bat" x86
+          cl /nologo probe.c /link /LARGEADDRESSAWARE
+          for /l %%n in (1,1,30) do @probe.exe
