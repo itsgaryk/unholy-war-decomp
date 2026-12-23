@@ -25,7 +25,7 @@ void func_80099C40(void);
 void func_80099C80(void);
 s32 func_80099CA0(s32 port);
 s32 func_80099DEC(s32 port);
-void func_80099E18(s32 port);
+s32 func_80099E18(s32 port);
 u32 func_80099E38(u32 now, s32 *remaining);
 
 #endif

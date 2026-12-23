@@ -17,7 +17,7 @@ extern s32 D_800DE880;
 extern s32 D_800DE884;
 extern void *D_800DE888;
 extern PkgEntry *D_800DE8F8;
-extern void *D_800DE9A4;
+extern u8 *D_800DE9A4;
 extern PkgEntry D_80117C60[PKG_ENTRIES];
 
 void *func_8009CC78(s32 index, void *dest, s8 wait);

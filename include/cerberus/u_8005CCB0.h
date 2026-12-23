@@ -2,8 +2,69 @@
 #define U_8005CCB0_H
 
 #include "types.h"
+#include "u_8009D0BC.h"
 
-void func_8005D0C8(void *bank, s32 program, s32 tone);
+/* What one sound effect voice is playing. */
+typedef struct {
+    SfxSample *sample;
+    s32 level;
+    s32 frequency;
+} SfxSlot;
+
+extern SfxSlot D_800E0494[SFX_VOICES];
+extern SfxSlot D_800E0594[SFX_VOICES];
+extern s16 D_800C9FB0; /* sound effect volume */
+
+extern SfxBank *D_800DE8BC;
+extern SfxBank *D_800DE8E4;
+extern s32 D_800DE91C;
+extern u8 *D_800DE944;
+
+/* Controller state, one entry for each port. */
+extern s32 D_800DDD00[2];
+extern s32 D_800DDD08[2];
+extern s32 D_800DDD10[2];
+extern s32 D_800DDD18[2];
+extern u8 D_800DDD24[2];
+
+/* Callbacks filled in by func_8005D800. */
+extern void (*D_8011B774)();
+extern s32 (*D_8011D658)();
+extern s32 (*D_8011D668)();
+extern void (*D_8011DCB0)();
+extern void (*D_801246D8)();
+extern void (*D_801246E8)();
+extern void (*D_801246EC)();
+extern void (*D_801246F4)();
+extern void (*D_801246F8)();
+extern void (*D_80124704)();
+
+/* Functions of other areas. */
+s32 func_8002CF00(s32 port);
+void func_80034748(void);
+void func_80034750(void);
+void func_8004020C(void);
+void func_8004029C(void);
+void func_800402C4(void);
+void func_80040340(void);
+void func_80046A1C(void);
+void func_80048250(void);
+void func_80059338(void);
+void func_8005944C(void);
+void func_8005F1D0(s32 x, s32 y, s32 width, s32 height);
+
+void func_8005CCB0(void);
+void func_8005CCEC(void);
+void func_8005D0C8(SfxBank *bank, s32 program, u32 voice);
+void func_8005D34C();
+void func_8005D5C8();
+void func_8005D8BC(void);
+void func_8005DB14(void);
+void func_8005DB54(void);
+void func_8005DB8C(void);
+void func_8005DB94();
+void func_8005DC6C();
+void func_8005DCCC();
 s32 func_8005DC64(void);
 
 #endif

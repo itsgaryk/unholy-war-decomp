@@ -1,19 +1,145 @@
 #include "common.h"
 #include "u_8005CCB0.h"
+#include "system_scratch.h"
+#include "u_80098270.h"
+#include "u_80099C40.h"
+#include "u_8009CC78.h"
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005CCB0);
+static inline SfxSample *SfxBankSample(SfxBank *bank, s32 program)
+{
+    if (bank == NULL) {
+        return NULL;
+    }
+    if (program < bank->count) {
+        return &bank->samples[program];
+    }
+    return &bank->samples[0];
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005CCEC);
+static inline s8 IsSfxPlaying(SfxSample *sample, u32 voice)
+{
+    s32 playing;
 
+    playing = 0;
+    if (voice < SFX_VOICES) {
+        if (D_800E0594[voice].sample == sample) {
+            playing = func_8009D420(voice) != 0;
+        }
+    }
+    return playing;
+}
+
+void func_8005CCB0(void)
+{
+    s32 voice;
+
+    for (voice = 0; voice < SFX_VOICES; voice++) {
+        func_8009D450(voice);
+    }
+}
+
+/* Starts again whatever the voices were playing. */
+void func_8005CCEC(void)
+{
+    s32 voice;
+    SfxSlot *slot;
+
+    for (voice = 0; voice < SFX_VOICES; voice++) {
+        slot = &D_800E0494[voice];
+        if (slot->sample != NULL) {
+            func_8009D278(voice, slot->level);
+            func_8009D330(voice, slot->frequency);
+            func_8009D384(voice, slot->sample, slot->sample->unk6, 0, slot->sample->unk6);
+        }
+    }
+}
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005CD84);
+#else
+/* What is left: 4 words: the product is formed in another register. */
+void func_8005CD84(SfxBank *bank, s32 program, u32 voice, s32 ratio)
+{
+    SfxSample *sample;
+    s32 frequency;
 
+    if (voice != -1) {
+        sample = SfxBankSample(bank, program);
+        if (IsSfxPlaying(sample, voice)) {
+            frequency = (ratio * sample->frequency) >> 12;
+            func_8009D330(voice, frequency);
+            D_800E0494[voice].frequency = frequency;
+        }
+    }
+}
+#endif
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005CE74);
+#else
+/* What is left: the bank helper's NULL branch is laid out differently here. */
+void func_8005CE74(SfxBank *bank, s32 program, u32 voice, s32 volume)
+{
+    SfxSample *sample;
+    s32 level;
+
+    if (voice != -1) {
+        sample = SfxBankSample(bank, program);
+        if (IsSfxPlaying(sample, voice)) {
+            level = (D_800C9FB0 * volume) >> 16;
+            func_8009D278(voice, level);
+            D_800E0494[voice].level = level;
+        }
+    }
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005CF68);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D0C8);
+/* Forgets a sample on a voice, stopping the voice if it is still playing it. */
+void func_8005D0C8(SfxBank *bank, s32 program, u32 voice)
+{
+    SfxSample *sample;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D1B4);
+    if (voice != -1) {
+        sample = SfxBankSample(bank, program);
+        if (IsSfxPlaying(sample, voice)) {
+            func_8009D450(voice);
+        }
+        if (D_800E0494[voice].sample == sample) {
+            D_800E0494[voice].sample = NULL;
+        }
+    }
+}
+
+/* Reads both controllers. */
+void func_8005D1B4(void)
+{
+    s32 flags;
+
+    D_800DDD24[0] = D_800DDD20[0];
+    D_800DDD24[1] = D_800DDD20[1];
+    D_800DDD18[0] = D_800DDD10[0];
+    D_800DDD18[1] = D_800DDD10[1];
+    D_800DDD10[0] = func_80099E18(0);
+    D_800DDD10[1] = func_80099E18(1);
+    D_800DDD08[0] = D_800DDD00[0];
+    D_800DDD08[1] = D_800DDD00[1];
+    flags = SCRATCH->cdStatus & 0xC;
+    if (flags == 0) {
+        D_800DDD00[1] = D_800DDD10[1];
+        D_800DDD00[0] = D_800DDD10[0];
+    } else if (flags == 0xC) {
+        D_800DDD00[0] = func_8002CF00(0);
+        D_800DDD00[1] = func_8002CF00(1);
+    } else if (SCRATCH->cdStatus & 4) {
+        D_800DDD00[0] = func_8002CF00(0);
+        D_800DDD00[1] = D_800DDD10[0];
+    } else {
+        D_800DDD00[0] = D_800DDD10[0];
+        D_800DDD00[1] = func_8002CF00(1);
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D2F0);
 
@@ -21,17 +147,96 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D34C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D5C8);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D800);
+s32 func_8005D800(void)
+{
+    func_80034750();
+    func_8005F1D0(0, 0, 320, 240);
+    D_8011D668 = func_8005DC64;
+    D_8011D658 = func_8005DC64;
+    D_8011DCB0 = func_8005DB8C;
+    D_8011B774 = func_8005DB8C;
+    D_801246D8 = func_8005DB8C;
+    D_80124704 = func_8005DB94;
+    D_801246E8 = func_8005DC6C;
+    D_801246EC = func_8005D34C;
+    D_801246F4 = func_8005DCCC;
+    D_801246F8 = func_8005D5C8;
+    return 1;
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D8BC);
+void func_8005D8BC(void)
+{
+    func_80034748();
+}
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D8DC);
+#else
+/* What is left: 3 words: the constant offset's ori is scheduled earlier. */
+void func_8005D8DC(void)
+{
+    u8 *bank;
 
+    D_800DE944 = func_8009CC78(28, D_800DE9A4 + 0x8F000, 1);
+    func_8009CC78(29, D_800DE9A4, 1);
+    func_80098E9C(D_800DE9A4 + func_8009CED0(0), 0, 1);
+    func_8009D0BC(0);
+    bank = D_800DE9A4 + func_8009CED0(1);
+    func_8009D5CC(bank, func_8009CEB8(1));
+    while (!func_8009D5EC()) {
+    }
+    D_800DE91C = 0;
+    D_800DE8F8 = (PkgEntry *)(D_800DE9A4 + 0x8F000);
+    func_8004020C();
+    D_800DE8BC = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C)));
+    func_80059338();
+    func_80048250();
+    func_80046A1C();
+}
+#endif
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DA04);
+#else
+/* What is left: 3 words: the constant offset's ori is scheduled earlier. */
+void func_8005DA04(void)
+{
+    u8 *bank;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DB14);
+    D_800DE944 = func_8009CC78(0, D_800DE9A4 + 0x90800, 1);
+    func_8009CC78(1, D_800DE9A4, 1);
+    func_80098E9C(D_800DE9A4 + func_8009CED0(0), 1, 1);
+    func_8009D0BC(1);
+    bank = D_800DE9A4 + func_8009CED0(1);
+    func_8009D5CC(bank, func_8009CEB8(1));
+    while (!func_8009D5EC()) {
+    }
+    D_800DE91C = 0;
+    D_800DE8F8 = (PkgEntry *)(D_800DE9A4 + 0x90800);
+    func_800402C4();
+    D_800DE8E4 = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C)));
+}
+#endif
 
+void func_8005DB14(void)
+{
+    func_8005944C();
+    func_8009D514(D_800DE8BC);
+    D_800DE8BC = NULL;
+    func_8004029C();
+}
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DB54);
+#else
+/* What is left: the original loads the argument after moving the stack pointer. */
+void func_8005DB54(void)
+{
+    func_8009D514(D_800DE8E4);
+    D_800DE8E4 = NULL;
+    func_80040340();
+}
+#endif
 
 void func_8005DB8C(void)
 {

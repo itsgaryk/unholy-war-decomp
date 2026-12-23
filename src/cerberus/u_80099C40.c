@@ -64,9 +64,9 @@ s32 func_80099DEC(s32 port)
     return D_80117890[port].status == 0xFF;
 }
 
-void func_80099E18(s32 port)
+s32 func_80099E18(s32 port)
 {
-    func_80099CA0(port);
+    return func_80099CA0(port);
 }
 
 #ifndef NON_MATCHING
