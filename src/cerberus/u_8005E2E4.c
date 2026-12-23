@@ -117,7 +117,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F31C);
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_800601F0);
 #else
-/* What is left: 4 words: the original loads mover->info before setting cost = 1, and multiplies into $a3 rather than $v1. */
+/* What is left: 2 words: the original loads mover->info before setting cost = 1. */
 s32 func_800601F0(CellRef *from, CellRef *to, Mover *mover)
 {
     u32 steps;
