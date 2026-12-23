@@ -6,6 +6,8 @@
 #include "u_8002B57C.h"
 #include "u_80034748.h"
 #include "u_800634F0.h"
+#include "u_80040028.h"
+#include "u_800539F8.h"
 #include "u_8003427C.h"
 #include "u_80038CA0.h"
 #include "u_8004D55C.h"
@@ -15,7 +17,164 @@
 
 Object *D_800DE70C; /* the one that is drawn */
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001D494);
+/* The matrix that turns a part that g_partMatrix puts at g_viewPosition into the view, and the way
+ * from the part to the eye. */
+#define GET_PART_VIEW(eye)                                                    \
+    gte_ldclmv(&g_partMatrix.m[0][0]);                                        \
+    gte_rtir();                                                               \
+    (eye).vx = (g_eyePosition.x - g_partMatrix.t[0]) >> 8;                    \
+    gte_stclmv(&g_partToView.m[0][0]);                                        \
+    gte_ldclmv(&g_partMatrix.m[0][1]);                                        \
+    gte_rtir();                                                               \
+    (eye).vy = (g_eyePosition.y - g_partMatrix.t[1]) >> 8;                    \
+    gte_stclmv(&g_partToView.m[0][1]);                                        \
+    gte_ldclmv(&g_partMatrix.m[0][2]);                                        \
+    gte_rtir();                                                               \
+    (eye).vz = (g_eyePosition.z - g_partMatrix.t[2]) >> 8;                    \
+    gte_stclmv(&g_partToView.m[0][2]);                                        \
+    TRANSPOSE((RotMatrix *)&g_partMatrix, &g_viewRotation)
+
+/* The direction from which a part is seen, as the part has it. */
+#define TURN_EYE(eye)                                                         \
+    gte_SetRotMatrix(&g_viewRotation);                                        \
+    gte_ldv0(&(eye));                                                         \
+    gte_rtv0();                                                               \
+    do {                                                                      \
+        gte_stsv(&g_eyeDirection);                                            \
+    } while (0)
+
+/* Sets the matrices for a part, and finds the direction from which it is seen. */
+#define SET_PART_VIEW(eye)                                                    \
+    do {                                                                      \
+        do {                                                                  \
+            WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);           \
+        } while (0);                                                          \
+        GET_PART_VIEW(eye);                                                   \
+    } while (0);                                                              \
+    TURN_EYE(eye)
+
+/* The part of another model that is at the same place in it as this one in its own. */
+#define SAME_PART(model, object, part)                                        \
+    ((MeshPart *)((s32)(model) + ((s32)(part) - (s32)(object))))
+
+/* The animation that gives a part its shape, and the frame in it. */
+#define GET_PART_ANIM(part, frame, anim)                                                      \
+    do {                                                                                      \
+        if (D_800DE70C->unkA4.value & 1) {                                                    \
+            anim = D_800DE70C->unk7C;                                                         \
+        } else {                                                                              \
+            anim = ((Anim **)D_800DE70C->unk7C)[((part)->place >> 4) & 0xFF];                 \
+        }                                                                                     \
+        frame = (part)->place >> 12;                                                          \
+    } while (0)
+
+/* Gives a part of a model the shape that a track has. The number of the track is copied: without that
+ * its offset would be moved out of the loop over the cameras. */
+#define SHAPE_MODEL_PART(frame, anim, track, index, model, part)                              \
+    index = track;                                                                            \
+    if (index >= 0 && (model)->unk80 != 0) {                                                  \
+        func_8002ECE0(frame, &anim->tracks[4][index], (Mesh *)(model), part);                 \
+    }
+
+/* Draws the faces of one part of an object, or its trail, for each camera, and its shadow. */
+void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
+{
+    SVECTOR eye;
+    void (*draw)(ModelVertex *vertices, ModelFace *faces, s32 count);
+    ObjectTrack *trail;
+    s32 frame;
+    Anim *anim;
+    Camera *camera;
+    s32 i;
+    s32 active;
+    s32 index; /* the trail (from 1), then the track */
+    Object *model;
+    MeshPart *shown;
+
+    if (part->faceCount == 0) {
+        return;
+    }
+    anim = NULL;
+    draw = func_8008FA38;
+    if (object->unk50 == 0) {
+        draw = func_80092010;
+        if (track >= 0) {
+            GET_PART_ANIM(part, frame, anim);
+        }
+    } else {
+        if (!(track & 0x40)) {
+            draw = func_800907B0;
+        }
+        SCRATCHPAD->unkA8 = (s32)(D_800DE988->unk98 + *(u16 *)&object->unk52 * 4 + part->firstFace * 16);
+    }
+    *(RotMatrix *)&g_partMatrix = node->rotation;
+    index = part->place & 0xF;
+    if (index != 0) {
+        trail = &object->tracks[index - 1];
+        active = 0;
+        if ((object->flags & 8) || (trail->unk0B & 1)) {
+            active = 1;
+        }
+        if (!active && trail->unk0A == 0) {
+            return;
+        }
+        if (!(s8)func_8001D2BC((Trail *)trail, object->vertices,
+                               &((ModelFace *)object->faces)[part->firstFace], active)) {
+            return;
+        }
+    }
+    g_flags &= ~1;
+    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+        D_800DDD58 = camera;
+        if (part->place & 0xF) {
+            func_800942EC((Trail *)trail, object->vertices,
+                          &((ModelFace *)object->faces)[part->firstFace]);
+            continue;
+        }
+        if (camera->flags & 2) {
+            model = (Object *)camera->unkB8;
+            if (model != NULL) {
+                shown = SAME_PART(model, object, part);
+            } else {
+                model = object;
+                shown = part;
+            }
+            if (shown->faceCount != 0) {
+                if (anim != NULL) {index = track; if (index >= 0 && model->unk80 != 0) {func_8002ECE0(frame, &anim->tracks[4][index], (Mesh *)model, shown);}
+}
+                /* The products in a loop inside this one: the branches and registers need it. */
+                do {
+                    WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);
+                    do {
+                        GET_PART_VIEW(eye);
+                    } while (0);
+                    TURN_EYE(eye);
+                } while (0);
+                draw(model->vertices, &((ModelFace *)model->faces)[shown->firstFace],
+                     shown->faceCount);
+                draw = func_800907B0;
+            }
+        }
+        if (g_flags & 0x20000) {
+            model = ((WarriorData *)object->data)->side->objects[2];
+            if (model == NULL) {
+                model = ((WarriorData *)object->data)->side->objects[1];
+            }
+            if (model != NULL) {
+                shown = SAME_PART(model, object, part);
+            } else {
+                model = object;
+                shown = part;
+            }
+            if (shown->faceCount != 0) {
+                if (anim != NULL && i == 0) {index = track; if (index >= 0 && model->unk80 != 0) {func_8002ECE0(frame, &anim->tracks[4][index], (Mesh *)model, shown);}
+}
+                func_800929C4(model->vertices, &((ModelFace *)model->faces)[shown->firstFace],
+                              shown->faceCount);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001DBAC);
 
@@ -347,7 +506,193 @@ void func_8001E6B8(Object *parent)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001F108);
+/* The dot product of a Vec3 and an SVECTOR. */
+#define VEC_DOT_SV(a, b)                                                      \
+    ({                                                                        \
+        s32 dot_;                                                             \
+        __asm__ volatile(                                                     \
+            "lw $12,0(%1)\n\tlh $13,0(%2)\n\tnop\n\tmult $12,$13\n\t"           \
+            "lw $12,4(%1)\n\tlh $13,2(%2)\n\t"                                 \
+            "mflo $8\n\tsrl $8,$8,12\n\tmfhi $9\n\tsll $9,$9,20\n\t"           \
+            "mult $12,$13\n\tlw $12,8(%1)\n\tlh $13,4(%2)\n\t"                 \
+            "mflo $10\n\tsrl $10,$10,12\n\tmfhi $11\n\tsll $11,$11,20\n\t"     \
+            "mult $12,$13\n\taddu $8,$8,$10\n\taddu $9,$9,$11\n\t"             \
+            "mflo $10\n\tsrl $10,$10,12\n\tmfhi $11\n\tsll $11,$11,20\n\t"     \
+            "addu $8,$8,$10\n\taddu $9,$9,$11\n\taddu %0,$8,$9"                 \
+            : "=r"(dot_)                                                      \
+            : "r"(a), "r"(b)                                                  \
+            : "$8", "$9", "$10", "$11", "$12", "$13");                        \
+        dot_;                                                                 \
+    })
+
+/* How large a shadow is, for how high above it the object is: from 1 down to a half. */
+#define GET_SHADOW_SCALE(height, scale)                                                      \
+    if ((height) <= 0xA000) {                                                                \
+        scale = 0x1000;                                                                      \
+    } else if ((height) > 0x64000) {                                                         \
+        scale = 0x800;                                                                       \
+    } else {                                                                                 \
+        scale = 0x1000 - FixedMul(FixedMul((height) - 0xA000, 45, 12), 0x800, 12);           \
+    }
+
+/* Gets an object ready to be drawn: whether it is in view, its colour, and its shadow. */
+void func_8001F108(Object *object)
+{
+    Vec3 place;
+    Camera *camera;
+    ObjectNode *shadow;
+    s32 visible;
+    s32 i;
+    s32 brightness;
+    s32 ambient;
+    s32 lit;
+    s32 height;
+    s32 scale;
+    s16 width;
+    s16 length;
+    CVECTOR *shade;
+
+    shadow = NULL;
+    visible = !(*(u8 *)&object->flags & 1);
+    if (visible) {
+        CVECTOR color;
+        Vec3 ground;
+
+        object->flags |= 1;
+        VEC_SUB(&place, &object->lastPosition, &object->unk40);
+        if ((s8)func_8001D090(&place, object->flags & 0x10 ? -1 : object->unk7A)) {
+            if (object->flags & 0x4000000) {
+                SCRATCHPAD->unkAC = D_8011D644[0].id;
+            } else if ((object->flags & 0x10) && ((MoverData *)object->data)->unk10 > 0) {
+                SCRATCHPAD->unkAC = func_80064A28();
+            }
+            if (object->flags & 0x100000) {
+                if (object->flags & 0x8000) {
+                    lit = *(s32 *)&object->red & 0xFFFFFF;
+                } else if ((s8)func_800394C8(&place, object->unk7A, -1, -1, NULL)) {
+                    lit = func_80038CA0((CVECTOR *)&object->red);
+                } else {
+                    visible = 0;
+                    goto hidden;
+                }
+                SCRATCHPAD->unkA4 = lit | ((((u32)object->flags >> 17) << 29) | 0x1000000);
+            } else {
+                if (object->flags & 0x1000) {
+                    s32 level = (D_800DE93C >> 5) + 0x7F;
+
+                    if ((u32)level > 0xFF) {
+                        level = 0xFF;
+                    }
+                    *(s32 *)&color = ((level & 0xFF) << 16) | ((level & 0xFF) << 8) | level;
+                    shade = &color;
+                    brightness = 0x1000 - D_800DE93C;
+                    ambient = 0x1000;
+                } else {
+                    shade = NULL;
+                    if (object->flags & 0x80) {
+                        brightness = 0;
+                        ambient = -1;
+                    } else if (!(object->flags & 0x8000)) {
+                        brightness = -1;
+                        ambient = -1;
+                    } else {
+                        brightness = 0x1000;
+                        ambient = 0x1000;
+                    }
+                }
+                if (!(s8)func_800394C8(&place, object->unk7A, brightness, ambient, shade)) {
+                    visible = 0;
+                    goto hidden;
+                }
+            }
+            func_800350F0(object->unk60);
+            object->flags &= ~1;
+        }
+        if (object->flags & 0x10) {
+            if (object->ground == NULL) {
+                object->unkC8->flags |= 4;
+            } else {
+                object->nodeFlags &= ~4;
+                if (object->unkC8->flags & 4) {
+                    object->unkC8->flags &= ~4;
+                } else if (!(object->unkC8->flags & 1)) {
+                    VEC_SUB(&ground, &object->unkC8->position, &object->unkC8->unk40);
+                    height = object->position.y - object->unk40.y - ground.y;
+                    SCRATCHPAD->shadowCenter.vx = ground.x >> 5;
+                    SCRATCHPAD->shadowCenter.vy = ground.y >> 5;
+                    SCRATCHPAD->shadowCenter.vz = ground.z >> 5;
+                    GET_SHADOW_SCALE(height, scale)
+                    SCRATCHPAD->shadowCenter.pad = scale;
+                    g_flags |= 0x20000;
+                }
+            }
+        } else {
+            shadow = object->unkC8;
+            if (shadow != NULL) {
+                if ((shadow->flags & 5) || object->ground == NULL) {
+                    if (shadow != NULL) {
+                        if (object->ground != NULL) {
+                            shadow->flags &= ~4;
+                        } else {
+                            shadow->flags |= 4;
+                        }
+                        shadow = NULL;
+                    }
+                } else {
+                    VEC_SUB(&g_viewPosition, &shadow->position, &shadow->unk40);
+                    height = object->position.y - object->unk40.y - g_viewPosition.y;
+                    width = shadow->unk5C;
+                    length = shadow->unk5E;
+                    shadow->unk60.half[1] = object->targetHeading;
+                    if (height > 0xA000) {
+                        if (height > 0x64000) {
+                            scale = 0x800;
+                        } else {
+                            scale = 0x1000 - FixedMul(FixedMul(height - 0xA000, 45, 12), 0x800, 12);
+                        }
+                        shadow->unk5C = width * scale >> 12;
+                        shadow->unk5E = length * scale >> 12;
+                    }
+                }
+            }
+        }
+    }
+hidden:
+    object->flags &= ~0x80;
+    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+        camera->unk02 = 0;
+        if (!visible) {
+            camera->unkB8 = 0;
+            camera->flags &= ~2;
+        } else {
+            if (camera->flags & 2) {
+                Vec3 delta;
+
+                delta.x = g_eyePosition.x - place.x;
+                delta.y = g_eyePosition.y - place.y;
+                delta.z = g_eyePosition.z - place.z;
+                if ((object->flags & 0x10) &&
+                    func_8003524C(delta.x, delta.y, delta.z) > 0x50000) {
+                    camera->unkB8 = (s32)((WarriorData *)object->data)->side->objects[1];
+                }
+                if (object->unk98.vx != 0 || object->unk98.vz != 0) {
+                    if (VEC_DOT_SV(&delta, &object->unk98) < 0) {
+                        camera->unk02 += 0x280;
+                    } else {
+                        camera->unk02 -= 0x140;
+                    }
+                }
+            }
+            if (shadow != NULL) {
+                func_80092FD4(shadow);
+            }
+        }
+    }
+    if (shadow != NULL) {
+        shadow->unk5C = width;
+        shadow->unk5E = length;
+    }
+}
 
 /* Draws an object with its trails. */
 void func_8001F84C(Object *object)
@@ -470,34 +815,6 @@ draw:
         } while (object != NULL);
     }
 }
-
-/* Sets the matrices for a part that g_partMatrix puts at g_viewPosition, and finds the direction from
- * which it is seen. */
-#define SET_PART_VIEW(eye)                                                    \
-    do {                                                                      \
-        do {                                                                  \
-            WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);           \
-        } while (0);                                                          \
-        gte_ldclmv(&g_partMatrix.m[0][0]);                                    \
-        gte_rtir();                                                           \
-        (eye).vx = (g_eyePosition.x - g_partMatrix.t[0]) >> 8;                \
-        gte_stclmv(&g_partToView.m[0][0]);                                    \
-        gte_ldclmv(&g_partMatrix.m[0][1]);                                    \
-        gte_rtir();                                                           \
-        (eye).vy = (g_eyePosition.y - g_partMatrix.t[1]) >> 8;                \
-        gte_stclmv(&g_partToView.m[0][1]);                                    \
-        gte_ldclmv(&g_partMatrix.m[0][2]);                                    \
-        gte_rtir();                                                           \
-        (eye).vz = (g_eyePosition.z - g_partMatrix.t[2]) >> 8;                \
-        gte_stclmv(&g_partToView.m[0][2]);                                    \
-        TRANSPOSE_MATRIX((RotMatrix *)&g_partMatrix, &g_viewRotation);        \
-    } while (0);                                                              \
-    gte_SetRotMatrix(&g_viewRotation);                                        \
-    gte_ldv0(&(eye));                                                         \
-    gte_rtv0();                                                               \
-    do {                                                                      \
-        gte_stsv(&g_eyeDirection);                                            \
-    } while (0)
 
 /* Draws the faces of one part. */
 void func_8001FC9C(ObjectNode *node)

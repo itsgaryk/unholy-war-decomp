@@ -378,5 +378,8 @@ s32 func_80039D50(SVECTOR *position, s32 level);
 void func_8008E61C(Material *material, ModelVertex **corners, u32 *uvs, s32 step);
 void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count);
 void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count);
+void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count);
+void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count);
+void func_800929C4(ModelVertex *vertices, ModelFace *face, s32 count);
 
 #endif
