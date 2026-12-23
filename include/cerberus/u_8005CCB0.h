@@ -1,6 +1,7 @@
 #ifndef U_8005CCB0_H
 #define U_8005CCB0_H
 
+#include "object.h"
 #include "types.h"
 #include "u_8009D0BC.h"
 
@@ -39,7 +40,20 @@ extern void (*D_801246F4)();
 extern void (*D_801246F8)();
 extern void (*D_80124704)();
 
+/* What a scene keeps loaded. */
+typedef struct {
+    u8 unk0[8];
+    struct {
+        Object *object;
+        s32 unk4;
+    } slots[3];
+} SceneData;
+
+extern SceneData *D_800DE904;
+
 /* Functions of other areas. */
+void func_8003083C(Object *object, s32 direction);
+s32 func_8005A444(void *arg0);
 s32 func_8002CF00(s32 port);
 void func_80034748(void);
 void func_80034750(void);
@@ -56,6 +70,7 @@ void func_8005F1D0(s32 x, s32 y, s32 width, s32 height);
 void func_8005CCB0(void);
 void func_8005CCEC(void);
 void func_8005D0C8(SfxBank *bank, s32 program, u32 voice);
+s8 func_8005D2F0(Object *object);
 void func_8005D34C();
 void func_8005D5C8();
 void func_8005D8BC(void);
@@ -64,6 +79,7 @@ void func_8005DB54(void);
 void func_8005DB8C(void);
 void func_8005DB94();
 void func_8005DC6C();
+void func_8005DDEC(void);
 void func_8005DCCC();
 s32 func_8005DC64(void);
 
