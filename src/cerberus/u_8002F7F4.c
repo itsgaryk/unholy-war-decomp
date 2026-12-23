@@ -13,7 +13,7 @@
 #include "u_8005E2E4.h"
 #include "u_80071BFC.h"
 #include "u_800539F8.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "gte.h"
 #include "strategy.h"
 
@@ -541,7 +541,7 @@ void func_80031220(View *view, s32 time)
         func_80030C04(view, distance, 0x1000, 0x1000);
     }
     if (view->screen == 0) {
-        view->screen = func_8005F124(g_cameras);
+        view->screen = GetDefaultScreenDistance(g_cameras);
     }
     D_800DFE5C.start = g_cameras[0].view;
     SET_ANGLE_CHANGE(D_800DFE5C.change.unk00, D_800DFE5C.start.unk00, view->unk00);
@@ -640,7 +640,7 @@ void func_80031B8C(View *view)
             s32 screen = D_800DFE5C.start.screen + FixedMul(D_800DFE5C.change.screen, done, 12);
 
             if (view == &g_cameras[0].view) {
-                func_8005F01C((Camera *)((u8 *)view - 4), screen);
+                SetCameraScreenDistance((Camera *)((u8 *)view - 4), screen);
             } else {
                 view->screen = screen;
             }
@@ -962,7 +962,8 @@ follow:
             view->to = D_8011DFC0.to->position;
             view->from = D_8011DFC0.from->position;
             view->unk04 = D_8011DFC0.from->unk54.half[0];
-            func_8005F01C(g_cameras, func_8005F054(g_cameras, D_8011DFC0.from->unk54.half[1]));
+            SetCameraScreenDistance(
+                g_cameras, GetScreenDistanceForAngle(g_cameras, D_8011DFC0.from->unk54.half[1]));
         }
         D_8011DFC0.from = NULL;
         D_8011DFC0.to = NULL;

@@ -6,14 +6,14 @@
 #include "u_8005CCB0.h"
 #include "u_80083BBC.h"
 #include "u_80098270.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "u_8009CC78.h"
 #include "u_800539F8.h"
 #include "u_8002F7F4.h"
 #include "u_8008824C.h"
 #include "u_80079138.h"
 #include "u_8005C068.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_80071BFC.h"
 #include "u_80040340.h"
 #include "u_8004D55C.h"
@@ -2229,7 +2229,7 @@ void func_8006BC14(void)
                             kind = 10;
                         }
                         sprintf(text, D_800DDDC0, D_8011C5B4[side].unk04);
-                        func_80037384(POSITION(x, 50), (s32)text, kind, (s32)g_fontSheets);
+                        DrawShadowedText(POSITION(x, 50), (s32)text, kind, (s32)g_fontSheets);
                         g_drawColor = 0;
                     }
                 }

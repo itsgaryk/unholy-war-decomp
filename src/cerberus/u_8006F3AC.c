@@ -8,9 +8,9 @@
 #include "u_8006CA3C.h"
 #include "u_8006F3AC.h"
 #include "u_80071BFC.h"
-#include "u_80078CD4.h"
+#include "ground_marks.h"
 #include "u_80079138.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "u_80082498.h"
 #include "u_8008E254.h"
 #include "u_80099C40.h"
@@ -34,7 +34,7 @@ s8 D_800DDDBC;
 static __inline__ void UseAction(void)
 {
     QueueBankSfx(D_800DE9B0, 12);
-    D_800DE955 = 7;
+    g_hudFlashFrames = 7;
     D_8011C1C8.state.highlight--;
 }
 
@@ -243,7 +243,7 @@ void func_8006F3AC(void)
             goto done;
         }
     }
-    func_800790B0();
+    PulseGroundCellMarks();
     if (D_8011BE5C.unk07 != 0) {
         func_8006E454();
         if (D_8011BE5C.unk07 != 0) {
@@ -255,7 +255,7 @@ void func_8006F3AC(void)
         D_8011BDFE[1][3] = D_8011BE12[1][3] = 0;
         if (!IS_BUSY()) {
             if (D_8011C1C8.state.highlight == 0) {
-                D_800DE955 = 0;
+                g_hudFlashFrames = 0;
                 D_8011C1C8.state.side = 1 - D_8011C1C8.state.side;
             }
             func_8007ACEC(&D_8011BE5C.goal);
@@ -290,7 +290,7 @@ void func_8006F3AC(void)
         value = D_8011BE5C.unk01 != -1 ? D_8011BE5C.unk01 : func_8007E9D8(2);
         if (value == 2 || value == 3) {
             func_8003E158();
-            func_80078F34();
+            ClearGroundCellMarks();
             if (value == 3) {
                 if (IS_BUSY()) {
                     if (D_8011BE5C.unk01 == -1) {
@@ -428,7 +428,7 @@ void func_8006F3AC(void)
                         }
                         D_8011BE5C.unk01 = 0;
                         D_8011BE5C.viewTime = 7;
-                        func_80078F34();
+                        ClearGroundCellMarks();
                         func_8003CD1C();
                         func_8003CCF0();
                     }
@@ -518,7 +518,7 @@ void func_8006F3AC(void)
                             TeamUnit *unit;
 
                             QueueBankSfx(g_menuSounds, 2);
-                            func_80078F34();
+                            ClearGroundCellMarks();
                             unit = D_8011C1C8.teams[side].units;
                             for (value = TEAM_UNITS; value != 0; value--, unit++) {
                                 if (unit->health > 0) {
@@ -527,7 +527,7 @@ void func_8006F3AC(void)
                             }
                             if (D_800DE9C4 != 0) {
                                 D_8011BE5C.state = TURN_RECALL;
-                                func_80078CD4();
+                                MarkGroundCells();
                             } else {
                                 func_80082498(0x80000010);
                             }
@@ -553,7 +553,7 @@ void func_8006F3AC(void)
         func_8003DE30();
         if (IS_PUSHED(side, PAD_TRIANGLE)) {
             QueueBankSfx(g_menuSounds, 1);
-            func_80078F34();
+            ClearGroundCellMarks();
             func_8003CD1C();
             func_8003F524(side, 0);
             D_8011BE5C.viewTime = 7;
@@ -576,7 +576,7 @@ void func_8006F3AC(void)
                     } else if (value > 0) {
                         func_80082498(0x80000009);
                     } else {
-                        func_80078F34();
+                        ClearGroundCellMarks();
                         object->flags |= 0x400;
                         func_8003D438(team->current, &object->position);
                         SET_CELL_OWNER(&pos, D_8011C1C8.state.side, team->current);
@@ -610,7 +610,7 @@ void func_8006F3AC(void)
             func_8003CD1C();
             func_8003E158();
             func_8003CCF0();
-            func_80078F34();
+            ClearGroundCellMarks();
             D_8011BE5C.state = TURN_PICK_NEW;
         } else {
             D_8011BE5C.unk01 = -1;
@@ -644,7 +644,7 @@ void func_8006F3AC(void)
                                         D_800DE8EC[D_8011BEE4[side + 1]].unk3E;
                                     D_8011C1C8.teams[D_8011C1C8.state.side]
                                         .totals[TOTAL_WARRIORS]++;
-                                    func_80078F34();
+                                    ClearGroundCellMarks();
                                     func_8003E0E8();
                                     value = -1;
                                     func_8003F760();
@@ -668,7 +668,7 @@ void func_8006F3AC(void)
     } else if (D_8011BE5C.state == TURN_RECALL) {
         if (IS_PUSHED(side, PAD_TRIANGLE)) {
             QueueBankSfx(g_menuSounds, 1);
-            func_80078F34();
+            ClearGroundCellMarks();
             func_8003E0E8();
         } else if (LookUnderCursor(side, team) & 1) {
             func_8003E210(side, team->current);
@@ -693,7 +693,7 @@ void func_8006F3AC(void)
         if (D_800DDDBC == 0) {
             D_8011BE5C.unit = &team->units[team->current];
             func_8006F2AC(side, team->current);
-            func_80078F34();
+            ClearGroundCellMarks();
             func_8003E0E8();
             D_8011BE5C.goal.to = func_80079284(side);
             D_8011BE5C.viewTime = 7;

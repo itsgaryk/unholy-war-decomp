@@ -11,8 +11,8 @@
 /* What the menu and text code uses from other areas and no header declares yet. Remove a line
  * once the owning unit's header has it. */
 
-extern s32 D_800DE660;
-extern s32 D_800DE9A8;
+extern s32 g_mapScrollRow;
+extern s32 g_backgroundPicture;
 extern s32 D_800E0994[];
 extern u8 D_8012487C[];
 extern SfxBank *D_800DE8E0;

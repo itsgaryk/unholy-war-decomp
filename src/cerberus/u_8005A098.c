@@ -1,18 +1,18 @@
 #include "common.h"
 #include "u_8005A098.h"
 #include "u_8004CF94.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_8009D798.h"
 #include "u_800386AC.h"
 #include "u_80098270.h"
-#include "u_8007EC44.h"
+#include "menu_screen.h"
 #include "u_8005E2E4.h"
 #include "u_80087CCC.h"
 #include "u_8009A3DC.h"
 #include "u_80038560.h"
 #include "u_80082498.h"
-#include "u_8008ACB0.h"
-#include "u_8006082C.h"
+#include "menu_control.h"
+#include "character_select.h"
 #include "u_800539F8.h"
 #include "u_8006F3AC.h"
 #include "u_8005944C.h"
@@ -365,7 +365,7 @@ void func_8005B010(void)
 /* One turn of the main loop: runs what the game's flags ask for, or a frame of the fight. */
 void func_8005B0D4(void)
 {
-    if ((s8)func_8005E2E4()) {
+    if ((s8)UpdatePauseMenu()) {
         FlushSfxQueue();
         return;
     }
@@ -394,7 +394,7 @@ void func_8005B0D4(void)
     }
     if (g_flags & 0x10000000) {
         FadeOutMusic();
-        func_80037710(0);
+        FadeOutScreen(0);
         g_flags &= ~0x10000000;
         ResetSceneLoad();
         g_flags |= 0x10040;
@@ -420,7 +420,7 @@ void func_8005B0D4(void)
         g_flags &= 0xDDFFFFBD;
         func_8003427C();
         if (g_flags & 0x8000) {
-            func_80037710(0);
+            FadeOutScreen(0);
             func_8005DB14();
         }
     }
@@ -430,10 +430,10 @@ void func_8005B0D4(void)
     }
     if (g_flags2 & 0x60000) {
         func_8008310C();
-    } else if ((g_flags & 0x8000) && (s8)func_8008DDAC()) {
+    } else if ((g_flags & 0x8000) && (s8)RunMenuFrame()) {
         return;
     }
-    if ((g_flags & 0x8000000) && (s8)func_8008DFC8()) {
+    if ((g_flags & 0x8000000) && (s8)UpdateDemo()) {
         return;
     }
     if (g_flags & 0x10000) {
@@ -453,7 +453,7 @@ void func_8005B0D4(void)
                 D_800DE9BC = 2;
             }
             if (g_flags & 0x8000000) {
-                func_80060898();
+                PickRandomFighters();
             }
         }
     } else if ((g_flags & 0x1000000) && (s8)func_80058524()) {
@@ -508,7 +508,7 @@ void func_8005B718(void)
         } else {
             x = 160;
         }
-        DrawString((x & 0xFFFF) | 0x840000, func_80038504(g_levelId), 1, (s32)g_fontSheets);
+        DrawString((x & 0xFFFF) | 0x840000, FindText(g_levelId), 1, (s32)g_fontSheets);
     }
 }
 
@@ -567,5 +567,5 @@ void func_8005BA58(void)
 
 void func_8005BAC0(void)
 {
-    func_8005DFAC();
+    UpdateFightFrame();
 }

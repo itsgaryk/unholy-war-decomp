@@ -79,8 +79,8 @@ extern char D_800DE6E4[]; /* "Load" */
 extern char D_800DE6EC[]; /* "Save" */
 extern char D_800DE6F4[]; /* "Accept" */
 extern s32 g_drawColor;    /* the colour of the text, 0 for its own */
-extern u8 *D_800DE998;
-extern u8 *D_800DE9A8;
+extern u8 *g_loadedFile;
+extern u8 *g_backgroundPicture;
 
 void UpdateLoadGameScreen(void);
 void UpdateSaveGameScreen(void);
@@ -92,13 +92,13 @@ s32 func_800C26C8(s32 port, char *name, s32 blocks);
 s32 func_800C2950(s32 port);
 
 /* Functions of other areas. Their own headers give some of these other types. */
-s32 func_80037384(s32 xy, char *text, s32 style, SheetRef *sheet);
-void func_800374C0(s32 xy, s32 a, DrawnImage *image, s32 c);
-void func_80037600(s32 a, u8 *value);
-void func_80037710(s32 colour);
-void func_80037848(s32 x);
-s32 func_80037EBC(s32 x);
-void func_800383C4(char *in, u16 *out, s32 length);
+s32 DrawShadowedText(s32 xy, char *text, s32 style, SheetRef *sheet);
+void DrawShadowedImage(s32 xy, s32 a, DrawnImage *image, s32 c);
+void StartFileLoad(s32 a, u8 *value);
+void FadeOutScreen(s32 colour);
+void DrawExitPrompt(s32 x);
+s32 DrawAcceptPrompt(s32 x);
+void AsciiToFontCodes(char *in, u16 *out, s32 length);
 void func_8004045C(SheetRef *sheet, s32 index, DrawnImage **image);
 void func_8005AFEC(s32 colour);
 void func_8005B010(void);

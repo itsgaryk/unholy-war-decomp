@@ -14,7 +14,7 @@
 #include "u_8008824C.h"
 #include "u_80098270.h"
 #include "u_80099EA8.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "u_8009D838.h"
 #include "u_800A8698.h"
 
@@ -441,7 +441,7 @@ void func_800A9C98(void)
         D_800DE8A0 = 3;
         return;
     }
-    func_80078F34();
+    ClearGroundCellMarks();
     GET_VIEW(&view)
     if (D_800DE8A8->object != NULL) {
         D_800DE8A0 = 4;
@@ -775,7 +775,7 @@ void func_800AAC54(s32 player, s32 *flags)
         } else {
             MapPos other;
 
-            func_80078F34();
+            ClearGroundCellMarks();
             func_8003CD1C();
             func_8003CCF0();
             QueueBankSfx(D_800DE9B0, 17);
@@ -894,7 +894,7 @@ void func_800AAC54(s32 player, s32 *flags)
 void func_800ABDCC(s32 side, s32 health)
 {
     if (g_flags & 0x40000) {
-        D_8011C1C8.teams[side].units[D_8011DCF4[side][func_80060874(side)].unit].health = health;
+        D_8011C1C8.teams[side].units[D_8011DCF4[side][GetCurrentChoice(side)].unit].health = health;
     }
 }
 

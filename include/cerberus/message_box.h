@@ -1,5 +1,5 @@
-#ifndef U_800821EC_H
-#define U_800821EC_H
+#ifndef MESSAGE_BOX_H
+#define MESSAGE_BOX_H
 
 #include "types.h"
 #include "u_8005E2E4.h"
@@ -30,11 +30,11 @@ typedef struct {
     s16 height;
 } TextSize;
 
-extern MessageBox D_800E09A8;
+extern MessageBox g_messageBox;
 extern s32 D_800DE94C;
 extern void *D_800DE9B0;
 
 void func_800371D0(char *text, TextSize *size, u8 *font);
-void func_800821EC(char *text);
+void OpenMessageBox(char *text);
 
 #endif

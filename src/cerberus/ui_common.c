@@ -5,11 +5,11 @@
 #include "u_80098270.h"
 #include "u_80099C40.h"
 #include "u_8009CC78.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 
 s32 g_drawColor;
-s32 D_800DE998;
-s32 D_800DE9A8;
+s32 g_loadedFile;
+s32 g_backgroundPicture;
 
 /* The colour of a shadow under text or a picture: 0.8 times a colour of its own, or else grey. */
 static __inline__ void SetShadowColour(s32 colour)
@@ -26,7 +26,7 @@ static __inline__ void SetShadowColour(s32 colour)
 }
 
 /* Draws text with a shadow one pixel to the lower left. Returns the x where the text ends. */
-__inline__ s32 func_80037384(s32 xy, s32 text, s32 style, s32 sheet)
+__inline__ s32 DrawShadowedText(s32 xy, s32 text, s32 style, s32 sheet)
 {
     s32 colour = g_drawColor;
 
@@ -37,7 +37,7 @@ __inline__ s32 func_80037384(s32 xy, s32 text, s32 style, s32 sheet)
 }
 
 /* The same for a picture. */
-__inline__ void func_800374C0(s32 xy, s32 size, s32 picture, s32 mode)
+__inline__ void DrawShadowedImage(s32 xy, s32 size, s32 picture, s32 mode)
 {
     s32 colour = g_drawColor;
 
@@ -47,23 +47,23 @@ __inline__ void func_800374C0(s32 xy, s32 size, s32 picture, s32 mode)
     DrawImage(xy, size, picture, mode);
 }
 
-void func_80037600(s32 a, s32 value)
+void StartFileLoad(s32 a, s32 value)
 {
-    D_800DE998 = value;
+    g_loadedFile = value;
     ReadPackageFile(a, (void *)value, 0);
 }
 
-void func_80037624(void)
+void ForgetLoadedFile(void)
 {
-    if (D_800DE998 != 0) {
-        D_800DE998 = 0;
+    if (g_loadedFile != 0) {
+        g_loadedFile = 0;
     }
-    D_800DE9A8 = 0;
+    g_backgroundPicture = 0;
 }
 
 /* Fades the picture out in 15 steps, to white or to black. The loop is written with goto because
  * the compiler moves none of its constants out of it. */
-void func_80037644(s32 a, s32 toWhite)
+void FadeOutPicture(s32 a, s32 toWhite)
 {
     u32 now = SCRATCHPAD->ticks;
     s32 remaining = 15;
@@ -88,7 +88,7 @@ again:
     }
 }
 
-void func_80037710(s32 colour)
+void FadeOutScreen(s32 colour)
 {
     u32 now = SCRATCHPAD->ticks;
     s32 remaining = 15;
@@ -118,53 +118,53 @@ void func_80037710(s32 colour)
     }
 }
 
-void func_80037848(s32 x)
+void DrawExitPrompt(s32 x)
 {
     Picture *button;
 
-    func_8004045C(&D_8011BF60, 0, &button);
-    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    func_8004045C(&g_exitButton, 0, &button);
+    DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
-    func_80037384(POSITION(x, 215), (s32)D_800DDCA8, 8, (s32)g_fontSheets);
+    DrawShadowedText(POSITION(x, 215), (s32)g_exitText, 8, (s32)g_fontSheets);
 }
 
-s32 func_80037AD8(s32 x)
+s32 DrawSelectPrompt(s32 x)
 {
     Picture *button;
 
     func_8004045C(&D_8011BF70, 0, &button);
-    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
-    x = func_80037384(POSITION(x, 215), (s32)D_800DDCB0, 8, (s32)g_fontSheets) + 2;
+    x = DrawShadowedText(POSITION(x, 215), (s32)g_selectText, 8, (s32)g_fontSheets) + 2;
     func_8004045C(&D_8011BF78, 0, &button);
-    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     return x + PICTURE_WIDTH(button);
 }
 
-s32 func_80037EBC(s32 x)
+s32 DrawAcceptPrompt(s32 x)
 {
     Picture *button;
 
     func_8004045C(D_8011BF50, 0, &button);
-    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
-    return func_80037384(POSITION(x, 215), (s32)D_800DDCB8, 8, (s32)g_fontSheets);
+    return DrawShadowedText(POSITION(x, 215), (s32)g_acceptText, 8, (s32)g_fontSheets);
 }
 
-void func_8003814C(s32 x)
+void DrawContinuePrompt(s32 x)
 {
     Picture *button = (Picture *)D_8011BF50[0].id;
 
-    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
-    func_80037384(POSITION(x, 215), (s32) "Continue", 8, (s32)g_fontSheets);
+    DrawShadowedText(POSITION(x, 215), (s32) "Continue", 8, (s32)g_fontSheets);
 }
 
 /* The names of the battlefields. */
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80037384", D_8001884C);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/ui_common", D_8001884C);
 
 /* Turns ASCII into the two-byte codes of the console's font, high byte first. */
-void func_800383C4(u8 *in, u16 *out, s32 length)
+void AsciiToFontCodes(u8 *in, u16 *out, s32 length)
 {
     s32 code;
     s32 c;
@@ -196,9 +196,9 @@ void func_800383C4(u8 *in, u16 *out, s32 length)
             if (base != 0) {
                 s32 first = base + 0x1F;
 
-                code = D_800C5DD0[c - first];
+                code = g_punctuationCodes[c - first];
             } else {
-                code = D_800C5DC4[range].code + c - D_800C5DC4[range].first;
+                code = g_fontCodeRanges[range].code + c - g_fontCodeRanges[range].first;
             }
         }
         *out++ = ((u32)(code & 0xFF00) >> 8) | ((code & 0xFF) << 8);
@@ -208,14 +208,14 @@ void func_800383C4(u8 *in, u16 *out, s32 length)
     }
 }
 
-s32 func_80038504(s32 key)
+s32 FindText(s32 key)
 {
     u32 i;
 
     for (i = 0; i < 28; i++) {
-        if (key == D_800C5E14[i].key) {
-            return D_800C5E14[i].value;
+        if (key == g_textTable[i].key) {
+            return g_textTable[i].value;
         }
     }
-    return D_800C5E14[0].value;
+    return g_textTable[0].value;
 }

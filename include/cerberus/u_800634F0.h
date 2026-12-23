@@ -6,7 +6,7 @@
 #include "u_8002B57C.h"
 #include "u_80040028.h"
 #include "u_8005CCB0.h"
-#include "u_8006082C.h"
+#include "character_select.h"
 #include "u_80082498.h"
 #include "u_8009D0BC.h"
 #include "world.h"

@@ -16,11 +16,11 @@ s32 LoadScene(s32 id)
     u32 i;
 
     if (D_800DE728 == 0) {
-        file = *(s16 *)D_800C5E14[0].unk06;
+        file = *(s16 *)g_textTable[0].unk06;
         D_800DE728 = 1;
         for (i = 1; i < 0x1C; i++) {
-            if (id == D_800C5E14[i].key) {
-                file = *(s16 *)D_800C5E14[i].unk06;
+            if (id == g_textTable[i].key) {
+                file = *(s16 *)g_textTable[i].unk06;
                 break;
             }
         }

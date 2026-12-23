@@ -6,7 +6,7 @@
 #include "u_8001D088.h"
 #include "u_80040028.h"
 #include "u_8005E2E4.h"
-#include "u_8006082C.h"
+#include "character_select.h"
 #include "u_8009A3DC.h"
 
 /* The last eight hits of one side, shown as numbers that fly off its health bar? */

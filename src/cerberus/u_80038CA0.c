@@ -563,7 +563,7 @@ void func_8003A394(s32 side, s32 entry, FightHealth *health)
 static inline TeamUnit *GetFighter(s32 side)
 {
     if (!(g_flags & 2)) {
-        return &D_8011C5B4[side].units[D_8011DCF4[side][func_80060874(side)].unit];
+        return &D_8011C5B4[side].units[D_8011DCF4[side][GetCurrentChoice(side)].unit];
     }
     return &D_8011C5B4[side].units[D_8011C5B4[side].current];
 }

@@ -1,12 +1,12 @@
 #include "common.h"
 #include "strategy.h"
-#include "u_8006082C.h"
+#include "character_select.h"
 #include "u_80071BFC.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_80082498.h"
 #include "u_8006CA3C.h"
 
-s8 D_800DE954; /* whether it is shown */
+s8 g_hudShown; /* whether it is shown */
 
 /* Draws the picture that func_8004045C found, centred at x. The cast matters: POSITION masks
  * with 0xFFFF instead, and then 160 is taken from x rather than loaded again. */
@@ -15,7 +15,7 @@ s8 D_800DE954; /* whether it is shown */
 
 /* Draws whose turn it is and how many pieces are marked. It fades in and out as `shown` changes,
  * and the number changes with a flash. */
-void func_8006C520(s8 shown)
+void DrawMarkedPiecesHud(s8 shown)
 {
     Picture *picture;
     SheetRef *sheets;
@@ -23,21 +23,21 @@ void func_8006C520(s8 shown)
     s32 x;
     s32 y;
 
-    if (D_800DE954 != shown) {
-        D_800DE954 = !D_800DE954;
-        D_800DE956 = 7;
+    if (g_hudShown != shown) {
+        g_hudShown = !g_hudShown;
+        g_hudFadeFrames = 7;
     }
-    if (D_800DE956 != 0 && --D_800DE956 != 0) {
+    if (g_hudFadeFrames != 0 && --g_hudFadeFrames != 0) {
         /* mode holds the level first */
-        if (D_800DE954) {
-            mode = (7 - D_800DE956) * 127 / 7;
+        if (g_hudShown) {
+            mode = (7 - g_hudFadeFrames) * 127 / 7;
         } else {
-            mode = D_800DE956 * 127 / 7;
+            mode = g_hudFadeFrames * 127 / 7;
         }
         g_drawColor = GREY(mode);
         mode = 2;
     } else {
-        if (!D_800DE954) {
+        if (!g_hudShown) {
             return;
         }
         mode = 0;
@@ -51,18 +51,18 @@ void func_8006C520(s8 shown)
     DRAW_CENTRED(x, y, mode);
     y += 18;
     if (D_8011C1C8.state.highlight != 0) {
-        if (D_800DE956 == 0) {
-            if (D_800DE955 != 0 && --D_800DE955 != 0) {
+        if (g_hudFadeFrames == 0) {
+            if (g_hudFlashFrames != 0 && --g_hudFlashFrames != 0) {
                 s32 level;
 
-                if (D_800DE955 >= 3) {
+                if (g_hudFlashFrames >= 3) {
                     func_8004045C(&sheets[2], D_8011C1C8.state.highlight, &picture);
                     DRAW_CENTRED(x, y, 0);
-                    level = (7 - D_800DE955) * 255 / 4;
+                    level = (7 - g_hudFlashFrames) * 255 / 4;
                 } else {
                     func_8004045C(&sheets[2], D_8011C1C8.state.highlight - 1, &picture);
                     DRAW_CENTRED(x, y, 0);
-                    level = D_800DE955 * 85;
+                    level = g_hudFlashFrames * 85;
                 }
                 g_drawColor = GREY(level);
                 func_8004045C(&sheets[3], 0, &picture);

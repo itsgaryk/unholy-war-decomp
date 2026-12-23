@@ -9,12 +9,12 @@
 #include "u_8005A098.h"
 #include "u_80038560.h"
 #include "u_80098270.h"
-#include "u_8006082C.h"
+#include "character_select.h"
 #include "u_80079138.h"
 #include "u_8009A3DC.h"
 #include "u_800A8698.h"
 #include "u_8002F7F4.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "u_800634F0.h"
 #include "u_80099C40.h"
 #include "settings.h"
@@ -175,10 +175,10 @@ TeamUnit *func_8003AD84(void)
     s32 i;
 
     unit = NULL;
-    func_8006085C(&winnerSide, &winner);
+    GetRememberedChoice(&winnerSide, &winner);
     for (side = 0; side < 2; side++) {
         for (entry = D_8011DCF4[side], i = 0; entry->unit != -1; entry++, i++) {
-            if (func_800607A8(side, i)) {
+            if (IsCharacterOut(side, i)) {
                 D_8011C1C8.teams[1 - side].totals[TOTAL_KILLS]++;
                 D_8011C1C8.teams[side].units[entry->unit].health = 0;
                 func_8003C8F4(&D_8011C1C8.teams[side].units[entry->unit].position, &pos);
@@ -465,7 +465,7 @@ void func_8003B394(void)
 void func_8003BCD0(s32 index)
 {
     g_flags |= 0x200;
-    func_8006082C(index);
+    RememberLastChoice(index);
 }
 
 s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading)
@@ -1170,7 +1170,7 @@ void func_8003E210(s32 side, s32 index)
         func_8003E158();
         D_8011BE7C.unit = unit;
         D_8011BE7C.side = side;
-        func_8005E9FC(&D_8011BE7C.pulse, 2, 0x30003, 0x7F0000);
+        InitPingPong(&D_8011BE7C.pulse, 2, 0x30003, 0x7F0000);
         D_8011BE7C.colour = *(CVECTOR *)&D_8011BE7C.unit->object->red;
         D_8011BE7C.colour.cd = (unit->object->flags & 0x100000) != 0;
     }
@@ -1179,7 +1179,7 @@ void func_8003E210(s32 side, s32 index)
         s32 signedShade;
 
         D_8011BE7C.unit->object->flags |= 0x100000;
-        shade = func_8005EA70(&D_8011BE7C.pulse);
+        shade = StepPingPong(&D_8011BE7C.pulse);
         signedShade = (1 - D_8011BE7C.side * 2) * shade;
         D_8011BE7C.unit->object->red = 0x7F - signedShade;
         D_8011BE7C.unit->object->green = 0x7F - shade;
@@ -1703,7 +1703,7 @@ void func_8003FF34(s32 arg0)
     s32 state = func_8003F6CC();
 
     if (arg0 != 0 && (state == 0 || (state == 2 && D_800DE9C4 == 0))) {
-        func_80078F34();
+        ClearGroundCellMarks();
         func_8003F778(D_8011D670, (u32 (*)())func_8003FD08, arg0);
     }
 }

@@ -2,7 +2,7 @@
 #define U_80038560_H
 
 #include "types.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_8009C55C.h"
 
 extern s8 D_800DE728;

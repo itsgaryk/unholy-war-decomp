@@ -28,17 +28,17 @@ static inline void ResetStatus(s8 status)
 static inline void ShowFooter(char *message, char *action, s32 x)
 {
     if (message != NULL) {
-        func_80037384(XY(160, 195), message, 9, g_fontSheets);
+        DrawShadowedText(XY(160, 195), message, 9, g_fontSheets);
     } else {
         if (action != NULL) {
             DrawnImage *image;
 
             func_8004045C(D_8011BF50, 0, &image);
-            func_800374C0(XY(x, 213), 0, image, 0);
+            DrawShadowedImage(XY(x, 213), 0, image, 0);
             x += IMAGE_WIDTH(image) + 4;
-            x = func_80037384(XY(x & 0xFFFF, 215), action, 8, g_fontSheets) + 8;
+            x = DrawShadowedText(XY(x & 0xFFFF, 215), action, 8, g_fontSheets) + 8;
         }
-        func_80037848(x);
+        DrawExitPrompt(x);
         if (PRESSED(g_cardMenu.player) & 0x10) {
             QueueBankSfx(g_menuSounds, 1);
             g_cardMenu.flags &= ~CARD_OPEN;
@@ -84,21 +84,21 @@ static inline void DrawAnswers(s32 chosen, s32 colour)
     } else {
         g_drawColor = 0x80404040;
     }
-    func_80037384(XY(140, 201), D_800DE6DC, 9, g_fontSheets);
+    DrawShadowedText(XY(140, 201), D_800DE6DC, 9, g_fontSheets);
     g_drawColor = 0;
     if (chosen == 1) {
         g_drawColor = colour;
     } else {
         g_drawColor = 0x80404040;
     }
-    func_80037384(XY(180, 201), D_800DE6E0, 9, g_fontSheets);
+    DrawShadowedText(XY(180, 201), D_800DE6E0, 9, g_fontSheets);
     g_drawColor = 0;
 }
 
 /* Asks a yes or no question. */
 #define ASK(question, answer, colour)                                                              \
     {                                                                                              \
-        func_80037384(XY(160, 189), question, 9, g_fontSheets);                                      \
+        DrawShadowedText(XY(160, 189), question, 9, g_fontSheets);                                 \
         if (PRESSED(g_cardMenu.player) & 0xA000) {                                                 \
             SWITCH_ANSWER(answer);                                                                 \
         }                                                                                          \
@@ -113,11 +113,11 @@ void UpdateLoadGameScreen(void)
 
     if (!(g_flags2 & 8)) {
         if (g_flags & 0x8000) {
-            func_80037600(7, g_loadBuffer + 0x26800);
+            StartFileLoad(7, g_loadBuffer + 0x26800);
             g_cardMenu.buffer =
                 (SaveBlock *)(g_loadBuffer + (GetFileOffset(0) + 0x26800) + GetFileSize(0));
         } else {
-            func_80037600(7, g_loadBuffer + 0x42000);
+            StartFileLoad(7, g_loadBuffer + 0x42000);
             g_cardMenu.buffer = (SaveBlock *)(g_loadBuffer + 0x69100);
         }
         ResetStatus(-2);
@@ -125,13 +125,13 @@ void UpdateLoadGameScreen(void)
         g_cardMenu.unk08 = 0;
         g_cardMenu.flags = CARD_OPEN;
         g_flags2 = (g_flags2 | 8) & ~0x1000000;
-        func_8005E9FC(&g_cardMenu.glow, 7, 0x70000, 0xFF0055);
+        InitPingPong(&g_cardMenu.glow, 7, 0x70000, 0xFF0055);
         func_800C25A4(OnCardCommandDone);
         func_800C1770(0);
-        func_80037710(0);
+        FadeOutScreen(0);
         while (!IsReadDone()) {
         }
-        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+        g_backgroundPicture = g_loadedFile + GetFileOffset(0);
         func_8005AFEC(0);
     }
     ReadControllers(1);
@@ -191,8 +191,8 @@ void UpdateLoadGameScreen(void)
         }
     }
     BeginFrame();
-    LoadBackground((u32 *)D_800DE9A8);
-    result = func_8005EA70(&g_cardMenu.glow);
+    LoadBackground((u32 *)g_backgroundPicture);
+    result = StepPingPong(&g_cardMenu.glow);
     result = GREY(result);
     if (g_cardMenu.flags & CARD_LOADED) {
         if (--g_cardMenu.timer == 0) {
@@ -218,7 +218,7 @@ void UpdateLoadGameScreen(void)
         }
         func_800957C4(result);
     } else if (g_cardMenu.status >= 0) {
-        func_80037384(XY(160, 116), D_800CA0A0[g_cardMenu.status], 9, g_fontSheets);
+        DrawShadowedText(XY(160, 116), D_800CA0A0[g_cardMenu.status], 9, g_fontSheets);
     }
     if (g_cardMenu.flags & CARD_LOADED) {
         ShowFooter("Loading...", NULL, 0);
@@ -245,7 +245,7 @@ static inline void FillHeader(SaveHeader *header)
     header->magic[1] = 'C';
     header->iconType = 0x11;
     header->blocks = 1;
-    func_800383C4("The Unholy War", header->title, 0x20);
+    AsciiToFontCodes("The Unholy War", header->title, 0x20);
     FillData(header->unused, 0, sizeof(header->unused));
     header->palette = D_800CA080;
     header->icon = D_800CA000;
@@ -265,20 +265,20 @@ void UpdateSaveGameScreen(void)
     s32 i;
 
     if (!(g_flags2 & 4)) {
-        func_80037600(8, g_loadBuffer + 0x42000);
+        StartFileLoad(8, g_loadBuffer + 0x42000);
         g_cardMenu.buffer = (SaveBlock *)(g_loadBuffer + 0x69100);
         ResetStatus(-2);
         g_cardMenu.unk09 = -1;
         g_cardMenu.unk08 = 0;
         g_cardMenu.flags = CARD_OPEN;
         g_flags2 |= 4;
-        func_8005E9FC(&g_cardMenu.glow, 7, 0x70000, 0xFF0055);
+        InitPingPong(&g_cardMenu.glow, 7, 0x70000, 0xFF0055);
         func_800C25A4(OnCardCommandDone);
         func_800C1770(0);
-        func_80037710(0);
+        FadeOutScreen(0);
         while (!IsReadDone()) {
         }
-        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+        g_backgroundPicture = g_loadedFile + GetFileOffset(0);
         func_8005AFEC(0);
     }
     ReadControllers(1);
@@ -389,8 +389,8 @@ void UpdateSaveGameScreen(void)
         }
     }
     BeginFrame();
-    LoadBackground((u32 *)D_800DE9A8);
-    result = func_8005EA70(&g_cardMenu.glow);
+    LoadBackground((u32 *)g_backgroundPicture);
+    result = StepPingPong(&g_cardMenu.glow);
     result = GREY(result);
     if (g_cardMenu.flags & CARD_SAVED) {
         if (--g_cardMenu.timer == 0) {
@@ -431,7 +431,7 @@ void UpdateSaveGameScreen(void)
         }
         func_800957C4(result);
     } else if (g_cardMenu.status >= 0) {
-        func_80037384(XY(160, 116), D_800CA0A0[g_cardMenu.status], 9, g_fontSheets);
+        DrawShadowedText(XY(160, 116), D_800CA0A0[g_cardMenu.status], 9, g_fontSheets);
         if (g_cardMenu.status == 4) {
             if (PRESSED(g_cardMenu.player) & 0x40) {
                 QueueBankSfx(g_menuSounds, 2);
@@ -444,14 +444,14 @@ void UpdateSaveGameScreen(void)
                 ASK("Format memory card?", g_cardMenu.choice, result);
             }
         } else if (g_cardMenu.status == 7) {
-            func_80037384(XY(160, 195), "Saving games requires 1 block.", 9, g_fontSheets);
+            DrawShadowedText(XY(160, 195), "Saving games requires 1 block.", 9, g_fontSheets);
         }
     }
     if (g_cardMenu.flags & CARD_SAVED) {
         ShowFooter("Game saved.", NULL, 0);
     } else if ((g_cardMenu.flags & CARD_ASK_OVERWRITE) ||
                (g_cardMenu.status == 4 && !(g_cardMenu.flags & CARD_FORMAT))) {
-        func_80037EBC(124);
+        DrawAcceptPrompt(124);
     } else if (g_cardMenu.flags & CARD_FORMAT) {
         ShowFooter("Formatting...", NULL, 0);
     } else if (g_cardMenu.flags & (CARD_SAVING | CARD_SAVE)) {
@@ -486,7 +486,7 @@ void ShowMemoryCardWarning(void)
 
     func_800C1770(0);
     g_cardMenu.player = 0;
-    func_80037710(0);
+    FadeOutScreen(0);
     func_800C25B8(0, &command, &result);
     tries = 8;
     do {
@@ -543,7 +543,7 @@ void ShowMemoryCardWarning(void)
             DrawString(XY(0xA0, 0x64), "to save your current game.", 1, g_fontSheets);
             DrawString(XY(0xA0, 0x82), "Better have one ready.", 1, g_fontSheets);
             if (--result < 0) {
-                func_8003814C(120);
+                DrawContinuePrompt(120);
             }
             EndFrame();
             if (result < 0) {

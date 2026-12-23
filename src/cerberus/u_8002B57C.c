@@ -3,7 +3,7 @@
 #include "u_8002B57C.h"
 #include "u_80034748.h"
 #include "gte.h"
-#include "u_8006082C.h"
+#include "character_select.h"
 #include "settings.h"
 #include "u_8005BAE0.h"
 #include "u_8009D838.h"

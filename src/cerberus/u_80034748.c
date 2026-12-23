@@ -3,8 +3,8 @@
 #include "u_8004D55C.h"
 #include "font.h"
 #include "u_80034748.h"
-#include "u_8007EC44.h"
-#include "u_800821EC.h"
+#include "menu_screen.h"
+#include "message_box.h"
 #include "u_80098128.h"
 #include "u_8009B4E0.h"
 #include "u_8009CAB8.h"
@@ -268,8 +268,8 @@ s8 func_80034B4C(s32 *parts, s32 time)
                 random = frame;
             }
         }
-        if (D_800DE634 != 0) {
-            frame = func_800819D0(frame, count, ((BankFrames *)data)->speed,
+        if (g_menuLoaded != 0) {
+            frame = AnimateMenuImage(frame, count, ((BankFrames *)data)->speed,
                                   (BankImage *)entry->image);
             ((DrawnImage *)entry->image)->at.frame = entry->frames[frame];
         } else {

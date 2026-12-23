@@ -115,7 +115,7 @@ void func_80034544(void)
         }
         func_8002130C((ObjectNode *)g_world, NULL, 0x84);
         g_cameras[0].range = 0x7FFFF000;
-        func_8005F01C(&g_cameras[0], func_8005F124(&g_cameras[0]));
+        SetCameraScreenDistance(&g_cameras[0], GetDefaultScreenDistance(&g_cameras[0]));
     } else {
         func_80038E54();
     }
