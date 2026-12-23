@@ -707,15 +707,8 @@ s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, V
     return 0;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_8002669C);
-#else
-/* What is left: the code and all registers are right, but the frame is 8 bytes too small (29 words).
- * The original has room for one more register behind the two that it saves around the calls in the
- * last loop. That is probably the address of D_800DF7EC, in $t9 at first and then replaced by the
- * constant: it needs at least 9 weighted uses, and it has to be live together with nearest.
- * GET_LOCAL_CORNER_2 differs from GET_LOCAL_CORNER only in the scope of saved and in one more loop;
- * the other functions don't match with it. */
+/* GET_LOCAL_CORNER with saved in an inner block and one more loop. The other functions don't match
+ * with it. */
 #define GET_LOCAL_CORNER_2(to, sector, index)                                 \
     do {                                                                      \
         do {                                                                  \
@@ -757,7 +750,6 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_8002669C);
 s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec3 *to,
                   s32 targetAnswer)
 {
-    /* fromSector is reused for a side of the way, as otherSide */
     Vec3 left;
     Vec3 right;
     Vec3 move;
@@ -778,6 +770,7 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
     u32 mode;
     s32 i;
     s32 next;
+    s32 side; /* of the way: first a cross product, then the square of a distance */
     s32 otherSide;
     s32 cross;
     s32 nearest;
@@ -954,10 +947,10 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             GET_LOCAL_CORNER_2(left, sector, passage->left);
             VEC_SUB_PLAIN(&left, &left, &tracer.position);
             if (CROSS_XZ(&right, &left) < 0) {
-                fromSector = otherSide = 0;
+                side = otherSide = 0;
             } else {
-                fromSector = CROSS_XZ(&move, &left);
-                if (fromSector < 0 || (otherSide = CROSS_XZ(&right, &move)) < 0) {
+                side = CROSS_XZ(&move, &left);
+                if (side < 0 || (otherSide = CROSS_XZ(&right, &move)) < 0) {
                     right = left;
                     continue;
                 }
@@ -976,22 +969,14 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
                     }
                 } while (i-- != 0);
             }
-            do { /* this loop, and the last if written twice, give nearest its register */
-                if (cross > 0) {
-                    if (cross < nearest) {
-                        best = passage;
-                        nearest = cross;
-                    }
-                } else if (fromSector != 0 && otherSide != 0) {
-                    best = passage;
-                    goto chosen;
-                } else {
-                    if (cross < nearest) {
-                        best = passage;
-                        nearest = cross;
-                    }
-                }
-            } while (0);
+            if (cross <= 0 && side != 0 && otherSide != 0) {
+                best = passage;
+                goto chosen;
+            }
+            if (cross < nearest) {
+                best = passage;
+                nearest = cross;
+            }
             VEC_ADD(&right, &left, &move);
         } while (passage != sector->passages);
     chosen:
@@ -1027,11 +1012,11 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             }
             GET_LOCAL_CORNER_2(left, sector, before->left);
             VEC_SUB_PLAIN(&left, &left, &move);
-            fromSector = SQUARE_XZ(&left);
+            side = SQUARE_XZ(&left);
             GET_LOCAL_CORNER_2(right, sector, before->right);
             VEC_SUB_PLAIN(&right, &right, &move);
             otherSide = SQUARE_XZ(&right);
-            cross = fromSector;
+            cross = side;
             if (otherSide < cross) {
                 cross = otherSide;
             }
@@ -1041,11 +1026,11 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             }
             GET_LOCAL_CORNER_2(left, sector, after->left);
             VEC_SUB_PLAIN(&left, &left, &move);
-            fromSector = SQUARE_XZ(&left);
+            side = SQUARE_XZ(&left);
             GET_LOCAL_CORNER_2(right, sector, after->right);
             VEC_SUB_PLAIN(&right, &right, &move);
             otherSide = SQUARE_XZ(&right);
-            if (fromSector < cross || otherSide < cross) {
+            if (side < cross || otherSide < cross) {
                 best = after;
                 mode = 0;
             } else {
@@ -1103,7 +1088,9 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
                 }
             }
             D_800DF010[D_800DE718].back = back;
-            *reach = -1;
+            do { /* needed to match */
+                *reach = -1;
+            } while (0);
             func_80022C9C();
             if (*reach != 0) {
                 D_800DE718++;
@@ -1124,7 +1111,6 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
     } while (passage != best);
     return -1;
 }
-#endif
 
 /* The place beside a corner or an object that a way has to go around, on the side of the way: at a
  * right angle to it (delta), and as far away as the thing is large. */
