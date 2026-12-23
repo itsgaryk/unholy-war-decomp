@@ -483,10 +483,10 @@ void DropSurfaceEffect(Object *object)
         if (surface >= 0
             && ((object->flags & 0x40)
                 || g_time % (g_sceneData->slots[surface].period + 1) == 0)) {
-            drop = func_80035204(g_sceneData->slots[surface].source);
+            drop = CloneDisplayObject(g_sceneData->slots[surface].source);
             if (drop != NULL) {
                 drop->position = object->position;
-                func_8009EB70(&drop->rotation, object->heading + 0x800);
+                MakeRotationY(&drop->rotation, object->heading + 0x800);
                 drop->lastPosition = drop->position;
                 drop->unk74 = drop->unk76 = drop->unk78 = drop->unk7A = 0x180;
             }

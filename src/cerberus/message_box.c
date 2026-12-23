@@ -24,25 +24,25 @@ void OpenMessageBox(char *text)
     while ((end = strchr(line, '\n')) != NULL) {
         g_messageBox.lines[g_messageBox.lineCount++] = line;
         *end = 0;
-        func_800371D0(line, &size, D_8011BF48);
+        MeasureText(line, &size, D_8011BF48);
         if (size.width > g_messageBox.width) {
             g_messageBox.width = size.width;
         }
         line = end + 1;
     }
     g_messageBox.lines[g_messageBox.lineCount++] = line;
-    func_800371D0(line, &size, D_8011BF48);
+    MeasureText(line, &size, D_8011BF48);
     if (size.width > g_messageBox.width) {
         g_messageBox.width = size.width;
     }
     if (g_messageBox.kind == 2) {
         g_messageBox.lines[g_messageBox.lineCount++] = g_firstAnswerText;
-        func_800371D0(g_firstAnswerText, &size, D_8011BF48);
+        MeasureText(g_firstAnswerText, &size, D_8011BF48);
         if (size.width > g_messageBox.width) {
             g_messageBox.width = size.width;
         }
         g_messageBox.lines[g_messageBox.lineCount++] = g_secondAnswerText;
-        func_800371D0(g_secondAnswerText, &size, D_8011BF48);
+        MeasureText(g_secondAnswerText, &size, D_8011BF48);
         if (size.width > g_messageBox.width) {
             g_messageBox.width = size.width;
         }

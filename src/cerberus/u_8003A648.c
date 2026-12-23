@@ -1,6 +1,6 @@
 #include "common.h"
 #include "u_80034748.h"
-#include "u_80038CA0.h"
+#include "lighting.h"
 #include "u_8003A648.h"
 #include "u_8004D55C.h"
 #include "u_8005242C.h"
@@ -62,10 +62,10 @@ void func_8003A700(MapPos *pos, Vec3 *position)
     position->y = (position->y >> 3) << 5;
     position->z = (position->z >> 3) << 5;
     VEC_ADD(position, position, &g_mapGround->position);
-    if (!func_80035F58(g_mapGround, faces[0], position)) {
+    if (!IsOverFace(g_mapGround, faces[0], position)) {
         faces[0] = faces[1];
     }
-    func_800353B4(g_mapGround, faces[0] - g_mapGround->faces, position, position);
+    ProjectOntoFace(g_mapGround, faces[0] - g_mapGround->faces, position, position);
 }
 
 void func_8003A934(s32 level)
@@ -131,10 +131,11 @@ void func_8003AAE0(void)
                 func_8003C4FC(&pos, &search.position);
                 search.flags = 0;
                 search.ground = NULL;
-                func_8003697C(&search);
+                SnapToGround(&search);
                 if (search.ground != NULL) {
                     g_mapGround = search.ground;
-                    func_8003A264(search.ground, search.groundIndex, g_mapCells[column][row].faces);
+                    FindLongEdgeNeighbour(search.ground, search.groundIndex,
+                                          g_mapCells[column][row].faces);
                 }
             }
             g_mapCells[column][row].terrain = terrain;
@@ -153,7 +154,7 @@ void func_8003ACA0(TeamUnit *unit, s32 side)
         heading = unit->heading;
         object->targetHeading = heading;
         object->heading = heading;
-        func_8009EB70(&object->rotation, heading + 0x800);
+        MakeRotationY(&object->rotation, heading + 0x800);
         object->position = unit->position;
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = g_map->unk04 >> 5;
@@ -237,7 +238,7 @@ void func_8003B1B4(void)
                     heading = unit->heading;
                     object->targetHeading = heading;
                     object->heading = heading;
-                    func_8009EB70(&object->rotation, heading + 0x800);
+                    MakeRotationY(&object->rotation, heading + 0x800);
                     object->position = unit->position;
                     object->lastPosition = object->position;
                     object->unk74 = object->unk76 = object->unk78 = object->unk7A =
@@ -496,7 +497,7 @@ s8 func_8003BD90(MapPos *from, CellRef *to)
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
             edge = j;
-            face = func_800362A8(g_mapGround, fromFaces[i], &edge);
+            face = StepToNeighbourFace(g_mapGround, fromFaces[i], &edge);
             if (face != NULL) {
                 for (k = 0; k < 2; k++) {
                     if (face == toFaces[k]) {
@@ -634,7 +635,7 @@ void func_8003C4FC(MapPos *pos, Vec3 *position)
     if (func_8003D2F4(pos)) {
         GET_CELL_FACES(pos->x, pos->y, faces);
         if (faces[0] != NULL) {
-            func_800353B4(g_mapGround, faces[0] - g_mapGround->faces, position, position);
+            ProjectOntoFace(g_mapGround, faces[0] - g_mapGround->faces, position, position);
         }
     }
 }
@@ -700,7 +701,7 @@ s8 func_8003C8F4(Vec3 *position, MapPos *cell)
         if (func_8003D2F4(cell)) {
             GET_CELL_FACES(cell->x, cell->y, faces);
             for (i = 0; i < 2; i++) {
-                if (func_80035F58(g_mapGround, faces[i], position)) {
+                if (IsOverFace(g_mapGround, faces[i], position)) {
                     return 1;
                 }
             }
@@ -711,7 +712,7 @@ s8 func_8003C8F4(Vec3 *position, MapPos *cell)
             if (func_8003D2F4(&next)) {
                 GET_CELL_FACES(next.x, next.y, faces);
                 for (j = 0; j < 2; j++) {
-                    if (func_80035F58(g_mapGround, faces[j], position)) {
+                    if (IsOverFace(g_mapGround, faces[j], position)) {
                         *cell = next;
                         return 1;
                     }
@@ -847,11 +848,11 @@ void func_8003CE9C(void)
         func_8003DC94(&g_cursorCell);
         GET_CELL_FACES(g_cursorCell.x, g_cursorCell.y, faces);
         for (i = 0; i < 2; i++) {
-            if (!func_80035F58(g_mapGround, faces[0], &g_cameras[0].view.to)) {
+            if (!IsOverFace(g_mapGround, faces[0], &g_cameras[0].view.to)) {
                 faces[0] = faces[1];
             }
         }
-        func_800353B4(g_mapGround, faces[0] - g_mapGround->faces, &g_cameras[0].view.to, &step);
+        ProjectOntoFace(g_mapGround, faces[0] - g_mapGround->faces, &g_cameras[0].view.to, &step);
         g_turn.unk0C = step.y;
     } else {
         g_cursorCell.x = g_map->width + 1;
@@ -897,7 +898,7 @@ void func_8003D3C8(s32 side, s32 index)
     TeamUnit *unit = &team->units[index];
 
     unit->heading = side << 11;
-    func_8009EB70(&unit->object->rotation, (side << 11) + 0x800);
+    MakeRotationY(&unit->object->rotation, (side << 11) + 0x800);
 }
 
 /* Sends a piece of the side being played to another place. */
@@ -1053,7 +1054,7 @@ s8 func_8003DBEC(s32 side)
 
 Object *func_8003DC44(s32 index)
 {
-    Object *object = func_80035204(D_8011B6F8[index]);
+    Object *object = CloneDisplayObject(D_8011B6F8[index]);
 
     if (object != NULL) {
         object->flags &= ~0x800000;
@@ -1196,7 +1197,7 @@ void func_8003E424(s32 side, s32 other, s16 time)
     if (D_8011BE90.unk04) {
         func_80057E64(side, 1);
     }
-    func_80038EB0(0, 0);
+    ScaleLighting(0, 0);
 }
 
 /* Where the view is, as the object sees it. */
@@ -1236,7 +1237,7 @@ void func_8003E730(void)
             g_cameras[0].view.heading = D_8011BE90.heading;
             warrior->heading = (D_8011BE90.heading + D_800DE75C) & 0xFFF;
             warrior->targetHeading = D_8011BE90.heading;
-            func_8009EB70(&warrior->rotation, warrior->heading + 0x800);
+            MakeRotationY(&warrior->rotation, warrior->heading + 0x800);
             ROTATE_VECTOR(&warrior->rotation, &D_8011BE90.from, &offset, &saved);
             VEC_ADD(&g_cameras[0].view.from, &warrior->position, &offset);
             ROTATE_VECTOR(&warrior->rotation, &D_8011BE90.to, &offset, &saved);
@@ -1244,7 +1245,7 @@ void func_8003E730(void)
             g_cameras[0].flags &= ~1;
         }
         part = ((30 - D_8011BE90.time) << 12) / 30;
-        func_80038EB0(part, part);
+        ScaleLighting(part, part);
         func_80054604(0x89);
     } else {
         s32 side = D_8011BE90.side;
@@ -1323,7 +1324,7 @@ static __inline__ void LevelFighters(Object *model, s32 other)
     middle = (*y + *otherY) >> 1;
     MOVE_HEIGHT(y, middle);
     MOVE_HEIGHT(otherY, middle);
-    func_80038EB0(0, 0);
+    ScaleLighting(0, 0);
 }
 
 /* The change from the map to a fight: moves it on by one frame. */
@@ -1341,7 +1342,7 @@ void func_8003EBC8(void)
         }
         func_80031210(0);
         func_8005AFEC(g_fadeColor);
-        func_80038EB0(0x1000, 0x1000);
+        ScaleLighting(0x1000, 0x1000);
         g_flags &= ~0x400000;
         func_800572CC(g_match.state.side)->flags &= ~0x100;
         func_800572CC(other)->flags &= ~0x100;
@@ -1402,7 +1403,7 @@ void func_8003EBC8(void)
                     object = func_800572CC(other);
                     object->flags |= 0x9000;
                     object->heading = model->targetHeading;
-                    func_8009EB70(&object->rotation, (s16)(object->heading + 0x800));
+                    MakeRotationY(&object->rotation, (s16)(object->heading + 0x800));
                     object->targetHeading = model->targetHeading;
                     object->position = model->position;
                     model->nodeFlags |= NODE_HIDDEN;
@@ -1416,7 +1417,7 @@ void func_8003EBC8(void)
                 if (D_8011BE90.time >= 120) {
                     func_80054604(-0x88);
                     i = ((D_8011BE90.time - 120) << 12) / 30;
-                    func_80038EB0(i, i);
+                    ScaleLighting(i, i);
                     if (D_8011BE90.time == 120) {
                         for (i = 0; i < 2; i++) {
                             PlaceStatusMarks(func_800572CC(i), i, g_teams[i].current);
@@ -1488,7 +1489,7 @@ void func_8003F524(s32 side, s8 done)
         unit = &team->units[team->current];
         heading = side << 11;
         unit->heading = heading;
-        func_8009EB70(&unit->object->rotation, heading + 0x800);
+        MakeRotationY(&unit->object->rotation, heading + 0x800);
         func_8005904C(side);
     }
     if (D_8011BF0C[0] != NULL) {

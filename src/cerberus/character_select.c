@@ -6,7 +6,7 @@
 #include "character_select.h"
 #include "message_screens.h"
 #include "settings.h"
-#include "u_80038CA0.h"
+#include "lighting.h"
 #include "u_800539F8.h"
 #include "u_800634F0.h"
 #include "draw_2d.h"
@@ -98,7 +98,7 @@ void GetOpponentNames(s32 index, s32 *out)
     {                                                                         \
         (panel).portrait = (state)->characters[entry];                        \
         if (g_flags & 0x40000) {                                              \
-            func_8003A394(player, entry, (FightHealth *)&(panel).health);    \
+            GetUnitFightHealth(player, entry, (FightHealth *)&(panel).health);    \
         } else {                                                              \
             (panel).health = (panel).maxHealth = D_800DE8EC[(panel).portrait].maxHealth; \
             (panel).energy = (panel).maxEnergy = D_800DE8EC[(panel).portrait].maxEnergy; \
@@ -733,7 +733,7 @@ s8 UpdateFightAftermath(void)
         g_selectStates[0].unk02--;
         entry = (g_selectStates[0].unk02 << 12) / 30;
         func_800545F8(0x1000 - entry);
-        func_80038EB0(entry, entry);
+        ScaleLighting(entry, entry);
         if (g_selectStates[0].unk02 == 0) {
             D_800DE9BC = 3;
             D_800DE9BE = 0xE66;
@@ -744,14 +744,14 @@ s8 UpdateFightAftermath(void)
         }
         return 0;
     }
-    if (func_80038850()) {
+    if (HasStageList()) {
         for (side = 0; side < 2; side++) {
             if (NONE_LEFT(side)) {
                 break;
             }
         }
         if (side == 2) {
-            g_levelId = func_800387F8();
+            g_levelId = TakeNextStage();
             g_flags = (g_flags | 0x10000000) & ~0x200;
             return 0;
         }

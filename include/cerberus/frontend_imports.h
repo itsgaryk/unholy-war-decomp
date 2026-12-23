@@ -28,7 +28,7 @@ void CopyShownFrame(s32 a);
 s32 DrawString(s32 xy, s32 a, s32 b, s32 c);
 u32 NextRandom(void);
 #include "sfx_queue.h"
-void func_80034480(void);
+void EndScene(void);
 void func_80031220(View *view, s32 time);
 s8 func_8003D2F4(MapPos *pos);
 s32 ShowMessage(s32 a);

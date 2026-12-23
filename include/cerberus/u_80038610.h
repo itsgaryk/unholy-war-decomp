@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-void func_80038610(void);
-s32 func_8003866C(s32 key);
+void FreeSceneData(void);
+s32 IsTextKey(s32 key);
 
 #endif

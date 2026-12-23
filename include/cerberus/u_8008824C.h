@@ -28,9 +28,9 @@ s32 CanBurrowStep(Vec3 *from, Vec3 *to, s32 step);
 /* Functions of other areas that no header declares yet. */
 s8 func_8003BD90(MapPos *from, CellRef *to);
 void func_80043ABC(WeaponSlot *slot, s32 count, Object *object, Object *other);
-void func_800A7FF4(Mover *mover, s32 score);
-s32 func_800A81B0(Mover *mover);
-void func_80036D84(void *object, void *source, s32 (*place)(), ...);
+void RateAttackMove(Mover *mover, s32 score);
+s32 RateCellEffect(Mover *mover);
+void PlaceOnGround(void *object, void *source, s32 (*place)(), ...);
 void func_80052E60(Object *object, Vec3 *to, s32 frames);
 
 #endif
