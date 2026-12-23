@@ -2,6 +2,7 @@
 #define FRONTEND_IMPORTS_H
 
 #include "types.h"
+#include "u_8005CCB0.h"
 #include "u_8009A3DC.h"
 
 /* What the menu and text code uses from other areas and no header declares yet. Remove a line
@@ -29,15 +30,10 @@ typedef struct {
 
 
 extern PadState *D_800E092C;
-extern u32 D_800DDD10; /* Guess: buttons held now */
-extern u32 D_800DDD18; /* Guess: buttons held last frame */
 extern s32 D_800DE660;
-extern s32 D_800DE8E4;
 extern s32 D_800DE9A8;
-extern s32 D_800DE91C;
 extern s32 D_800DE920;
 extern s32 D_800E0994[];
-extern s32 D_800DE944;
 extern u8 D_8012487C[];
 extern s32 D_800DE8E0;
 extern s32 D_800DE9C4;
@@ -55,6 +51,9 @@ void func_800401DC(void *sheet, s32 index);
 s32 func_8005BAE0(void);
 void func_8005CBDC(s32 a, s32 b, void *c);
 void func_80034480(void);
+s32 func_80031220(s32 a, s32 b);
+s8 func_8003D2F4(void *cell);
+void func_80082498(s32 a);
 void func_80040028(void *sheet, s32 a, s32 b);
 void func_800401E4(s32 a, s32 b);
 void func_8005AFEC(s32 a);
