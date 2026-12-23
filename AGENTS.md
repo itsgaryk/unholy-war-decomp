@@ -19,6 +19,7 @@ Run `make setup`, `make extract DISC=...` and `make` once first (see the README)
 | `P tools/decomp.py asm <function>` | The original assembly |
 | `P tools/decomp.py xref <name\|address>` | Functions that use a function or variable |
 | `P tools/decomp.py rules [unit]` | Checks the source rules |
+| `P tools/rename.py <list>` | Renames symbols, struct members and units everywhere |
 
 `P` is `.tools/venv/bin/python`.
 
@@ -66,7 +67,7 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
   ```
 
 - **Variables reached through `$gp`** are defined at the top of the unit that owns them (`s32
-  D_800DE93C;`, no `extern`, no value). All others are only declared `extern` in the owning unit's
+  g_zzz;`, no `extern`, no value). All others are only declared `extern` in the owning unit's
   header. The data itself still comes from the generated assembly.
 - A small struct or array whose later members also go through `$gp` was `static` in the original: the old
   assembler reaches `symbol+offset` that way only for a static. Write it as one at file level, under its
@@ -158,14 +159,13 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
   the caller keep its address in a register. Two forms of one block in a function show which is which.
 - When all else in a very large function matches but the saved registers are shifted, one local was
   used for several values. Try every subset of the candidates by script: 128 variants take seconds.
-- Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
-  Run `make` after a rename.
 
 ## Names and layout
 
-Unknown things keep their address: `func_8001D090`, `D_800DE93C`, `unk1C` for a struct member at
-offset 0x1C. Rename on evidence, such as a string, a library call or what the code plainly does. Mark
-a guess as one in a comment.
+Name a thing for what the code does with it: a string, a library call or what it plainly computes is
+evidence. Where you can't tell, keep the address name (`func_8001D090`, `D_800DE93C`, `unk1C` for a
+struct member at offset 0x1C): no name is better than a wrong one. A name that is likely but not
+certain gets `/* Name guessed. */` at its definition or declaration.
 
 | Kind | Style |
 |---|---|
@@ -174,6 +174,13 @@ a guess as one in a comment.
 | Struct type | `UpperCamel`; Sony's types keep their names |
 | Member, local, parameter | `lowerCamel` |
 | Constant, enum value | `UPPER_SNAKE` |
+| Source file (unit) | `lower_snake`, for what all of it is about |
+
+Rename with `tools/rename.py`, which takes a list and does every file at once (`rename.py --help`
+shows the forms: functions, globals, `Struct.member` and units), then run `make progress`. It adds a
+renamed function or global to `config/<target>/symbols.game.txt` as `name = 0xADDRESS;`, so the
+address stays findable: notes, tickets and `docs/` refer to addresses. A unit keeps its address in
+`config/<target>/splat.yaml`. A comment at a definition no longer needs to repeat the name.
 
 Four spaces, braces of functions on their own line and others at the end of the line, C89, at most
 100 columns, `/* */` comments. No original source survives, so this style is our choice.
