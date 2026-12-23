@@ -31,7 +31,7 @@ u32 func_8005BAE0(void);
 void func_80034480(void);
 s32 func_80031220(View *view, s32 time);
 s8 func_8003D2F4(void *cell);
-void func_80082498(s32 a);
+s32 func_80082498(s32 a);
 void func_8005AFEC(s32 a);
 void func_8005CA00(void);
 void func_8005D8DC(void);

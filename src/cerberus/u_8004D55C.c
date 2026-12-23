@@ -1,12 +1,186 @@
 #include "common.h"
 #include "u_8004D55C.h"
 #include "world.h"
+#include "gte.h"
+#include "strategy.h"
 #include "u_80098270.h"
 #include "u_8003427C.h"
 #include "frontend_imports.h"
 #include "u_8009D838.h"
+#include "u_800539F8.h"
+#include "u_8005242C.h"
+#include "u_8001D494.h"
+#include "u_80083BBC.h"
+#include "u_800451F4.h"
+#include "u_80040340.h"
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004D55C);
+/* Moves an object, puts it on the ground below it and tells its handler. */
+void func_8004D55C(Object *object)
+{
+    Vec3 step; /* also holds heights while the object is put on the ground */
+    Vec3 old;
+    Ground *ground;
+    Object *holder;
+    s32 way; /* 0: held by another object, 1: moves by itself, 2: bounces */
+    s32 inAir;
+    s32 flags;
+    s32 height;
+    s32 reach;
+
+    if (!(object->flags & 0x2000)) {
+        func_8004CAE8(object);
+        if (!(object->flags & 0x2000)) {
+            return;
+        }
+    }
+    VEC_SUB(&old, &object->position, &object->velocity);
+    if (object->unk4C != NULL || (object->flags & 0x100)) {
+        holder = object->unk4C;
+        if (holder != NULL) {
+            old = object->offset;
+            if (!(holder->nodeFlags & 4)) {
+                object->nodeFlags &= ~4;
+            }
+        }
+        way = 0;
+        if (object->unkC8 == NULL || (object->nodeFlags & 0x21) || (object->unkC8->flags & 1)) {
+            goto placed;
+        }
+    } else {
+        if (object->unkA2 != 0x1000) {
+            VEC_SCALE(&step, &object->velocity, object->unkA2, 12);
+            if ((object->flags & 0x30) == 0x30 &&
+                (((WarriorData *)object->data)->flags & 0x20000)) {
+                step.y = object->velocity.y;
+            }
+            VEC_ADD(&object->position, &old, &step);
+        }
+        way = object->unk92 == OBJECT_PROJECTILE && func_800437C4(object) ? 2 : 1;
+    }
+    flags = object->flags;
+    if ((flags & 0x110) != 0x110) {
+        inAir = flags & 0x20;
+
+        ground = object->ground = func_8003642C(object, &object->groundIndex);
+        if (ground == NULL || (object->flags & 0x20)) {
+            step.x = object->position.y;
+            if (object->position.y < old.y) {
+                object->position.y = old.y;
+            }
+            object->flags |= 0x20;
+            if (g_scratchStack != NULL) {
+                void *stack;
+
+                GET_STACK(stack);
+                SET_STACK(g_scratchStack);
+                func_8003697C(object);
+                SET_STACK(stack);
+            } else {
+                func_8003697C(object);
+            }
+            object->position.y = step.x;
+            if (way == 1) {
+                object->unk40.x = object->unk40.y = object->unk40.z = 0;
+            }
+            ground = object->ground;
+        }
+        object->flags &= ~0x40;
+        if (ground != NULL) {
+            if (way == 2) {
+                height = object->lastPosition.y + (object->position.y - old.y);
+                reach = object->unk76 << 5;
+            } else {
+                if (object->flags & 0x400) {
+                    height = 0x7FFFF000;
+                } else {
+                    height = object->position.y;
+                }
+                reach = 0x155;
+            }
+            step.y = object->position.y;
+            func_800353B4(ground, object->groundIndex, &object->position, &object->position);
+            if (object->unkC8 != NULL) {
+                if (object->flags & 4) {
+                    object->unkC8->unk40.x = object->unkC8->unk40.y = object->unkC8->unk40.z = 0;
+                } else {
+                    object->unkC8->unk40.x = object->position.x - object->unkC8->position.x;
+                    object->unkC8->unk40.y = object->position.y - object->unkC8->position.y;
+                    object->unkC8->unk40.z = object->position.z - object->unkC8->position.z;
+                }
+                object->unkC8->position = object->position;
+            }
+            if (object->flags & 0x20) {
+                if (way == 0 || height - reach >= object->position.y) {
+                    object->position.y = step.y;
+                } else {
+                    if (way == 2) {
+                        func_80041238(object, (Object *)ground,
+                                      (SVECTOR *)&ground->faces[object->groundIndex].normalX);
+                        object->position.y += reach;
+                    } else {
+                        object->unk40 = ground->unk40;
+                    }
+                    if (inAir) {
+                        if (object->flags & 0x200) {
+                            object->unkA2 = 0xFFF;
+                        }
+                        object->flags |= 0x40;
+                    }
+                    if (FixedMul(ground->faces[object->groundIndex].normalX,
+                                 ground->rotation.m[1][0], 12) +
+                            FixedMul(ground->faces[object->groundIndex].normalY,
+                                     ground->rotation.m[1][1], 12) +
+                            FixedMul(ground->faces[object->groundIndex].normalZ,
+                                     ground->rotation.m[1][2], 12) >
+                        0xB50) {
+                        object->flags &= ~0x20;
+                    }
+                }
+                inAir = 0x20;
+            }
+            if (!(object->flags & 0x20) && ground->kind != 2 &&
+                (inAir || object->unk40.x != object->velocity.x ||
+                 object->unk40.y != object->velocity.y || object->unk40.z != object->velocity.z)) {
+                RotMatrix inverse;
+                RotMatrix saved;
+
+                TRANSPOSE_MATRIX(&ground->rotation, &inverse);
+                VEC_SUB(&step, &object->position, &ground->position);
+                ROTATE_VECTOR(&inverse, &step, &object->offset, &saved);
+            }
+        }
+    }
+placed:
+    step = object->velocity;
+    if (way == 2 || (way == 1 && !(object->flags & 0x20))) {
+        object->velocity.x = object->velocity.x - object->unk40.x;
+        object->velocity.y = object->velocity.y - object->unk40.y;
+        object->velocity.z = object->velocity.z - object->unk40.z;
+
+        if ((object->flags & 0x430) == 0x10 &&
+            (object->velocity.x != 0 || object->velocity.y != 0 || object->velocity.z != 0)) {
+            func_8005DE80(object);
+        }
+    }
+    if (object->unk93 > 0) {
+        D_8011B774[object->unk93](object);
+    } else if (object->unk91 != 0) {
+        D_801246D8[object->unk91](object);
+    }
+    object->unk40.x = object->position.x - old.x;
+    object->unk40.y = object->position.y - old.y;
+    object->unk40.z = object->position.z - old.z;
+    step.x = object->unk40.x - step.x;
+    step.y = object->unk40.y - step.y;
+    step.z = object->unk40.z - step.z;
+    if (step.x != 0 || step.y != 0 || step.z != 0) {
+        func_8004C7E8(object, &step);
+    }
+    object->flags &= ~0x2000;
+    if ((object->flags & 0x4000004) != 0x4000000) {
+        func_8002F3C4(object);
+    }
+}
 
 __inline__ s32 func_8004DEB4(Contact *contacts, Object *object, s32 arg2)
 {
@@ -44,7 +218,7 @@ s8 func_8004DF28(Contact *contacts, Object *object, s32 arg2, u32 arg3)
     return 1;
 }
 
-s32 func_8004E054(Object *object, ObjectNode *part)
+__inline__ s8 func_8004E054(Object *object, ObjectNode *part)
 {
     s32 result = 0;
 
@@ -58,7 +232,86 @@ s32 func_8004E054(Object *object, ObjectNode *part)
     return result;
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004E0F0);
+#else
+/* What is left: the code is exact, but the first jump table sends cases 2, 5, 8 and 9 to the
+ * `return -1` of case 1. The original sends them to their own. About 200 forms
+ * of the two cases were tried. */
+/* Whether an object can use a part of another one now: 0 for no, -1 for yes. */
+s32 func_8004E0F0(Object *object, Object *other)
+{
+    WarriorData *data = object->data;
+    s8 slot = other->unk53 - 13;
+
+    switch (slot) {
+    case 1:
+        if (g_time >= data->mover.unk94 && func_8004E054(object, (ObjectNode *)other)) {
+            if (object->flags & 0x10) {
+                if (((WarriorData *)object->data)->side->character != 11) {
+                    return -1;
+                }
+            } else {
+                return -1;
+            }
+        }
+        return 0;
+    case 0:
+    case 3:
+    case 4:
+        if (data->mover.unk08 != 0 || !func_8004E054(object, (ObjectNode *)other)) {
+            return 0;
+        }
+        /* fall through */
+    case 2:
+    case 5:
+    case 8:
+    case 9:
+        return -1;
+    default:
+        if (other->unk53 >= 12) {
+            return 0;
+        }
+        switch ((other->unk52 >> 2) & 0xF) {
+        case 0:
+        case 3:
+        case 4:
+            return -1;
+        case 2:
+            if (object->velocity.x != 0 || object->velocity.y != 0 || object->velocity.z != 0) {
+                return -1;
+            }
+            return 0;
+        }
+        if (object->flags & 0x10) {
+            data = object->data;
+            switch ((other->unk52 >> 2) & 0xF) {
+            case 7:
+                return -((D_800DDD00[data->side->side] & 0x8000) != 0);
+            case 8:
+                return -((D_800DDD00[data->side->side] & 0x2000) != 0);
+            case 6: {
+                s32 pressed = 0;
+
+                if ((D_800DDD00[data->side->side] & D_800DE6BC[3]) &&
+                    !(D_800DDD08[data->side->side] & D_800DE6BC[3])) {
+                    pressed = -!(data->flags & 0x40000);
+                }
+                return pressed;
+            }
+            case 9:
+                return -((D_800DDD00[data->side->side] & 0x4000) != 0);
+            case 10:
+                return -((D_800DDD00[data->side->side] & 0x1000) != 0);
+            case 5:
+                return -((D_800DDD00[data->side->side] &
+                          (D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2])) != 0);
+            }
+        }
+        return 0;
+    }
+}
+#endif
 
 s32 func_8004E540(Object *object, SoundEmitter *emitter, s32 time)
 {
@@ -149,9 +402,143 @@ void func_8004E66C(MoverData *data, s8 active)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004E7C8);
+/* Throws an object off the part that it has touched. The part says along which of its axes. */
+void func_8004E7C8(Object *object, MoverData *data)
+{
+    PushPart *part = data->effects[5].unk00;
+    Vec3 axis;
+    Vec3 speed;
+    s32 factor; /* also the length of speed */
+    s32 way;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004ECD0);
+    if (part != NULL) {
+        way = data->unk06 - 1;
+        if (way < 0) {
+            axis.x = 0;
+            axis.y = 0x1000;
+            axis.z = 0;
+        } else {
+            /* The match needs a loop around this test: perhaps a macro. */
+            do {
+                if (way & 1) {
+                    axis.x = part->rotation.m[0][way >> 1];
+                    axis.y = part->rotation.m[1][way >> 1];
+                    axis.z = part->rotation.m[2][way >> 1];
+                } else {
+                    axis.x = -part->rotation.m[0][way >> 1];
+                    axis.y = -part->rotation.m[1][way >> 1];
+                    axis.z = -part->rotation.m[2][way >> 1];
+                }
+            } while (0);
+        }
+        factor = -(VEC_DOT(&object->velocity, &axis) * 2);
+        VEC_SCALE(&speed, &axis, factor, 12);
+        VEC_ADD(&speed, &object->velocity, &speed);
+        VEC_SCALE(&axis, &axis, part->strength, 12);
+        VEC_ADD(&speed, &speed, &axis);
+        factor = VEC_LENGTH_LONG(&speed);
+        if (factor > part->limit) {
+            factor = FixedMul(part->limit, 0x40000000 / factor, 18);
+            VEC_SCALE(&speed, &speed, factor, 12);
+        }
+        object->velocity = speed;
+        {
+            s32 lift = object->velocity.y;
+
+            data->unk48 = lift;
+            if (lift > 0) {
+                data->unk48 = lift;
+                data->unk05 = 0;
+                data->unk04 = 1;
+                object->flags |= 0x20;
+            }
+        }
+    } else if (!(object->flags & 0x20)) {
+        data->unk48 = 0;
+    }
+}
+
+/* Adds to the speed upwards of an object, which leaves the ground if it then rises. */
+static __inline__ void AddLift(Object *object, MoverData *data, s32 lift)
+{
+    data->unk48 += lift;
+    if (data->unk48 > 0) {
+        if (data->unk04 <= 0) {
+            object->flags |= 0x20;
+            if (lift > 0) {
+                data->unk04 = 1;
+                data->unk05 = data->move.unk2C;
+            }
+        }
+    } else if ((object->flags & 0x20) && data->unk48 < 0 && data->unk04 >= 0) {
+        data->unk04 = -1;
+    }
+}
+
+/* Adds the push of a part to the step of an object. */
+void func_8004ECD0(Object *object, MoverData *data, PushPart *part, Vec3 *step, s32 limit)
+{
+    Vec3 push;
+    s32 distance; /* then the strength there, or the greatest speed */
+    s32 range;
+    s32 square; /* then the factor that brings the step down to the limit */
+
+    if (part->limit != 0) {
+        if (part->limit & PUSH_FADES) {
+            VEC_SUB(&push, &part->position, &object->position);
+            distance = func_8003524C(push.x, push.y, push.z);
+            range = part->sizes[0];
+            if (range < part->sizes[1]) {
+                range = part->sizes[1];
+            }
+            if (range < part->sizes[2]) {
+                range = part->sizes[2];
+            }
+            range <<= 5;
+            if (distance > range) {
+                return;
+            }
+            distance = FixedMul(distance, 0x40000000 / range, 18);
+            distance = FixedMul(0x1000 - distance, part->strength, 12);
+            /* This loop and the one below: the match needs them, perhaps macros. */
+            do {
+                push.y = 0;
+            } while (0);
+            func_8009D838(push.x, 0, push.z);
+            push.x = FixedMul(SCRATCHPAD->normal.vx, distance, 12);
+            push.y = FixedMul(SCRATCHPAD->normal.vy, distance, 12);
+            push.z = FixedMul(SCRATCHPAD->normal.vz, distance, 12);
+        } else {
+            do {
+                push.x = part->position.x - object->position.x;
+                push.y = part->position.y - object->position.y;
+                push.z = part->position.z - object->position.z;
+                push.y = 0;
+            } while (0);
+            func_8009D838(push.x, 0, push.z);
+            push.x = FixedMul(SCRATCHPAD->normal.vx, part->strength, 12);
+            push.y = FixedMul(SCRATCHPAD->normal.vy, part->strength, 12);
+            push.z = FixedMul(SCRATCHPAD->normal.vz, part->strength, 12);
+        }
+        VEC_ADD(step, step, &push);
+    } else {
+        push.x = part->rotation.m[0][1];
+        push.y = part->rotation.m[1][1];
+        push.z = part->rotation.m[2][1];
+        VEC_SCALE(&push, &push, part->strength, 12);
+        VEC_ADD(step, step, &push);
+        square = FixedMul(step->x, step->x, 12) + FixedMul(step->z, step->z, 12);
+        distance = limit + part->strength;
+        if (square > FixedMul(distance, distance, 12)) {
+            s32 length = square < 0 ? SquareRoot12((u32)square >> 2) << 1 : SquareRoot12(square);
+
+            square = FixedMul(distance, 0x40000000 / length, 18);
+            step->x = FixedMul(step->x, square, 12);
+            step->z = FixedMul(step->z, square, 12);
+        }
+    }
+    AddLift(object, data, push.y);
+}
 
 s32 func_8004F21C(Object *object)
 {
@@ -294,7 +681,183 @@ void func_80050B24(Object *object, Contact *contact, s32 damage, s32 speed)
     } while (--count);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_80050DAC);
+/* Counts down the timers of something that moves, and adds up what has hit it in this frame.
+ * Returns 1 when it can move again after a hit, -1 when it has fallen out of the level, or
+ * else 0. */
+s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
+{
+    s32 result = 0;
+    s32 i;
+    Object *pickup; /* also the PushPart that hurts the object */
+    Contact *contact;
+    s8 immune;
+
+    for (i = 0; i < 7; i++) {
+        if (data->effects[i].unk00 != NULL && object->unkA2 < data->effects[i].time) {
+            data->effects[i].unk00 = NULL;
+        }
+    }
+    if (!(g_flags & 0x80)) {
+        if (data->unk10 > 0) {
+            if (--data->unk10 == 0 && (object->flags & 0x10)) {
+                func_800526F0(&((WarriorData *)object->data)->unk4A8);
+            }
+        }
+        if (data->unk0A != 0 && --data->unk0A == 0) {
+            object->flags &= ~8;
+        }
+        if (data->unk0C != 0) {
+            data->unk0C--;
+        }
+    }
+    pickup = data->effects[6].unk00;
+    if (pickup != NULL && (object->flags & 0x10) && pickup->unk4C == NULL && pickup->timer != 0) {
+        func_8005273C(object, pickup, data);
+    }
+    if (data->unk08 != 0 && --data->unk08 == 0) {
+        result = 1;
+    }
+    if (object->flags & 0x40) {
+        data->unk48 = 0;
+        data->unk05 = 0;
+        data->unk04 = 0;
+        object->velocity.y = 0;
+    } else if (object->flags & 0x20) {
+        if (object->velocity.y > 0 && data->unk48 <= 0) {
+            data->unk48 = object->velocity.y;
+            data->unk04 = 1;
+            data->unk05 = data->move.unk2C;
+        }
+        if (data->unk48 <= data->move.unk10) {
+            if (++data->unk05 > 60 && object->ground == NULL) {
+                data->unk48 = 0;
+                data->unk05 = 0;
+                result = -1;
+                object->flags &= ~0x20;
+            }
+        }
+        if (data->unk04 > 0) {
+            if (++data->unk05 > data->move.unk2C) {
+                data->unk05 = 0;
+                data->unk04 = 0;
+            }
+        }
+    }
+    immune = 0;
+    if (data->unk10 != 0 || data->totals[10] != 0) {
+        immune = 1;
+    }
+    {
+        s32 event;
+        s32 damage;
+        s32 slowed;
+        s32 total;
+        Vec3 delta;
+
+        pickup = data->effects[1].unk00;
+        event = 7;
+        damage = 0;
+        slowed = 0;
+        if (pickup != NULL && !immune) {
+            u32 hit = ((PushPart *)pickup)->damage;
+
+            data->unk94 = g_time + (hit >> 16);
+            damage = hit & 0xFFFF;
+            slowed = 0x199;
+            if (object->flags & 0x10) {
+                func_80050B24(object, NULL, damage, 0);
+            }
+        }
+        for (i = 0, contact = data->contacts; i < 15; i++, contact++) {
+            Object *other;
+            s32 push; /* first the radius of an explosion, and the distance as a part of it */
+
+            if (contact->unk20 != g_time) {
+                continue;
+            }
+            other = contact->object;
+            if (other == NULL || other->unk92 == 0) {
+                continue;
+            }
+            if (other->unk92 == OBJECT_PROJECTILE) {
+                if (!(s8)func_80040A50(other, object)) {
+                    continue;
+                }
+                if (func_80043834(other)) {
+                    event = 9;
+                } else if (immune) {
+                    continue;
+                }
+                push = func_800434E8(other);
+                if (push != 0) {
+                    VEC_SUB(&delta, &object->lastPosition, &other->lastPosition);
+                    delta.x = func_8003524C(delta.x, delta.y, delta.z);
+                    if (delta.x > push << 12) {
+                        continue;
+                    }
+                    push = delta.x / push;
+                    damage += (0x1000 - push) * func_8004349C(other, NULL) >> 12;
+                } else {
+                    damage += func_8004349C(other, NULL);
+                }
+                if ((object->flags & 0x10) && (((WarriorData *)object->data)->flags & 0x40000)) {
+                    push = 0;
+                } else {
+                    push = func_80043788(other);
+                    slowed += push >> 16;
+                    push = (s16)push;
+                }
+            } else if (other->unk92 == OBJECT_SUMMONED) {
+                if (immune) {
+                    continue;
+                }
+                damage += func_80046A54(other);
+                push = func_80046A70(other);
+                slowed += push >> 16;
+                push = (s16)push;
+            } else if (other->flags & 0x10) {
+                Vec3 shield;
+
+                D_800C9170[((WarriorData *)other->data)->side->character](other, 8, (s32)&shield);
+                event = 9;
+                damage += shield.x;
+                push = shield.y;
+                slowed += shield.z;
+            } else {
+                continue;
+            }
+            {
+                push = FixedMul(data->unk4C, push, 12);
+                func_8009D838(contact->unk10.x, contact->unk10.y, contact->unk10.z);
+                delta.x = FixedMul(SCRATCHPAD->normal.vx, push, 12);
+                delta.y = FixedMul(SCRATCHPAD->normal.vy, push, 12);
+                delta.z = FixedMul(SCRATCHPAD->normal.vz, push, 12);
+                VEC_ADD(&data->unk50, &data->unk50, &delta);
+            }
+            if (!immune && (object->flags & 0x10)) {
+                func_80050B24(object, contact, damage, push);
+            }
+        }
+        if (damage != 0) {
+            if ((object->flags & 0x10) && object->unk93 == 0) {
+                D_800C9170[((WarriorData *)object->data)->side->character](object, event, 0);
+            }
+            if (data->unk08 == 0) {
+                result = 0;
+                data->unk08 = 7;
+                slowed = FixedMul(data->unk4C, slowed, 12);
+                data->move.speed = FixedMul(data->move.speed, slowed, 12);
+                data->move.unk04 = FixedMul(data->move.unk04, slowed, 12);
+            }
+        }
+        total = data->totals[8];
+        *change = total;
+        if (!immune) {
+            *change = total - (damage + data->totals[1] + data->totals[4]);
+        }
+    }
+    return result;
+}
 
 __inline__ void func_80051598(Object *object)
 {

@@ -4,6 +4,27 @@
 #include "object.h"
 #include "u_8005A098.h"
 
+/* A part that moves the objects on it or near it. It starts like an ObjectNode, and has its
+ * sizes at the same place as a SoundEmitter. */
+typedef struct {
+    u8 unk00[0x20];
+    RotMatrix rotation;
+    Vec3 position;
+    u8 unk40[0x10];
+    u8 kind;
+    u8 flags;
+    u8 unk52;
+    u8 unk53;
+    s16 sizes[3]; /* 5 bits below the unit of positions */
+    s16 unk5A;
+    s32 strength;
+    s32 limit; /* the greatest speed it gives; for the parts of func_8004ECD0 PUSH_ flags */
+    u32 damage; /* the low half: how much it hurts. The high half: frames until it does again */
+} PushPart;
+
+/* PushPart.limit in func_8004ECD0. With neither, it pushes along its own y axis. */
+#define PUSH_FADES 0x02 /* away from its middle, less with the distance */
+
 /* Not declared by any other header yet. */
 void func_800350C4(void *model, s32 frame);
 void func_80051614(Object *object);
