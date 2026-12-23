@@ -1,8 +1,62 @@
 #include "common.h"
+#include "gte.h"
+#include "scratch.h"
+#include "u_8009D838.h"
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_8009D838);
+void func_8009D838(s32 x, s32 y, s32 z)
+{
+    s32 zeros;
+    s32 least = 18;
 
+    gte_ldlzc(x);
+    gte_nop();
+    gte_nop();
+    gte_stlzc(&zeros);
+    if (zeros < least) {
+        least = zeros;
+    }
+    gte_ldlzc(y);
+    gte_nop();
+    gte_nop();
+    gte_stlzc(&zeros);
+    if (zeros < least) {
+        least = zeros;
+    }
+    gte_ldlzc(z);
+    gte_nop();
+    gte_nop();
+    gte_stlzc(&zeros);
+    if (zeros < least) {
+        least = zeros;
+    }
+    if (least < 18) {
+        zeros = 18 - least;
+    } else {
+        zeros = 0;
+    }
+    g_scratch.unk10C.vx = x >> zeros;
+    g_scratch.unk10C.vy = y >> zeros;
+    g_scratch.unk10C.vz = z >> zeros;
+    VectorNormalSS(&g_scratch.unk10C, &g_scratch.unk10C);
+}
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_8009D924);
+#else
+/* What is left: the matrix address goes through $v1 instead of straight into $a0. Tried a local for
+ * the matrix, for the result and for the negated sine, and s16 locals. */
+void func_8009D924(MATRIX *m, s16 angle)
+{
+    s32 cosine = func_8005BC24(0x400 - angle) >> 2;
+    s32 sine = func_8005BC24(angle) >> 2;
+
+    g_scratch.unk5C.m[1][1] = cosine;
+    g_scratch.unk5C.m[2][1] = sine;
+    g_scratch.unk5C.m[1][2] = -sine;
+    g_scratch.unk5C.m[2][2] = cosine;
+    gte_SetRotMatrix(MulRotMatrix0((MATRIX *)&g_scratch.unk5C, m));
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_8009D9D8);
 
