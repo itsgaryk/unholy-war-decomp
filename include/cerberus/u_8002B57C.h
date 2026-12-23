@@ -36,4 +36,14 @@ static __inline__ void GetAnimPlace(Object *object, AnimPlace *place)
 
 s32 func_8002F164(Object *object);
 
+typedef struct {
+    u8 unk00[0xC];
+    u32 until; /* g_scratch.time up to which the target is kept */
+    u8 unk10[4];
+    Object *target;
+} Chase;
+
+Object *func_8002C1C4(Object *object, s32 arg1, Chase *chase, s32 range);
+Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase);
+
 #endif

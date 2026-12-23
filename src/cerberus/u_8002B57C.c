@@ -65,7 +65,39 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002BFA4);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002C1C4);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002C4BC);
+#else
+/* What is left: the original jumps from a failed search straight to clearing the target. */
+Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase)
+{
+    Object *target = NULL;
+
+    if (g_scratch.time < chase->until && chase->target != NULL) {
+        if (chase->target->unk50 != 0 || !(chase->target->flags & 0x10) || data->unk400 != 0) {
+            target = chase->target;
+        }
+    } else if (data->unk400 != 0) {
+        target = func_8002C1C4(object, data->unk400, chase, 0x32000);
+        chase->target = target;
+        if (target == NULL) {
+            return target;
+        }
+        chase->until = g_scratch.time + 15;
+    }
+    if (target != NULL) {
+        Vec3 delta;
+
+        delta.x = target->position.x - object->position.x;
+        delta.y = target->position.y - object->position.y;
+        delta.z = target->position.z - object->position.z;
+        if (FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x63FFF) {
+            target = NULL;
+        }
+    }
+    return target;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002C628);
 
