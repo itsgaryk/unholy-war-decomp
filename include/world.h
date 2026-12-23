@@ -80,15 +80,25 @@ typedef struct Ground {
 /* The sector of a face, negative for none. */
 #define FACE_SECTOR(ground, face) (GROUND_LINKS(ground)[(face) - (ground)->faces].sector)
 
+/* A way from one sector to others: an edge of its ground. */
+typedef struct {
+    u16 left; /* the ends of the edge: index into Ground.vertices */
+    u16 right;
+    u8 unk04[4];
+    u8 sectors[4]; /* the ones that it leads to, 0xFF for none. All but the first need a jump? */
+    u8 others[4];  /* the way back in that sector: index into its passages << 2, and two flags */
+    u8 unk10[0x10];
+} Passage;
+
 /* A part of the level: what can be seen from it, and how it behaves. */
 typedef struct {
     u8 unk00; /* the same for sectors that see each other? (func_80068F90) */
-    u8 unk01;
-    u8 unk02;
+    u8 passageCount;
+    u8 visited; /* set while a way through it is searched (func_80024D58) */
     u8 flags; /* 0xF8: nobody can be there */
-    void *unk04;
-    s32 unk08;
-    s32 unk0C;
+    Ground *ground;
+    Passage *passages;
+    u16 (*links)[4]; /* a bit for each passage that leads to each sector, by GET_ANSWER */
     u16 (*routes)[4]; /* to each sector, by GET_ANSWER: index into Level.routes, 0xFFFF for none */
 } Sector;
 

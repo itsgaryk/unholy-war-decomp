@@ -4,19 +4,13 @@
 #include "u_8002B57C.h"
 #include "world.h"
 
-/* A way from one sector to another? */
-typedef struct {
-    u8 unk00[8];
-    u8 sector; /* the one that it leads to, 0xFF for none */
-} Passage;
-
 /* A place that a path over the ground comes through: an edge between two faces. */
 typedef struct {
     s16 unk00;
     u8 sector; /* 0xFF for none? */
     s8 kind;   /* negative at the end? */
-    Passage *unk04;
-    void *unk08;
+    Passage *passage;
+    Passage *back; /* the way back, if the two sectors don't touch */
     Vec3 *left; /* the ends of the edge */
     Vec3 *right;
 } PathEdge;

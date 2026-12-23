@@ -161,13 +161,13 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
         found = 0;
         if (D_800DF010[i].kind < 0) {
             found = STEP_END;
-        } else if (D_800DF010[i].unk04 != NULL) {
+        } else if (D_800DF010[i].passage != NULL) {
             if (D_800DF010[i].kind > 0) {
                 found = STEP_SECTOR;
-                if (D_800DF010[i].unk04->sector != 0xFF) {
+                if (D_800DF010[i].passage->sectors[0] != 0xFF) {
                     found |= STEP_LAST;
                 }
-            } else if ((D_800DE988->level->sectors + D_800DF010[i].unk04->sector)->flags & 6) {
+            } else if ((D_800DE988->level->sectors + D_800DF010[i].passage->sectors[0])->flags & 6) {
                 found = STEP_SECTOR;
             }
         }
@@ -212,7 +212,7 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
             if (found && flags) {
                 D_800DE9D0[tracer->count].flags = found;
                 if (D_800DF010[i].kind == 0) {
-                    D_800DE9D0[tracer->count].sector = D_800DF010[i].unk04->sector;
+                    D_800DE9D0[tracer->count].sector = D_800DF010[i].passage->sectors[0];
                 } else {
                     D_800DE9D0[tracer->count].sector = D_800DF010[i].sector;
                 }
@@ -240,13 +240,13 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
     } else {
         if (D_800DF010[last].kind < 0) {
             flags |= STEP_END;
-        } else if (D_800DF010[last].unk04 != NULL) {
+        } else if (D_800DF010[last].passage != NULL) {
             if (D_800DF010[last].kind > 0) {
                 flags |= STEP_SECTOR;
-                if (D_800DF010[last].unk04->sector != 0xFF) {
+                if (D_800DF010[last].passage->sectors[0] != 0xFF) {
                     flags |= STEP_LAST;
                 }
-            } else if ((D_800DE988->level->sectors + D_800DF010[last].unk04->sector)->flags & 6) {
+            } else if ((D_800DE988->level->sectors + D_800DF010[last].passage->sectors[0])->flags & 6) {
                 flags |= STEP_SECTOR;
             }
         }

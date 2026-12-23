@@ -10,7 +10,7 @@ typedef struct {
     Vec3 from;
 } PathSearch;
 
-s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 a, s32 b);
+s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer, s8 trace);
 void func_80028B50(Object *object, PathStep *steps, s32 sector, s32 a);
 s32 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec3 *to);
 

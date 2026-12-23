@@ -1,9 +1,11 @@
 #include "common.h"
+#include "gte.h"
 #include "u_80021CC8.h"
 #include "u_80022C9C.h"
 #include "u_8002B57C.h"
 #include "u_800539F8.h"
 
+s32 D_800DE718; /* how many edges the way has that func_80024D58 follows */
 s32 D_800DE714; /* how long the way is that func_80025B78 found */
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_80022C9C);
@@ -48,7 +50,7 @@ s32 func_80024AB8(Object *object, Object *other, s32 targetSector)
         }
     }
     GET_ANSWER(object, answer)
-    link = ((u16 (*)[4])D_800DE988->level->sectors[sector].unk0C)[targetSector][answer >> 1];
+    link = D_800DE988->level->sectors[sector].links[targetSector][answer >> 1];
     if (link != 0) {
         if (link & 0xBFFF) {
             return 1;
@@ -69,7 +71,169 @@ s32 func_80024AB8(Object *object, Object *other, s32 targetSector)
     return 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_80024D58);
+/* The place of a corner of the ground of a sector. The loops keep the parts apart, which is needed to
+ * match. */
+#define GET_CORNER(to, sector, index)                                       \
+    do {                                                                    \
+        if (!((sector)->ground->flags & 0x12)) {                            \
+            (to).x = (sector)->ground->vertices[index].x << 5;              \
+            (to).y = (sector)->ground->vertices[index].y << 5;              \
+            (to).z = (sector)->ground->vertices[index].z << 5;              \
+        } else {                                                            \
+            do {                                                            \
+                gte_ReadRotMatrix(&saved);                                  \
+                gte_SetRotMatrix(&(sector)->ground->rotation);              \
+                gte_ldv0(&(sector)->ground->vertices[index]);               \
+                gte_rtv0();                                                 \
+                gte_stlvl(&(to));                                           \
+                gte_SetRotMatrix(&saved);                                   \
+            } while (0);                                                    \
+            do {                                                            \
+                (to).x <<= 5;                                               \
+                (to).y <<= 5;                                               \
+                (to).z <<= 5;                                               \
+            } while (0);                                                    \
+        }                                                                   \
+    } while (0);                                                            \
+    (to).x += (sector)->ground->position.x;                                 \
+    (to).y += (sector)->ground->position.y;                                 \
+    (to).z += (sector)->ground->position.z
+
+#define IS_ZERO_XZ(v) ((v)->x == 0 && (v)->z == 0)
+
+/* Finds a way in a straight line to a place in another sector, through passages that each pass it.
+ * Returns its length and puts it into D_800DE9D0, or 0 when that isn't asked for (trace). Returns -1
+ * if there is none. Calls itself for the next sector. */
+s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer, s8 trace)
+{
+    Vec3 move;
+    Vec3 delta;
+    Vec3 left;
+    Vec3 right;
+    Vec3 backLeft;
+    Vec3 backRight;
+    RotMatrix saved;
+    PathTracer tracer;
+    Vec3 unused[2]; /* needed to match: takes room on the stack, purpose unknown */
+    Sector *sector;
+    Sector *other;
+    Passage *passage;
+    Passage *back;
+    s32 depth;
+    s32 level;
+    s32 bonus;
+    s32 next;
+    s32 side;
+    s32 otherSide;
+    s32 distance;
+    s32 i;
+    u16 mask;
+
+    VEC_SUB_PLAIN(&move, to, from);
+    D_800DF010[D_800DE718].sector = fromSector;
+    if (fromSector != toSector) {
+        depth = D_800DE718;
+        level = answer;
+        D_800DF010[depth].left = &left;
+        D_800DF010[depth].right = &right;
+        sector = &D_800DE988->level->sectors[fromSector];
+        sector->visited = 1;
+        if (level >= 0) {
+            if (level < 6) {
+                bonus = (s8)sector->flags >> 3;
+                level += bonus;
+                if (level < answer) {
+                    if (level > 0) {
+                        level = answer;
+                    } else {
+                        level = 0;
+                    }
+                } else if (level >= 7) {
+                    if (bonus < 7 || depth == 0) {
+                        level = 6;
+                    } else {
+                        level = answer;
+                    }
+                }
+            }
+        }
+        level >>= 1;
+        passage = &sector->passages[sector->passageCount - 1];
+        mask = 1 << (sector->passageCount - 1);
+        do {
+            if (sector->links[toSector][answer >> 1] & mask) {
+                GET_CORNER(left, sector, passage->left);
+                VEC_SUB_PLAIN(&delta, &left, from);
+                side = CROSS_XZ(&delta, &move);
+                if (side != 0 || !IS_ZERO_XZ(&delta)) {
+                    GET_CORNER(right, sector, passage->right);
+                    VEC_SUB_PLAIN(&delta, &right, from);
+                    otherSide = CROSS_XZ(&move, &delta);
+                    if ((otherSide != 0 || !IS_ZERO_XZ(&delta)) && (side > 0 || otherSide > 0)) {
+                        continue;
+                    }
+                }
+                for (i = 0; i <= level; i++) {
+                    next = passage->sectors[i];
+                    if (next == 0xFF) {
+                        continue;
+                    }
+                    other = &D_800DE988->level->sectors[next];
+                    if (other->visited) {
+                        continue;
+                    }
+                    back = &other->passages[passage->others[i] >> 2];
+                    D_800DF010[D_800DE718].kind = i != 0 ? i : -(passage->others[0] & 3);
+                    D_800DF010[D_800DE718].passage = passage;
+                    if (sector->unk00 != other->unk00 || passage->left != back->right ||
+                        passage->right != back->left) {
+                        GET_CORNER(backLeft, other, back->right);
+                        VEC_SUB_PLAIN(&delta, &backLeft, from);
+                        side = CROSS_XZ(&delta, &move);
+                        if (side != 0 || !IS_ZERO_XZ(&delta)) {
+                            GET_CORNER(backRight, other, back->left);
+                            VEC_SUB_PLAIN(&delta, &backRight, from);
+                            otherSide = CROSS_XZ(&move, &delta);
+                            if ((otherSide != 0 || !IS_ZERO_XZ(&delta)) &&
+                                (side > 0 || otherSide > 0)) {
+                                continue;
+                            }
+                        }
+                        D_800DF010[D_800DE718].back = NULL;
+                        D_800DE718++;
+                        D_800DF010[D_800DE718].sector = next;
+                        D_800DF010[D_800DE718].kind = -D_800DF010[D_800DE718 - 1].kind;
+                        D_800DF010[D_800DE718].left = &backLeft;
+                        D_800DF010[D_800DE718].passage = NULL;
+                        D_800DF010[D_800DE718].right = &backRight;
+                    }
+                    D_800DF010[D_800DE718].back = back;
+                    D_800DE718++;
+                    side = func_80024D58(from, next, to, toSector, answer, trace);
+                    D_800DE718 = depth;
+                    if (side >= 0) {
+                        sector->visited = 0;
+                        return side;
+                    }
+                }
+            }
+        } while (mask >>= 1, passage-- != sector->passages);
+        sector->visited = 0;
+        return -1;
+    }
+    if (trace) {
+        D_800DF010[D_800DE718].left = D_800DF010[D_800DE718].right = to;
+        D_800DF010[D_800DE718].passage = D_800DF010[D_800DE718].back = NULL;
+        D_800DF010[D_800DE718].kind = 0;
+        tracer.step = tracer.count = 0;
+        tracer.position = *from;
+        tracer.length = 0;
+        func_800221E0(&tracer, D_800DE718, &move, STEP_REPEAT);
+        D_800DE9D0[0].count = tracer.count;
+        return tracer.length;
+    }
+    return 0;
+}
 
 #define NODE(index) (&level->nodes[index])
 
@@ -198,10 +362,6 @@ s32 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_8002669C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_80028B50);
-
-#define ABS(x) ((x) < 0 ? -(x) : (x))
-
-#define ABS(x) ((x) < 0 ? -(x) : (x))
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
