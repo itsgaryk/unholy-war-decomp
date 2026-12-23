@@ -12,7 +12,7 @@ extern Side D_800E0224[2];
 /* State of a fight, straight after the two sides. */
 extern s8 D_800E03E4;
 extern s8 D_800E03E5[]; /* [0]: the side whose turn it is? -1 for neither */
-extern s8 D_800E03E6[];  /* step of func_80057E64 */
+extern s8 D_800E03E6[];  /* step of func_80057E64, which also names it D_800E03E5[1] */
 extern s8 D_800E03E7[2];
 extern s8 D_800E03E9[2];
 extern s8 D_800E03EB[2];
@@ -27,8 +27,8 @@ extern u8 *D_800DE6BC; /* the input bit of each weapon */
 /* Handlers filled in by func_80059338. */
 extern void (*D_801246E4)();
 extern void (*D_8011B778)();
-extern void (*D_8011D65C)();
-extern void (*D_8011B790)();
+extern s32 (*D_8011D65C)();
+extern s32 (*D_8011B790)();
 
 /* Scratch objects, indexed through D_800DE944. */
 extern u8 *D_800DE774;
@@ -52,8 +52,10 @@ typedef struct {
 s8 func_8003A414(s32 side, s16 *health);
 void func_80057010(s32 side, FighterInfo *info);
 
-void func_800530AC();
-void func_80053710();
+s32 func_80024AB8(Object *object, Object *other, s32 arg2);
+s32 func_800530AC(Object *object, Object *other, s32 distance);
+s32 func_8005337C(Object *object, Object *other, s32 distance, WarriorData *data);
+s32 func_80053710(Object *object, Object *other, s32 distance);
 void func_80055E88(Object *object);
 void func_8005754C(s32 side, s32 character);
 s8 func_80057A3C(s32 side, s32 character);
@@ -84,6 +86,7 @@ void func_80056FC8(Object *object);
 Object *func_800572CC(s32 side);
 void func_80057334(void *data, ObjectNode *root, ObjectNode *parent, s32 mode);
 void func_800572F0(s32 side, u8 character);
+s8 func_8005463C(Object *object);
 void func_80054B58(Object *object);
 void func_800580D0(s32 side);
 s32 func_80058524(void);

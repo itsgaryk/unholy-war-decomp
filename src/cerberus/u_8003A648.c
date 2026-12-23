@@ -22,6 +22,7 @@ s16 D_800DE8D8;
 Ground *D_800DE984;
 s32 D_800DE9C4;
 PieceInfo *D_800DE980;
+s32 D_800DE90C;
 
 s32 func_8003A648(s32 unused, s32 character, CellRef *cell)
 {
@@ -299,7 +300,69 @@ void func_8003C0A8(GroundFace *face, Vec3 *centre)
     VEC_ADD(centre, centre, &D_800DE984->position);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C1AC);
+/* How far a cell is, or NO_DISTANCE off the map. */
+static __inline__ s32 CellDistance(MapPos *cell)
+{
+    if (func_8003D2F4(cell)) {
+        return MAP_CELL(cell)->distance;
+    }
+    return NO_DISTANCE;
+}
+
+/* Finds the way of the piece that moves, from a position back to where it stands. */
+void func_8003C1AC(Vec3 *position)
+{
+    MapPos cell;
+    MapPos next;
+    s32 distance;
+    s32 nextDistance;
+    s32 count;
+    s32 i;
+
+    if (g_flags & 0xC00000) {
+        return;
+    }
+    func_8003C8F4(position, &cell);
+    if (cell.x == (D_8011D670 + D_800DE90C)->x && cell.y == (D_8011D670 + D_800DE90C)->y) {
+        return;
+    }
+    if (D_800DE90C != 0 && cell.x == (D_8011D670 + D_800DE90C - 1)->x
+        && cell.y == (D_8011D670 + D_800DE90C - 1)->y) {
+        D_800DE90C--;
+        return;
+    }
+    D_800DE90C = 0;
+    distance = CellDistance(&cell);
+    if ((u32)distance >= NO_DISTANCE) {
+        return;
+    }
+    count = 0;
+    D_80123798[0] = cell;
+    for (;;) {
+        count++;
+        for (i = 0; i < 6; i++) {
+            next.x = cell.x + D_800C5F64[i].x;
+            next.y = cell.y + D_800C5F64[i].y;
+            if (func_8003D2F4(&next) && func_8003BD90(&next, (CellRef *)&cell)) {
+                if (next.x == D_8011D670->x && next.y == D_8011D670->y) {
+                    do {
+                        D_8011D670[++D_800DE90C] = D_80123798[--count];
+                    } while (count != 0);
+                    return;
+                }
+                nextDistance = CellDistance(&next);
+                if ((u32)nextDistance < (u32)distance) {
+                    D_80123798[count] = next;
+                    if (nextDistance == 0) {
+                        return;
+                    }
+                    distance = nextDistance;
+                }
+            }
+        }
+        cell = D_80123798[count];
+    }
+}
 
 void func_8003C4FC(MapPos *pos, Vec3 *position)
 {
@@ -364,7 +427,41 @@ s32 func_8003C788(Vec3 *position)
     return 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C8F4);
+/* The cell of the map that holds a position. */
+s8 func_8003C8F4(Vec3 *position, MapPos *cell)
+{
+    GroundFace *faces[2];
+    MapPos next;
+    s32 i;
+    s32 j;
+
+    cell->x = FixedMul(position->x - D_800DE958->left, 0x1279, 12) / (s32)D_800DE958->unk04;
+    cell->y = (position->z - D_800DE958->top) / (s32)D_800DE958->unk04 - (cell->x >> 1);
+    if ((g_flags & 0x40002) == 2) {
+        if (func_8003D2F4(cell)) {
+            GET_CELL_FACES(cell->x, cell->y, faces);
+            for (i = 0; i < 2; i++) {
+                if (func_80035F58(D_800DE984, faces[i], position)) {
+                    return 1;
+                }
+            }
+        }
+        for (i = 0; i < 6; i++) {
+            next.x = cell->x + D_800C5F64[i].x;
+            next.y = cell->y + D_800C5F64[i].y;
+            if (func_8003D2F4(&next)) {
+                GET_CELL_FACES(next.x, next.y, faces);
+                for (j = 0; j < 2; j++) {
+                    if (func_80035F58(D_800DE984, faces[j], position)) {
+                        *cell = next;
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 __inline__ s32 func_8003CBEC(s32 side, MapPos *cell)
 {

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "strategy.h"
 #include "u_800539F8.h"
 #include "u_8005944C.h"
 #include "gte.h"
@@ -28,7 +29,36 @@ void func_80059488(void)
     D_8011D66C = func_8005A2F0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005944C", func_80059524);
+/* Throws a pickup from where the camera looks to an object. */
+void func_80059524(Object *object)
+{
+    Object *pickup = func_800518CC(D_800DE904->pickups[0].source);
+    s32 speed; /* first the distance to go: the match needs one variable for both */
+
+    if (pickup != NULL) {
+        pickup->unkC2 = -1;
+        pickup->unk91 = 9;
+        pickup->position = D_80124768.to;
+        pickup->lastPosition = pickup->position;
+        pickup->unk74 = pickup->unk76 = pickup->unk78 = pickup->unk7A = 0x180;
+        pickup->velocity.x = object->position.x - pickup->position.x;
+        pickup->velocity.y = object->position.y - pickup->position.y;
+        pickup->velocity.z = object->position.z - pickup->position.z;
+        speed = VEC_LENGTH(&pickup->velocity);
+        pickup->timer = FixedMul(speed, 0x1000, 12);
+        if (pickup->timer < 10) {
+            pickup->timer = 10;
+        } else if (pickup->timer > 60) {
+            pickup->timer = 60;
+        }
+        pickup->heading = func_8005BD64(-pickup->velocity.z, -pickup->velocity.x);
+        func_8009EB70(&pickup->rotation, pickup->heading + 0x800);
+        speed = 0x1000000 / (pickup->timer << 12);
+        VEC_SCALE(&pickup->velocity, &pickup->velocity, speed, 12);
+        pickup->heading = 0x1000;
+        pickup->flags |= 0x400;
+    }
+}
 
 s32 func_80059800(SoundEmitter *emitter, Vec3 *position, s32 event)
 {

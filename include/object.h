@@ -98,6 +98,18 @@ typedef struct {
     void *unk20;
 } ObjectChannel;
 
+/* One of the spheres that an object can be hit in. */
+typedef struct HitSphere {
+    struct HitSphere *next;
+    u8 unk04[0x30];
+    Vec3 position;
+    Vec3 step; /* how far it has moved */
+    u8 unk4C[5];
+    u8 flags; /* 0x40, of the first: new, so its object has no bounds yet (func_8004C7E8) */
+    u8 unk52[2];
+    s32 radius;
+} HitSphere;
+
 struct Object {
     Object *next;
     ObjectNode *unk04;
@@ -132,7 +144,7 @@ struct Object {
     s8 unk91;
     s8 unk92; /* OBJECT_ */
     s8 unk93;
-    s32 unk94;
+    HitSphere *spheres;
     u8 unk98[8];
     s16 timer;
     s16 unkA2;
@@ -162,12 +174,15 @@ struct Object {
 typedef struct {
     u32 unk00_0 : 3;
     u32 unk00_3 : 1;
-    u32 unk00_4 : 2;
+    u32 unk00_4 : 1;
+    u32 unk00_5 : 1; /* flies up or down too (func_80041A2C) */
     u32 unk00_6 : 1;
     u32 unk00_7 : 1;
     u32 unk00_8 : 1;
     u32 kind : 4;
-    u32 unk00_13 : 7;
+    u32 unk00_13 : 5;
+    u32 unk00_18 : 1; /* the model does not tilt */
+    u32 unk00_19 : 1;
     u32 unk00_20 : 1;
     u32 unk00_21 : 1;
     u32 unk00_22 : 1;
@@ -180,7 +195,8 @@ typedef struct {
     s16 unk0C;
     u8 unk0E[6];
     s32 unk14;
-    u8 unk18[8];
+    s32 unk18;
+    u8 unk1C[4];
     s16 unk20;
     s16 unk22;
     u8 unk24[0xA];
@@ -382,8 +398,8 @@ struct WarriorData {
     s16 unk3FA;
     s32 unk3FC; /* how far unk400 is, */
     Object *unk400; /* an opponent (func_8002BFA4) */
-    u8 unk404[4];
-    Object *unk408;
+    s32 unk404;     /* how far unk408 is, */
+    Object *unk408; /* something else of interest, with unk92 == 5 (func_800530AC) */
     s32 unk40C; /* how far unk410 is, */
     Object *unk410; /* a projectile or creature that comes near */
     WeaponSlot weapons[3];

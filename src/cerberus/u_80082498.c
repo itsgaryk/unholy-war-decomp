@@ -246,7 +246,7 @@ void func_80082D90(void)
     }
     func_800992E4();
     func_8009978C((u32 *)D_800DE9A8);
-    func_80082A88(&D_80124764);
+    func_80082A88((Widget *)D_80124764);
     if (D_800DE9BD != 0) {
         func_8005B010();
     }

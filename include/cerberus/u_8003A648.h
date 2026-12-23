@@ -53,7 +53,7 @@ s32 func_8003C788(Vec3 *position);
 extern TeamUnit *D_8011BF0C[];
 extern Object *D_8011B724;
 extern void *D_800DE9B0; /* also in u_800821EC.h */
-void func_8003C8F4(Vec3 *position, MapPos *cell);
+s8 func_8003C8F4(Vec3 *position, MapPos *cell);
 s8 func_80035F58(Ground *ground, GroundFace *face, Vec3 *position);
 s8 func_8003BD90(MapPos *from, CellRef *to);
 void func_8003697C();
@@ -77,6 +77,8 @@ s32 func_8004001C(void);
 s32 func_8003FB30(MapPos *from, MapPos *to, PieceInfo *info);
 void func_8003C1AC(Vec3 *position);
 s32 func_8003CBEC(s32 side, MapPos *pos);
+extern MapPos D_80123798[]; /* where func_8003C1AC puts the way it finds */
+extern MapPos D_800C5F64[6]; /* the steps to the cells around one */
 s8 func_8003D2F4(MapPos *pos);
 
 void func_8003A700(MapPos *pos, Vec3 *position);

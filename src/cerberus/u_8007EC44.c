@@ -311,9 +311,9 @@ void func_80081688(void)
     D_800DE988->unkA0.vz = 0x100;
     func_80038E54();
     D_800DE988->unk52 |= 1;
-    func_80098F48(&D_80124764.red, 0, 0x24);
+    func_80098F48(&SCREEN_WIDGET->red, 0, 0x24);
     D_80124818 = 0x7FFFF000;
-    func_8005F01C(&D_80124764, func_8005F124(&D_80124764));
+    func_8005F01C(SCREEN_WIDGET, func_8005F124(SCREEN_WIDGET));
     model = func_800518CC(D_800DE7D0);
     if (model != NULL) {
         model->position = D_80124768.to;

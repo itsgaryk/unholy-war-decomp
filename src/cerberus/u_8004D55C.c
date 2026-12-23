@@ -3,6 +3,7 @@
 #include "world.h"
 #include "u_80098270.h"
 #include "frontend_imports.h"
+#include "u_8009D838.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004D55C);
 
@@ -22,7 +23,7 @@ __inline__ s32 func_8004DEB4(Contact *contacts, Object *object, s32 arg2)
     return 1;
 }
 
-s32 func_8004DF28(Contact *contacts, Object *object, s32 arg2, u32 arg3)
+s8 func_8004DF28(Contact *contacts, Object *object, s32 arg2, u32 arg3)
 {
     s32 i;
 
@@ -253,7 +254,44 @@ void func_8004F45C(Object *object, MoverData *data, Vec3 *step)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004F680);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_80050B24);
+/* Throws sparks from where an object was hit, more of them for more damage. */
+void func_80050B24(Object *object, Contact *contact, s32 damage, s32 speed)
+{
+    Vec3 from;
+    s32 count;
+    Object *effect;
+
+    if (contact != NULL) {
+        from.x = contact->unk04.x - contact->unk10.x;
+        from.y = contact->unk04.y - contact->unk10.y;
+        from.z = contact->unk04.z - contact->unk10.z;
+    } else {
+        from = object->lastPosition;
+    }
+    count = damage / 15;
+    if (count <= 0) {
+        count = 1;
+    } else if (count > 15) {
+        count = 15;
+    }
+    do {
+        effect = func_800649F4(((WarriorData *)object->data)->side->side);
+        if (contact != NULL) {
+            effect->position = contact->unk04;
+        } else {
+            effect->position = object->lastPosition;
+        }
+        effect->position.x += (func_8005BAE0() & 0x1FFF) - 0x1000;
+        effect->position.y += (func_8005BAE0() & 0x1FFF) - 0x1000;
+        effect->position.z += (func_8005BAE0() & 0x1FFF) - 0x1000;
+        effect->lastPosition = effect->position;
+        effect->unk74 = effect->unk76 = effect->unk78 = effect->unk7A = 0x180;
+        effect->velocity.x = effect->position.x - from.x;
+        effect->velocity.y = effect->position.y - from.y;
+        effect->velocity.z = effect->position.z - from.z;
+        VEC_SET_LENGTH(&effect->velocity, speed);
+    } while (--count);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_80050DAC);
 
@@ -308,14 +346,10 @@ void func_800516C0(Object *object)
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
     object->unk40.x = object->unk40.y = object->unk40.z = 0;
     func_8002F238(object, 0, 0);
-    object->unk94 = 0;
+    object->spheres = NULL;
     object->flags |= 4;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800517D4);
-#else
-/* What is left: registers: the original keeps link in a saved register, as if it were live across the call. */
 void func_800517D4(ObjectNode *node, u8 *block, u8 *old)
 {
     ObjectNode **link = &node->child;
@@ -325,8 +359,8 @@ void func_800517D4(ObjectNode *node, u8 *block, u8 *old)
             ObjectNode *copy = (ObjectNode *)(block + ((u8 *)node - old));
 
             *link = copy;
-            func_800517D4(copy, block, old);
             link = &copy->next;
+            func_800517D4(copy, block, old);
             if (copy->kind == 4) {
                 copy->unk70 = 0;
             } else if (copy->kind == 7) {
@@ -341,7 +375,6 @@ void func_800517D4(ObjectNode *node, u8 *block, u8 *old)
     }
     *link = NULL;
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800518CC);
 

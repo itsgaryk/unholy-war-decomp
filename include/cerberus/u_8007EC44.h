@@ -5,6 +5,7 @@
 #include "object.h"
 #include "world.h"
 #include "frontend_imports.h"
+#include "u_8001D088.h"
 #include "u_8005E2E4.h"
 #include "u_8007E290.h"
 
@@ -54,7 +55,8 @@ extern s32 D_800DE8FC;
 extern s32 D_800DE910;
 extern s32 D_800DE974;
 
-extern Widget D_80124764;
+extern Camera D_80124764[1];
+#define SCREEN_WIDGET ((Widget *)D_80124764)
 extern s32 D_80124818;
 extern s32 D_8011DFC0;
 extern s32 D_8011DFC4;

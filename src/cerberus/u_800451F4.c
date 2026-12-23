@@ -10,6 +10,7 @@
 #include "u_8005CCB0.h"
 #include "u_8009CAB8.h"
 #include "u_8009CC78.h"
+#include "u_8009D838.h"
 
 void func_800451F4(Object *object, Weapon *weapon, s32 part)
 {
@@ -225,7 +226,7 @@ s32 func_80046CF0(Object *object, Object *other, s32 distance)
                 return -1;
             }
             if ((((WarriorData *)other->data)->flags & 0x40000)
-                && (s8)func_8004DF28(data->mover.contacts, other, 0, (distance << 16) | 30)) {
+                && func_8004DF28(data->mover.contacts, other, 0, (distance << 16) | 30)) {
                 return -1;
             }
             return 0;
@@ -234,7 +235,63 @@ s32 func_80046CF0(Object *object, Object *other, s32 distance)
     return 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80046F0C);
+/* The way to the nearest object that data has found. */
+static __inline__ s32 StepToTarget(Object *object, SummonData *data, Vec3 *step)
+{
+    Object *target = data->unk3D4;
+    s8 found = 0;
+
+    if (target != NULL) {
+        data->unk3C0 = 0;
+        step->x = target->position.x - object->position.x;
+        step->y = target->position.y - object->position.y;
+        step->z = target->position.z - object->position.z;
+        found = 1;
+    }
+    return found;
+}
+
+void func_80046F0C(Object *object)
+{
+    SummonData *data = object->data;
+    Vec3 step;
+
+    func_8004E66C(data, 1);
+    step.x = step.y = step.z = 0;
+    if (data->mover.totals[5] != 0 && !(object->flags & 0x4000000)) {
+        object->timer = 30;
+        func_80046AF8(object);
+        *(s32 *)&object->red = data->mover.totals[5];
+        object->flags |= 0x4000000;
+    }
+    if (!(object->flags & 0x4000000)) {
+        func_8004E7C8(object, data);
+        if (!StepToTarget(object, data, &step)) {
+            if (data->unk3C0 == 0 || --data->unk3C0 == 0) {
+                u32 random = func_8005BAE0();
+                s16 angle = random & 0xFFF;
+
+                data->unk3C0 = func_8005BAE0() % 150 + 60;
+                if (!(random & 0x15)) {
+                    step.x = step.y = step.z = 0;
+                } else {
+                    step.x = func_8005BC24(angle) >> 2;
+                    step.y = 0;
+                    step.z = func_8005BC24(0x400 - angle) >> 2;
+                }
+            } else {
+                step = object->velocity;
+                VEC_NORMALIZE(&step);
+            }
+        } else {
+            step.y = 0;
+            VEC_NORMALIZE(&step);
+        }
+    }
+    func_8004F680(object, &step, 0);
+    func_80098F48((u8 *)&data->unk3D4, 0, 4);
+    func_800438DC(&data->slot, 1, -1);
+}
 
 static __inline__ Summon *FindSummon(s32 kind)
 {
@@ -387,7 +444,7 @@ void func_80047E24(Object *object, Object *source)
     } else {
         func_80036D84(object, NULL, NULL);
     }
-    object->unk94 = 0;
+    object->spheres = NULL;
     object->lastPosition = object->position;
     object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x180;
     kind->count++;

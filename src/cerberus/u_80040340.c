@@ -1,4 +1,5 @@
 #include "common.h"
+#include "u_8005BAE0.h"
 #include "u_80040340.h"
 #include "u_800451F4.h"
 #include "u_800539F8.h"
@@ -224,7 +225,32 @@ void func_80041A0C(Weapon *weapon, s16 cost)
     weapon->attacks[weapon->level].cost = cost;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80041A2C);
+/* Sends a projectile off the way it is turned, and turns its model. */
+void func_80041A2C(Object *object, Attack *attack)
+{
+    ProjectileData *data = object->data;
+    s32 speed = !(data->unk22 & 8) ? attack->unk14 : attack->unk18;
+
+    if (object->heading == 0x1000) {
+        object->velocity.x = object->velocity.z = 0;
+        object->velocity.y = FixedMul(speed, func_8005BC24(object->unkB8) >> 2, 12);
+        func_8009EAA4(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0);
+    } else if (!attack->unk00_5 && !(data->unk22 & 0x10)) {
+        object->velocity.x = -FixedMul(speed, func_8005BC24(object->heading) >> 2, 12);
+        object->velocity.z = -FixedMul(speed, func_8005BC24(0x400 - object->heading) >> 2, 12);
+        func_8009ED08(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0,
+                      object->heading + 0x800);
+    } else {
+        object->velocity.x = FixedMul(-FixedMul(speed, func_8005BC24(object->heading) >> 2, 12),
+                                      func_8005BC24(0x400 - object->unkB8) >> 2, 12);
+        object->velocity.y = FixedMul(speed, func_8005BC24(object->unkB8) >> 2, 12);
+        object->velocity.z = FixedMul(-FixedMul(speed,
+                                               func_8005BC24(0x400 - object->heading) >> 2, 12),
+                                      func_8005BC24(0x400 - object->unkB8) >> 2, 12);
+        func_8009ED08(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0,
+                      object->heading + 0x800);
+    }
+}
 
 void func_80041D00(Object *object, Attack *attack, s16 maxTurn)
 {
