@@ -2,9 +2,60 @@
 #define U_8009D838_H
 
 #include "sdk.h"
+#include "scratch.h"
 #include "u_8005BAE0.h"
+
+/* Only the sines and cosines of the matrices are written; the ones and zeros are there already. */
+#define SET_ROTATION_X(to, cosine, sine)                                      \
+    (to)->m[1][1] = (cosine);                                                 \
+    (to)->m[2][1] = (sine);                                                   \
+    (to)->m[1][2] = -(sine);                                                  \
+    (to)->m[2][2] = (cosine)
+
+#define SET_ROTATION_Y(to, cosine, sine)                                      \
+    (to)->m[0][0] = (cosine);                                                 \
+    (to)->m[2][0] = -(sine);                                                  \
+    (to)->m[0][2] = (sine);                                                   \
+    (to)->m[2][2] = (cosine)
+
+#define SET_ROTATION_Z(to, cosine, sine)                                      \
+    (to)->m[0][0] = (cosine);                                                 \
+    (to)->m[1][0] = (sine);                                                   \
+    (to)->m[0][1] = -(sine);                                                  \
+    (to)->m[1][1] = (cosine)
+
+/* Puts the product of two matrices, or of the one in the coprocessor and another, in the
+ * coprocessor. MulRotMatrix0 also writes it over the second one.
+ * Macros in a do-while, not functions: the compiler moves no instruction into or out of the loop. */
+#define MUL_MATRIX0(a, b)                                                     \
+    do {                                                                      \
+        gte_SetRotMatrix(MulRotMatrix0((MATRIX *)(a), (MATRIX *)(b)));        \
+    } while (0)
+
+#define MUL_MATRIX(a)                                                         \
+    do {                                                                      \
+        gte_SetRotMatrix(MulRotMatrix((MATRIX *)(a)));                        \
+    } while (0)
+
+extern RotMatrix g_rotationX; /* a turn around the x axis, */
+extern RotMatrix g_rotationY; /* the y axis, */
+extern RotMatrix g_rotationZ; /* and the z axis */
+extern s32 D_800DE8AC[];
 
 void func_8009D838(s32 x, s32 y, s32 z);
 void func_8009D924(MATRIX *m, s16 angle);
+void func_8009D9D8(MATRIX *m, s16 angle);
+void func_8009DA88(MATRIX *m, s16 angle);
+void func_8009DB38(MATRIX *m, s16 angleX, s16 angleY);
+void func_8009DC84(RotMatrix *rotation, s16 angleX, s16 angleY);
+void func_8009E4B4(RotMatrix *to, RotMatrix *from, s16 angle);
+void func_8009E638(RotMatrix *to, RotMatrix *from, s16 angle);
+void func_8009EAA4(RotMatrix *rotation, s16 angle);
+void func_8009EB70(RotMatrix *rotation, s16 angle);
+void func_8009EC3C(RotMatrix *rotation, s16 angle);
+void func_8009ED08(RotMatrix *rotation, s16 angleX, s16 angleY);
+void func_8009EEEC(RotMatrix *rotation, s16 angleX, s16 angleY);
+s32 func_8009F800(void);
+void func_800A53C8(s32 index, s32 value);
 
 #endif

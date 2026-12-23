@@ -666,15 +666,6 @@ void func_8009B4E0(LoadedBank *bank, s32 base, s32 kind)
         RELOCATE((object)->unk5C, base)     \
     } while (0)
 
-#define SET_IDENTITY(matrix)                    \
-    do {                                        \
-        *(s32 *)&(matrix)->m[0][0] = 0x1000;    \
-        *(s32 *)&(matrix)->m[1][1] = 0x1000;    \
-        *(s32 *)&(matrix)->m[0][2] = 0;         \
-        *(s32 *)&(matrix)->m[2][0] = 0;         \
-        (matrix)->m[2][2] = 0x1000;             \
-    } while (0)
-
 /* Turns the offsets of an object in a package into addresses. */
 void func_8009BA04(PackedObject *object, Package *package, ImageBank *bank)
 {

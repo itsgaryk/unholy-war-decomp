@@ -7,4 +7,7 @@ g_time = 0x1F800000; // size:0x4 allow_duplicated:True
 g_flags = 0x1F8000B0; // size:0x4
 g_flags2 = 0x1F8000B4; // size:0x4
 g_unkBA = 0x1F8000BA; // size:0x2
+g_rotationX = 0x1F80005C; // size:0x12
+g_rotationY = 0x1F800070; // size:0x12
 D_8011BE7C = 0x8011BE7C; // size:0x14
+g_rotationZ = 0x800C5FB4; // size:0x12

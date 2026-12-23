@@ -467,4 +467,20 @@
         : "r"(r0) \
         : "$12", "$13", "$14", "memory")
 
+/* Matrix product, to = a * b. Leaves a in the coprocessor. The do-while is needed
+ * to match func_8009ED08. */
+#define gte_MulMatrix0(a, b, to)                                              \
+    do {                                                                      \
+        gte_SetRotMatrix(a);                                                  \
+        gte_ldclmv(b);                                                        \
+        gte_rtir();                                                           \
+        gte_stclmv(to);                                                       \
+        gte_ldclmv((s16 *)(b) + 1);                                           \
+        gte_rtir();                                                           \
+        gte_stclmv((s16 *)(to) + 1);                                          \
+        gte_ldclmv((s16 *)(b) + 2);                                           \
+        gte_rtir();                                                           \
+        gte_stclmv((s16 *)(to) + 2);                                          \
+    } while (0)
+
 #endif
