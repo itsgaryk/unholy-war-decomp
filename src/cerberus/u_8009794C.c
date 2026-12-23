@@ -1,4 +1,5 @@
 #include "common.h"
+#include "card_menu.h"
 #include "sdk.h"
 #include "u_8005CCB0.h"
 #include "u_8009794C.h"
@@ -25,11 +26,12 @@ void func_8009794C(void)
     GsSetProjection_800C149C();
 }
 
+/* The memory card library calls this when a command ends. */
 void func_80097974(u8 arg0, u8 arg1)
 {
-    D_800E0AFE = arg0;
-    D_800E0AFF = arg1;
-    D_800E0AF8[0] |= 2;
+    D_800E0AF8.flags |= CARD_ANSWERED;
+    D_800E0AF8.event = arg0;
+    D_800E0AF8.result = arg1;
 }
 
 /* Called when the decoder has finished a slice: draws it and starts the next one, until the frame
