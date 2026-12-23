@@ -66,8 +66,6 @@ s8 func_8009A070(void)
 {
     u32 last = D_800DE868;
     s32 blanks = 4;
-    s32 count;
-    s32 count2;
     u32 start;
 
     D_800DE86C -= 8;
@@ -79,15 +77,9 @@ s8 func_8009A070(void)
     }
     SCRATCHPAD->ticks;
     D_800DE868 = SCRATCHPAD->ticks;
-    do {
-        count = GetRCnt(RCntCNT2);
-    } while (count < 0);
-    start = ((u32)(count * 1000) >> 12) + ((SCRATCHPAD->ticks * 15625) >> 1);
+    start = GET_TIME();
     func_8005B0D4();
-    do {
-        count2 = GetRCnt(RCntCNT2);
-    } while (count2 < 0);
-    D_800DE8F4 = ((u32)(count2 * 1000) >> 12) + ((SCRATCHPAD->ticks * 15625) >> 1) - start;
+    D_800DE8F4 = GET_TIME() - start;
     if (SCRATCHPAD->flags & 0x40000000) {
         return 0;
     }
