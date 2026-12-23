@@ -71,18 +71,18 @@ s32 func_8007EBAC(s32 player)
 
 void func_8007EBD4(s32 index)
 {
-    Model *model = D_800DE7D8[index];
+    Object *model = D_800DE7D8[index];
 
     if (model != NULL) {
-        model->unk51 &= ~1;
+        model->nodeFlags &= ~1;
     }
 }
 
 void func_8007EC0C(s32 index)
 {
-    Model *model = D_800DE7D8[index];
+    Object *model = D_800DE7D8[index];
 
     if (model != NULL) {
-        model->unk51 |= 1;
+        model->nodeFlags |= 1;
     }
 }
