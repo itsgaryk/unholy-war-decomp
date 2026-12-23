@@ -349,7 +349,8 @@ typedef struct {
     s16 unkC0;
     s16 unkC2;
     s16 unkC4;
-    u8 unkC6[0x1A];
+    u8 unkC6[8];
+    char name[0x12];
 } Side;
 
 /* How a warrior comes into the fight: at a place, after some frames (func_80055E88). */

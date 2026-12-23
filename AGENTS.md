@@ -100,6 +100,15 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - A loop counter only disappears (its test becomes a compare of addresses) if no other loop uses that
   variable. Addresses set up after the test at the start of a loop: `if (n) { a = ...; do { } while }`.
 - `(array + i)->member` puts the address in a register, `array[i].member` uses the symbol each time.
+  It also decides the order of the operands of an `addu`. `extern T name[]` without a size keeps the
+  address in a register across a read-modify-write (`name[0]++`), a sized global doesn't.
+- When the loads for a call come after the stores before it, those stores were in a `do { } while (0)`
+  macro (`SET_CELL_OWNER`).
+- `tip = a; if (...) tip = b;` fills the delay slot of the branch; `else` doesn't.
+- The locals of an inline function get an area of their own on the stack, aligned to 8 bytes: a gap in
+  the frame often means a missing inline function.
+- `lbu`, `sll 24`, `bltz` is a test of the top bit of a `u8`: `flags << 24 < 0`.
+- `match` compares code only. A wrong string shows in `make`: read strings from the disc file.
 - A load that looks dead may be the value that the function returns.
 - `mult`, `mflo`, `mfhi`, `srl`, `sll`, `or` is `FixedMul(a, b, shift)`; a 64-bit C multiply doesn't match.
 - Plain `char` was unsigned in the original build and is signed in ours, so write `u8`.

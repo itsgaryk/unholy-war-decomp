@@ -147,7 +147,73 @@ void func_80064A38(Object *object)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80064C80);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80065754);
+s32 func_80065754(Object *object, s32 event, void *arg)
+{
+    WarriorData *data;
+    Dasher *own;
+
+    if (object != NULL) {
+        data = object->data;
+        own = data->unk4C0;
+    }
+    switch (event) {
+    case 0:
+        if (arg == NULL) {
+            func_800539F8(object, event, 0);
+            D_801246DC[data->side->side] = func_80064A38;
+            func_80098F48((u8 *)own, 0, 0x2C);
+        } else {
+            LinkedNode *node = arg;
+
+            if (node->unk5D == 0) {
+                node->next = own->nodes;
+                own->nodes = node;
+                own->nodeCount++;
+            }
+        }
+        break;
+    case 3:
+    case 5:
+        func_800539F8(object, event, arg);
+        if (own->state == 1) {
+            data->unk3D6 = 0;
+            data->flags &= ~0x100;
+            data->mover.move.unk08 >>= 4;
+            data->mover.move.unk10 >>= 4;
+            data->mover.unk10 = ~data->mover.unk10;
+            own->object->timer = 1;
+            own->object = NULL;
+        }
+        own->state = 0;
+        break;
+    case 6:
+        if (own->state == 1) {
+            return 0xFFFF0007;
+        }
+        if (own->state == 2) {
+            return 0xFFFF000E;
+        }
+        return func_800539F8(object, event, arg);
+    case 18:
+        if (arg != NULL) {
+            s32 sector;
+
+            *(s32 *)arg = !(object->flags & 0x20) && object->ground != NULL &&
+                                  (sector = OBJECT_SECTOR(object)) >= 0 &&
+                                  (D_800DE988->level->sectors + sector)->flags << 24 < 0
+                              ? 0
+                              : 6;
+        } else {
+            return func_80064C80(object, data);
+        }
+        break;
+    case 19:
+        break;
+    default:
+        return func_800539F8(object, event, arg);
+    }
+    return -1;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_800659C0);
 
@@ -215,24 +281,17 @@ void func_80068F38(Object *object)
     func_80056C10(object, data);
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80068F90);
-#else
-/* What is left: one word: the operands of the addition for the sector of the other object. */
 s32 func_80068F90(Object *object, Object *other)
 {
     if (other->flags & 0x04000000) {
         if (object->ground != NULL) {
-            s32 sector = GROUND_LINKS(object->ground)[&object->ground->faces[object->groundIndex] -
-                                                      object->ground->faces].sector;
+            s32 sector = OBJECT_SECTOR(object);
 
             if (sector >= 0 && other->ground != NULL) {
-                s32 otherSector =
-                    GROUND_LINKS(other->ground)[&other->ground->faces[other->groundIndex] -
-                                                other->ground->faces].sector;
+                s32 otherSector = OBJECT_SECTOR(other);
 
                 if (otherSector >= 0) {
-                    if ((D_800DE988->level->sectors[otherSector].flags >> 3) == 0) {
+                    if (((D_800DE988->level->sectors + otherSector)->flags >> 3) == 0) {
                         if (D_800DE988->level->sectors[sector].unk00 ==
                                 D_800DE988->level->sectors[otherSector].unk00 &&
                             ((object->flags & 0x20) ||
@@ -247,13 +306,54 @@ s32 func_80068F90(Object *object, Object *other)
     }
     return 0;
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80069148);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_8006A03C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_8006A98C);
+void func_8006A98C(Object *object)
+{
+    WarriorData *data = object->data;
+    Carrier *own = data->unk4C0;
+
+    func_80056108(object, data);
+    if (data->unk3F8 == 0) {
+        if (own->state == 0) {
+            func_80056DDC(object, data);
+            if (data->unk474[1] != NULL) {
+                own->object = data->unk474[1];
+                own->state = 1;
+                object->velocity.x = object->velocity.y = object->velocity.z = 0;
+                data->mover.unk04 = -1;
+                data->mover.unk10 = ~data->mover.unk10;
+                if (data->mover.unk48 >= 0) {
+                    data->mover.unk48 = 0;
+                }
+                data->mover.move = data->side->move;
+                SET_MOVER_STEP(&data->mover);
+                data->flags |= 0x100;
+                data->mover.move.unk08 <<= 4;
+                data->mover.move.unk10 <<= 4;
+            }
+        } else if (own->state == 1) {
+            data->unk3D6 = 2;
+            if ((object->flags & 0x40) || (data->flags & 0x20000) ||
+                data->mover.effects[5].unk00 != NULL || data->mover.effects[2].unk00 != NULL) {
+                own->object->timer = 1;
+                own->object = NULL;
+                own->state = 2;
+                data->unk3D6 = 60;
+                data->mover.unk10 = ~data->mover.unk10;
+                data->mover.move.unk08 >>= 4;
+                data->mover.move.unk10 >>= 4;
+                data->flags &= ~0x100;
+            }
+        } else if (own->state == 2 && data->unk3D6 == 0) {
+            own->state = 0;
+        }
+    }
+    func_80056C10(object, data);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_8006ABDC);
 

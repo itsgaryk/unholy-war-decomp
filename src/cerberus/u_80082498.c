@@ -104,7 +104,60 @@ s32 func_80082624(s8 *timers, s32 side)
 }
 #endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082724);
+/* The hits that a side has taken, flying off its bar. */
+static __inline__ void DrawHits(HitLog *log, s32 x, s32 y)
+{
+    HitMark *mark;
+    s32 mask;
+
+    for (mark = &log->marks[7], mask = 0x80; mask != 0; mark--, mask >>= 1) {
+        if (log->used & mask) {
+            Picture *number;
+
+            if (func_8004045C(&log->sheets[mark->side + 3], mark->frame, &number) == 0) {
+                log->used &= ~mask;
+            } else {
+                mark->frame++;
+                func_80098270(((x - (PICTURE_WIDTH(number) >> 1) - mark->x) & 0xFFFF) | (y << 16),
+                              0, (s32)number, 2);
+            }
+        }
+    }
+}
+
+void func_80082724(HitLog *log, s32 value, s32 step)
+{
+    Picture *picture;
+    s32 x;
+    s32 y;
+    s32 left;
+
+    func_8004045C(&log->sheets[0], 0, &picture);
+    if (log->unk02 == 1) {
+        x = (320 - PICTURE_WIDTH(picture)) >> 1;
+        y = 180;
+    } else {
+        if (log->unk02 == 0) {
+            x = 20;
+        } else {
+            x = 300 - PICTURE_WIDTH(picture);
+        }
+        y = 172;
+    }
+    func_80098270((x & 0xFFFF) | (180 << 16), 0, (s32)picture, 0);
+    x += 103;
+    left = x;
+    func_8004045C(&log->sheets[1], 0, &picture);
+    do {
+        func_80098270((left & 0xFFFF) | ((y + log->unk03 + 13) << 16), 0, (s32)picture, 0);
+        left -= 5;
+        value -= step;
+    } while (value > 0);
+    left -= 4;
+    func_8004045C(&log->sheets[2], 0, &picture);
+    func_80098270((left & 0xFFFF) | ((y + log->unk03 + 13) << 16), 0, (s32)picture, 0);
+    DrawHits(log, x - 2, y + 4);
+}
 
 void func_800829D8(HitLog *log, s32 side, s32 x)
 {

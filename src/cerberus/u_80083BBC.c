@@ -136,13 +136,13 @@ s32 func_800856C8(Object *object, s32 event, void *arg)
     case 1:
         data->side->unkC2 = 250;
         func_8003517C(own->unkB8, 1, object->flags & 0x8000);
-        func_80040028(own->sheets, 5, data->side->unkB8);
+        func_80040028(own->log.sheets, 5, data->side->unkB8);
         break;
     case 2:
         if (own->unkB8[0] != NULL) {
             func_800351FC(own->unkB8, 1);
         }
-        func_800401DC(own->sheets, 5);
+        func_800401DC(own->log.sheets, 5);
         break;
     case 10:
         if (object->unk4C != NULL) {

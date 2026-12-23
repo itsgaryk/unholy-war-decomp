@@ -11,14 +11,6 @@
 /* What the menu and text code uses from other areas and no header declares yet. Remove a line
  * once the owning unit's header has it. */
 
-/* Guess: controller state for one player. */
-typedef struct {
-    u8 unk00[0x18];
-    u16 buttons;
-} PadState;
-
-
-extern PadState *D_800E092C;
 extern s32 D_800DE660;
 extern s32 D_800DE9A8;
 extern s32 D_800E0994[];

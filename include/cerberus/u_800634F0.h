@@ -14,19 +14,44 @@ typedef struct {
     u8 flags;
     u8 unk03;
     s16 visible;
-    u8 unk06[0xE];
-    s32 value;
+    s16 unk06;
+    s16 unk08;
+    s16 unk0A;
+    s16 unk0C[3]; /* -1 for none */
+    s32 value; /* a text, or its number? */
     SheetRef *sheets;
     s32 picture;
 } SelectPanel;
 
+/* Something that the handler of a character gets with event 0. */
+typedef struct LinkedNode {
+    u8 unk00[0x5D];
+    u8 unk5D;
+    u8 unk5E[0xA];
+    struct LinkedNode *next;
+} LinkedNode;
+
 /* What two characters keep in WarriorData.unk4C0. */
 typedef struct {
-    u8 unk00[0x2C];
+    u8 unk00[0x24];
+    s32 nodeCount;
+    LinkedNode *nodes;
     s16 state;
     s16 unk2E;
     Object *object;
 } Dasher;
+
+/* The same for the character of func_8006A98C. */
+typedef struct {
+    u8 flags;
+    u8 unk01[0x23];
+    s32 nodeCount;
+    LinkedNode *nodes;
+    u8 unk2C[8];
+    s16 state; /* as in Dasher */
+    s16 unk36;
+    Object *object;
+} Carrier;
 
 /* A scale that goes to nothing and back, one for each weapon. */
 typedef struct {
@@ -93,6 +118,9 @@ void func_800648F0(void);
 void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y);
 void func_80064A38(Object *object);
 void func_800678AC(WarriorData *data);
+s32 func_80064C80(Object *object, WarriorData *data);
+s32 func_80065754(Object *object, s32 event, void *arg);
+void func_8006A98C(Object *object);
 void func_8006C1E8(void);
 s32 func_8006C3CC(MapPos *from);
 

@@ -4,15 +4,8 @@
 #include "object.h"
 #include "strategy.h"
 #include "u_80040028.h"
+#include "u_800634F0.h"
 #include "u_80082498.h"
-
-/* Something that the handler of a character gets with event 0. */
-typedef struct LinkedNode {
-    u8 unk00[0x5D];
-    u8 unk5D;
-    u8 unk5E[0xA];
-    struct LinkedNode *next;
-} LinkedNode;
 
 /* WarriorData.unk4C0 of the character that can dive into the ground (func_80089A48). */
 typedef struct {
@@ -58,7 +51,6 @@ typedef struct {
         u8 unk09[7];
     } sides[2];
     HitLog log;
-    SheetRef sheets[5];
     void *unkB8[1];
 } Swallower;
 

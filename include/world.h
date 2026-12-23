@@ -68,6 +68,11 @@ typedef struct Ground {
 
 #define GROUND_LINKS(ground) ((FaceLink *)&(ground)->faces[(ground)->faceCount])
 
+/* The sector that an object with a ground stands in, negative for none. */
+#define OBJECT_SECTOR(object)                                                 \
+    (GROUND_LINKS((object)->ground)[&(object)->ground->faces[(object)->groundIndex] - \
+                                    (object)->ground->faces].sector)
+
 /* A part of the level: what can be seen from it, and how it behaves. */
 typedef struct {
     u8 unk00; /* the same for sectors that see each other? (func_80068F90) */

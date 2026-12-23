@@ -228,7 +228,7 @@ void func_8007809C(TeamUnit *unit, s32 side, s32 index)
     }
 }
 
-void func_800781D4(Object *object, s32 side, s32 index, TeamUnit *unused)
+void func_800781D4(Object *object, s32 side, s32 index)
 {
     Object *other = D_8011BDAC[side][index];
 

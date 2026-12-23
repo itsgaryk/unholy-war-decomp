@@ -130,7 +130,7 @@ void func_8003AAE0(void)
     }
 }
 
-void func_8003ACA0(TeamUnit *unit)
+void func_8003ACA0(TeamUnit *unit, s32 side)
 {
     Object *object = func_800518CC(D_8011B728[unit->character]);
 
@@ -583,7 +583,7 @@ void func_8003DA60(void)
                 if (warrior != NULL) {
                     warrior->position = unit->object->position;
                 }
-                func_800781D4(unit->object, side, move->unit, unit);
+                func_800781D4(unit->object, side, move->unit);
             }
         }
     }

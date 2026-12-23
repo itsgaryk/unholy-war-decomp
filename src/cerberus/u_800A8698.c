@@ -6,6 +6,7 @@
 #include "u_8005CCB0.h"
 #include "u_8005E2E4.h"
 #include "u_800634F0.h"
+#include "u_8006CA3C.h"
 #include "u_80071BFC.h"
 #include "u_80079138.h"
 #include "u_80083BBC.h"
