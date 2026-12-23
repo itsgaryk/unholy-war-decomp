@@ -7,7 +7,7 @@
 #include "main_loop.h"
 
 volatile s32 g_movieFrameDone; /* HW: set by the interrupt of the movie decoder */
-static ScreenPoint g_movieOrigins[2]; /* where each of the two frame buffers starts */
+FILE_STATIC ScreenPoint g_movieOrigins[2]; /* where each of the two frame buffers starts */
 u16 g_movieWidth;
 u16 g_movieHeight;
 u16 g_movieX;
@@ -16,7 +16,7 @@ u8 g_movieBuffer;
 u8 g_movieCodeBuffer;
 u32 *g_movieSlice;
 u32 *g_movieFrameData;
-static RECT g_movieSliceRect; /* the slice of the picture that is being decoded */
+FILE_STATIC RECT g_movieSliceRect; /* the slice of the picture that is being decoded */
 
 INCLUDE_RODATA("build/cerberus/asm/nonmatchings/movie", D_8001C150);
 
@@ -34,6 +34,7 @@ void OnCardCommandDone(u8 arg0, u8 arg1)
     g_cardMenu.result = arg1;
 }
 
+#ifndef PORT /* the port has its own player in port/movie.c */
 /* Called when the decoder has finished a slice: draws it and starts the next one, until the frame
  * is complete. */
 void OnMovieSliceDecoded(void)
@@ -229,3 +230,4 @@ void PlayMovie(s32 index, s32 color, s8 skip)
         StartDisplay(0);
     }
 }
+#endif

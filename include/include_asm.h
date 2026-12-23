@@ -8,7 +8,7 @@
  * The wrapper function works around GCC moving functions behind asm statements with -G8; maspsx
  * removes it again.
  */
-#if defined(M2CTX) || defined(PERMUTER)
+#if defined(M2CTX) || defined(PERMUTER) || defined(PORT)
 #define INCLUDE_ASM(FOLDER, NAME)
 #define INCLUDE_RODATA(FOLDER, NAME)
 #else

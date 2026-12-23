@@ -74,6 +74,7 @@ s8 RunFrame(void)
         g_frameRemainder += 30;
     }
     while (SCRATCHPAD->ticks < last + blanks) {
+        WAIT_TICK();
     }
     SCRATCHPAD->ticks;
     g_lastFrameTicks = SCRATCHPAD->ticks;

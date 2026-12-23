@@ -58,6 +58,13 @@ typedef struct {
         (to)->vz = (a)->vz + (b)->vz;                                         \
     } while (0)
 
+#ifdef PORT
+/* The low 32 bits of the 64-bit product a * b, shifted right. */
+static __inline__ s32 FixedMul(s32 a, s32 b, s32 shift)
+{
+    return (s32)((s64)a * b >> shift);
+}
+#else
 /* The 64-bit product a * b, shifted right. One block of inline assembly in the original: all of its
  * uses, over 800 of them, have these six instructions in a row. */
 #define FixedMul(a, b, shift)                                                                      \
@@ -70,6 +77,7 @@ typedef struct {
                          : "r"(low_), "r"(high_), "n"(shift), "n"(32 - (shift)));                  \
         low_;                                                                                      \
     })
+#endif
 
 #define VEC_SCALE(to, a, factor, shift)                                       \
     do {                                                                      \
@@ -78,6 +86,20 @@ typedef struct {
         (to)->z = FixedMul((a)->z, factor, shift);                            \
     } while (0)
 
+#ifdef PORT
+/* The dot products below, each term shifted right by 12, without the bits above 32. The arguments
+ * may be pointers of any type, as with the original's inline assembly. */
+#define VEC_DOT(a, b) DOT_PRODUCT(const s32 *, a, const s32 *, b)
+#define VEC_DOT_SV(a, b) DOT_PRODUCT(const s32 *, a, const s16 *, b)
+#define SV_DOT(a, b) DOT_PRODUCT(const s16 *, a, const s16 *, b)
+#define DOT_PRODUCT(TypeA, a, TypeB, b)                                       \
+    ({                                                                        \
+        TypeA a_ = (TypeA)(a);                                                \
+        TypeB b_ = (TypeB)(b);                                                \
+        FixedMul(a_[0], b_[0], 12) + FixedMul(a_[1], b_[1], 12) +             \
+            FixedMul(a_[2], b_[2], 12);                                       \
+    })
+#else
 /* The dot product of two Vec3, each term shifted right by 12. Inline assembly in the original too. */
 #define VEC_DOT(a, b)                                                         \
     ({                                                                        \
@@ -115,6 +137,7 @@ typedef struct {
             : "$8", "$9", "$10", "$11", "$12", "$13");                        \
         dot_;                                                                 \
     })
+#endif
 
 /* The squares of three numbers from -0x6882 to 0x6881 still fit in 32 bits when added. */
 #define VEC_SMALL 0x6882
@@ -129,6 +152,7 @@ typedef struct {
 /* SquareRoot12 is in sdk.h. */
 #define VEC_LENGTH(v) SquareRoot12(VEC_LENGTH_SQUARED(v))
 
+#ifndef PORT
 /* The dot product of two SVECTORs, like VEC_DOT, as one block of inline assembly. */
 #define SV_DOT(a, b)                                                          \
     ({                                                                        \
@@ -147,5 +171,6 @@ typedef struct {
             : "$8", "$9", "$10", "$11", "$12", "$13");                        \
         dot_;                                                                 \
     })
+#endif
 
 #endif

@@ -6,6 +6,41 @@ harder than it has to be, and the section on 64 bits says what one would still n
 
 Numbers and claims marked **(tested)** come from experiments on 23 December 2026, described at the end.
 
+## Building it
+
+On Linux, with nothing prepared but git (Debian or Ubuntu; it installs the compilers it misses):
+
+```
+tools/port/build.sh
+```
+
+This makes `build/port/windows/unholy-war.exe`, with `SDL3.dll` next to it, and
+`build/port/linux/unholy-war`, the same program without a window for quick tests. No game files are
+needed until it is started: `unholy-war <disc image>`. `--help` lists the options. GitHub builds both
+for each pull request and runs `--self-test`, which needs no disc, on Linux and two versions of Windows.
+
+**Where it stands (step 1 done):** the game loads its files from the disc image and runs its own code
+for the title screen and into the demo fight, in a window that stays one colour. All of Sony's
+functions exist, and most do nothing. After about 34 seconds the demo fight stops at a division by zero, as
+the empty coprocessor puts everything in one place. `--verbose` names each empty function that the game calls.
+
+Things that every part has to know:
+
+- **Interfaces** are in `port/*.h`; the table in [Order of work](#order-of-work) says who owns which file.
+  Each empty function is already in the right file, so nobody needs to touch another's. Change a shared
+  header (`port.h`, `include/`) in a small pull request of its own.
+- **Time** goes on only in `Port_Wait` and `Port_Update` (`port/platform.c`). They call `Gpu_Update`,
+  `Disc_Update` and `Mixer_Update`, which do what Sony's interrupts did.
+- **Sony's names clash with the system's** (`RECT`, `setjmp`, `printf`): a file includes either `sdk.h` or
+  system and SDL headers. `host.h` and `renderer.h` connect the two sides.
+- **Addresses** of variables come from the names in `config/cerberus/` and from `D_800DE93C`-like names. A
+  variable that `src/` defines and that has neither is not at its original place; there is none now.
+- **Sizes** of the structs are checked by the compiler. After a struct changes, run `tools/port/struct_sizes.py`.
+- **Comparing runs**: with `--headless --fixed-clock --stop-after N` a run ends with a checksum of all
+  memory. The same program gives the same one each time.
+- **Division by zero** ends the program on Windows. The original has a `break` there, so it never
+  divides by zero either: such a crash means that a value before it is wrong.
+
 ## The approach in short
 
 1. **The matched source is shared, not copied.** The port compiles the files in `src/cerberus/` with a
@@ -52,6 +87,8 @@ port treats it as an upload. Rename it with the next change to `sdk.h` (DECOMP-2
 
 ### Libraries and licences
 
+The build downloads SDL 3.4.14 from its GitHub releases and checks its checksum.
+
 | Library | For | Licence |
 |---|---|---|
 | SDL 3 | Window, input, sound output, files | zlib |
@@ -87,9 +124,10 @@ or 5 ticks, which gives 30 frames a second. The game also waits in empty loops, 
 `ticks`, for a file and for a sample upload.
 
 - No thread or interrupt touches game memory. The port advances `ticks`, music and callbacks only at fixed
-  points: `VSync`, the "is it done" functions of the libraries, and a `WAIT_TICK()` macro in the two
-  loops that only look at `ticks` (`main_loop`, `pad`) and in the computer player's `CHECK_TIME`.
-- The original build defines `WAIT_TICK()` as nothing.
+  points: `VSync`, the "is it done" functions of the libraries, a `WAIT_TICK()` macro in the two
+  loops that only look at `ticks` (`main_loop`, `pad`), and `LET_TICKS_PASS()` in the computer player's
+  `CHECK_TIME`, which has other work to do and so must not sleep.
+- The original build defines both as nothing.
 - With `--fixed-clock`, time moves by a fixed amount per call, so a run repeats exactly. Tests use it.
 
 ## What breaks with a modern compiler
@@ -106,10 +144,11 @@ conflicts **(tested)**. These are the things to watch:
 | Different prototypes in different files | 22 found by link-time checks **(tested)**; 152 calls without a prototype | Fix them in headers where the match allows it, or else under `PORT`. An `s8` result that the caller reads as `s32` is a real bug on x86: the upper bits are undefined |
 | Values never set, functions without a `return` value | 54 "maybe" warnings, 4 missing returns | Look at each. The original used what was left in a register; find out what that was |
 | Reading address 0 | Works on the console, crashes on Windows | The interpreter reports each place where the original does it |
-| Stack in fast memory | 8 macros, 32 uses | Empty in the port: only a speed trick. The code that looks at `g_scratchStack` stays correct |
+| Stack in fast memory | 8 macros, 32 uses | `port/port_stack.h`: the stack stays where it is, as this was only a speed trick. Two places use the free memory below the stack pointer, so they get the address it had in the original |
 | Interrupt code | `g_movieFrameDone`, `ticks` | See Time |
 | Signed overflow, aliasing | Everywhere | Compile with `-fwrapv -fno-strict-aliasing -fcommon -std=gnu89` |
-| `static` variables shared by two units | `g_shownModels` | Not `static` under `PORT` |
+| `static` variables | 14 at file level | `FILE_STATIC`: not `static` under `PORT`, so that they get their original addresses |
+| `jmp_buf` | 48 bytes in the game, 64 on Windows | Own `setjmp` in `port/setjmp.c` |
 
 The compiler is GCC (MinGW-w64, i686), as the source uses GCC's extensions (`({ ... })`, old `inline`).
 
@@ -165,7 +204,7 @@ in the shared library replacements, only in the game code. For those, level 3 an
 are the check. The interpreter gets its own coprocessor code, so that the two check each other.
 
 The Windows program is built on Linux with MinGW-w64 and runs there under Wine **(tested)**. GitHub
-builds it for each pull request and runs the tests that need no disc on a real Windows machine. Tests
+builds it for each pull request and runs the tests that need no disc on real Windows machines. Tests
 that need the disc run only in threads, as the game may not be uploaded. The last check of each
 milestone is Gary starting it on a Windows PC.
 
@@ -176,12 +215,12 @@ Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty
 
 | Step | Part | Files it owns | Needs |
 |---|---|---|---|
-| 1 | **Skeleton**: build files, `PORT` versions of the macros, memory block, symbol addresses, data from the disc, empty libraries. The game links and starts. | `port/` layout, shared headers | - |
-| 2a | **Coprocessor** and libgte, with tests | `port/gte.c` | 1 |
+| 1 | **Skeleton**: build files, `PORT` versions of the macros, memory block, symbol addresses, data from the disc, empty libraries. The game links and starts. | `port.h`, `main.c`, `memory.c`, `heap.c`, `setjmp.c`, `port_stack.h`, `CMakeLists.txt`, `tools/port/`, shared headers | done |
+| 2a | **Coprocessor** and libgte, with tests | `port/gte.c`, `port/port_gte.h` | 1 |
 | 2b | **Interpreter** and function tests, then the lockstep runner | `tools/reference/` | 1 |
 | 2c | **Source clean-up**: prototypes, unset values, missing returns | `src/`, `include/cerberus/` | 1 |
-| 2d | **Platform and disc**: window, controllers, time, file reading | `port/platform.c`, `port/disc.c` | 1 |
-| 2e | **Drawing** | `port/draw_list.c`, `port/render_gl.c` | 1 |
+| 2d | **Platform and disc**: window, controllers, time, file reading | `port/platform.c`, `port/host*`, `port/disc.*` | 1 |
+| 2e | **Drawing** | `port/draw_list.c`, `port/render*` | 1 |
 | 3 | **First picture**: title screen and menus, no sound | `port/main.c`, fixes | 2a, 2d, 2e |
 | 4a | **Sound**: mixer, sequencer, XA music | `port/mixer.c`, `port/sequencer.c`, `port/xa.c` | 1 |
 | 4b | **Movies** | `port/movie.c` | 2d, 2e |

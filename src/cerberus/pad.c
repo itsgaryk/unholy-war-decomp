@@ -73,6 +73,7 @@ s32 GetPadButtons(s32 port)
 static __inline__ u32 WaitUntil(u32 time)
 {
     while (SCRATCHPAD->ticks < time) {
+        WAIT_TICK();
     }
     return SCRATCHPAD->ticks;
 }

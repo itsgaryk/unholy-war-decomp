@@ -284,7 +284,13 @@ void UpdateSelectPanel(SelectPanel *panel)
             /* One step in the original, probably a macro: nothing is moved across it. */
             do {
                 panel->picture = g_portraitSheets[panel->portrait + 4].id;
+#ifdef PORT
+                /* BUG: values is NULL without a list of its own. The console can read address 0,
+                 * Windows can't. Nothing uses the name then. */
+                panel->name = state->values != NULL ? state->values[state->current] : 0;
+#else
                 panel->name = state->values[state->current];
+#endif
             } while (0);
             DrawSelectPanel(panel, state->unk07, 0, 0);
             if (panel->health <= 0) {
