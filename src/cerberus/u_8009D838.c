@@ -2,6 +2,7 @@
 #include "gte.h"
 #include "scratch.h"
 #include "strategy.h"
+#include "render.h"
 #include "u_80034748.h"
 #include "u_8003A648.h"
 #include "u_800539F8.h"
@@ -352,15 +353,572 @@ s32 func_8009F800(void)
     return ++SCRATCHPAD->ticks;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_8009F828);
+/* A corner of a face that is cut into four: like an SVECTOR, with texture coordinates in the pad. */
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 z;
+    union {
+        u16 both;
+        struct {
+            u8 u;
+            u8 v;
+        } part;
+    } uv;
+} SplitCorner;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A0CFC);
+/* A place on the screen, as the coprocessor gives it. */
+typedef union {
+    u32 word;
+    struct {
+        s16 x;
+        s16 y;
+    } at;
+} ScreenPoint;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A2018);
+#define MAX_SPLITS 6
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A32C4);
+/* The macros in a do-while were loops in the original too: no instruction moves into or out of them. */
+/* The point halfway between two corners. */
+#define SET_HALFWAY(to, a, b)              \
+    (to)->x = ((a)->x + (b)->x) >> 1;      \
+    (to)->y = ((a)->y + (b)->y) >> 1;      \
+    (to)->z = ((a)->z + (b)->z) >> 1
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A43B8);
+#define SET_HALFWAY_UV(to, a, b)                                     \
+    do {                                                             \
+        (to)->uv.both = ((a)->uv.part.u + (b)->uv.part.u) >> 1 |     \
+                        ((a)->uv.part.v + (b)->uv.part.v) >> 1 << 8; \
+    } while (0)
+
+#define SET_HALFWAY_COLOR(to, a, b)                      \
+    do {                                                 \
+        to = (((a) & 0xFEFEFE) + ((b) & 0xFEFEFE)) >> 1; \
+    } while (0)
+
+/* True when a face with these corners may be on the screen. */
+#define IS_ON_SCREEN(p0, p1, p2, p3)                                                              \
+    (((p0).x < 320 || (p1).x < 320 || (p2).x < 320 || (p3).x < 320) &&                            \
+     ((p0).x >= 0 || (p1).x >= 0 || (p2).x >= 0 || (p3).x >= 0) &&                                \
+     ((p0).y < 240 || (p1).y < 240 || (p2).y < 240 || (p3).y < 240) &&                            \
+     ((p0).y >= 0 || (p1).y >= 0 || (p2).y >= 0 || (p3).y >= 0))
+
+/* The hardware leaves out faces wider or higher than this. */
+#define MAX_FACE_WIDTH 1024
+#define MAX_FACE_HEIGHT 512
+
+/* The distance between the smallest and the largest of four numbers. A block with a value (GCC). */
+#define GET_SPAN(a, b, c, d)         \
+    ({                               \
+        s32 most_ = (a);             \
+        s32 next_ = (b);             \
+        s32 least_;                  \
+                                     \
+        if (next_ < most_) {         \
+            least_ = next_;          \
+        } else {                     \
+            least_ = most_;          \
+            most_ = next_;           \
+        }                            \
+        next_ = (c);                 \
+        if (most_ < next_) {         \
+            most_ = next_;           \
+        } else if (next_ < least_) { \
+            least_ = next_;          \
+        }                            \
+        next_ = (d);                 \
+        if (most_ < next_) {         \
+            most_ = next_;           \
+        } else if (next_ < least_) { \
+            least_ = next_;          \
+        }                            \
+        most_ - least_;              \
+    })
+
+/* Projects a quarter of a face. The pauses of the coprocessor are filled with other work. */
+#define PROJECT_QUARTER(corners)                                   \
+    do {                                                           \
+        gte_ldv3(&(corners)[0], &(corners)[1], &(corners)[2]);     \
+        gte_rtpt();                                                \
+    } while (0)
+
+#define PROJECT_LAST_CORNER(corners, screen, flag)                 \
+    do {                                                           \
+        gte_stsxy3(&(screen)[0], &(screen)[1], &(screen)[2]);      \
+        gte_stflg(&flag);                                          \
+        flag &= 0x20000;                                           \
+        gte_ldv0(&(corners)[3]);                                   \
+        gte_rtps();                                                \
+    } while (0)
+
+/* Draws a quarter that is far enough away and not too large, or cuts it again. */
+#define DRAW_QUARTER(screen, flag, cut, draw)                                                      \
+    gte_stsxy(&(screen)[3]);                                                                       \
+    if (IS_ON_SCREEN((screen)[0].at, (screen)[1].at, (screen)[2].at, (screen)[3].at)) {            \
+        if (flag == 0) {                                                                           \
+            gte_stflg(&flag);                                                                      \
+            flag &= 0x20000;                                                                       \
+        }                                                                                          \
+        if (flag != 0 ||                                                                           \
+            GET_SPAN((screen)[0].at.x, (screen)[1].at.x, (screen)[2].at.x, (screen)[3].at.x) >= \
+                MAX_FACE_WIDTH ||                                                                  \
+            GET_SPAN((screen)[0].at.y, (screen)[1].at.y, (screen)[2].at.y, (screen)[3].at.y) >= \
+                MAX_FACE_HEIGHT) {                                                                 \
+            if (SCRATCHPAD->splits < MAX_SPLITS) {                                                 \
+                cut;                                                                               \
+            }                                                                                      \
+        } else {                                                                                   \
+            draw;                                                                                  \
+        }                                                                                          \
+    }
+
+/* Packets in the order of the list: the next one starts where this one ends. */
+#define END_PACKET(packet, words)                                                                  \
+    (packet)->tag = ((u32)((packet) + 1) & 0xFFFFFF) | (words) << 24;                              \
+    SCRATCHPAD->nextPrim = (packet) + 1
+
+#define ADD_SHADED_TEXTURED_QUARTER(corners, colors, screen)                                       \
+    do {                                                                                           \
+        ShadedTexturedQuad *packet = SCRATCHPAD->nextPrim;                                         \
+                                                                                                   \
+        packet->color0 = (colors)[0] | SCRATCHPAD->code;                                           \
+        packet->color1 = (colors)[1];                                                              \
+        packet->color2 = (colors)[2];                                                              \
+        packet->color3 = (colors)[3];                                                              \
+        packet->uv0 = (corners)[0].uv.both | SCRATCHPAD->firstUv;                                  \
+        packet->uv1 = (corners)[1].uv.both | SCRATCHPAD->lastUv;                                   \
+        packet->uv2 = (corners)[2].uv.both;                                                        \
+        packet->uv3 = (corners)[3].uv.both;                                                        \
+        packet->xy0 = (screen)[0].word;                                                            \
+        packet->xy1 = (screen)[1].word;                                                            \
+        packet->xy2 = (screen)[2].word;                                                            \
+        packet->xy3 = (screen)[3].word;                                                            \
+        END_PACKET(packet, 12);                                                                    \
+    } while (0)
+
+/* Cuts a face into quarters and draws them: for a face with a texture and a colour at each corner. */
+void func_8009F828(SplitCorner *from, u32 *colors, ScreenPoint *points)
+{
+    SplitCorner corners[4];
+    ScreenPoint *screen;
+    u32 halves[4];
+    u32 flag;
+
+    g_scratch.splits++;
+
+    corners[0] = from[0];
+    SET_HALFWAY(&corners[1], &from[1], &from[0]);
+    SET_HALFWAY(&corners[2], &from[2], &from[0]);
+    SET_HALFWAY(&corners[3], &from[3], &from[0]);
+    screen = points; /* only here in the original */
+    PROJECT_QUARTER(corners);
+    halves[0] = colors[0];
+    SET_HALFWAY_COLOR(halves[1], colors[1], colors[0]);
+    SET_HALFWAY_COLOR(halves[2], colors[2], colors[0]);
+    SET_HALFWAY_COLOR(halves[3], colors[3], colors[0]);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    SET_HALFWAY_UV(&corners[1], &from[1], &from[0]);
+    SET_HALFWAY_UV(&corners[2], &from[2], &from[0]);
+    SET_HALFWAY_UV(&corners[3], &from[3], &from[0]);
+    DRAW_QUARTER(screen, flag, func_8009F828(corners, halves, screen),
+                 ADD_SHADED_TEXTURED_QUARTER(corners, halves, screen));
+
+    corners[0] = corners[1];
+    corners[2] = corners[3];
+    corners[1] = from[1];
+    SET_HALFWAY(&corners[3], &from[3], &from[1]);
+    PROJECT_QUARTER(corners);
+    halves[0] = halves[1];
+    halves[2] = halves[3];
+    halves[1] = colors[1];
+    SET_HALFWAY_COLOR(halves[3], colors[3], colors[1]);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    SET_HALFWAY_UV(&corners[3], &from[3], &from[1]);
+    DRAW_QUARTER(screen, flag, func_8009F828(corners, halves, screen),
+                 ADD_SHADED_TEXTURED_QUARTER(corners, halves, screen));
+
+    corners[0] = corners[2];
+    corners[1] = corners[3];
+    SET_HALFWAY(&corners[2], &from[3], &from[2]);
+    corners[3] = from[3];
+    PROJECT_QUARTER(corners);
+    halves[0] = halves[2];
+    halves[1] = halves[3];
+    SET_HALFWAY_COLOR(halves[2], colors[3], colors[2]);
+    halves[3] = colors[3];
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    SET_HALFWAY_UV(&corners[2], &from[3], &from[2]);
+    DRAW_QUARTER(screen, flag, func_8009F828(corners, halves, screen),
+                 ADD_SHADED_TEXTURED_QUARTER(corners, halves, screen));
+
+    corners[1] = corners[0];
+    corners[3] = corners[2];
+    SET_HALFWAY(&corners[0], &from[2], &from[0]);
+    corners[2] = from[2];
+    PROJECT_QUARTER(corners);
+    halves[1] = halves[0];
+    halves[3] = halves[2];
+    SET_HALFWAY_COLOR(halves[0], colors[2], colors[0]);
+    halves[2] = colors[2];
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    SET_HALFWAY_UV(&corners[0], &from[2], &from[0]);
+    DRAW_QUARTER(screen, flag, func_8009F828(corners, halves, screen),
+                 ADD_SHADED_TEXTURED_QUARTER(corners, halves, screen));
+
+    g_scratch.splits--;
+}
+
+#define ADD_TEXTURED_QUARTER(corners, colors, screen)                                              \
+    do {                                                                                           \
+        TexturedQuad *packet = SCRATCHPAD->nextPrim;                                               \
+                                                                                                   \
+        packet->color = (colors)[0] | SCRATCHPAD->code;                                            \
+        packet->uv0 = (corners)[0].uv.both | SCRATCHPAD->firstUv;                                  \
+        packet->uv1 = (corners)[1].uv.both | SCRATCHPAD->lastUv;                                   \
+        packet->uv2 = (corners)[2].uv.both;                                                        \
+        packet->uv3 = (corners)[3].uv.both;                                                        \
+        packet->xy0 = (screen)[0].word;                                                            \
+        packet->xy1 = (screen)[1].word;                                                            \
+        packet->xy2 = (screen)[2].word;                                                            \
+        packet->xy3 = (screen)[3].word;                                                            \
+        END_PACKET(packet, 9);                                                                     \
+    } while (0)
+
+/* Cuts a face into quarters and draws them: the same with one colour. */
+void func_800A0CFC(SplitCorner *from, u32 *colors, ScreenPoint *points)
+{
+    SplitCorner corners[4];
+    ScreenPoint *screen;
+    u32 flag;
+
+    g_scratch.splits++;
+
+    corners[0] = from[0];
+    SET_HALFWAY(&corners[1], &from[1], &from[0]);
+    SET_HALFWAY(&corners[2], &from[2], &from[0]);
+    SET_HALFWAY(&corners[3], &from[3], &from[0]);
+    screen = points; /* only here in the original */
+    PROJECT_QUARTER(corners);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    SET_HALFWAY_UV(&corners[1], &from[1], &from[0]);
+    SET_HALFWAY_UV(&corners[2], &from[2], &from[0]);
+    SET_HALFWAY_UV(&corners[3], &from[3], &from[0]);
+    DRAW_QUARTER(screen, flag, func_800A0CFC(corners, colors, screen),
+                 ADD_TEXTURED_QUARTER(corners, colors, screen));
+
+    corners[0] = corners[1];
+    corners[2] = corners[3];
+    corners[1] = from[1];
+    SET_HALFWAY(&corners[3], &from[3], &from[1]);
+    PROJECT_QUARTER(corners);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    SET_HALFWAY_UV(&corners[3], &from[3], &from[1]);
+    DRAW_QUARTER(screen, flag, func_800A0CFC(corners, colors, screen),
+                 ADD_TEXTURED_QUARTER(corners, colors, screen));
+
+    corners[0] = corners[2];
+    corners[1] = corners[3];
+    SET_HALFWAY(&corners[2], &from[3], &from[2]);
+    corners[3] = from[3];
+    PROJECT_QUARTER(corners);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    SET_HALFWAY_UV(&corners[2], &from[3], &from[2]);
+    DRAW_QUARTER(screen, flag, func_800A0CFC(corners, colors, screen),
+                 ADD_TEXTURED_QUARTER(corners, colors, screen));
+
+    corners[1] = corners[0];
+    corners[3] = corners[2];
+    SET_HALFWAY(&corners[0], &from[2], &from[0]);
+    corners[2] = from[2];
+    PROJECT_QUARTER(corners);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    SET_HALFWAY_UV(&corners[0], &from[2], &from[0]);
+    DRAW_QUARTER(screen, flag, func_800A0CFC(corners, colors, screen),
+                 ADD_TEXTURED_QUARTER(corners, colors, screen));
+
+    g_scratch.splits--;
+}
+
+#define ADD_SHADED_QUARTER(corners, colors, screen)                                                \
+    do {                                                                                           \
+        ShadedQuad *packet = SCRATCHPAD->nextPrim;                                                 \
+                                                                                                   \
+        packet->color0 = (colors)[0] | SCRATCHPAD->code;                                           \
+        packet->color1 = (colors)[1];                                                              \
+        packet->color2 = (colors)[2];                                                              \
+        packet->color3 = (colors)[3];                                                              \
+        packet->xy0 = (screen)[0].word;                                                            \
+        packet->xy1 = (screen)[1].word;                                                            \
+        packet->xy2 = (screen)[2].word;                                                            \
+        packet->xy3 = (screen)[3].word;                                                            \
+        END_PACKET(packet, 8);                                                                     \
+    } while (0)
+
+/* Cuts a face into quarters and draws them: the same with a colour at each corner, without a texture. */
+void func_800A2018(SplitCorner *from, u32 *colors, ScreenPoint *points)
+{
+    SplitCorner corners[4];
+    ScreenPoint *screen;
+    u32 halves[4];
+    u32 flag;
+
+    g_scratch.splits++;
+
+    corners[0] = from[0];
+    SET_HALFWAY(&corners[1], &from[1], &from[0]);
+    SET_HALFWAY(&corners[2], &from[2], &from[0]);
+    SET_HALFWAY(&corners[3], &from[3], &from[0]);
+    screen = points; /* only here in the original */
+    PROJECT_QUARTER(corners);
+    halves[0] = colors[0];
+    SET_HALFWAY_COLOR(halves[1], colors[1], colors[0]);
+    SET_HALFWAY_COLOR(halves[2], colors[2], colors[0]);
+    SET_HALFWAY_COLOR(halves[3], colors[3], colors[0]);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    DRAW_QUARTER(screen, flag, func_800A2018(corners, halves, screen),
+                 ADD_SHADED_QUARTER(corners, halves, screen));
+
+    corners[0] = corners[1];
+    corners[2] = corners[3];
+    corners[1] = from[1];
+    SET_HALFWAY(&corners[3], &from[3], &from[1]);
+    PROJECT_QUARTER(corners);
+    halves[0] = halves[1];
+    halves[2] = halves[3];
+    halves[1] = colors[1];
+    SET_HALFWAY_COLOR(halves[3], colors[3], colors[1]);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    DRAW_QUARTER(screen, flag, func_800A2018(corners, halves, screen),
+                 ADD_SHADED_QUARTER(corners, halves, screen));
+
+    corners[0] = corners[2];
+    corners[1] = corners[3];
+    SET_HALFWAY(&corners[2], &from[3], &from[2]);
+    corners[3] = from[3];
+    PROJECT_QUARTER(corners);
+    halves[0] = halves[2];
+    halves[1] = halves[3];
+    SET_HALFWAY_COLOR(halves[2], colors[3], colors[2]);
+    halves[3] = colors[3];
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    DRAW_QUARTER(screen, flag, func_800A2018(corners, halves, screen),
+                 ADD_SHADED_QUARTER(corners, halves, screen));
+
+    corners[1] = corners[0];
+    corners[3] = corners[2];
+    SET_HALFWAY(&corners[0], &from[2], &from[0]);
+    corners[2] = from[2];
+    PROJECT_QUARTER(corners);
+    halves[1] = halves[0];
+    halves[3] = halves[2];
+    SET_HALFWAY_COLOR(halves[0], colors[2], colors[0]);
+    halves[2] = colors[2];
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    DRAW_QUARTER(screen, flag, func_800A2018(corners, halves, screen),
+                 ADD_SHADED_QUARTER(corners, halves, screen));
+
+    g_scratch.splits--;
+}
+
+#define ADD_FLAT_QUARTER(corners, colors, screen)                                                  \
+    do {                                                                                           \
+        FlatQuad *packet = SCRATCHPAD->nextPrim;                                                   \
+                                                                                                   \
+        packet->color = (colors)[0] | SCRATCHPAD->code;                                            \
+        packet->xy0 = (screen)[0].word;                                                            \
+        packet->xy1 = (screen)[1].word;                                                            \
+        packet->xy2 = (screen)[2].word;                                                            \
+        packet->xy3 = (screen)[3].word;                                                            \
+        END_PACKET(packet, 5);                                                                     \
+    } while (0)
+
+/* Cuts a face into quarters and draws them: the same with one colour, without a texture. */
+void func_800A32C4(SplitCorner *from, u32 *colors, ScreenPoint *points)
+{
+    SplitCorner corners[4];
+    ScreenPoint *screen;
+    u32 flag;
+
+    g_scratch.splits++;
+
+    corners[0] = from[0];
+    SET_HALFWAY(&corners[1], &from[1], &from[0]);
+    SET_HALFWAY(&corners[2], &from[2], &from[0]);
+    SET_HALFWAY(&corners[3], &from[3], &from[0]);
+    screen = points; /* only here in the original */
+    PROJECT_QUARTER(corners);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    DRAW_QUARTER(screen, flag, func_800A32C4(corners, colors, screen),
+                 ADD_FLAT_QUARTER(corners, colors, screen));
+
+    corners[0] = corners[1];
+    corners[2] = corners[3];
+    corners[1] = from[1];
+    SET_HALFWAY(&corners[3], &from[3], &from[1]);
+    PROJECT_QUARTER(corners);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    DRAW_QUARTER(screen, flag, func_800A32C4(corners, colors, screen),
+                 ADD_FLAT_QUARTER(corners, colors, screen));
+
+    corners[0] = corners[2];
+    corners[1] = corners[3];
+    SET_HALFWAY(&corners[2], &from[3], &from[2]);
+    corners[3] = from[3];
+    PROJECT_QUARTER(corners);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    DRAW_QUARTER(screen, flag, func_800A32C4(corners, colors, screen),
+                 ADD_FLAT_QUARTER(corners, colors, screen));
+
+    corners[1] = corners[0];
+    corners[3] = corners[2];
+    SET_HALFWAY(&corners[0], &from[2], &from[0]);
+    corners[2] = from[2];
+    PROJECT_QUARTER(corners);
+    PROJECT_LAST_CORNER(corners, screen, flag);
+    DRAW_QUARTER(screen, flag, func_800A32C4(corners, colors, screen),
+                 ADD_FLAT_QUARTER(corners, colors, screen));
+
+    g_scratch.splits--;
+}
+
+/* True when a packet may be on the screen. */
+#define IS_PACKET_ON_SCREEN(p)                                                                    \
+    (((p)->x0 < 320 || (p)->x1 < 320 || (p)->x2 < 320 || (p)->x3 < 320) &&                        \
+     ((p)->x0 >= 0 || (p)->x1 >= 0 || (p)->x2 >= 0 || (p)->x3 >= 0) &&                            \
+     ((p)->y0 < 240 || (p)->y1 < 240 || (p)->y2 < 240 || (p)->y3 < 240) &&                        \
+     ((p)->y0 >= 0 || (p)->y1 >= 0 || (p)->y2 >= 0 || (p)->y3 >= 0))
+
+#define IS_PACKET_TOO_LARGE(p)                                                                    \
+    (GET_SPAN((p)->x0, (p)->x1, (p)->x2, (p)->x3) >= MAX_FACE_WIDTH ||                         \
+     GET_SPAN((p)->y0, (p)->y1, (p)->y2, (p)->y3) >= MAX_FACE_HEIGHT)
+
+/* The corners and the points on the screen are put below the stack that was in use before. */
+#define SPLIT_CORNERS ((SplitCorner *)SCRATCHPAD->savedStack - 4)
+#define SPLIT_POINTS ((ScreenPoint *)SPLIT_CORNERS - 4)
+#define FACE_CORNER(i) (*(SplitCorner *)&((ModelVertex **)SCRATCHPAD->corners)[i]->position)
+
+/* The colour of a corner of a packet without the code, and its texture coordinates as one number. */
+#define PACKET_COLOR(r) (*(u32 *)&(r) & 0xFFFFFF)
+#define PACKET_UV(u) (*(u16 *)&(u))
+
+/* Takes back the last packet. */
+#define REMOVE_PACKET(packet)                                   \
+    g_scratch.nextTag = (packet)->tag;                          \
+    SCRATCHPAD->nextPrim = (packet);                            \
+    SCRATCHPAD->code = *(u32 *)&(packet)->r0 & 0xFF000000
+
+/* The corners go around the face, those of a packet from side to side. */
+#define COPY_CORNERS()                     \
+    SPLIT_CORNERS[0] = FACE_CORNER(0);     \
+    SPLIT_CORNERS[1] = FACE_CORNER(1);     \
+    SPLIT_CORNERS[2] = FACE_CORNER(3);     \
+    SPLIT_CORNERS[3] = FACE_CORNER(2)
+
+#define COPY_UVS(packet)                                  \
+    SPLIT_CORNERS[0].uv.both = PACKET_UV((packet)->u0);   \
+    SPLIT_CORNERS[1].uv.both = PACKET_UV((packet)->u1);   \
+    SPLIT_CORNERS[2].uv.both = PACKET_UV((packet)->u2);   \
+    SPLIT_CORNERS[3].uv.both = PACKET_UV((packet)->u3)
+
+/* The last of the packets that took its place goes on where it did. */
+#define LINK_LAST_PACKET(type, packet)                                    \
+    if (SCRATCHPAD->nextPrim != (packet)) {                               \
+        ((type *)SCRATCHPAD->nextPrim)[-1].tag = g_scratch.nextTag;       \
+        SCRATCHPAD->done = 1;                                             \
+    }
+
+/* Looks at the packet that was made last, for a face near the camera. Cuts the face into smaller ones
+ * if a corner is too near or if it is too large for the hardware. */
+void func_800A43B8(void)
+{
+    SCRATCHPAD->done = 0;
+    switch (SCRATCHPAD->code) {
+        case 0x3C000000: {
+            POLY_GT4 *packet = (POLY_GT4 *)SCRATCHPAD->nextPrim - 1;
+            u32 colors[4];
+
+            if (IS_PACKET_ON_SCREEN(packet)) {
+                if (SCRATCHPAD->flags != 0 || IS_PACKET_TOO_LARGE(packet)) {
+                    REMOVE_PACKET(packet);
+                    SCRATCHPAD->lastUv = packet->tpage << 16;
+                    SCRATCHPAD->firstUv = packet->clut << 16;
+                    COPY_CORNERS();
+                    colors[0] = PACKET_COLOR(packet->r0);
+                    colors[1] = PACKET_COLOR(packet->r1);
+                    colors[2] = PACKET_COLOR(packet->r2);
+                    colors[3] = PACKET_COLOR(packet->r3);
+                    COPY_UVS(packet);
+                    func_8009F828(SPLIT_CORNERS, colors, SPLIT_POINTS);
+                    LINK_LAST_PACKET(POLY_GT4, packet);
+                } else {
+                    SCRATCHPAD->done = 1;
+                }
+            }
+            break;
+        }
+        case 0x2C000000: {
+            POLY_FT4 *packet = (POLY_FT4 *)SCRATCHPAD->nextPrim - 1;
+            u32 colors[1];
+
+            if (IS_PACKET_ON_SCREEN(packet)) {
+                if (SCRATCHPAD->flags != 0 || IS_PACKET_TOO_LARGE(packet)) {
+                    REMOVE_PACKET(packet);
+                    SCRATCHPAD->lastUv = packet->tpage << 16;
+                    SCRATCHPAD->firstUv = packet->clut << 16;
+                    COPY_CORNERS();
+                    colors[0] = PACKET_COLOR(packet->r0);
+                    COPY_UVS(packet);
+                    func_800A0CFC(SPLIT_CORNERS, colors, SPLIT_POINTS);
+                    LINK_LAST_PACKET(POLY_FT4, packet);
+                } else {
+                    SCRATCHPAD->done = 1;
+                }
+            }
+            break;
+        }
+        case 0x38000000: {
+            POLY_G4 *packet = (POLY_G4 *)SCRATCHPAD->nextPrim - 1;
+            u32 colors[4];
+
+            if (IS_PACKET_ON_SCREEN(packet)) {
+                if (SCRATCHPAD->flags != 0 || IS_PACKET_TOO_LARGE(packet)) {
+                    REMOVE_PACKET(packet);
+                    COPY_CORNERS();
+                    colors[0] = PACKET_COLOR(packet->r0);
+                    colors[1] = PACKET_COLOR(packet->r1);
+                    colors[2] = PACKET_COLOR(packet->r2);
+                    colors[3] = PACKET_COLOR(packet->r3);
+                    func_800A2018(SPLIT_CORNERS, colors, SPLIT_POINTS);
+                    LINK_LAST_PACKET(POLY_G4, packet);
+                } else {
+                    SCRATCHPAD->done = 1;
+                }
+            }
+            break;
+        }
+        case 0x28000000: {
+            POLY_F4 *packet = (POLY_F4 *)SCRATCHPAD->nextPrim - 1;
+            u32 colors[1];
+
+            if (IS_PACKET_ON_SCREEN(packet)) {
+                if (SCRATCHPAD->flags != 0 || IS_PACKET_TOO_LARGE(packet)) {
+                    REMOVE_PACKET(packet);
+                    COPY_CORNERS();
+                    colors[0] = PACKET_COLOR(packet->r0);
+                    func_800A32C4(SPLIT_CORNERS, colors, SPLIT_POINTS);
+                    LINK_LAST_PACKET(POLY_F4, packet);
+                } else {
+                    SCRATCHPAD->done = 1;
+                }
+            }
+            break;
+        }
+        default:
+            SCRATCHPAD->done = 1;
+            break;
+    }
+}
+
 
 void func_800A53C8(s32 index, s32 value)
 {
