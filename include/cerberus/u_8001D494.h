@@ -5,6 +5,7 @@
 
 extern Object *D_800DE70C;
 
+void func_8001DBAC(void);
 s32 func_8001E40C(ObjectNode *parent, Object *object);
 void func_8001E6B8(Object *object);
 void func_8001F108(Object *object);
