@@ -69,10 +69,14 @@ s32 func_80099E18(s32 port)
     return func_80099CA0(port);
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80099C40", func_80099E38);
-#else
-/* What is left: register choice for now/step, and one more read of the timer before returning. */
+/* Waits for a time and returns the time it is then. */
+static __inline__ u32 WaitUntil(u32 time)
+{
+    while (SCRATCHPAD->ticks < time) {
+    }
+    return SCRATCHPAD->ticks;
+}
+
 /* Waits for the next step of a timed sequence. */
 u32 func_80099E38(u32 now, s32 *remaining)
 {
@@ -84,9 +88,6 @@ u32 func_80099E38(u32 now, s32 *remaining)
         step = 5;
         *remaining += 0x1E;
     }
-    step += now;
-    while (g_scratch.ticks < step) {
-    }
-    return g_scratch.ticks;
+    WaitUntil(now + step);
+    return SCRATCHPAD->ticks;
 }
-#endif
