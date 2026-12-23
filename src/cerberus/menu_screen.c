@@ -21,7 +21,7 @@ s32 g_hurryState;
 static Object *g_loadedModels[2]; /* the two characters as loaded */
 s32 g_menuState;
 s32 g_menuLine;
-s32 D_800DE644;
+s32 g_lastMenuLine;
 s32 g_menuScreen;
 s32 g_menuTransition;
 s32 g_warLevel;
@@ -104,7 +104,7 @@ void CloseMenuScreens(void)
     }
     g_menuScreen = -1;
     ForgetLoadedFile();
-    func_800401DC(D_8012487C, 6);
+    func_800401DC(g_commonMenuSheet, 6);
     g_menuState = 0;
 }
 
@@ -133,8 +133,8 @@ void LoadMenuFiles(void)
     g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(0));
     RelocateImageBankAs((s32)g_imageBank, 6);
     SetImageBank(4, g_imageBank);
-    BuildSheets((SheetRef *)D_8012487C, 6, 0);
-    g_menuSheets[0] = (SheetEntry *)D_8012487C;
+    BuildSheets((SheetRef *)g_commonMenuSheet, 6, 0);
+    g_menuSheets[0] = (SheetEntry *)g_commonMenuSheet;
     g_nextFile = 1;
     for (i = 0; i < 2; i++) {
         object = (Object *)(g_fileData + GetFileOffset(g_nextFile));
@@ -152,8 +152,8 @@ void LoadMenuFiles(void)
         g_nextFile += 2;
     }
     for (i = 1; i < 5; i++) {
-        D_800E0994[i] = (s32)(g_fileData + GetFileOffset(g_nextFile));
-        RelocateImageBankAs(D_800E0994[i], i + 6);
+        g_menuImageFiles[i] = (s32)(g_fileData + GetFileOffset(g_nextFile));
+        RelocateImageBankAs(g_menuImageFiles[i], i + 6);
         g_nextFile++;
     }
     D_800DE8E0 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
@@ -184,7 +184,7 @@ void LoadMenuSheets(s32 menu)
         index = 0x2B;
         break;
     }
-    file = D_800E0994[menu];
+    file = g_menuImageFiles[menu];
     g_imageBank = (ImageBank *)file;
     SetImageBank(0, (ImageBank *)file);
     BuildSheets(g_menuSheets[menu], index, 0);
@@ -207,7 +207,7 @@ void UpdateMenuModel(void)
         g_currentAnim = g_nextAnim;
         g_nextAnim = -1;
     }
-    D_800DE644 = g_menuLine;
+    g_lastMenuLine = g_menuLine;
     time = func_8002F164(g_shownModels[0]);
     if (time >= 0xE66) {
         model->unk84 = 0x80;
@@ -1011,8 +1011,8 @@ void SetUpMenuScene(void)
     g_world->unkB0.b = 7;
     g_hurryState = 1;
     g_currentAnim = -1;
-    D_80124834 = DrawMenu;
-    D_80124830 = DrawMenuPrompts;
+    g_drawMenuCallback = DrawMenu;
+    g_drawPromptsCallback = DrawMenuPrompts;
     func_80031210(0);
     D_8011DFC0.from = NULL;
     D_8011DFC0.to = NULL;

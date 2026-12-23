@@ -29,7 +29,7 @@ static PingPong g_rankPulse;
 void RememberLastChoice(s32 index)
 {
     g_lastChoiceSide = index;
-    g_lastChoiceEntry = D_800E06FC[index].current;
+    g_lastChoiceEntry = g_selectStates[index].current;
 }
 
 void GetRememberedChoice(s32 *a, s32 *b)
@@ -40,7 +40,7 @@ void GetRememberedChoice(s32 *a, s32 *b)
 
 s32 GetCurrentChoice(s32 index)
 {
-    return D_800E06FC[index].current;
+    return g_selectStates[index].current;
 }
 
 /* Whether a character is one of five (2, 6, 11, 12 and 14); what they have in common is unknown. */
@@ -59,10 +59,10 @@ void PickRandomFighters(void)
     s32 second;
     SelectState *other;
 
-    first = PickCharacter(&D_800E06FC[0]);
+    first = PickCharacter(&g_selectStates[0]);
     func_800572F0(0, first);
     func_80058DD8(0, 0);
-    other = &D_800E06FC[1];
+    other = &g_selectStates[1];
     do {
         second = PickCharacter(other);
     } while (second == first || (IS_SPECIAL(first) && IS_SPECIAL(second)));
@@ -124,7 +124,7 @@ void DrawCharacterList(s32 side)
     s32 top;
 
     if (!(g_flags & 0x40000) || !(g_flags & (4 << side))) {
-        state = &D_800E06FC[side];
+        state = &g_selectStates[side];
         if (state->unk04 != 0) {
             currentX = 12 - state->unk04 * 12 / 10;
         } else {
@@ -148,7 +148,7 @@ void DrawCharacterList(s32 side)
         } else {
             shift = 0;
         }
-        func_8004045C(&D_800E06BC[side], 0, &frame);
+        func_8004045C(&g_selectSheets[side], 0, &frame);
         count = 5;
         if (state->unk04 != 0) {
             count = 6;
@@ -175,11 +175,11 @@ void DrawCharacterList(s32 side)
             x += shift;
             DrawImage((x & 0xFFFF) | (y << 16), 0, (s32)frame, 0);
             if (row >= 0 && row < state->count) {
-                func_8004045C(&D_800E0600[state->characters[row] + 4], 0, &picture);
+                func_8004045C(&g_portraitSheets[state->characters[row] + 4], 0, &picture);
                 DrawImage(((x + 16) & 0xFFFF) | ((y + 8) << 16), 0, (s32)picture,
                               side == 0 ? 8 : 0);
                 if (!((state->flags >> row) & 1)) {
-                    func_8004045C(&D_800E0600[1], 0, &picture);
+                    func_8004045C(&g_portraitSheets[1], 0, &picture);
                     DrawImage(((x + 13) & 0xFFFF) | ((y + 4) << 16), 0, (s32)picture, 0);
                 }
             }
@@ -195,11 +195,11 @@ void DrawCharacterList(s32 side)
         }
         otherX += shift;
         currentX += shift;
-        func_8004045C(&D_800E06BC[4], side, &picture);
+        func_8004045C(&g_selectSheets[4], side, &picture);
         DrawImage((otherX & 0xFFFF) | (56 << 16), 0, (s32)picture, 0);
-        func_8004045C(&D_800E06BC[5], side, &picture);
+        func_8004045C(&g_selectSheets[5], side, &picture);
         DrawImage((otherX & 0xFFFF) | (120 << 16), 0, (s32)picture, 0);
-        func_8004045C(&D_800E06BC[6], 0, &picture);
+        func_8004045C(&g_selectSheets[6], 0, &picture);
         DrawImage(currentX & 0xFFFF, XY(52, 56), (s32)picture, 0);
         DrawImage((currentX & 0xFFFF) | (184 << 16), XY(52, 56), (s32)picture, 0);
         if (state->unk02 >= 8) {
@@ -229,7 +229,7 @@ void DrawCharacterList(s32 side)
 /* One frame of a player's choice of a character. */
 void UpdateCharacterChoice(s32 side)
 {
-    SelectState *state = &D_800E06FC[side];
+    SelectState *state = &g_selectStates[side];
     s8 list[0x10];
     s32 pressed;
     s32 held;
@@ -271,7 +271,8 @@ void UpdateCharacterChoice(s32 side)
             pressed &= ~held;
         }
         if (state->unk02 >= 24 && (g_flags & (4 << side))) {
-            result = func_800ABE70(side, state->current, D_800E06FC[1 - side].current, g_levelId);
+            result =
+                func_800ABE70(side, state->current, g_selectStates[1 - side].current, g_levelId);
             if (result == 0) {
                 if (state->unk02 >= 24) {
                     pressed |= 0x10;
@@ -295,10 +296,10 @@ void UpdateCharacterChoice(s32 side)
                 } while (i--);
                 choice = list[NextRandom() % (u32)count];
                 if (g_flags & 0x8000000) {
-                    s8 *theirs = D_800E06FC[1 - side].characters;
+                    s8 *theirs = g_selectStates[1 - side].characters;
                     s8 taken = state->characters[choice];
 
-                    if (taken == theirs[D_800E06FC[1 - side].current]) {
+                    if (taken == theirs[g_selectStates[1 - side].current]) {
                         do {
                             choice = list[NextRandom() % (u32)count];
                         } while (state->characters[choice] == taken);
@@ -329,7 +330,7 @@ void UpdateCharacterChoice(s32 side)
             }
         } else if ((g_flags & 0x40000) && (pressed & 0x20)) {
             QueueBankSfx(g_menuSounds, 2);
-            D_800E06FC[0].unk02 = 0;
+            g_selectStates[0].unk02 = 0;
             g_flags |= 0x200;
         }
         if (pressed & 0x5000) {
@@ -376,14 +377,14 @@ s8 UpdateCharacterSelect(s8 open)
     s32 y;
 
     for (i = 0; i < 2; i++) {
-        if (D_800E06FC[i].unk02 != 0) {
-            if (shown == NULL || shown->unk02 < D_800E06FC[i].unk02) {
-                shown = &D_800E06FC[i];
+        if (g_selectStates[i].unk02 != 0) {
+            if (shown == NULL || shown->unk02 < g_selectStates[i].unk02) {
+                shown = &g_selectStates[i];
             }
-        } else if (D_800E06FC[i].values == NULL) {
-            D_800E06FC[i].values = D_800E06FC[i].valueStore;
-            for (n = 0; n < D_800E06FC[i].count; n++) {
-                D_800E06FC[i].values[n] = (s32)D_800DE8EC[D_800E06FC[i].characters[n]].name;
+        } else if (g_selectStates[i].values == NULL) {
+            g_selectStates[i].values = g_selectStates[i].valueStore;
+            for (n = 0; n < g_selectStates[i].count; n++) {
+                g_selectStates[i].values[n] = (s32)D_800DE8EC[g_selectStates[i].characters[n]].name;
             }
         }
     }
@@ -396,9 +397,9 @@ s8 UpdateCharacterSelect(s8 open)
     /* Below, x is first how far the slide has got and then a position, and y is a shade before it
      * is a height: needed to match. */
     if (shown != NULL &&
-        (!(g_flags & 0x40000) || !(g_flags & (4 << (shown - D_800E06FC)))) &&
+        (!(g_flags & 0x40000) || !(g_flags & (4 << (shown - g_selectStates)))) &&
         shown->unk02 >= 18) {
-        func_8004045C(&D_800E06BC[3], 0, &picture);
+        func_8004045C(&g_selectSheets[3], 0, &picture);
         if (shown->unk02 >= 24) {
             x = (320 - PICTURE_WIDTH(picture)) >> 1;
             y = StepPingPong(&g_headingPulse);
@@ -502,12 +503,12 @@ void DrawScreenHeading(s32 kind, s32 step, s32 offset)
                 first = g_settings.unk00 + 6;
             } }
     }
-    func_8004045C(D_8011D64C, first, &picture);
+    func_8004045C(g_headingSheets, first, &picture);
     x = PICTURE_WIDTH(picture);
-    func_8004045C(D_8011D64C, second, &picture);
+    func_8004045C(g_headingSheets, second, &picture);
     x += 8 + PICTURE_WIDTH(picture);
     x = 0xA0 - (x >> 1);
-    func_8004045C(D_8011D64C, first, &picture);
+    func_8004045C(g_headingSheets, first, &picture);
     if (step < 15) {
         DrawConvergingImage(step, x, y, (s32)picture);
     } else {
@@ -515,7 +516,7 @@ void DrawScreenHeading(s32 kind, s32 step, s32 offset)
     }
     if (step >= 10) {
         x += 8 + PICTURE_WIDTH(picture);
-        func_8004045C(D_8011D64C, second, &picture);
+        func_8004045C(g_headingSheets, second, &picture);
         if (step < 25) {
             DrawConvergingImage(step - 10, x, y, (s32)picture);
         } else {
@@ -561,7 +562,7 @@ s8 UpdateSurvivorsScreen(s32 side, SelectState *state)
         } else {
             x = g_survivorCount;
         }
-        picture = (Picture *)D_800E0600[4].id;
+        picture = (Picture *)g_portraitSheets[4].id;
         x = 160 + ((x * PICTURE_WIDTH(picture) + (x - 1) * gap) >> 1) + gap;
         y = 98;
         total = 0;
@@ -575,7 +576,7 @@ s8 UpdateSurvivorsScreen(s32 side, SelectState *state)
             if (time < i * 15 + 39) {
                 break;
             }
-            picture = (Picture *)D_800E0600[character + 4].id;
+            picture = (Picture *)g_portraitSheets[character + 4].id;
             x -= PICTURE_WIDTH(picture) + gap;
             if (time < (i + 1) * 15 + 39) {
                 s32 since = time - 39;
@@ -604,7 +605,7 @@ s8 UpdateSurvivorsScreen(s32 side, SelectState *state)
                 s32 since = time - 39;
 
                 x = (since - g_survivorCount * 15) * 320 / 15 - 160;
-                sprintf(text, D_800DDD84);
+                sprintf(text, g_zeroPercentText);
                 DrawShadowedText(POSITION(x, 192), (s32)text, 9, (s32)g_fontSheets);
             } else if (time < g_survivorCount * 15 + 99) {
                 y = (total * 100 + g_winnerTotalCost - 1) / g_winnerTotalCost;
@@ -621,7 +622,7 @@ s8 UpdateSurvivorsScreen(s32 side, SelectState *state)
                 } else {
                     y = y * (time - g_survivorCount * 15 - 54) / 30;
                 }
-                sprintf(text, D_800DDD8C, y);
+                sprintf(text, g_percentFormat, y);
                 DrawShadowedText(XY(160, 192), (s32)text, 9, (s32)g_fontSheets);
                 g_drawColor = 0;
             }
@@ -633,11 +634,11 @@ s8 UpdateSurvivorsScreen(s32 side, SelectState *state)
             } ranks[12] = {
                 { 4, "PATHETIC" },
                 { 9, "MEDIOCRE" },
-                { 14, D_800DDD94 },
+                { 14, g_modestText },
                 { 19, "SKILLFUL" },
                 { 24, "IMPRESSIVE" },
                 { 29, "MASTERFUL" },
-                { 39, D_800DDD9C },
+                { 39, g_grandText },
                 { 59, "GLORIOUS" },
                 { 79, D_800DDDA4 },
                 { 94, D_800DDDAC },
@@ -681,8 +682,8 @@ s8 UpdateSurvivorsScreen(s32 side, SelectState *state)
 }
 
 /* Whether nobody is left to choose. */
-#define NONE_LEFT(player) (D_800E06FC[player].flags == 0)
-#define IS_OUT(player, entry) (((D_800E06FC[player].flags >> (entry)) ^ 1) & 1)
+#define NONE_LEFT(player) (g_selectStates[player].flags == 0)
+#define IS_OUT(player, entry) (((g_selectStates[player].flags >> (entry)) ^ 1) & 1)
 
 /* The same as GetRememberedChoice. */
 static __inline__ void GetLastChoice(s32 *side, s32 *entry)
@@ -723,17 +724,17 @@ s8 UpdateFightAftermath(void)
             return 0;
         }
         object = func_800572CC(side);
-        if (D_800E06FC[0].unk02 == 0) {
+        if (g_selectStates[0].unk02 == 0) {
             object->flags |= 0x9000;
-            D_800E06FC[0].unk02 = 30;
+            g_selectStates[0].unk02 = 30;
             func_80054B58(object);
             FadeOutMusic();
         }
-        D_800E06FC[0].unk02--;
-        entry = (D_800E06FC[0].unk02 << 12) / 30;
+        g_selectStates[0].unk02--;
+        entry = (g_selectStates[0].unk02 << 12) / 30;
         func_800545F8(0x1000 - entry);
         func_80038EB0(entry, entry);
-        if (D_800E06FC[0].unk02 == 0) {
+        if (g_selectStates[0].unk02 == 0) {
             D_800DE9BC = 3;
             D_800DE9BE = 0xE66;
             g_levelId = func_8003C768();
@@ -758,7 +759,7 @@ s8 UpdateFightAftermath(void)
     state = NULL;
     for (side = 0; side < 2; side++) {
         if (!NONE_LEFT(side)) {
-            state = &D_800E06FC[side];
+            state = &g_selectStates[side];
             break;
         }
     }
@@ -788,7 +789,7 @@ s8 UpdateFightAftermath(void)
                 cost = D_800DE8EC[*character].unk3E;
                 g_winnerTotalCost += cost;
                 if (!IS_OUT(side, i) &&
-                    (i != D_800E06FC[side].current || data->health > 0)) {
+                    (i != g_selectStates[side].current || data->health > 0)) {
                     if (side == lastSide && i == lastEntry) {
                         cost = (cost * data->health + data->maxHealth - 1) / data->maxHealth;
                     }
@@ -818,7 +819,7 @@ s8 UpdateFightAftermath(void)
         return 0;
     }
     DrawShadowedText(XY(160, 120), (s32)"Tie Match", 1, (s32)g_fontSheets);
-    state = D_800E06FC;
+    state = g_selectStates;
     if (++state->unk02 >= 90) {
         DrawContinuePrompt(120);
         state->unk02 = 90;
@@ -832,11 +833,11 @@ s8 UpdateFightAftermath(void)
 }
 
 /* Nothing uses this text. It must have been in code that the compiler left out. */
-const char D_80018CA4[] = "Hold X to jump";
+const char g_unusedJumpText[] = "Hold X to jump";
 
 void SetSelectableCharacters(s32 player, s8 *list, s32 *values)
 {
-    SelectState *state = &D_800E06FC[player];
+    SelectState *state = &g_selectStates[player];
     s32 first;
     s32 left;
     s32 n;

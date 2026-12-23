@@ -361,8 +361,8 @@ void func_8008310C(void)
             object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x3200;
             object->flags |= 0x500;
         }
-        D_80124834 = func_80083788;
-        D_80124830 = func_80082A88;
+        g_drawMenuCallback = func_80083788;
+        g_drawPromptsCallback = func_80082A88;
         func_80031210(0);
         D_8011DFC0.from = NULL;
         D_8011DFC0.to = NULL;
@@ -389,8 +389,8 @@ void func_8008310C(void)
                 } else {
                     CloseMusic(&D_8011B7A4);
                 }
-                D_80124834 = NULL;
-                D_80124830 = NULL;
+                g_drawMenuCallback = NULL;
+                g_drawPromptsCallback = NULL;
                 if (D_800C9F84.object != NULL) {
                     func_800351FC(&D_800C9F84.object, 1);
                     D_800C9F84.object = NULL;

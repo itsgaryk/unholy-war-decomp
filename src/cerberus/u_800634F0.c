@@ -251,7 +251,7 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
         if ((g_time & 3) >= 2) {
             for (i = 0; i < 4; i++) {
                 if (panel->flags & (8 << i)) {
-                    func_8004045C((u8 *)&D_800E0600[3], i, &picture);
+                    func_8004045C((u8 *)&g_portraitSheets[3], i, &picture);
                     if (panel->side == 0) {
                         position = POSITION(x + 16, y);
                     } else {
@@ -267,14 +267,14 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
 
 void func_80064680(SelectPanel *panel)
 {
-    SelectState *state = &D_800E06FC[panel->side];
+    SelectState *state = &g_selectStates[panel->side];
     /* Needed for a match: the original leaves room on its stack for it. Its purpose is unknown. */
     s32 unused[2];
 
     if (state->unk02 == 0) {
         if (g_flags & 0xC00) {
             if (state->unk05 != 0) {
-                DrawHint(panel->side, D_800E0600[0].id);
+                DrawHint(panel->side, g_portraitSheets[0].id);
                 return;
             }
         } else {
@@ -283,7 +283,7 @@ void func_80064680(SelectPanel *panel)
         if (panel->visible > 0 || state->unk07 != 0) {
             /* One step in the original, probably a macro: nothing is moved across it. */
             do {
-                panel->picture = D_800E0600[panel->portrait + 4].id;
+                panel->picture = g_portraitSheets[panel->portrait + 4].id;
                 panel->value = state->values[state->current];
             } while (0);
             func_8006409C(panel, state->unk07, 0, 0);
@@ -310,8 +310,8 @@ void func_8006481C(void)
 
 void func_80064870(void)
 {
-    func_800401DC(D_800E0600, 20);
-    func_800401DC(D_800E06BC, 8);
+    func_800401DC(g_portraitSheets, 20);
+    func_800401DC(g_selectSheets, 8);
     func_800351FC(D_800E06A0, 7);
     FREE_SOUNDS(D_800DE950);
     func_800647E4();
@@ -319,11 +319,11 @@ void func_80064870(void)
 
 void func_800648F0(void)
 {
-    BuildSheets(D_800E0600, 20, (s32)g_sceneData->unkA4);
-    if (D_800E0600[2].id != 0) {
-        ((Picture *)D_800E0600[2].id)->flags |= 0x400;
+    BuildSheets(g_portraitSheets, 20, (s32)g_sceneData->unkA4);
+    if (g_portraitSheets[2].id != 0) {
+        ((Picture *)g_portraitSheets[2].id)->flags |= 0x400;
     }
-    BuildSheets(D_800E06BC, 8, (s32)g_sceneData->unkA8);
+    BuildSheets(g_selectSheets, 8, (s32)g_sceneData->unkA8);
     BuildSheets(D_800E07EC, 16, (s32)g_sceneData->unkAC);
     BuildSheets(D_800E086C, 16, (s32)g_sceneData->unkB0);
     func_8003517C(D_800E06A0, 7, 0);
@@ -337,7 +337,7 @@ Object *func_800649F4(s32 index)
 
 s32 func_80064A28(void)
 {
-    return D_800E0600[2].id;
+    return g_portraitSheets[2].id;
 }
 
 /* Stops a warrior and makes it move sixteen times as fast, until StopRush. */
@@ -2172,7 +2172,7 @@ void func_8006BC14(void)
                 panel.unk06 = unit->maxHealth;
                 panel.unk0A = 0;
                 panel.flags = 1;
-                panel.picture = D_8011CC6C[unit->character + 26].id;
+                panel.picture = g_hudSheets[unit->character + 26].id;
                 panel.value = D_800C91F0[unit->character][unit->number];
                 FillData((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
                 func_8006409C(&panel, slot->time, 0, i * 60);
@@ -2191,7 +2191,7 @@ void func_8006BC14(void)
                         if (turns > 3) {
                             turns = 3;
                         }
-                        func_8004045C((u8 *)&D_8011CC6C[24], 0, &picture);
+                        func_8004045C((u8 *)&g_hudSheets[24], 0, &picture);
                         do {
                             SET_FADE_LEVEL(level, slot->time, start);
                             if (level >= 0) {
@@ -2203,7 +2203,7 @@ void func_8006BC14(void)
                         } while (--turns);
                     }
                     if (marks > 0) {
-                        func_8004045C((u8 *)&D_8011CC6C[25], 0, &picture);
+                        func_8004045C((u8 *)&g_hudSheets[25], 0, &picture);
                         do {
                             SET_FADE_LEVEL(level, slot->time, start);
                             if (level >= 0) {

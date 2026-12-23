@@ -59,7 +59,7 @@ enum {
     LEAP_NONE
 };
 
-extern SheetRef D_8011CC6C[42]; /* four for each side first */
+extern SheetRef g_hudSheets[42]; /* four for each side first */
 
 s32 func_80071BFC(void);
 s32 func_80071C48(Object *object, WarriorData *data);

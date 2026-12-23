@@ -74,8 +74,8 @@ extern s32 g_appearAnimTime;
 extern s32 g_menuAppeared;
 
 extern s32 D_80124818;
-extern void (*D_80124830)();
-extern void (*D_80124834)();
+extern void (*g_drawPromptsCallback)();
+extern void (*g_drawMenuCallback)();
 
 void func_8003427C(void);
 void func_80038E54(void);

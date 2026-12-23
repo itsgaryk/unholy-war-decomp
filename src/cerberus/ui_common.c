@@ -132,7 +132,7 @@ s32 DrawSelectPrompt(s32 x)
 {
     Picture *button;
 
-    func_8004045C(&D_8011BF70, 0, &button);
+    func_8004045C(&g_selectButton, 0, &button);
     DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
     x = DrawShadowedText(POSITION(x, 215), (s32)g_selectText, 8, (s32)g_fontSheets) + 2;

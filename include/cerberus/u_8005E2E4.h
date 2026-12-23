@@ -28,7 +28,8 @@ typedef struct {
     s16 height;
 } ScreenSize;
 
-extern SVECTOR D_8011DF84[5]; /* the same as Camera.normals for a view that is 52 lines lower */
+extern SVECTOR
+    g_lowerViewNormals[5]; /* the same as Camera.normals for a view that is 52 lines lower */
 
 s32 func_8003D9F4(MapPos *from, MapPos *to);
 s32 func_8007B93C(CellRef *to, PieceInfo *info, s32 a);

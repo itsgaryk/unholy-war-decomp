@@ -13,8 +13,8 @@
 
 extern s32 g_mapScrollRow;
 extern s32 g_backgroundPicture;
-extern s32 D_800E0994[];
-extern u8 D_8012487C[];
+extern s32 g_menuImageFiles[];
+extern u8 g_commonMenuSheet[];
 extern SfxBank *D_800DE8E0;
 
 void func_8002F238(Object *object, u32 frame, s32 anim);

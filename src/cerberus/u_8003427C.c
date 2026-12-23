@@ -86,8 +86,8 @@ void func_80034480(void)
     StopBankSfx(g_levelSounds);
     g_levelSounds = NULL;
     func_80038610();
-    D_80124834 = NULL;
-    D_80124830 = NULL;
+    g_drawMenuCallback = NULL;
+    g_drawPromptsCallback = NULL;
 }
 
 /* Starts the scene the first time, and then the fight or the map. */

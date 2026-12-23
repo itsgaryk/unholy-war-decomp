@@ -8,3 +8,7 @@ g_demoPath = 0x80016010; // size:0x4
 g_loadTimeout = 0x80016018; // size:0x4
 g_args = 0x8001601C; // size:0x8
 g_exeHeader = 0x80018468; // size:0x88
+g_normalAiName = 0x80018B54;
+g_player2Name = 0x80018B60;
+g_player1Name = 0x80018B6C;
+g_unusedJumpText = 0x80018CA4;

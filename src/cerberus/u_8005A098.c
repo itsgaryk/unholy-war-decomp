@@ -463,8 +463,8 @@ void func_8005B0D4(void)
     if (g_flags & 0x20) {
         g_world = g_levelPackage;
         func_80034544();
-        D_80124830 = func_8005BAC0;
-        D_80124834 = func_8005BA58;
+        g_drawPromptsCallback = func_8005BAC0;
+        g_drawMenuCallback = func_8005BA58;
         g_flags &= ~0x20;
     }
     STACK_TO_SCRATCHPAD();

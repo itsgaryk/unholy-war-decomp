@@ -14,8 +14,8 @@ extern Object *D_800DE9C8;
 extern Object *D_800DE9CC;
 extern u8 D_80123E3B; /* the scene has been started */
 extern MusicHandle D_8011B7A4;
-extern void (*D_80124830)();
-extern void (*D_80124834)();
+extern void (*g_drawPromptsCallback)();
+extern void (*g_drawMenuCallback)();
 
 void func_8003427C(void);
 void func_800342E8(void);

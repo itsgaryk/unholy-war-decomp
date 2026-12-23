@@ -32,12 +32,12 @@ typedef struct {
     u16 height;
 } Picture;
 
-extern SheetRef D_8011D64C[];
+extern SheetRef g_headingSheets[];
 extern char g_retreatText[]; /* "Retreat" */
-extern char D_800DDD84[]; /* "000%" */
-extern char D_800DDD8C[]; /* "%03d%" */
-extern char D_800DDD94[]; /* "MODEST" */
-extern char D_800DDD9C[]; /* "GRAND" */
+extern char g_zeroPercentText[]; /* "000%" */
+extern char g_percentFormat[]; /* "%03d%" */
+extern char g_modestText[]; /* "MODEST" */
+extern char g_grandText[]; /* "GRAND" */
 extern char D_800DDDA4[];
 extern char D_800DDDAC[];
 
