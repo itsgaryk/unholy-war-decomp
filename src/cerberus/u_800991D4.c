@@ -49,10 +49,6 @@ void func_800992B8(void)
     ResetGraph(3);
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_800992E4);
-#else
-/* What is left: the lui of the ordering table offset is scheduled before the buffer index load. */
 /* The first caller in a frame clears the other buffer's ordering table and starts its packet list. */
 void func_800992E4(void)
 {
@@ -71,7 +67,6 @@ void func_800992E4(void)
         D_800DE908 = (s32)D_800E0B28[D_800DE84C].primitives;
     }
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_800993E4);
 
@@ -96,10 +91,6 @@ void func_80099664(u32 *list)
     PutDispEnv(&D_800E0B28[D_800DE84C].disp);
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_8009978C);
-#else
-/* What is left: one instruction scheduled differently. */
 void func_8009978C(u32 *pixels)
 {
     RECT rect;
@@ -113,7 +104,6 @@ void func_8009978C(u32 *pixels)
     LoadImage(&rect, pixels);
     DrawSync(0);
 }
-#endif
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_80099834);
@@ -153,10 +143,6 @@ void func_80099834(s32 level)
 }
 #endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_80099994);
-#else
-/* What is left: the colour mask is loaded after the packet pointer. */
 /* Adds a filled rectangle to the list being drawn. */
 void func_80099994(s32 position, s32 size, s32 color)
 {
@@ -171,7 +157,6 @@ void func_80099994(s32 position, s32 size, s32 color)
     D_800DE860 = packet;
     SCRATCHPAD->nextPrim = (u8 *)(packet + 4);
 }
-#endif
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_800999E0);
@@ -232,10 +217,6 @@ void func_80099A84(u32 position, u32 size, u32 top, u32 bottom)
 }
 #endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_80099B34);
-#else
-/* What is left: one add is scheduled before the table load (same as func_8009A070). */
 /* Run when drawing ends: has the finished buffer shown at the next frame and times it. */
 void func_80099B34(void)
 {
@@ -246,15 +227,10 @@ void func_80099B34(void)
         do {
             count = GetRCnt(RCntCNT2);
         } while (count < 0);
-        {
-            u32 ticks = SCRATCHPAD->ticks;
-
         D_800DE960 = &D_800E0B28[D_800DE84C].disp;
-        D_800DE85C = ((u32)(count * 1000) >> 12) + ((ticks * 15625) >> 1) - D_800DE854[D_800DE84C];
-        }
+        D_800DE85C = ((u32)(count * 1000) >> 12) + ((SCRATCHPAD->ticks * 15625) >> 1) - D_800DE854[D_800DE84C];
     }
 }
-#endif
 
 void func_80099C0C(void)
 {

@@ -55,10 +55,6 @@ void func_8005CCEC(void)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005CD84);
-#else
-/* What is left: 4 words: the product is formed in another register. */
 void func_8005CD84(SfxBank *bank, s32 program, u32 voice, s32 ratio)
 {
     SfxSample *sample;
@@ -73,19 +69,22 @@ void func_8005CD84(SfxBank *bank, s32 program, u32 voice, s32 ratio)
         }
     }
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005CE74);
-#else
-/* What is left: the bank helper's NULL branch is laid out differently here. */
 void func_8005CE74(SfxBank *bank, s32 program, u32 voice, s32 volume)
 {
     SfxSample *sample;
     s32 level;
 
     if (voice != -1) {
-        sample = SfxBankSample(bank, program);
+        if (bank != NULL) {
+            if (program < bank->count) {
+                sample = &bank->samples[program];
+            } else {
+                sample = &bank->samples[0];
+            }
+        } else {
+            sample = NULL;
+        }
         if (IsSfxPlaying(sample, voice)) {
             level = (D_800C9FB0 * volume) >> 16;
             func_8009D278(voice, level);
@@ -93,7 +92,6 @@ void func_8005CE74(SfxBank *bank, s32 program, u32 voice, s32 volume)
         }
     }
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005CF68);
 
@@ -180,10 +178,6 @@ void func_8005D8BC(void)
     func_80034748();
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D8DC);
-#else
-/* What is left: 3 words: the constant offset's ori is scheduled earlier. */
 void func_8005D8DC(void)
 {
     u8 *bank;
@@ -204,12 +198,7 @@ void func_8005D8DC(void)
     func_80048250();
     func_80046A1C();
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DA04);
-#else
-/* What is left: 3 words: the constant offset's ori is scheduled earlier. */
 void func_8005DA04(void)
 {
     u8 *bank;
@@ -227,7 +216,6 @@ void func_8005DA04(void)
     func_800402C4();
     D_800DE8E4 = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C)));
 }
-#endif
 
 void func_8005DB14(void)
 {

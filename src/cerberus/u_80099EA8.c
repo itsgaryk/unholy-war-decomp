@@ -16,10 +16,6 @@ s32 D_800DE86C;
 s32 D_800DE8F4;
 u8 *D_800DE9A4;
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80099EA8", func_80099EA8);
-#else
-/* What is left: the original branches to set mode; cc1 turns it into sltiu/negu. */
 void func_80099EA8(s8 demo)
 {
     s32 mode;
@@ -65,12 +61,7 @@ void func_80099EA8(s8 demo)
     func_8005D800();
     func_8005DA04();
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80099EA8", func_8009A070);
-#else
-/* What is left: two scratchpad loads are scheduled one add later than in the original. */
 s8 func_8009A070(void)
 {
     u32 last = D_800DE868;
@@ -102,7 +93,6 @@ s8 func_8009A070(void)
     }
     return 1;
 }
-#endif
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80099EA8", main);
