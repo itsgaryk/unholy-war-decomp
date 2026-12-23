@@ -3,6 +3,7 @@
 
 #include "sdk.h"
 #include "scratch.h"
+#include "strategy.h"
 #include "u_8005BAE0.h"
 
 /* Only the sines and cosines of the matrices are written; the ones and zeros are there already. */
@@ -75,5 +76,7 @@ void func_800A53C8(s32 index, s32 value);
         (v)->y = FixedMul(SCRATCHPAD->normal.vy, (length), 12); \
         (v)->z = FixedMul(SCRATCHPAD->normal.vz, (length), 12); \
     } while (0)
+
+s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, s32 a);
 
 #endif

@@ -43,7 +43,7 @@ struct ObjectNode {
     u8 unk0C[0x14];
     RotMatrix rotation;
     Vec3 position;
-    u8 unk40[0xC];
+    Vec3 unk40;
     union {
         KeyTrack *track; /* moves the texture (func_80030B44) */
         s8 indices[4];   /* as loaded: into the first of Anim.tracks (func_80057334) */

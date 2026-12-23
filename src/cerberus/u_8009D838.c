@@ -1,6 +1,11 @@
 #include "common.h"
 #include "gte.h"
 #include "scratch.h"
+#include "strategy.h"
+#include "u_8005E2E4.h"
+#include "u_80079138.h"
+#include "u_80083BBC.h"
+#include "u_8008824C.h"
 #include "u_8009D838.h"
 
 void func_8009D838(s32 x, s32 y, s32 z)
@@ -209,7 +214,51 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A53E4);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A57D0);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A5CB4);
+/* What a cell is to a side: 0x04 held by it, 0x10 held by the other, 0x08 its home, 0x20 the home of
+ * the other, 0x80 next to its home, 0x40 a source of income. */
+s32 func_800A5CB4(s32 side, MapPos *pos)
+{
+    MapPos home;
+    s32 owner;
+    s32 unit;
+    s32 flags = 0;
+    s32 i;
+
+    GET_CELL_OWNER(pos, &owner, &unit);
+    if ((u32)owner < 2 && unit < NO_UNIT) {
+        flags = 0x10;
+        if (owner == side) {
+            flags = 4;
+        }
+    }
+    if (func_80079224(&home, 1 - side) && home.x == pos->x && home.y == pos->y) {
+        flags |= 0x20;
+    } else if (func_80079224(&home, side)) {
+        if (home.x == pos->x && home.y == pos->y) {
+            flags |= 8;
+        } else {
+            for (i = 0; i < 6; i++) {
+                MapPos next;
+
+                next.x = pos->x + D_800C5F64[i].x;
+                next.y = pos->y + D_800C5F64[i].y;
+                if (home.x == next.x && home.y == next.y) {
+                    flags |= 0x80;
+                    break;
+                }
+            }
+        }
+    }
+    for (i = 0; i < TEAM_UNITS; i++) {
+        MapPos *source = &D_8011C1C8.state.sources[i];
+
+        if (source->x != -1 && source->x == pos->x && source->y == pos->y) {
+            flags |= 0x40;
+            break;
+        }
+    }
+    return flags;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A5ED4);
 
@@ -217,6 +266,57 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A6C08);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A7284);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A7FF4);
+/* Rates a move towards the target of a mover, to a cell from where the target can be reached. */
+void func_800A7FF4(Mover *mover, s32 score)
+{
+    MapPos found;
+    MapPos pos;
+    MapPos *at;
+    s32 reach = (u16)mover->unk2C;
+    s32 best;
+    s32 distance;
+    s32 loss;
+    s32 flags;
+
+    if (reach == 0) {
+        reach = 1;
+    }
+    if (func_8003D9F4(mover->from, (MapPos *)mover->to) <= reach) {
+        distance = 0;
+        at = (MapPos *)mover->to;
+    } else {
+        best = -1;
+        pos = *(MapPos *)mover->to;
+        do {
+            distance = func_800A6C08(&pos, mover, &pos, 0);
+            if (func_8003D9F4(&pos, (MapPos *)mover->to) <= reach) {
+                found = pos;
+                best = distance;
+            }
+        } while (distance != 0 && reach >= 2);
+        distance = best;
+        if (distance == -1) {
+            return;
+        }
+        at = &found;
+        if (func_8003D9F4(at, (MapPos *)mover->to) == 1) {
+            at = (MapPos *)mover->to;
+        }
+    }
+    if (distance == 0) {
+        flags = 2;
+    } else {
+        mover->distance = distance;
+        loss = func_800A5ED4(at, mover);
+        if (loss < 0) {
+            score += loss;
+        }
+        flags = mover->flags & 1;
+        if (flags && mover->info->power >= distance >> 12 && at == (MapPos *)mover->to) {
+            flags |= 2;
+        }
+    }
+    func_800A7284(mover, at, distance, flags | (mover->unk16 & 0x14), score);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A81B0);
