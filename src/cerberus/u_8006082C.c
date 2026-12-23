@@ -1,10 +1,15 @@
 #include "common.h"
+#include "u_8005E2E4.h"
 #include "u_8006082C.h"
 
 s8 D_800DE7A0;
 s8 D_800DE7A4;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_8006082C);
+void func_8006082C(s32 index)
+{
+    D_800DE7A0 = index;
+    D_800DE7A4 = D_800E06FC[index].current;
+}
 
 void func_8006085C(s32 *a, s32 *b)
 {
@@ -12,13 +17,33 @@ void func_8006085C(s32 *a, s32 *b)
     *b = D_800DE7A4;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80060874);
+s32 func_80060874(s32 index)
+{
+    return D_800E06FC[index].current;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80060898);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_800609E8);
+s32 func_800609E8(s32 index)
+{
+    return D_800C9168[index];
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80060A04);
+void func_80060A04(s32 index, s32 *out)
+{
+    if (index < 4) {
+        out[0] = D_800C9160;
+    } else {
+        out[0] = D_800C9144[index];
+    }
+    if (index == 0) {
+        out[1] = D_800C9164;
+    } else if (index >= 4) {
+        out[1] = D_800C9160;
+    } else {
+        out[1] = D_800C9150[index];
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80060A7C);
 

@@ -3,9 +3,19 @@
 
 #include "types.h"
 
+/* Guess: a lookup table from an id to a string or resource. */
+typedef struct {
+    s32 value;
+    s16 key;
+    u8 unk06[6];
+} KeyValue;
+
+extern KeyValue D_800C5E14[];
 extern s32 D_800DE998;
 extern s32 D_800DE9A8;
 
+void func_80037600(s32 a, s32 value);
 void func_80037624(void);
+s32 func_80038504(s32 key);
 
 #endif
