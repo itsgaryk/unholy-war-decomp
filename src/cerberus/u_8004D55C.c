@@ -640,7 +640,264 @@ void func_8004F45C(Object *object, MoverData *data, Vec3 *step)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004F680);
+/* Whether a part of the level acts on an object. */
+#define IS_PART_ACTIVE(object, part) \
+    ((((part)->unk52 >> 2) & 0xF) != 1 || ((object)->flags & 0x60) != 0x20)
+
+/* Works out the speed of an object from the step that it wants to take, and its speed so far. */
+void func_8004F680(Object *object, Vec3 *step, s32 buttons)
+{
+    MoverData *data = object->data;
+    Vec3 *velocity = &object->velocity;
+    PushPart *part;
+    s32 scale;
+    s32 slowed; /* the same, twice as much at times; at the end the length of step */
+    s32 maxSpeed;
+    s32 friction;
+    s32 grip;
+    s32 length; /* first the rate of turning, which is put back; also a factor */
+    s32 i;
+
+    if ((buttons & 0xF000) == 0xF000) {
+        scale = 0x1000;
+        if ((object->flags & 0x4000010) == 0x10) {
+            part = data->effects[0].unk00;
+            if (part != NULL && IS_PART_ACTIVE(object, part)) {
+                Vec3 push;
+
+                push = *step;
+                func_8004ECD0(object, data, part, &push, data->move.unk18);
+            }
+        }
+    } else {
+        /* This loop and the next two: the match needs them, perhaps macros. */
+        do {
+            slowed = data->totals[2];
+            scale = slowed;
+            if (data->unk0A != 0) {
+                slowed *= 2;
+            }
+        } while (0);
+        length = data->unk12;
+        if (slowed == 0x1000) {
+            ObjectChannel *channel;
+
+            i = object->channelCount;
+            if (i != 0) {
+                channel = object->channels;
+                do {
+                    channel->unk08 = channel->unk0A;
+                    if (channel->unk08 == 0) {
+                        channel->unk08 = 0x1000;
+                    }
+                    channel++;
+                } while (--i != 0);
+            }
+        } else {
+            ObjectChannel *channel;
+            s32 count;
+
+            data->unk12 = FixedMul(length, slowed, 12);
+            if (data->unk12 <= 0) {
+                data->unk12 = 1;
+            } else if (data->unk12 > 0x800) {
+                data->unk12 = 0x800;
+            }
+            count = object->channelCount;
+            if (count != 0) {
+                channel = object->channels;
+                do {
+                    if (channel->unk0A != 0) {
+                        channel->unk08 = FixedMul(channel->unk0A, slowed, 12);
+                        if (channel->unk08 <= 0) {
+                            channel->unk08 = 1;
+                        } else if (channel->unk08 > 0x800) {
+                            channel->unk08 = 0x800;
+                        }
+                    }
+                    channel++;
+                } while (--count != 0);
+            }
+        }
+        if (!(object->flags & 0x10) ||
+            D_800C9170[((WarriorData *)object->data)->side->character](object, 10, (s32)step) < 0) {
+            func_800525D4(object, step, data->unk12);
+        }
+        data->unk12 = length;
+        if ((object->flags & 0x4020) == 0x20) {
+            maxSpeed = data->move.unk18;
+            friction = data->move.unk1C;
+            grip = data->move.unk20;
+            velocity->y = 0;
+        } else {
+            maxSpeed = data->move.unk14;
+            friction = data->move.unk24;
+            grip = data->move.unk28;
+        }
+        do {
+            part = data->effects[4].unk00;
+            if (part != NULL && IS_PART_ACTIVE(object, part)) {
+                grip = FixedMul(grip, part->strength, 12);
+                friction = FixedMul(friction, part->limit, 12);
+            } else if (object->flags & 0x40) {
+                object->velocity.x = object->velocity.y = object->velocity.z = 0;
+            }
+        } while (0);
+        maxSpeed = FixedMul(maxSpeed, slowed, 12);
+        do {
+            part = data->effects[3].unk00;
+            if (part != NULL && IS_PART_ACTIVE(object, part)) {
+                maxSpeed = FixedMul(maxSpeed, part->strength, 12);
+            }
+        } while (0);
+        length = VEC_LENGTH_LONG(velocity);
+        if (length > friction) {
+            s32 factor = FixedMul(length - friction, 0x40000000 / length, 18);
+
+            VEC_SCALE(velocity, velocity, factor, 12);
+        } else {
+            velocity->x = velocity->y = velocity->z = 0;
+        }
+        if (length < maxSpeed || VEC_DOT(step, velocity) < 0) {
+            VEC_SCALE(step, step, grip, 12);
+            VEC_ADD(step, step, velocity);
+            if (data->unk08 < 7) {
+                length = VEC_LENGTH_LONG(step);
+                if (length > maxSpeed) {
+                    length = FixedMul(maxSpeed, 0x40000000 / length, 18);
+                    VEC_SCALE(step, step, length, 12);
+                }
+            }
+        } else {
+            *step = *velocity;
+        }
+        VEC_ADD(step, step, &data->unk50);
+        if (data->unk08 == 7 && data->move.speed != 0) {
+            AddLift(object, data, data->move.speed);
+            buttons |= D_800DE6BC[3];
+        }
+        data->unk50.x = data->unk50.y = data->unk50.z = 0;
+        if (object->flags & 0x10) {
+            Side *side = ((WarriorData *)object->data)->side;
+
+            if (side->flags & 4) {
+                s16 lean = side->unk42;
+                s16 turn = object->heading - object->targetHeading;
+
+                if (turn != 0) {
+                    s16 limit = (u32)VEC_LENGTH_LONG(step) >> 4;
+
+                    limit = limit > ((WarriorData *)object->data)->side->unk40
+                                ? ((WarriorData *)object->data)->side->unk40
+                                : limit;
+                    if (turn > 0x800) {
+                        turn -= 0x1000;
+                    } else if (turn < -0x800) {
+                        turn += 0x1000;
+                    }
+                    if (turn < 0) {
+                        turn = object->unkBA - lean;
+                    } else {
+                        turn = object->unkBA + lean;
+                    }
+                    if (turn > 0x800) {
+                        turn -= 0x1000;
+                    } else if (turn < -0x800) {
+                        turn += 0x1000;
+                    }
+                    if (turn > limit) {
+                        turn -= lean;
+                    } else if (turn < -limit) {
+                        turn += lean;
+                    }
+                    object->unkBA = turn & 0xFFF;
+                } else {
+                    object->unkBA = func_800524D0(0, object->unkBA, lean * 2);
+                }
+                func_8009E4B4(&object->rotation, &object->rotation, object->unkBA);
+            }
+        }
+        part = data->effects[0].unk00;
+        if (part != NULL && IS_PART_ACTIVE(object, part)) {
+            func_8004ECD0(object, data, part, step, maxSpeed);
+        }
+        if (!((object->flags & 0x10) && (((WarriorData *)object->data)->flags & 0x20000) &&
+              (object->velocity.x != 0 || object->velocity.z != 0) && object->unk40.x == 0 &&
+              object->unk40.z == 0) &&
+            data->totals[6] != 0) {
+            func_8004F45C(object, data, step);
+        }
+        object->velocity = *step;
+    }
+    if (object->flags & 0x20) {
+        s32 limit;
+        s32 speed;
+
+        if (data->unk04 > 0) {
+            s32 lift;
+
+            limit = FixedMul(data->move.unk0C, scale, 12);
+            if (data->unk0C != 0) {
+                limit *= 2;
+            }
+            lift = 0;
+            if (buttons & D_800DE6BC[3]) {
+                lift = data->move.unk04;
+            }
+            lift = FixedMul(lift, scale, 12);
+            if (data->effects[3].unk00 != NULL) {
+                limit = FixedMul(limit, ((PushPart *)data->effects[3].unk00)->limit, 12);
+            }
+            speed = data->unk48;
+            if (speed < limit) {
+                data->unk48 = speed + lift;
+                if (data->unk48 > limit) {
+                    data->unk48 = limit;
+                }
+            }
+        } else if (data->unk04 < 0) {
+            speed = data->unk48;
+            if (speed > data->move.unk10) {
+                data->unk48 = speed + data->move.unk08;
+                if (data->unk48 < data->move.unk10) {
+                    data->unk48 = data->move.unk10;
+                }
+            }
+        }
+        object->velocity.y = data->unk48;
+        if (data->unk04 == 0) {
+            data->unk04 = -1;
+        }
+    } else if (object->velocity.x != 0 || object->velocity.z != 0) {
+        Ground *ground = object->ground;
+        GroundFace *face;
+
+        if (ground != NULL) {
+            face = &ground->faces[object->groundIndex];
+            if (FixedMul(face->normalX, ground->rotation.m[1][0], 12) +
+                    FixedMul(face->normalY, ground->rotation.m[1][1], 12) +
+                    FixedMul(face->normalZ, ground->rotation.m[1][2], 12) <
+                0x1000) {
+                length = VEC_LENGTH_LONG(&object->velocity);
+                if (length != 0) {
+                    VEC_ADD(step, &object->position, &object->velocity);
+                    func_800353B4(object->ground, object->groundIndex, step, step);
+                    VEC_SUB(step, step, &object->position);
+                    slowed = VEC_LENGTH_LONG(step);
+                    if (slowed != 0) {
+                        slowed = FixedMul(length, 0x40000000 / slowed, 18);
+                        VEC_SCALE(&object->velocity, step, slowed, 12);
+                    } else {
+                        object->velocity.x = object->velocity.y = object->velocity.z = 0;
+                    }
+                }
+            }
+        }
+    }
+    for (i = 6; i >= 0; i--) {
+        data->effects[i].unk00 = NULL;
+    }
+}
 
 /* Throws sparks from where an object was hit, more of them for more damage. */
 void func_80050B24(Object *object, Contact *contact, s32 damage, s32 speed)
