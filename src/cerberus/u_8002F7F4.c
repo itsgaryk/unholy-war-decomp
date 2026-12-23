@@ -539,7 +539,7 @@ void func_80031220(View *view, s32 time)
         func_80030C04(view, distance, 0x1000, 0x1000);
     }
     if (view->screen == 0) {
-        view->screen = func_8005F124((Widget *)D_80124764);
+        view->screen = func_8005F124(D_80124764);
     }
     D_800DFE5C.start = D_80124764[0].view;
     SET_ANGLE_CHANGE(D_800DFE5C.change.unk00, D_800DFE5C.start.unk00, view->unk00);
