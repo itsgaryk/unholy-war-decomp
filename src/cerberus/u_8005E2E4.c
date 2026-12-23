@@ -5,8 +5,160 @@
 #include "u_8009D838.h"
 #include "u_8005E2E4.h"
 #include "u_80078CD4.h"
+#include "scratch.h"
+#include "u_80037384.h"
+#include "u_80040028.h"
+#include "u_8009CC78.h"
+#include "u_8005CCB0.h"
+#include "u_80082498.h"
+#include "u_800539F8.h"
+#include "u_8005A098.h"
+#include "u_8009A3DC.h"
+#include "u_80098270.h"
+#include "u_8009D6A8.h"
+#include "u_8009D798.h"
+#include "computer.h"
+#include "settings.h"
+#include "u_80083BBC.h"
+#include "world.h"
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005E2E4);
+/* The word that is chosen now pulses, the others are dark. */
+#define SET_CHOICE_COLOUR(choice_)                                            \
+    if (D_800E05F4.choice == (choice_)) {                                     \
+        D_800DE994 = GREY(level);                                             \
+    } else {                                                                  \
+        D_800DE994 = 0x80404040;                                              \
+    }
+
+/* Whether a player has pressed start, or pulled out their controller. */
+static __inline__ s32 AsksForPause(s32 player)
+{
+    if ((D_800DDD20[player] && !D_800DDD24[player]) || (PRESSED(player) & 0x800)) {
+        D_800E05F4.player = player;
+        return 1;
+    }
+    return 0;
+}
+
+/* The pause menu, one frame at a time. Returns 1 while the game is paused. */
+s32 func_8005E2E4(void)
+{
+    s32 pressed;
+    s32 level;
+
+    if (g_flags & 0x100) {
+        func_8005D1B4(1);
+        if (D_800DDD20[D_800E05F4.player]) {
+            if (D_800DDD20[1 - D_800E05F4.player]) {
+                pressed = 0;
+            } else {
+                pressed = PRESSED(1 - D_800E05F4.player);
+            }
+        } else {
+            pressed = PRESSED(D_800E05F4.player);
+        }
+        if (g_flags2 & 0x180) {
+            if (pressed & 0x40) {
+                if (D_800E05F4.choice == 0) {
+                    pressed = 0x800;
+                } else {
+                    pressed = 0x100;
+                }
+            } else {
+                if (pressed & 0x5000) {
+                    func_8005CBDC(D_800DE8E4, 0);
+                    D_800E05F4.choice = 1 - D_800E05F4.choice;
+                }
+                pressed = 0;
+            }
+        } else {
+            pressed &= 0x900;
+        }
+        if (pressed) {
+            if (pressed == 0x100) {
+                if (!(g_flags2 & 0x180)) {
+                    func_8005CBDC(D_800DE8BC, 0);
+                    D_800E05F4.choice = 0;
+                    g_flags2 |= 0x80;
+                    func_8005E9FC(&D_800E05F4.pulse, 2, 0x30003, 0xFF007F);
+                    goto paused;
+                }
+                if (!(g_flags2 & 0x100)) {
+                    func_8005CBDC(D_800DE8BC, 0);
+                    D_800E05F4.choice = 0;
+                    g_flags2 &= ~0x80;
+                    g_flags2 |= 0x100;
+                    goto paused;
+                }
+            }
+            func_8005D1B4(1);
+            if (pressed & 0x800) {
+                func_8005CBDC(D_800DE8BC, 1);
+                if (!(g_flags & 0x1000C00)) {
+                    func_8009A4FC();
+                }
+                func_8005CCEC();
+            } else if (pressed & 0x100) {
+                func_8005CBDC(D_800DE8BC, 0);
+                func_8005CA00();
+                while (!func_8009CDA0()) {
+                }
+                D_800DE9C0 = 0;
+                D_800DDD30 = 2;
+                g_flags = (g_flags | 0x8040) & 0xEE1AF1FF;
+            }
+            g_flags &= ~0x100;
+            g_flags2 &= ~0x80;
+            g_flags2 &= ~0x100;
+                    paused: /* one return for the three cases: three of them give other registers */
+            return 1;
+        }
+    } else if (!(g_flags & 0x8008200) && !(g_flags2 & 0x1BA180C)) {
+        if (AsksForPause(0) || (!(g_flags & 0xC) && AsksForPause(1))) {
+            if (!(g_flags & 0x1000C00)) {
+                func_8009A4CC();
+            }
+            func_8005CCB0();
+            func_8005CBDC(D_800DE8BC, 0);
+            g_flags |= 0x100;
+        }
+    }
+    if (g_flags & 0x100) {
+        func_8009D770();
+        func_80098B2C(0, XY(320, 240), 0x30666, 0xFFFFFF);
+        if (g_flags2 & 0x100) {
+            func_80037384(XY(160, 120), (s32)"Exit game?", 9, (s32)D_8011BF38);
+            level = func_8005EA70(&D_800E05F4.pulse);
+            SET_CHOICE_COLOUR(1)
+            func_80037384(XY(160, 140), (s32)D_800DDD40, 9, (s32)D_8011BF38);
+            D_800DE994 = 0;
+            SET_CHOICE_COLOUR(0)
+            func_80037384(XY(160, 150), (s32)D_800DDD44, 9, (s32)D_8011BF38);
+            D_800DE994 = 0;
+            func_80037EBC(124);
+        } else if (g_flags2 & 0x80) {
+            level = func_8005EA70(&D_800E05F4.pulse);
+            SET_CHOICE_COLOUR(0)
+            func_80037384(XY(160, 120), (s32)"Continue", 9, (s32)D_8011BF38);
+            D_800DE994 = 0;
+            SET_CHOICE_COLOUR(1)
+            func_80037384(XY(160, 130), (s32)D_800DDD48, 9, (s32)D_8011BF38);
+            D_800DE994 = 0;
+            func_80037EBC(124);
+        } else {
+            func_80037384(XY(160, 120), (s32)D_800DDD50, 9, (s32)D_8011BF38);
+            func_80037384(XY(160, 205), (s32)"Press START to resume", 9, (s32)D_8011BF38);
+            func_80037384(XY(160, 215), (s32)"Press SELECT to quit", 9, (s32)D_8011BF38);
+        }
+        func_8009D798();
+    }
+    return ((u32)g_flags >> 8) & 1;
+}
+
+/* Names of the players, which the tables of texts in the data point to. */
+const char D_80018B54[] = "Normal AI";
+const char D_80018B60[] = "Player 2";
+const char D_80018B6C[] = "Player 1";
 
 void func_8005E9FC(PingPong *p, s32 speed, u32 delays, u32 limits)
 {
@@ -159,7 +311,180 @@ void func_8005F1D0(s32 x, s32 y, s32 width, s32 height)
     gte_SetGeomScreen(D_80124764[0].view.screen >> 12);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F31C);
+/* The buttons that the computer holds down for the character of func_800603A0 (see computer.h).
+ * State 4 waits near the opponent until it moves. */
+s32 func_8005F31C(Object *object, WarriorData *data)
+{
+    s32 buttons = 0;
+    Chase *chase = data->unk4C0;
+    WarriorData *enemy;
+    Object *target = NULL;
+    s32 busy;
+    s32 ready;
+    s32 way;
+    s32 height;
+    s8 jump;
+    s16 heading;
+    Vec3 delta;
+
+    busy = func_8002C9FC(data, &enemy);
+    if (chase->unk01 != 3 && chase->unk01 != 4 && chase->unk01 != 5 &&
+        data->energy < func_80043548(data->weapons[0].weapon)) {
+        SET_CHASE_STATE(chase, 3, 150 + func_8005BAE0() % 90);
+        chase->until = 0;
+    }
+    ready = IsWeaponReady(data, 0);
+    if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+        buttons |= D_800DE6BC[0];
+    }
+    if (!(object->flags & 0x20) && HAS_SURE_AIM(data, 1) &&
+        data->energy >= func_80043548(data->weapons[1].weapon) &&
+        (u32)data->weapons[1].unk10 <= 0x1DFFF &&
+        (u32)(data->weapons[1].target->position.y - object->position.y + 0x5000) <= 0xA000) {
+        buttons = D_800DE6BC[1];
+    }
+    if (chase->unk01 == 2) {
+        target = func_8002C4BC(object, data, chase);
+    } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
+               (IS_CREATURE_NEAR(object, data, 0xC00) && (buttons |= D_800DE6BC[3]) != 0)) {
+        if (chase->unk01 != 3) {
+            SET_CHASE_STATE(chase, 0, 0);
+        }
+        target = data->unk400;
+    } else {
+        switch (chase->unk01) {
+        case 0:
+            SET_CHASE_STATE(chase, 1, 90 + func_8005BAE0() % 210);
+            /* fall through */
+        case 1:
+            target = func_8002C628(object, data, chase, func_8004370C(data->weapons[0].weapon));
+            if (chase->unk08 <= g_time) {
+                SET_CHASE_STATE(chase, 0, 0);
+            }
+            break;
+        case 4:
+            target = data->unk400;
+            if (target == NULL || chase->unk08 < g_time) {
+                SET_CHASE_STATE(chase, 0, 0);
+            } else if (data->unk3FC < 0x5000 && target->velocity.x == 0 &&
+                       target->velocity.z == 0) {
+                target = NULL;
+            }
+            break;
+        case 3:
+            if (!(object->flags & 0x20)) {
+                if (D_800C9FA4.unk00 != 0 && data->health < data->maxHealth && buttons == 0 &&
+                    (s8)func_80043618(object, data->weapons[2].weapon) &&
+                    data->energy >= func_80043548(data->weapons[2].weapon) &&
+                    data->unk400 != NULL && data->unk3FC > 0x4B000 &&
+                    (D_800C9FA4.unk00 == 1 || !func_8002A2D0(object, data->unk400))) {
+                    buttons |= D_800DE6BC[2];
+                } else if ((data->energy == data->side->maxEnergy &&
+                            (busy >= 0 || enemy->mover.unk10 == 0)) ||
+                           (IS_OPPONENT_MARKED(data, enemy) &&
+                            data->energy >= func_80043548(data->weapons[0].weapon))) {
+                    SET_CHASE_STATE(chase, 0, 0);
+                    break;
+                }
+                chase->unk08 = g_time;
+            }
+            if (func_8002BFA4(object, data, 30, 1) >= 2 &&
+                (target = func_8002C1C4(object, data->unk410, chase, 0x4B000)) != NULL) {
+                if (object->position.y - object->unkC8->position.y <= 0x13FFF &&
+                    chase->unk08 >= g_time) {
+                    buttons |= D_800DE6BC[3];
+                    if (data->energy >= func_80043548(data->weapons[0].weapon) * 2) {
+                        SET_CHASE_STATE(chase, 0, 0);
+                    } else {
+                        SET_CHASE_STATE(chase, 3, 75 + func_8005BAE0() % 45);
+                    }
+                }
+                chase->target = target;
+                chase->until = g_time + 15;
+                break;
+            }
+            jump = 0;
+            if (chase->unk08 >= g_time ||
+                data->energy >= func_80043548(data->weapons[0].weapon) * 2) {
+                if (data->unk400 != NULL &&
+                    (data->unk3FC <= 0x1DFFF ||
+                     (data->unk3FC <= 0x3BFFF && func_8002A2D0(object, data->unk400)))) {
+                    jump = 1;
+                    if (data->energy >= func_80043548(data->weapons[0].weapon)) {
+                        SET_CHASE_STATE(chase, 0, 0);
+                    } else if (chase->unk08 < g_time) {
+                        SET_CHASE_STATE(chase, 3, 75 + func_8005BAE0() % 45);
+                    }
+                } else {
+                    target = data->unk408;
+                    if (target != NULL) {
+                        Vec3 other;
+
+                        if (data->unk400 == NULL || data->unk404 <= 0x1DFFF) {
+                            break;
+                        }
+                        delta.x = data->unk408->position.x - object->position.x;
+                        delta.y = data->unk408->position.y - object->position.y;
+                        delta.z = data->unk408->position.z - object->position.z;
+                        other.x = data->unk408->position.x - data->unk400->position.x;
+                        other.y = data->unk408->position.y - data->unk400->position.y;
+                        other.z = data->unk408->position.z - data->unk400->position.z;
+                        if ((FixedMul(delta.x, other.x, 12) + FixedMul(delta.z, other.z, 12) > 0 &&
+                             FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <
+                                 FixedMul(other.x, other.x, 12) + FixedMul(other.z, other.z, 12)) ||
+                            !func_8002A2D0(data->unk400, data->unk408)) {
+                            break;
+                        }
+                    }
+                }
+            }
+            target = func_8002C4BC(object, data, chase);
+            if (target != NULL && jump) {
+                buttons |= D_800DE6BC[3];
+            }
+            break;
+        }
+    }
+    if (target != NULL) {
+        goto follow;
+    }
+search:
+    if (data->unk400 != NULL) {
+        delta.x = data->unk400->position.x - object->position.x;
+        delta.y = data->unk400->position.y - object->position.y;
+        delta.z = data->unk400->position.z - object->position.z;
+        heading = func_8002BB58(&delta, &buttons);
+        if (IS_HEADING_FOR(object, heading)) {
+            buttons &= 0xFFFF0FFF;
+            if (target == NULL && chase->unk01 < 2 && object->heading == object->targetHeading &&
+                !(HELD_BUTTONS(data) & 0xF000) &&
+                (!(func_8005BAE0() & 3) ||
+                 (!(object->flags & 0x20) && !(buttons & D_800DE6BC[0]) &&
+                  (ready || !func_8002A2D0(object, data->unk400) || IS_WEAPON_LOADED(data, 0))))) {
+                TAKE_OPPONENT(chase, data, target, 15);
+                goto follow;
+            }
+        }
+    }
+    goto end;
+follow:
+    way = func_8002B57C(object, target, &delta);
+    height = target->position.y - object->position.y;
+    if (target == data->unk400 && chase->unk01 != 4) {
+        height += 0x14000;
+    }
+    if (((way & 0xA0) == 0x20 && delta.y + 0x14000 > 0) || (height > 0 && chase->unk01 != 3)) {
+        if ((object->flags & 0x20) || !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
+            buttons |= D_800DE6BC[3];
+        }
+    }
+    if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
+        goto search;
+    }
+    buttons |= func_8002BC74(&object->position);
+end:
+    return buttons;
+}
 
 /* Guess: what it costs a piece to go from one cell to another, or 0 if it cannot. */
 s32 func_800601F0(CellRef *from, CellRef *to, Mover *mover)
@@ -196,7 +521,90 @@ done:
     return func_800A8698(from, to, mover);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_800603A0);
+/* What the character of func_8005F31C does at the events of its life. */
+s32 func_800603A0(Object *object, s32 event, void *arg)
+{
+    WarriorData *data;
+    NodeLists *own;
+
+    if (object != NULL) {
+        data = object->data;
+        own = data->unk4C0;
+    }
+    switch (event) {
+    case 0:
+        if (arg == NULL) {
+            func_800539F8(object, event, 0);
+            func_80098F48((u8 *)own, 0, sizeof(Chase));
+            func_80098F48((u8 *)&own->others, 0, sizeof(own->others));
+        } else {
+            LinkedNode *node = arg;
+
+            if (node->unk5D == 0) {
+                AddNode(&own->chase.nodes, node);
+            } else {
+                AddNode(&own->others, node);
+            }
+        }
+        break;
+    case 18:
+        if (arg != NULL) {
+            s32 sector;
+
+            *(s32 *)arg = !(object->flags & 0x20) && object->ground != NULL &&
+                                  (sector = OBJECT_SECTOR(object)) >= 0 &&
+                                  (D_800DE988->level->sectors + sector)->flags << 24 < 0
+                              ? 0
+                              : 6;
+        } else {
+            return func_8005F31C(object, data);
+        }
+        break;
+    case 19: {
+        Mover *mover = arg;
+
+        if ((mover->flags & 2) && mover->distance == 0 && mover->leader == mover) {
+            PowerCost *power = func_8007DE2C(mover->side, mover->unit);
+            Mover other;
+            s32 i;
+            MapPos pos;
+
+            mover->cost = power->cost + power->costPerStep * (s16)power->unk18;
+            mover->distance = (s16)power->unk18;
+            other.side = mover->side;
+            other.leader = mover;
+            other.from = mover->from;
+            for (i = -1; i < 6; i++) {
+                if (i < 0) {
+                    pos = *other.from;
+                    other.index = mover->index;
+                } else {
+                    pos.x = other.from->x + D_800C5F64[i].x;
+                    pos.y = other.from->y + D_800C5F64[i].y;
+                    if (!func_8003D2F4(&pos)) {
+                        continue;
+                    }
+                    other.index = func_8003CBEC(other.side, &pos);
+                    if (other.index == NO_UNIT) {
+                        continue;
+                    }
+                }
+                other.unit = &D_8011C5B4[other.side].units[other.index];
+                other.info = &D_800DE980[other.unit->character];
+                func_8003F778(other.from, (u32 (*)())func_800601F0, (s32)&other);
+                mover->from = &pos;
+                func_800AA370(&other);
+            }
+            mover->from = other.from;
+            func_8003F778(mover->from, (u32 (*)())func_800A8698, (s32)mover);
+        }
+        break;
+    }
+    default:
+        return func_800539F8(object, event, arg);
+    }
+    return -1;
+}
 
 s32 func_80060784(s32 index)
 {

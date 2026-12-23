@@ -33,7 +33,8 @@ extern s32 D_800DDD00[2];
 extern s32 D_800DDD08[2];
 extern s32 D_800DDD10[2];
 extern s32 D_800DDD18[2];
-extern u8 D_800DDD24[2];
+extern s8 D_800DDD20[2]; /* no controller there, */
+extern s8 D_800DDD24[2]; /* and in the last frame */
 
 /* Callbacks filled in by func_8005D800. */
 extern void (*D_8011B774[])(); /* the same, by Object.unk93 */

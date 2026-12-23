@@ -897,7 +897,7 @@ void func_800ABDCC(s32 side, s32 health)
     }
 }
 
-s32 func_800ABE70(void)
+s32 func_800ABE70(s32 side, s32 current, s32 other, s32 step)
 {
     return !(g_flags & 0x40000) ? 0 : func_800A57D0();
 }
