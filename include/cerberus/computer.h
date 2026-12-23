@@ -1,0 +1,169 @@
+#ifndef COMPUTER_H
+#define COMPUTER_H
+
+#include "u_8002B57C.h"
+#include "u_80040028.h"
+#include "u_8005BAE0.h"
+
+/*
+ * What the functions share that steer the computer's warriors. Each character has its own, which
+ * returns the buttons that the computer holds down. Chase.unk01 is what the warrior is up to: 0
+ * nothing, 1 a target from func_8002C628, 2 one from func_8002C4BC, 3 the opponent.
+ */
+
+static __inline__ void AddNode(NodeList *list, LinkedNode *node)
+{
+    node->next = list->first;
+    list->first = node;
+    list->count++;
+}
+
+/* True when a weapon has a target that is worth a shot: the opponent, anything but a projectile, or
+ * a projectile that has slowed down. */
+#define HAS_AIM(data, slot)                                                                        \
+    ((data)->weapons[slot].target != NULL &&                                                       \
+     ((data)->weapons[slot].target == (data)->unk400 ||                                            \
+      (data)->weapons[slot].target->unk92 != OBJECT_PROJECTILE ||                                  \
+      func_8004386C((data)->weapons[slot].target) >= 0 ||                                          \
+      ((data)->weapons[slot].target->unk4C == NULL &&                                              \
+       VEC_DOT(&(data)->weapons[slot].target->velocity,                                            \
+               &(data)->weapons[slot].target->velocity) <= 0x3011)))
+
+/* The same without the part about slow projectiles. */
+#define HAS_SURE_AIM(data, slot)                                                                   \
+    ((data)->weapons[slot].target != NULL &&                                                       \
+     ((data)->weapons[slot].target == (data)->unk400 ||                                            \
+      (data)->weapons[slot].target->unk92 != OBJECT_PROJECTILE ||                                  \
+      func_8004386C((data)->weapons[slot].target) >= 0))
+
+/* True when the opponent can be fought: Chase starts state 3 only then. */
+#define IS_OPPONENT_OPEN(data, enemy)                                                              \
+    ((data)->unk400 != NULL && (enemy)->mover.unk10 == 0 && !((enemy)->flags & 0x40000))
+
+#define IS_WEAPON_LOADED(data, slot)                                                               \
+    ((data)->weapons[slot].unk10 != -1 && (data)->weapons[slot].unk06 == 0)
+
+/* Reasons to drop everything and go for the opponent. */
+#define IS_OPPONENT_MARKED(data, enemy)                                                            \
+    ((data)->unk400 != NULL && (enemy)->unk3D6 > 0 && (enemy)->mover.unk10 == 0)
+#define IS_CREATURE_NEAR(object, data, distance)                                                   \
+    ((data)->unk410 != NULL && func_8004386C((data)->unk410) == 6 &&                               \
+     func_8004F378(object, (data)->unk410, 0) > (distance))
+
+/* Goes to another state for a number of frames. Not do { } while (0), which doesn't match. */
+#define SET_CHASE(chase, newState, step, newTarget, frames)                   \
+    {                                                                         \
+        (chase)->unk08 = g_time + (frames);                                   \
+        (chase)->target = (newTarget);                                        \
+        (chase)->unk01 = (newState);                                          \
+        (chase)->unk02 = (step);                                              \
+    }
+
+#define SET_CHASE_STATE(chase, newState, frames) SET_CHASE(chase, newState, 0, NULL, frames)
+
+/* Turns to the opponent, for some frames in state 1. */
+#define TAKE_OPPONENT(chase, data, newTarget, frames)                         \
+    {                                                                         \
+        (newTarget) = (data)->unk400;                                         \
+        if ((chase)->unk01 == 1) {                                            \
+            (chase)->unk02 = 1;                                               \
+            (chase)->until = g_time + (frames);                               \
+            (chase)->target = (newTarget);                                    \
+        }                                                                     \
+    }
+
+/* Presses the button to jump or fly up when the target is above at some angle, from minAngle to
+ * 90 degrees. The nested ifs keep the compiler from joining the two comparisons. */
+#define STEER_CLIMB(data, way, delta, buttons, minAngle)                                           \
+    if (((way) & 0x20) && !(HELD_BUTTONS(data) & D_800DE6BC[3])) {                                 \
+        s32 angle = func_8005BE40((delta)->y, VEC_LENGTH_LONG(delta)) & 0xFFF;                     \
+                                                                                                   \
+        if (angle <= 0x400) {                                                                      \
+            if (angle >= (minAngle)) {                                                             \
+                (buttons) |= D_800DE6BC[3];                                                        \
+            }                                                                                      \
+        }                                                                                          \
+    }
+
+/* The same, or stays up when the warrior is in the air already. */
+#define STEER_UP(object, data, way, delta, buttons, minAngle)                                      \
+    {                                                                                              \
+        if ((object)->flags & 0x20) {                                                              \
+            if ((way) & 8) {                                                                       \
+                (buttons) |= D_800DE6BC[3];                                                        \
+            }                                                                                      \
+        } else {                                                                                   \
+            STEER_CLIMB(data, way, delta, buttons, minAngle)                                       \
+        }                                                                                          \
+    }
+
+/* True when an object already turns to the one of eight directions that is nearest to heading. */
+#define IS_HEADING_FOR(object, heading)                                                            \
+    ((((object)->targetHeading - D_8012476A + 0x900) & 0xFFF) >> 9 ==                              \
+     (((heading) - D_8012476A + 0x100) & 0xFFF) >> 9)
+
+/* True when an object moves away from another, compared with it. Leaves the difference in delta. */
+#define IS_LEAVING(object, other, delta)                                                           \
+    ((delta)->x = (object)->unk40.x - (other)->unk40.x,                                            \
+     (delta)->y = (object)->unk40.y - (other)->unk40.y,                                            \
+     (delta)->z = (object)->unk40.z - (other)->unk40.z,                                            \
+     FixedMul((object)->unk40.x, (delta)->x, 12) + FixedMul((object)->unk40.z, (delta)->z, 12) < 0)
+
+/* The four buttons that do something in a fight, and the directions. */
+#define USED_BUTTONS                                                                               \
+    (D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2] | (u16)(D_800DE6BC[3] | 0xF000))
+
+/* The buttons that a side holds down. */
+#define HELD_BUTTONS(data) D_800DDD08[(data)->side->side]
+
+/* True when a weapon has a target and can be used on it. */
+static __inline__ s32 IsWeaponReady(WarriorData *data, s32 slot)
+{
+    s32 ready = 0;
+
+    if (HAS_AIM(data, slot) && data->energy >= func_80043548(data->weapons[slot].weapon) &&
+        (u32)data->weapons[slot].unk10 < func_8004370C(data->weapons[slot].weapon)) {
+        ready = 1;
+    }
+    return ready;
+}
+
+/* The same with HAS_SURE_AIM. Here an inline function doesn't match. */
+#define CHECK_WEAPON_READY(ready, data, slot)                                                      \
+    {                                                                                              \
+        (ready) = 0;                                                                               \
+        if (HAS_SURE_AIM(data, slot) &&                                                            \
+            (data)->energy >= func_80043548((data)->weapons[slot].weapon) &&                       \
+            (u32)(data)->weapons[slot].unk10 < func_8004370C((data)->weapons[slot].weapon)) {      \
+            (ready) = 1;                                                                           \
+        }                                                                                          \
+    }
+
+/* Whether to turn to the opponent now: always one time in four, otherwise when a weapon could be
+ * used or is loaded. */
+#define IS_TURN_DUE(object, data, buttons, ready, slot)                                            \
+    (!(HELD_BUTTONS(data) & 0xF000) &&                                                             \
+     (!(func_8005BAE0() & 3) ||                                                                    \
+      (!((object)->flags & 0x20) && !((buttons) & D_800DE6BC[slot]) &&                             \
+       ((ready) || !func_8002A2D0(object, (data)->unk400) || IS_WEAPON_LOADED(data, slot)))))
+
+/* A random one of the nodes of a list that is not empty. */
+static __inline__ Object *PickNode(NodeList *list)
+{
+    s32 left = func_8005BAE0() % list->count;
+    LinkedNode *node = list->first;
+
+    while (left-- != 0) {
+        node = node->next;
+    }
+    return (Object *)node;
+}
+
+s32 func_8002B57C(Object *object, Object *target, Vec3 *delta);
+s32 func_8002BC74(Vec3 *position);
+Object *func_8002C628(Object *object, WarriorData *data, Chase *chase, u32 range);
+s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes);
+s32 func_8002C9FC(WarriorData *data, WarriorData **enemy);
+s32 func_8005BE40(s32 opposite, s32 hypotenuse);
+
+#endif

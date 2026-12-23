@@ -2,6 +2,7 @@
 #define U_800634F0_H
 
 #include "strategy.h"
+#include "computer.h"
 #include "u_8002B57C.h"
 #include "u_80040028.h"
 #include "u_8005CCB0.h"
@@ -36,30 +37,9 @@ typedef struct {
     s16 time; /* 0 to 20 */
 } PanelSlot;
 
-/* Something that the handler of a character gets with event 0. */
-typedef struct LinkedNode {
-    u8 unk00[0x5D];
-    u8 unk5D;
-    u8 unk5E[0xA];
-    struct LinkedNode *next;
-} LinkedNode;
-
-typedef struct {
-    s32 count;
-    LinkedNode *first;
-} NodeList;
-
-static __inline__ void AddNode(NodeList *list, LinkedNode *node)
-{
-    node->next = list->first;
-    list->first = node;
-    list->count++;
-}
-
 /* What two characters keep in WarriorData.unk4C0. */
 typedef struct {
-    u8 unk00[0x24];
-    NodeList nodes;
+    Chase chase;
     s16 state;
     s16 unk2E;
     Object *object;
@@ -67,9 +47,7 @@ typedef struct {
 
 /* The same for the character of func_8006A98C. */
 typedef struct {
-    u8 flags;
-    u8 unk01[0x23];
-    NodeList nodes;
+    Chase chase;
     NodeList others;
     s16 state; /* as in Dasher */
     s16 unk36;
@@ -78,10 +56,7 @@ typedef struct {
 
 /* The same for the character of func_800659C0, whose summoned weapon has to be charged first. */
 typedef struct {
-    u8 unk00;
-    u8 unk01;
-    u8 unk02[0x22];
-    NodeList nodes;
+    Chase chase;
     u16 flags; /* CHARGE_ */
     s16 sound; /* the one that plays, -1 for none */
     u16 used; /* a bit for each spark that has been made */
@@ -102,9 +77,7 @@ typedef struct {
 } Shrink;
 
 typedef struct {
-    u8 flags;
-    u8 unk01[0x23];
-    NodeList nodes;
+    Chase chase;
     NodeList others;
     Shrink shrinks[3];
     s8 timers[0x12];
@@ -185,12 +158,7 @@ s32 func_8006C3CC(MapPos *from);
 
 /* Functions of other areas that no header declares yet. */
 s8 func_8003BD90(MapPos *from, CellRef *to);
-s32 func_8002B57C(Object *object, Object *target, Vec3 *delta);
-s32 func_8002BC74(Vec3 *position, Object *enemy, s32 way);
-Object *func_8002C628(Object *object, WarriorData *data, Chase *chase, u32 range);
-s32 func_8002C9FC(WarriorData *data, WarriorData **enemy);
 void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
-s32 func_8005BE40(s32 opposite, s32 hypotenuse);
 
 Object *func_800649F4(s32 index);
 s32 func_80064A28(void);

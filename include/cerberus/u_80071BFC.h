@@ -2,16 +2,30 @@
 #define U_80071BFC_H
 
 #include "strategy.h"
+#include "computer.h"
 #include "u_80040028.h"
 #include "u_80083BBC.h"
 #include "u_8009D0BC.h"
 
+/* WarriorData.unk4C0 of the character of func_800758C0. */
+typedef struct {
+    Chase chase;
+    u8 state;
+    u8 unk2D[7];
+    Weapon *weapon;
+} Diver;
+
+/* True when the opponent is near enough for the character with a Diver. */
+#define IS_DIVE_NEAR(data, own)                                                                    \
+    ((data)->unk3FC <= 0x14000 || ((data)->mover.unk0A != 0 && D_800C9FA4.unk00 == 2) ||           \
+     (own)->state == 2)
 
 extern SheetRef D_8011CC6C[42]; /* four for each side first */
 
 s32 func_80071BFC(void);
 s32 func_80071C48(Object *object, WarriorData *data);
 s32 func_800728D4(Object *object, s32 event, void *arg);
+s32 func_800758C0(Object *object, WarriorData *data);
 s32 func_80076C70(Object *object, WarriorData *data);
 s32 func_80077BC0(Object *object, s32 event, void *arg);
 void func_80077E70(TeamUnit *unit, s32 side, s32 index);
