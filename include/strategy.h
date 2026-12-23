@@ -241,7 +241,8 @@ typedef struct {
     s8 unk05;
     s8 current;
     s8 unk07;
-    u8 unk08[2];
+    s8 cursor;
+    s8 lastCursor;
     s8 count;
     s8 characters[0x11];
     s32 *values; /* points at valueStore when a custom list is given */

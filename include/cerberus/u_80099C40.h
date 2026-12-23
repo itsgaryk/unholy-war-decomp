@@ -19,7 +19,7 @@ typedef struct {
 } PadBuffer;
 
 extern PadBuffer D_80117890[2];
-extern u8 D_800DDD20[2];
+extern s8 D_800DDD20[2]; /* no controller there */
 
 void func_80099C40(void);
 void func_80099C80(void);

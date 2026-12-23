@@ -1081,7 +1081,8 @@ s32 func_800819D0(s32 frame, s32 kind, s32 speed, BankImage *image)
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_80081B7C);
 #else
 /* What is left: one word. The original leaves a nop in the delay slot of the branch that skips
- * screen 3; here the compiler fills it with the constant 2 of the next test. Tried 40 orders, types and loop macros. */
+ * screen 3; here the compiler fills it with the constant 2 of the next test. Tried 40 orders,
+ * types and loop macros. */
 /* Draws which buttons do something on this screen. */
 void func_80081B7C(void)
 {

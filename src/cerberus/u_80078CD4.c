@@ -5,7 +5,41 @@
 s32 D_800DE8D4;
 s32 D_800DE978;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80078CD4", func_80078CD4);
+void func_80078CD4(void)
+{
+    GroundFace *faces[2];
+    MapPos pos;
+    MapPos *cell;
+    s32 count;
+    s32 x;
+    s32 y;
+
+    count = D_800DE9C4;
+    if (count != 0) {
+        D_800DE8D4 = D_800DE978 = 0x808080;
+        func_8005E9FC(&D_800DE7BC, 7, 0x50005, 0x3F0000);
+        for (cell = D_8011CFEC; count != 0; count--, cell++) {
+            GET_CELL_FACES(cell->x, cell->y, faces);
+            for (x = 0; x < 2; x++) {
+                faces[x]->flags |= 4;
+            }
+        }
+        for (x = 0; x < D_800DE958->width; x++) {
+            for (y = 0; y < D_800DE958->height; y++) {
+                pos.x = x;
+                pos.y = y - (x >> 1) - (x & 1);
+                if (func_8003D2F4(&pos) != 0) {
+                    GET_CELL_FACES(pos.x, pos.y, faces);
+                    if (!(faces[0]->flags & 4)) {
+                        for (count = 0; count < 2; count++) {
+                            faces[count]->flags |= 2;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 void func_80078F34(void)
 {

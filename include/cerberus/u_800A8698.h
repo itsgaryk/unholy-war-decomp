@@ -44,7 +44,7 @@ void func_800AA8FC(void);
 void func_800AAC14(void);
 void func_800AAC54(s32 player, s32 *flags);
 void func_800ABDCC(s32 side, s32 health);
-s32 func_800ABE70(void);
+s32 func_800ABE70(s32 side, s32 current, s32 other, s32 step);
 void func_800ABEAC(Object *object, s32 side);
 s32 func_800AC118(s32 side);
 
