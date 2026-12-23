@@ -1,6 +1,7 @@
 #include "common.h"
 #include "world.h"
 #include "u_8002B57C.h"
+#include "gte.h"
 #include "u_8006082C.h"
 #include "settings.h"
 #include "u_8005BAE0.h"
@@ -19,7 +20,8 @@ s16 func_8002BB58(Vec3 *direction, s32 *buttons)
     if (x == 0 && direction->z == 0) {
         return 0x1000;
     }
-    sector = (((s16)func_8005BD64(direction->z, x) - D_8012476A + 0x100) & 0xFFF) >> 9;
+    sector = (((s16)func_8005BD64(direction->z, x) - D_80124764[0].view.heading + 0x100)
+              & 0xFFF) >> 9;
     switch (sector) {
     case 0:
         *buttons |= 0x1000;
@@ -46,7 +48,7 @@ s16 func_8002BB58(Vec3 *direction, s32 *buttons)
         *buttons |= 0x3000;
         break;
     }
-    return ((sector << 9) + D_8012476A) & 0xFFF;
+    return ((sector << 9) + D_80124764[0].view.heading) & 0xFFF;
 }
 #endif
 
@@ -81,8 +83,8 @@ s32 func_8002BC74(Vec3 *position)
             if (x == 0 && z == 0) {
                 return 0;
             }
-            sector = (((s16)func_8005BD64(z, x) - D_8012476A + 0x100) & 0xFFF) >> 9;
-            heading = (D_8012476A + (sector << 9)) & 0xFFF;
+            sector = (((s16)func_8005BD64(z, x) - D_80124764[0].view.heading + 0x100) & 0xFFF) >> 9;
+            heading = (D_80124764[0].view.heading + (sector << 9)) & 0xFFF;
             result = sector;
             step++;
             side.x = func_8005BC24(heading) >> 2;
@@ -411,7 +413,48 @@ void func_8002E79C(s32 time, KeyTrack *track, s16 *value)
               + FixedMul(last->leave, leave, 12) + FixedMul(key->enter, enter, 12)) >> 12;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002E9B4);
+void func_8002E9B4(Mesh *mesh, MeshPart *part)
+{
+    s32 count = part->faceCount;
+    ModelVertex *vertices = mesh->vertices;
+    MeshFace *face = &mesh->faces[part->firstFace];
+
+    while (count-- != 0) {
+        ModelVertex *a = &vertices[face->vertices[0]];
+        ModelVertex *b = &vertices[face->vertices[1]];
+        ModelVertex *c = &vertices[face->vertices[2]];
+        ModelVertex *d = &vertices[face->vertices[3]];
+        SVECTOR other;
+        SVECTOR normal;
+
+        normal.vx = c->position.vx - a->position.vx;
+        normal.vy = c->position.vy - a->position.vy;
+        normal.vz = c->position.vz - a->position.vz;
+        other.vx = d->position.vx - b->position.vx;
+        other.vy = d->position.vy - b->position.vy;
+        other.vz = d->position.vz - b->position.vz;
+        gte_ldopv1(&normal);
+        gte_ldopv2SV(&other);
+        gte_op12();
+        gte_stsv(&normal);
+        VectorNormalSS(&normal, &normal);
+        face->distance = -((a->position.vx * normal.vx + a->position.vy * normal.vy
+                            + a->position.vz * normal.vz) >> 3) | 1;
+        *(s32 *)&face->normal.vx = *(s32 *)&normal.vx;
+        face->normal.vz = normal.vz;
+        SV_ADD(&a->normal, &a->normal, &normal);
+        SV_ADD(&b->normal, &b->normal, &normal);
+        SV_ADD(&c->normal, &c->normal, &normal);
+        SV_ADD(&d->normal, &d->normal, &normal);
+        face++;
+    }
+    count = part->vertexCount;
+    vertices += part->firstVertex;
+    while (count-- != 0) {
+        VectorNormalSS(&vertices->normal, &vertices->normal);
+        vertices++;
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002ECE0);
 
@@ -471,7 +514,7 @@ void func_8002F238(Object *object, u32 frame, s32 anim)
             if (place == NULL) {
                 return;
             }
-            count = place->channelCount;
+            count = place->counts[1];
         }
         if (frame == 0x7FFFF000 && (frame = place->frameCount) != 0) {
             frame = (func_8005BAE0() % frame - 1) << 7;

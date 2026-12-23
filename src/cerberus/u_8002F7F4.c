@@ -2,6 +2,7 @@
 #include "fixed.h"
 #include "sdk.h"
 #include "u_8002F7F4.h"
+#include "u_8002B57C.h"
 #include "u_8009D838.h"
 #include "u_8005BAE0.h"
 #include "u_8005C068.h"
@@ -14,7 +15,124 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_8002FBD4);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_800303A8);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_8003083C);
+/* Moves the animations of an object on by direction frames, or for 0 to where it says it starts. */
+void func_8003083C(Object *object, s32 direction)
+{
+    s32 start;
+    s8 changed;
+    Anim *anim;
+    KeyTrack *track;
+    s32 count;
+    s32 i;
+
+    if (direction == 0) {
+        if (object->unk91 == 5) {
+            start = object->timer;
+        } else if (object->unk91 == 7) {
+            start = ((Object *)object->velocity.z)->timer;
+        } else {
+            /* The match needs this loop and the one below: perhaps macros. */
+            do {
+                start = 0;
+            } while (0);
+        }
+    } else if (object->flags & 0x204) {
+        direction = 0;
+    }
+    changed = direction == 0;
+    if (!changed) {
+        direction <<= 7;
+    }
+    anim = object->unk7C;
+    if (anim != NULL) {
+        for (i = 0; i < 6; i++) {
+            count = anim->counts[i];
+            if (count != 0) {
+                track = anim->tracks[i];
+                if (track->flags & 4) {
+                    if (i == 0) {
+                        if (direction != 0) {
+                            if (func_8002F7F4(track, object->unk0C, direction,
+                                              object->unk84 << 5)) {
+                                changed = 1;
+                            }
+                            goto next;
+                        }
+                    } else {
+                        if (track->time != anim->tracks[0]->time) {
+                            track->time = anim->tracks[0]->time;
+                            track->flags |= 8;
+                            changed = 1;
+                        }
+                        goto next;
+                    }
+                }
+                do {
+                    if (track->keys != NO_TRACK) {
+                        if (direction == 0) {
+                            u32 length = KEY_TIME(track->length);
+
+                            if (object->flags & 0x204) {
+                                if (object->flags & 4) {
+                                    track->time = 0;
+                                } else if (!(track->flags & 2)) {
+                                    track->time = length;
+                                } else {
+                                    track->time = length - 0x80;
+                                }
+                            } else if (track->flags & 2) {
+                                track->time = (u32)(start << 7) % length;
+                            } else if (start < length) {
+                                do {
+                                    track->time = start << 7;
+                                } while (0);
+                            } else {
+                                track->time = length;
+                            }
+                        } else {
+                            u32 time = track->time + direction;
+                            u32 length = KEY_TIME(track->length);
+
+                            track->time = time;
+                            if (time >= length) {
+                                if (!(track->flags & 2)) {
+                                    if (time > length) {
+                                        track->time -= direction;
+                                        if (direction < 0) {
+                                            if (track->time == 0) {
+                                                goto next;
+                                            }
+                                            track->time = 0;
+                                        } else {
+                                            if (track->time == length) {
+                                                goto next;
+                                            }
+                                            track->time = length;
+                                        }
+                                    }
+                                } else if ((s32)track->time < 0) {
+                                    track->time += length;
+                                } else {
+                                    track->time = 0;
+                                }
+                            }
+                            changed = 1;
+                        }
+                        track->flags |= 8;
+                    }
+next:
+                    track++;
+                } while (--count != 0);
+            }
+        }
+    }
+    if (!changed) {
+        object->flags &= ~0x4000;
+    } else {
+        object->flags &= ~0x204;
+    }
+    object->nodeFlags |= 0x40;
+}
 
 void func_80030B44(ObjectNode *node)
 {

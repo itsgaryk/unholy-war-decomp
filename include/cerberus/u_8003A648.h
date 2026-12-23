@@ -28,10 +28,18 @@ typedef struct {
 } Highlight;
 
 extern Highlight D_8011BE7C;
-extern s8 D_8011BE90;
-extern s8 D_8011BE91;
-extern s16 D_8011BE92;
-extern s8 D_8011BE94;
+/* The change from the map to a fight and back. */
+typedef struct {
+    s8 side;
+    s8 other;
+    s16 time; /* frames left */
+    s8 unk04; /* the files of the fighter are still being loaded (func_80057E64) */
+    s16 heading;
+    Vec3 from; /* the view as the fighter sees it */
+    Vec3 to;
+} Handover;
+
+extern Handover D_8011BE90;
 
 extern s32 D_800DE754;
 extern s32 D_800DE8D0; /* colour of the marked cell */

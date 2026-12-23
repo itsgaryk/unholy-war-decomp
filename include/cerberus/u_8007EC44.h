@@ -55,7 +55,6 @@ extern s32 D_800DE8FC;
 extern s32 D_800DE910;
 extern s32 D_800DE974;
 
-extern Camera D_80124764[1];
 #define SCREEN_WIDGET ((Widget *)D_80124764)
 extern s32 D_80124818;
 extern s32 D_8011DFC0;

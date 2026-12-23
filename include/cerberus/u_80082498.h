@@ -51,7 +51,6 @@ typedef struct {
 extern char *D_800C9DF0[];
 extern LoadingScreen D_800C9F84;
 extern Picture *D_8011BF50;
-extern Camera D_80124764[1];
 extern MusicHandle D_8011B7A4;
 
 s32 func_80082498(s32 index);

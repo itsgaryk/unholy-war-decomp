@@ -10,6 +10,7 @@ extern s16 D_800DFE58;
 
 void func_80031210(s16 value);
 s32 func_800311E8(void);
+s8 func_8002F7F4(KeyTrack *track, u8 *arg1, s32 step, s32 scale);
 
 /* A view that circles a target. */
 typedef struct {

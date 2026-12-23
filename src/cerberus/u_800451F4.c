@@ -526,13 +526,15 @@ void func_80048330(Object *object)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80048364);
 
-s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s32 radius)
+__inline__ s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s32 radius)
 {
     Vec3 delta;
     u32 square;
     u32 before;
     u32 after;
     u32 length;
+    u32 quarter;
+    s32 along;
 
     radius += object->unk7A;
     delta.x = position->x - object->lastPosition.x;
@@ -541,27 +543,125 @@ s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s32 radius)
     square = radius * radius;
     radius = square >> 2;
     before = VEC_DOT(&delta, &delta);
-    if (before > radius) {
-        length = VEC_DOT(step, step);
-        if (length == 0) {
-            return 0;
-        }
-        delta.x -= step->x;
-        delta.y -= step->y;
-        delta.z -= step->z;
-        after = VEC_DOT(&delta, &delta);
-        length >>= 2;
-        if (after > radius) {
-            s32 along;
+    if (before <= radius) {
+        return 1;
+    }
+    length = VEC_DOT(step, step);
+    if (length == 0) {
+        return 0;
+    }
+    delta.x -= step->x;
+    delta.y -= step->y;
+    delta.z -= step->z;
+    after = VEC_DOT(&delta, &delta);
+    quarter = length >> 2;
+    if (after <= radius) {
+        return 1;
+    }
+    radius = square >> 4;
+    before >>= 2;
+    along = before - quarter;
+    quarter <<= 2;
+    after >>= 2;
+    along -= after;
+    return FixedMul(after, quarter, 12) - FixedMul(along, along, 12)
+           <= FixedMul(radius, quarter, 12);
+}
 
-            radius = square >> 4;
-            before >>= 2;
-            along = before - length;
-            length <<= 2;
-            after >>= 2;
-            along -= after;
-            return FixedMul(after, length, 12) - FixedMul(along, along, 12) <= FixedMul(radius, length, 12);
+/* What func_80049510 found last: the object, the sphere that was hit and the one that hit it. */
+Object *D_800DE764;
+HitSphere *D_800DE768;
+HitSphere *D_800DE76C;
+
+void func_800490B0(Object *object, s32 when, Vec3 *push, Vec3 *place)
+{
+    HitSphere *hit;
+    HitSphere *other;
+    Vec3 way;
+    s32 part;
+    s32 radius;
+
+    if (D_800DE764 == object) {
+        hit = D_800DE768;
+        other = D_800DE76C;
+    } else {
+        hit = D_800DE76C;
+        other = D_800DE768;
+    }
+    *place = other->step;
+    way.x = hit->step.x - other->step.x;
+    way.y = hit->step.y - other->step.y;
+    way.z = hit->step.z - other->step.z;
+    VEC_SCALE(&way, &way, when, 12);
+    VEC_ADD(&way, &way, &hit->position);
+    way.x -= hit->step.x;
+    way.y -= hit->step.y;
+    way.z -= hit->step.z;
+    VEC_SUB(&way, &way, &other->position);
+    VEC_ADD(&way, &way, &other->step);
+    radius = other->radius;
+    part = FixedMul(radius, 0x40000000 / (radius + hit->radius), 18);
+    way.x = FixedMul(way.x, part, 12);
+    way.y = FixedMul(way.y, part, 12);
+    way.z = FixedMul(way.z, part, 12);
+    if (place->x != 0 || place->y != 0 || place->z != 0) {
+        push->x = FixedMul(place->x, when >> 1, 12);
+        push->y = FixedMul(place->y, when >> 1, 12);
+        push->z = FixedMul(place->z, when >> 1, 12);
+    } else {
+        push->x = push->y = push->z = 0;
+        func_8009D838(way.x, way.y, way.z);
+        place->x = FixedMul(SCRATCHPAD->normal.vx, 0xAAA, 12);
+        place->y = FixedMul(SCRATCHPAD->normal.vy, 0xAAA, 12);
+        place->z = FixedMul(SCRATCHPAD->normal.vz, 0xAAA, 12);
+        *place = way;
+    }
+    way.y = 0;
+    VEC_ADD(&way, &way, &other->position);
+    way.x -= other->step.x;
+    way.y -= other->step.y;
+    way.z -= other->step.z;
+    push->x += way.x;
+    push->y += way.y;
+    push->z += way.z;
+}
+
+/* How far along step one of the spheres of an object first touches one of another object: a part of
+ * 0x1000, or 0x1001 if they do not touch. */
+s32 func_80049510(Object *object, Object *other, Vec3 *step)
+{
+    HitSphere *sphere = object->spheres;
+    HitSphere *otherSphere;
+    HitSphere *hit;
+    HitSphere *otherHit;
+    s32 first = 0x1001;
+
+    if (sphere != NULL && other->spheres != NULL
+        && func_80048E4C(object, &other->lastPosition, step, other->unk7A)) {
+        hit = NULL;
+        do {
+            otherSphere = other->spheres;
+            do {
+                Vec3 delta;
+                s32 when;
+
+                delta.x = sphere->step.x - otherSphere->step.x;
+                delta.y = sphere->step.y - otherSphere->step.y;
+                delta.z = sphere->step.z - otherSphere->step.z;
+                if (func_80048364(sphere, other, &delta, &when, otherSphere) && when < first) {
+                    first = when;
+                    hit = sphere;
+                    otherHit = otherSphere;
+                }
+                otherSphere = otherSphere->next;
+            } while (otherSphere != NULL);
+            sphere = sphere->next;
+        } while (sphere != NULL);
+        if (hit != NULL) {
+            D_800DE764 = other;
+            D_800DE768 = hit;
+            D_800DE76C = otherHit;
         }
     }
-    return 1;
+    return first;
 }

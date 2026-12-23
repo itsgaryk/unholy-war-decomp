@@ -414,7 +414,64 @@ void func_80051CE0(ObjectNode *parent, Object *object)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_80051EFC);
+/* Hangs an object on another one: below part, or below the part of its own choice. Returns that
+ * part. */
+Object *func_80051EFC(Object *object, Object *to, Object *part, s32 arg3)
+{
+    object->unk9E = arg3;
+    if (part == NULL) {
+        object->unk4C = NULL;
+        if (SCRATCHPAD->unkC8 != NULL) {
+            void *stack;
+            ObjectNode *node;
+
+            USE_SCRATCH_STACK(stack);
+            for (node = to->children; node != NULL; node = node->next) {
+                if (!(node->flags & 0x81) && node->kind != 0) {
+                    if (node->kind == 5 && (s16)node->unk5E != 0 && !(node->unk54.word & 0xF)) {
+                        Object *held = object->unk4C;
+
+                        if (held != NULL) {
+                            Vec3 old;
+                            Vec3 new;
+
+                            VEC_SUB(&old, &object->position, &held->position);
+                            VEC_SUB(&new, &object->position, &node->position);
+                            if (VEC_DOT(&new, &new) < VEC_DOT(&old, &old)) {
+                                object->unk4C = (Object *)node;
+                            }
+                        } else {
+                            object->unk4C = (Object *)node;
+                        }
+                    }
+                    func_80051CE0(node, object);
+                }
+            }
+            LEAVE_SCRATCH_STACK(stack);
+        } else {
+            part = to;
+        }
+    }
+    if (part == to) {
+        for (part = (Object *)part->children; part != NULL; part = (Object *)part->unk04) {
+            if ((*(s32 *)&part->unk50 & 0x81FF) == 5) {
+                break;
+            }
+        }
+        if (part == NULL) {
+            part = to;
+        }
+    }
+    /* The match needs these two apart from the rest: perhaps a macro. */
+    do {
+        object->unk04 = part->children;
+        part->children = (ObjectNode *)object;
+    } while (0);
+    part->nodeFlags &= ~8;
+    object->unk4C = to;
+    object->flags |= 0x20;
+    return part;
+}
 
 void func_800521F4(Object *object)
 {

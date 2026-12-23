@@ -39,11 +39,11 @@ Plan *D_800DE8B4;     /* and what to do with it */
     } while (0)
 
 /* The view as it is now, but from a distance instead of a place. */
-#define GET_VIEW(view)                                                        \
+#define GET_VIEW(copy)                                                        \
     {                                                                         \
-        *(view) = D_80124768;                                                 \
-        VEC_SUBTRACT(&(view)->from, &(view)->to);                             \
-        (view)->from.x = VEC_LENGTH_LONG(&(view)->from);                      \
+        *(copy) = D_80124764[0].view;                                                 \
+        VEC_SUBTRACT(&(copy)->from, &(copy)->to);                             \
+        (copy)->from.x = VEC_LENGTH_LONG(&(copy)->from);                      \
     }
 
 /* Takes away the pieces that were only thought of. */
@@ -482,7 +482,7 @@ void func_800A9C98(void)
         }
     }
     g_flags &= ~0x2000;
-    func_8003C8F4(&D_80124768.to, &pos);
+    func_8003C8F4(&D_80124764[0].view.to, &pos);
     func_8003C8F4(&view.to, &other);
     if (pos.x != other.x || pos.y != other.y) {
         func_8003CD1C();
@@ -791,7 +791,7 @@ void func_800AAC54(s32 player, s32 *flags)
             }
             D_8011C1C8.teams[D_8011C1C8.state.side].unk04 -=
                 ((Side *)D_800DE8EC)[D_800DE8A8->character].unk3E;
-            func_8003C8F4(&D_80124768.to, &pos);
+            func_8003C8F4(&D_80124764[0].view.to, &pos);
             func_8003C8F4(&D_800DE8A8->position, &other);
             if (!SAME_CELL(&pos, &other)) {
                 GET_VIEW(&view)
@@ -815,7 +815,7 @@ void func_800AAC54(s32 player, s32 *flags)
                           : D_8011C1C8.teams[D_8011C1C8.state.side]
                                 .units[D_8011C1C8.teams[D_8011C1C8.state.side].current]
                                 .position;
-            func_8003C8F4(&D_80124768.to, &pos);
+            func_8003C8F4(&D_80124764[0].view.to, &pos);
             func_8003C8F4(&view.to, &other);
             if (!SAME_CELL(&pos, &other)) {
                 func_80031220(&view, 0);
@@ -842,7 +842,7 @@ void func_800AAC54(s32 player, s32 *flags)
             D_800DE8A0 = 6;
             D_800DE8A4 = SCRATCHPAD->time + 30;
         } else if (D_8011BE5C.state == 1 && (D_8011BE5C.unk01 & 1)) {
-            func_8003C8F4(&D_80124768.to, &pos);
+            func_8003C8F4(&D_80124764[0].view.to, &pos);
             if (!SAME_CELL(&pos, &D_800DE8B4->to)) {
                 GET_VIEW(&view)
                 func_8003A700(&D_800DE8B4->to, &view.to);
@@ -881,7 +881,7 @@ void func_800AAC54(s32 player, s32 *flags)
         if (func_800311E8() != 0) {
             break;
         }
-        func_8003C8F4(&D_80124768.to, &pos);
+        func_8003C8F4(&D_80124764[0].view.to, &pos);
         if (!SAME_CELL(&pos, &D_800DE8B4->unk14)) {
             GET_VIEW(&view)
             func_8003A700(&D_800DE8B4->unk14, &view.to);

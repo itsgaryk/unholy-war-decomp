@@ -2,11 +2,10 @@
 #define U_800539F8_H
 
 #include "object.h"
+#include "u_8001D088.h"
 #include "u_8002B57C.h"
 
 extern s32 D_800DE93C;
-extern s16 D_8012476A;
-extern s16 D_8012476C;
 extern Side D_800E0224[2];
 
 /* State of a fight, straight after the two sides. */

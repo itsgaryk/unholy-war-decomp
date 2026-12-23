@@ -27,6 +27,14 @@ typedef struct {
         (to)->z = (a)->z - (b)->z;                                            \
     } while (0)
 
+/* The same for the members of an SVECTOR. */
+#define SV_ADD(to, a, b)                                                      \
+    do {                                                                      \
+        (to)->vx = (a)->vx + (b)->vx;                                         \
+        (to)->vy = (a)->vy + (b)->vy;                                         \
+        (to)->vz = (a)->vz + (b)->vz;                                         \
+    } while (0)
+
 /* The 64-bit product a * b, shifted right. One block of inline assembly in the original: all of its
  * uses, over 800 of them, have these six instructions in a row. */
 #define FixedMul(a, b, shift)                                                                      \

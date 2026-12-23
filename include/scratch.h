@@ -45,6 +45,13 @@ typedef struct {
 /* Two ways to the same memory. SCRATCHPAD gives the plain `lui`, `lw 0xB0` form, and a second `lui`
  * for the store of a read-modify-write. g_scratch puts the address in a register first. */
 #define SCRATCHPAD ((Scratch *)0x1F800000)
+
+/* Moves the stack to the scratchpad and back. Inline assembly in the original too. */
+#define USE_SCRATCH_STACK(saved)                       \
+    __asm__ volatile("move %0,$29\n\tmove $29,%1" \
+                     : "=&r"(saved)                    \
+                     : "r"(SCRATCHPAD->unkC8))
+#define LEAVE_SCRATCH_STACK(saved) __asm__ volatile("move $29,%0" : : "r"(saved))
 extern Scratch g_scratch;
 
 /* Words in the same memory that are variables of their own: the original never takes their address

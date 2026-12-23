@@ -11,6 +11,7 @@
 #include "u_8006082C.h"
 #include "u_80079138.h"
 #include "u_8009A3DC.h"
+#include "gte.h"
 
 MapPos D_800DE8CC;
 MapPos D_800DE924;
@@ -23,6 +24,7 @@ Ground *D_800DE984;
 s32 D_800DE9C4;
 PieceInfo *D_800DE980;
 s32 D_800DE90C;
+s16 D_800DE75C;
 
 s32 func_8003A648(s32 unused, s32 character, CellRef *cell)
 {
@@ -420,7 +422,7 @@ s32 func_8003C788(Vec3 *position)
         } else if (g_flags & 0x2000 && team->current != TEAM_UNITS) {
             *position = D_8011BF0C[0]->position;
         } else {
-            *position = D_80124768.to;
+            *position = D_80124764[0].view.to;
         }
         return 1;
     }
@@ -839,19 +841,76 @@ void func_8003E210(s32 side, s32 index)
 
 void func_8003E424(s32 side, s8 other, s16 time)
 {
-    D_8011BE90 = side;
-    D_8011BE91 = other;
-    D_8011BE92 = time;
-    D_8011BE94 = side == D_8011C1C8.state.side;
-    if (D_8011BE94) {
+    D_8011BE90.side = side;
+    D_8011BE90.other = other;
+    D_8011BE90.time = time;
+    D_8011BE90.unk04 = side == D_8011C1C8.state.side;
+    if (D_8011BE90.unk04) {
         func_80057E64(side, 1);
     }
     func_80038EB0(0, 0);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003E488);
+/* Where the view is, as the object sees it. */
+void func_8003E488(Object *object, s32 event)
+{
+    Vec3 offset;
+    RotMatrix inverse;
+    RotMatrix saved;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003E730);
+    D_8011BE90.heading = event;
+    D_800DE75C = object->heading - D_80124764[0].view.heading;
+    TRANSPOSE_MATRIX(&object->rotation, &inverse);
+    VEC_SUB(&offset, &D_80124764[0].view.from, &object->position);
+    ROTATE_VECTOR(&inverse, &offset, &D_8011BE90.from, &saved);
+    VEC_SUB(&offset, &D_80124764[0].view.to, &object->position);
+    ROTATE_VECTOR(&inverse, &offset, &D_8011BE90.to, &saved);
+}
+
+void func_8003E730(void)
+{
+    if (D_8011BE90.unk04) {
+        if (func_80057E64(D_8011BE90.side, 1)) {
+            D_8011BE90.unk04 = 0;
+        } else if (D_8011BE90.time == 0) {
+            D_8011BE90.time = 1;
+        }
+    }
+    if (D_8011BE90.time != 0) {
+        s32 part;
+
+        if (--D_8011BE90.time == 29) {
+            Object *warrior = func_800572CC(D_8011BE90.side);
+            Vec3 offset;
+            RotMatrix saved;
+
+            warrior->velocity.x = warrior->velocity.y = warrior->velocity.z = 0;
+            D_80124764[0].view.heading = D_8011BE90.heading;
+            warrior->heading = (D_8011BE90.heading + D_800DE75C) & 0xFFF;
+            warrior->targetHeading = D_8011BE90.heading;
+            func_8009EB70(&warrior->rotation, warrior->heading + 0x800);
+            ROTATE_VECTOR(&warrior->rotation, &D_8011BE90.from, &offset, &saved);
+            VEC_ADD(&D_80124764[0].view.from, &warrior->position, &offset);
+            ROTATE_VECTOR(&warrior->rotation, &D_8011BE90.to, &offset, &saved);
+            VEC_ADD(&D_80124764[0].view.to, &warrior->position, &offset);
+            D_80124764[0].flags &= ~1;
+        }
+        part = ((30 - D_8011BE90.time) << 12) / 30;
+        func_80038EB0(part, part);
+        func_80054604(0x89);
+    } else {
+        s32 side = D_8011BE90.side;
+        Team *team;
+
+        g_flags &= ~0x800000;
+        team = &D_8011C1C8.teams[side];
+        team->units[D_8011BE90.other].object->nodeFlags &= ~NODE_VISIBLE;
+        func_800572CC(side)->flags &= ~0x1000;
+        D_8011BF0C[0] = NULL;
+        func_8003F524(side, 1);
+        D_8011BE5C.state = 5;
+    }
+}
 
 void func_8003EAFC(MapPos *pos, s32 side, s32 index)
 {
@@ -859,12 +918,12 @@ void func_8003EAFC(MapPos *pos, s32 side, s32 index)
 
     teams[1 - side].current = index;
     func_800572F0(1 - side, teams[1 - side].units[index].character);
-    D_8011BE94 = 1;
+    D_8011BE90.unk04 = 1;
     func_8009A58C();
     func_80057E64(side, 0);
     D_800DE924 = *pos;
     func_800796A8(side, &D_800DE924);
-    D_8011BE92 = 150;
+    D_8011BE90.time = 150;
 }
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003EBC8);

@@ -14,10 +14,23 @@ typedef struct {
     s16 pad;
 } Plane;
 
+/* From where to where the map is looked at (func_80031220). */
+typedef struct {
+    s16 unk00;
+    s16 heading;
+    s16 unk04; /* taken off the heading where the pad is read (func_80054F5C) */
+    s16 unk06;
+    s32 screen; /* the distance for gte_SetGeomScreen */
+    Vec3 from;  /* x alone is the distance, in a view that moves to another place */
+    Vec3 to;
+} View;
+
 /* The names of the planes are a guess. */
 typedef struct {
     u8 flags; /* 2: the thing tested last is in view */
-    u8 unk01[0x57];
+    u8 unk01[3];
+    View view;
+    u8 unk28[0x30];
     Plane front;
     Plane left;
     Plane top;

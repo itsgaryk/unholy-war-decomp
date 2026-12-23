@@ -38,7 +38,7 @@ void func_80059524(Object *object)
     if (pickup != NULL) {
         pickup->unkC2 = -1;
         pickup->unk91 = 9;
-        pickup->position = D_80124768.to;
+        pickup->position = D_80124764[0].view.to;
         pickup->lastPosition = pickup->position;
         pickup->unk74 = pickup->unk76 = pickup->unk78 = pickup->unk7A = 0x180;
         pickup->velocity.x = object->position.x - pickup->position.x;
@@ -83,7 +83,67 @@ s32 func_80059800(SoundEmitter *emitter, Vec3 *position, s32 event)
     return 1;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005944C", func_800599B8);
+s8 func_800599B8(Object *object, s32 kind, s32 slot)
+{
+    SoundEmitter *emitter = D_800DE988->unk68[object->unk92];
+    SoundEmitter *found[10];
+    u32 count = 0;
+    s32 walls = 0;
+    s32 free = 0;
+
+    for (; emitter != NULL; emitter = emitter->unk00) {
+        if (emitter->unk53 == kind && (slot < 0 || emitter->unk5C == slot)) {
+            if (!(emitter->flags & 0x81)) {
+                if ((s32)emitter->sound < 0) {
+                    walls++;
+                } else {
+                    found[free++] = emitter;
+                }
+            }
+            if ((s32)emitter->sound >= 0) {
+                count++;
+            }
+        }
+    }
+    if (count != 0) {
+        if (free != 0) {
+            func_80036D84(object, found[func_8005BAE0() % count], func_80059800);
+            return 1;
+        }
+    } else {
+        object->lastPosition = object->position;
+        object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x180;
+        do {
+            func_80036D84(object, NULL, NULL);
+            if (walls == 0) {
+                return 1;
+            }
+            emitter = D_800DE988->unk68[object->unk92];
+            for (; emitter != NULL; emitter = emitter->unk00) {
+                if (!(emitter->flags & 0x81) && emitter->unk53 == kind
+                    && (slot < 0 || emitter->unk5C == slot) && (s32)emitter->sound < 0) {
+                    RotMatrix inverse;
+                    Vec3 offset;
+                    VECTOR inside;
+                    RotMatrix saved;
+
+                    offset.x = object->position.x - emitter->position.x;
+                    offset.y = object->position.y - emitter->position.y;
+                    offset.z = object->position.z - emitter->position.z;
+                    TRANSPOSE_MATRIX(&emitter->rotation, &inverse);
+                    ROTATE_VECTOR(&inverse, &offset, &inside, &saved);
+                    if ((u32)(inside.vx + (emitter->unk54 << 5)) <= emitter->unk54 << 6
+                        && (u32)(inside.vy + (emitter->unk56 << 5)) <= emitter->unk56 << 6
+                        && (u32)(inside.vz + (emitter->unk58 << 5)) <= emitter->unk58 << 6) {
+                        break;
+                    }
+                }
+            }
+        } while (emitter != NULL);
+        return 1;
+    }
+    return 0;
+}
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005944C", func_80059DAC);
