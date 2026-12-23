@@ -67,13 +67,9 @@ s32 func_8005C174(u32 voice, SfxSample *sample, u32 priority)
         }
     }
 found:
-    {
-        u32 now = D_800DE788;
-
     D_800E0594[voice].sample = sample;
     D_800E0594[voice].priority = priority;
-    D_800E0594[voice].started = now;
-    }
+    D_800E0594[voice].started = D_800DE788;
     for (i = 0; i < SFX_VOICES - 1; i++) {
         if (D_800DDD28[i] == voice) {
             func_80098EF0(&D_800DDD28[i], &D_800DDD28[i + 1], SFX_VOICES - 1 - i);
@@ -176,7 +172,7 @@ findPan:
     if ((u32)(delta.x + 0x20) <= 0x40 && (u32)(delta.z + 0x20) <= 0x40) {
         angle = 0x400;
     } else {
-        limit = range;
+        limit = range; /* a second use of limit, which the original's registers need */
         angle = (D_8012476A - (s16)func_8005BD64(-delta.z, -delta.x) + 0x400) & 0xFFF;
         if (angle > 0x800) {
             angle = 0x1000 - angle;

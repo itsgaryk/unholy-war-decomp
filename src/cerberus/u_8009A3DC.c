@@ -296,19 +296,48 @@ void func_8009AE70(void)
     SsQuit();
 }
 
+/* Points each entry of a frame list at the current image bank. The count is in the word before. */
+static inline void PointFrames(s32 *frame, ImageBank *bank)
+{
+    BankEntry *entry;
+    s32 frames;
+    s32 part;
+    s32 slot;
+    s32 value;
+
+    frames = *((u8 *)frame - 4);
+    while (frames-- != 0) {
+        if (*frame != -1) {
+            part = ((u32)*frame >> 3) & 0x1FF;
+            entry = &bank->entries[part];
+            for (slot = 0; slot < 5; slot++) {
+                if (D_800DE920 == D_8011DDB4[slot]) {
+                    break;
+                }
+            }
+            switch (entry->part) {
+            case 3:
+                value = *frame;
+                *frame = slot | (part << 3) | (value & 0xFF000) | (value & 0xFF00000)
+                         | (((u32)value >> 28) << 28);
+                break;
+            case 0:
+            default:
+                *frame = slot | (part << 3);
+                break;
+            }
+        }
+        frame++;
+    }
+}
+
 /* Turns the offsets in an animation file into addresses and points its frames at the current
  * image bank. */
 void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
 {
     AnimSequence *sequence;
-    s32 *frame;
     s32 count;
-    s32 frames;
-    s32 part;
-    s32 slot;
-    s32 value;
     s32 offset;
-    BankEntry *entry;
 
     file->sequences = base + file->sequences;
     sequence = (AnimSequence *)file->sequences;
@@ -318,31 +347,7 @@ void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
         offset = sequence->frames;
         if (offset != 0) {
             sequence->frames = base + offset;
-            frame = (s32 *)sequence->frames;
-            frames = *((u8 *)frame - 4);
-            while (frames-- != 0) {
-                if (*frame != -1) {
-                    part = ((u32)*frame >> 3) & 0x1FF;
-                    entry = &bank->entries[part];
-                    for (slot = 0; slot < 5; slot++) {
-                        if (D_800DE920 == D_8011DDB4[slot]) {
-                            break;
-                        }
-                    }
-                    switch (entry->part) {
-                    case 3:
-                        value = *frame;
-                        *frame = slot | (part << 3) | (value & 0xFF000) | (value & 0xFF00000)
-                                 | (((u32)value >> 28) << 28);
-                        break;
-                    case 0:
-                    default:
-                        *frame = slot | (part << 3);
-                        break;
-                    }
-                }
-                frame++;
-            }
+            PointFrames((s32 *)sequence->frames, bank);
         }
         sequence->unk18 = base + sequence->unk18;
         sequence++;
@@ -352,13 +357,7 @@ void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
 /* Does the same for a part of an object, and for the tree of parts below it. */
 void func_8009AFD4(PackedNode *node, s32 base, ImageBank *bank)
 {
-    s32 *frame;
-    s32 frames;
-    s32 part;
-    s32 slot;
-    s32 value;
     s32 offset;
-    BankEntry *entry;
 
     if (node->child != 0) {
         node->child = base + node->child;
@@ -371,31 +370,7 @@ void func_8009AFD4(PackedNode *node, s32 base, ImageBank *bank)
         offset = node->frames;
         if (offset != 0) {
             node->frames = base + offset;
-            frame = (s32 *)node->frames;
-            frames = *((u8 *)frame - 4);
-            while (frames-- != 0) {
-                if (*frame != -1) {
-                    part = ((u32)*frame >> 3) & 0x1FF;
-                    entry = &bank->entries[part];
-                    for (slot = 0; slot < 5; slot++) {
-                        if (D_800DE920 == D_8011DDB4[slot]) {
-                            break;
-                        }
-                    }
-                    switch (entry->part) {
-                    case 3:
-                        value = *frame;
-                        *frame = slot | (part << 3) | (value & 0xFF000) | (value & 0xFF00000)
-                                 | (((u32)value >> 28) << 28);
-                        break;
-                    case 0:
-                    default:
-                        *frame = slot | (part << 3);
-                        break;
-                    }
-                }
-                frame++;
-            }
+            PointFrames((s32 *)node->frames, bank);
         }
     }
     node = (PackedNode *)node->child;
@@ -413,12 +388,7 @@ void func_8009B180(PackedObject *object, ImageBank *bank)
     PackedChannel *channel;
     PackedModel *model;
     PackedPart *part;
-    BankEntry *entry;
-    s32 *frame;
     s32 *link;
-    s32 frames;
-    s32 slot;
-    s32 value;
     s32 offset;
     s32 i;
     s32 index;
@@ -457,31 +427,7 @@ void func_8009B180(PackedObject *object, ImageBank *bank)
     offset = object->frames;
     if (offset != 0) {
         object->frames = (s32)object + offset;
-        frame = (s32 *)object->frames;
-        frames = *((u8 *)frame - 4);
-        while (frames-- != 0) {
-            if (*frame != -1) {
-                index = ((u32)*frame >> 3) & 0x1FF;
-                entry = &bank->entries[index];
-                for (slot = 0; slot < 5; slot++) {
-                    if (D_800DE920 == D_8011DDB4[slot]) {
-                        break;
-                    }
-                }
-                switch (entry->part) {
-                case 3:
-                    value = *frame;
-                    *frame = slot | (index << 3) | (value & 0xFF000) | (value & 0xFF00000)
-                             | (((u32)value >> 28) << 28);
-                    break;
-                case 0:
-                default:
-                    *frame = slot | (index << 3);
-                    break;
-                }
-            }
-            frame++;
-        }
+        PointFrames((s32 *)object->frames, bank);
     }
     if (object->unkA4 != 0 && !(object->unkA4 & 1)) {
         object->unkA4 = (s32)object + object->unkA4;
@@ -671,6 +617,7 @@ void func_8009B4E0(LoadedBank *bank, s32 base, s32 kind)
                     frame = part->frames;
                     n = part->unk08->last + 1;
                     do {
+                        /* Changes nothing, but the original loads and stores it. */
                         frame->page = frame->page;
                         if (clut != 0) {
                             frame->clut = clut;
@@ -779,13 +726,13 @@ void func_8009BA04(PackedObject *object, Package *package, ImageBank *bank)
         func_8009AE98((AnimFile *)object, package->base, bank);
     }
     if (object->channels != 0) {
-        s32 base = package->base;
-        object->channels = base + object->channels;
+        s32 channelBase = package->base; /* read once for the whole loop, unlike elsewhere */
+        object->channels = channelBase + object->channels;
         channel = (PackedChannel *)object->channels;
         channels = object->channelCount;
         do {
             if (channel->data != 0) {
-                channel->data = base + channel->data;
+                channel->data = channelBase + channel->data;
             }
             channel++;
         } while (--channels != 0);
