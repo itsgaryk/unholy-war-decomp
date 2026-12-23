@@ -17,6 +17,7 @@ extern s16 D_800CC6DC[]; /* root */
 
 #define TABLE_SIZE 192
 #define ROUNDS 20000
+#define RESULTS_SIZE 128
 #define RANDOM_RESULT 0xC0C277E9
 
 static u32 g_random;
@@ -67,9 +68,10 @@ static void AddResult(const void *data, u32 size)
 
 static void AddRegisters(void)
 {
-    s32 results[32];
+    /* In the game's memory, where gte_ReadRotMatrix fills all of the last word */
+    s32 *results = (s32 *)(D_800CC6DC + TABLE_SIZE);
 
-    memset(results, 0, sizeof(results));
+    memset(results, 0, RESULTS_SIZE);
     gte_stsxy3(&results[0], &results[1], &results[2]);
     gte_strgb3(&results[3], &results[4], &results[5]);
     gte_stotz(&results[6]);
@@ -80,7 +82,7 @@ static void AddRegisters(void)
     gte_stlvnl(&results[11]);
     gte_stlvl(&results[14]);
     gte_ReadRotMatrix(&results[17]);
-    AddResult(results, sizeof(results));
+    AddResult(results, RESULTS_SIZE);
 }
 
 static void TestRound(void)
