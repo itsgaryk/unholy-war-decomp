@@ -94,6 +94,7 @@ void func_80021CC8(void)
             camera->flags |= 1;
             func_80030D60(&camera->view);
         }
+        /* The three loops that run once are needed to match: macros of the original. */
         do {
             gte_SetRotMatrix(&D_800DE988->rotation);
         } while (0);

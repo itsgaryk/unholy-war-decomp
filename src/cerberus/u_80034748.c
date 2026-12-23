@@ -480,7 +480,7 @@ void func_800353B4(Ground *ground, s32 index, Vec3 *position, Vec3 *to)
         } else {
             s32 slope;
 
-            do {
+            do { /* a macro of the original: needed to match */
                 RotMatrix saved;
 
                 gte_ReadRotMatrix(&saved);

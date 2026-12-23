@@ -200,13 +200,9 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                             packet->color = glow | 0x2C000000;
                         } while (0);
                         gte_avsz4_b();
-                        do {
-                            gte_stotz(&depth);
-                            depth <<= 2;
-                        } while (0);
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
+                        gte_stotz(&depth);
+                        depth <<= 2;
+                        gte_stsxy(&packet->xy3);
                         order = (depth + offset) >> 5;
                         depth = order;
                         ADD_PACKET_WITH(packet, 9, order, slot, next, word);
@@ -217,27 +213,21 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                 } else {
                     FlatQuad *packet;
 
+                    START_BLEND_PACKET(FlatQuad, packet, flags, word);
+                    gte_stsxy3_f3(packet);
+                    gte_ldv0(corners[2]);
+                    gte_rtps();
                     do {
-                        START_BLEND_PACKET(FlatQuad, packet, flags, word);
-                        gte_stsxy3_f3(packet);
-                        gte_ldv0(corners[2]);
-                        gte_rtps();
-                        do {
-                            packet->color = glow | 0x28000000;
-                        } while (0);
-                        gte_nop();
-                        gte_avsz4_b();
-                        do {
-                            gte_stotz(&depth);
-                            depth <<= 2;
-                        } while (0);
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
-                        order = (depth + offset) >> 5;
-                        depth = order;
-                        ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
+                        packet->color = glow | 0x28000000;
                     } while (0);
+                    gte_nop();
+                    gte_avsz4_b();
+                    gte_stotz(&depth);
+                    depth <<= 2;
+                    gte_stsxy(&packet->xy3);
+                    order = (depth + offset) >> 5;
+                    depth = order;
+                    ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
                     SCRATCHPAD->nextPrim = packet + 1;
                     code = 0x28000000;
                 }
@@ -272,9 +262,7 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                             gte_avsz4();
                             gte_stotz(&depth);
                             depth <<= 2;
-                            do {
-                                gte_stsxy(&packet->xy3);
-                            } while (0);
+                            gte_stsxy(&packet->xy3);
                             order = (depth + offset) >> 5;
                             depth = order;
                             do {
@@ -313,52 +301,48 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                     } else {
                         ShadedQuad *packet;
 
-                        do {
-                            START_BLEND_PACKET(ShadedQuad, packet, flags, word);
-                            gte_stsxy3_ft3(packet);
-                            gte_ldv0(corners[2]);
-                            gte_rtps();
-                            gte_avsz4();
-                            gte_stotz(&depth);
-                            depth <<= 2;
+                        START_BLEND_PACKET(ShadedQuad, packet, flags, word);
+                        gte_stsxy3_ft3(packet);
+                        gte_ldv0(corners[2]);
+                        gte_rtps();
+                        gte_avsz4();
+                        gte_stotz(&depth);
+                        depth <<= 2;
+                        gte_stsxy(&packet->xy3);
+                        if (near) {
+                            gte_ldv0(normals[0]);
+                            gte_nccs();
+                            order = (depth + offset) >> 5;
+                            depth = order;
                             do {
-                                gte_stsxy(&packet->xy3);
+                                FIND_SLOT(order, slot);
                             } while (0);
-                            if (near) {
-                                gte_ldv0(normals[0]);
-                                gte_nccs();
-                                order = (depth + offset) >> 5;
-                                depth = order;
-                                do {
-                                    FIND_SLOT(order, slot);
-                                } while (0);
-                                gte_strgb(&packet->color0);
-                                func_80039D50(&corners[1]->position, level);
-                                gte_ldv0(normals[1]);
-                                gte_nccs();
-                                gte_strgb(&packet->color1);
-                                func_80039D50(&corners[3]->position, level);
-                                gte_ldv0(normals[3]);
-                                gte_nccs();
-                                gte_strgb(&packet->color2);
-                                func_80039D50(&corners[2]->position, level);
-                                gte_ldv0(normals[2]);
-                                gte_nccs();
-                                LINK_PACKETS(SCRATCHPAD->nextPrim, packet, 8, slot, next, word);
-                            } else {
-                                gte_ldv3(normals[0], normals[1], normals[3]);
-                                gte_ncct();
-                                order = (depth + offset) >> 5;
-                                depth = order;
-                                do {
-                                    FIND_SLOT(order, slot);
-                                } while (0);
-                                gte_strgb3_g3(packet);
-                                gte_ldv0(normals[2]);
-                                gte_nccs();
-                                LINK_PACKETS(SCRATCHPAD->nextPrim, packet, 8, slot, next, word);
-                            }
-                        } while (0);
+                            gte_strgb(&packet->color0);
+                            func_80039D50(&corners[1]->position, level);
+                            gte_ldv0(normals[1]);
+                            gte_nccs();
+                            gte_strgb(&packet->color1);
+                            func_80039D50(&corners[3]->position, level);
+                            gte_ldv0(normals[3]);
+                            gte_nccs();
+                            gte_strgb(&packet->color2);
+                            func_80039D50(&corners[2]->position, level);
+                            gte_ldv0(normals[2]);
+                            gte_nccs();
+                            LINK_PACKETS(SCRATCHPAD->nextPrim, packet, 8, slot, next, word);
+                        } else {
+                            gte_ldv3(normals[0], normals[1], normals[3]);
+                            gte_ncct();
+                            order = (depth + offset) >> 5;
+                            depth = order;
+                            do {
+                                FIND_SLOT(order, slot);
+                            } while (0);
+                            gte_strgb3_g3(packet);
+                            gte_ldv0(normals[2]);
+                            gte_nccs();
+                            LINK_PACKETS(SCRATCHPAD->nextPrim, packet, 8, slot, next, word);
+                        }
                         gte_strgb(&packet->color3);
                         SCRATCHPAD->nextPrim = packet + 1;
                         code = 0x38000000;
@@ -371,13 +355,9 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_ldv0(corners[2]);
                         gte_rtps();
                         gte_avsz4();
-                        do {
-                            gte_stotz(&depth);
-                            depth <<= 2;
-                        } while (0);
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
+                        gte_stotz(&depth);
+                        depth <<= 2;
+                        gte_stsxy(&packet->xy3);
                         order = (depth + offset) >> 5;
                         depth = order;
                         ADD_PACKET_WITH(packet, 9, order, slot, next, word);
@@ -391,25 +371,19 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                 } else {
                     FlatQuad *packet;
 
-                    do {
-                        START_BLEND_PACKET(FlatQuad, packet, flags, word);
-                        gte_stsxy3_f3(packet);
-                        gte_ldv0(corners[2]);
-                        gte_rtps();
-                        gte_avsz4();
-                        do {
-                            gte_stotz(&depth);
-                            depth <<= 2;
-                        } while (0);
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
-                        gte_ldv0(&face->normal);
-                        gte_nccs();
-                        order = (depth + offset) >> 5;
-                        depth = order;
-                        ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
-                    } while (0);
+                    START_BLEND_PACKET(FlatQuad, packet, flags, word);
+                    gte_stsxy3_f3(packet);
+                    gte_ldv0(corners[2]);
+                    gte_rtps();
+                    gte_avsz4();
+                    gte_stotz(&depth);
+                    depth <<= 2;
+                    gte_stsxy(&packet->xy3);
+                    gte_ldv0(&face->normal);
+                    gte_nccs();
+                    order = (depth + offset) >> 5;
+                    depth = order;
+                    ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
                     gte_strgb(&packet->color);
                     SCRATCHPAD->nextPrim = packet + 1;
                     code = 0x28000000;
@@ -561,13 +535,9 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_ldv0(corners[2]);
                         gte_rtps();
                         gte_avsz4();
-                        do {
-                            gte_stotz(&depth);
-                            depth <<= 2;
-                        } while (0);
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
+                        gte_stotz(&depth);
+                        depth <<= 2;
+                        gte_stsxy(&packet->xy3);
                         order = (depth + offset) >> 5;
                         depth = order;
                         do {
@@ -587,13 +557,9 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_ldv0(corners[2]);
                         gte_rtps();
                         gte_avsz4();
-                        do {
-                            gte_stotz(&depth);
-                            depth <<= 2;
-                        } while (0);
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
+                        gte_stotz(&depth);
+                        depth <<= 2;
+                        gte_stsxy(&packet->xy3);
                         SHADE_QUAD(packet, depth, offset, order, corners, normals, colors, near,
                             level, slot, next, word);
                     } while (0);
@@ -610,9 +576,7 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
                     gte_avsz4();
                     gte_stotz(&depth);
                     depth <<= 2;
-                    do {
-                        gte_stsxy(&packet->xy3);
-                    } while (0);
+                    gte_stsxy(&packet->xy3);
                     order = (depth + offset) >> 5;
                     depth = order;
                     ADD_PACKET_WITH(packet, 9, order, slot, next, word);
@@ -627,23 +591,19 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
             } else {
                 FlatQuad *packet;
 
-                do {
-                    START_BLEND_PACKET(FlatQuad, packet, flags, word);
-                    gte_stsxy3_f3(packet);
-                    gte_ldv0(corners[2]);
-                    gte_rtps();
-                    gte_avsz4();
-                    gte_stotz(&depth);
-                    depth <<= 2;
-                    do {
-                        gte_stsxy(&packet->xy3);
-                    } while (0);
-                    gte_ldv0(&face->normal);
-                    gte_nccs();
-                    order = (depth + offset) >> 5;
-                    depth = order;
-                    ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
-                } while (0);
+                START_BLEND_PACKET(FlatQuad, packet, flags, word);
+                gte_stsxy3_f3(packet);
+                gte_ldv0(corners[2]);
+                gte_rtps();
+                gte_avsz4();
+                gte_stotz(&depth);
+                depth <<= 2;
+                gte_stsxy(&packet->xy3);
+                gte_ldv0(&face->normal);
+                gte_nccs();
+                order = (depth + offset) >> 5;
+                depth = order;
+                ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
                 gte_strgb(&packet->color);
                 gte_strgb(&colors[0]);
                 colors[3] |= 0x40000000;
@@ -745,13 +705,9 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                             gte_ldv0(corners[2]);
                             gte_rtps();
                             gte_avsz4();
-                            do {
-                                gte_stotz(&depth);
-                                depth <<= 2;
-                            } while (0);
-                            do {
-                                gte_stsxy(&packet->xy3);
-                            } while (0);
+                            gte_stotz(&depth);
+                            depth <<= 2;
+                            gte_stsxy(&packet->xy3);
                             order = (depth + offset) >> 5;
                             depth = order;
                             do {
@@ -771,13 +727,9 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                             gte_ldv0(corners[2]);
                             gte_rtps();
                             gte_avsz4();
-                            do {
-                                gte_stotz(&depth);
-                                depth <<= 2;
-                            } while (0);
-                            do {
-                                gte_stsxy(&packet->xy3);
-                            } while (0);
+                            gte_stotz(&depth);
+                            depth <<= 2;
+                            gte_stsxy(&packet->xy3);
                             SHADE_QUAD(packet, depth, offset, order, corners, normals, colors,
                                 near, level, slot, next, word);
                         } while (0);
@@ -794,9 +746,7 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_avsz4();
                         gte_stotz(&depth);
                         depth <<= 2;
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
+                        gte_stsxy(&packet->xy3);
                         order = (depth + offset) >> 5;
                         depth = order;
                         ADD_PACKET_WITH(packet, 9, order, slot, next, word);
@@ -811,23 +761,19 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                 } else {
                     FlatQuad *packet;
 
-                    do {
-                        START_BLEND_PACKET(FlatQuad, packet, flags, word);
-                        gte_stsxy3_f3(packet);
-                        gte_ldv0(corners[2]);
-                        gte_rtps();
-                        gte_avsz4();
-                        gte_stotz(&depth);
-                        depth <<= 2;
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
-                        gte_ldv0(&face->normal);
-                        gte_nccs();
-                        order = (depth + offset) >> 5;
-                        depth = order;
-                        ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
-                    } while (0);
+                    START_BLEND_PACKET(FlatQuad, packet, flags, word);
+                    gte_stsxy3_f3(packet);
+                    gte_ldv0(corners[2]);
+                    gte_rtps();
+                    gte_avsz4();
+                    gte_stotz(&depth);
+                    depth <<= 2;
+                    gte_stsxy(&packet->xy3);
+                    gte_ldv0(&face->normal);
+                    gte_nccs();
+                    order = (depth + offset) >> 5;
+                    depth = order;
+                    ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
                     gte_strgb(&packet->color);
                     gte_strgb(&colors[0]);
                     *mark |= 0x40000000;
@@ -852,9 +798,7 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_avsz4_b();
                         gte_stotz(&depth);
                         depth <<= 2;
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
+                        gte_stsxy(&packet->xy3);
                         order = (depth + offset) >> 5;
                         depth = order;
                         ADD_PACKET_WITH(packet, 12, order, slot, next, word);
@@ -875,9 +819,7 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_avsz4_b();
                         gte_stotz(&depth);
                         depth <<= 2;
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
+                        gte_stsxy(&packet->xy3);
                         order = (depth + offset) >> 5;
                         depth = order;
                         ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 8, order, slot, next, word);
@@ -895,9 +837,7 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_avsz4_b();
                         gte_stotz(&depth);
                         depth <<= 2;
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
+                        gte_stsxy(&packet->xy3);
                         order = (depth + offset) >> 5;
                         depth = order;
                         ADD_PACKET_WITH(packet, 9, order, slot, next, word);
@@ -916,9 +856,7 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_avsz4_b();
                         gte_stotz(&depth);
                         depth <<= 2;
-                        do {
-                            gte_stsxy(&packet->xy3);
-                        } while (0);
+                        gte_stsxy(&packet->xy3);
                         order = (depth + offset) >> 5;
                         depth = order;
                         ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
@@ -992,9 +930,7 @@ void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count)
                 gte_avsz4_b();
                 gte_stotz(&depth);
                 depth <<= 2;
-                do {
-                    gte_stsxy(&packet->xy3);
-                } while (0);
+                gte_stsxy(&packet->xy3);
                 offset = (depth + offset) >> 5;
                 depth = offset;
                 ADD_PACKET_WITH(packet, 9, offset, slot, next, word);
@@ -1006,37 +942,31 @@ void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count)
                 SCRATCHPAD->nextPrim = packet + 1;
             } else {
                 FlatQuad *packet;
+                s32 order;
 
-                /* Macros in one loop, by the place of the branch for depths below 0. */
-                do {
-                    s32 order;
+                if (flags & MATERIAL_BLEND) {
+                    DrawMode *mode = SCRATCHPAD->nextPrim;
 
-                    if (flags & MATERIAL_BLEND) {
-                        DrawMode *mode = SCRATCHPAD->nextPrim;
-
-                        packet = (FlatQuad *)(mode + 1);
-                        word = ((u32)packet & 0xFFFFFF) | 0x1000000;
-                        mode->tag = word;
-                        word = (flags & MATERIAL_BLEND_MODE) | 0xE1000000;
-                        mode->mode = word;
-                    } else {
-                        packet = SCRATCHPAD->nextPrim;
-                    }
-                    gte_stsxy3_f3(packet);
-                    gte_ldv0(corners[2]);
-                    gte_rtps();
-                    packet->color = color | 0x28000000;
-                    gte_nop();
-                    gte_avsz4_b();
-                    gte_stotz(&depth);
-                    depth <<= 2;
-                    do {
-                        gte_stsxy(&packet->xy3);
-                    } while (0);
-                    order = (depth + offset) >> 5;
-                    depth = order;
-                    ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
-                } while (0);
+                    packet = (FlatQuad *)(mode + 1);
+                    word = ((u32)packet & 0xFFFFFF) | 0x1000000;
+                    mode->tag = word;
+                    word = (flags & MATERIAL_BLEND_MODE) | 0xE1000000;
+                    mode->mode = word;
+                } else {
+                    packet = SCRATCHPAD->nextPrim;
+                }
+                gte_stsxy3_f3(packet);
+                gte_ldv0(corners[2]);
+                gte_rtps();
+                packet->color = color | 0x28000000;
+                gte_nop();
+                gte_avsz4_b();
+                gte_stotz(&depth);
+                depth <<= 2;
+                gte_stsxy(&packet->xy3);
+                order = (depth + offset) >> 5;
+                depth = order;
+                ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
                 SCRATCHPAD->nextPrim = packet + 1;
             }
         }
@@ -1104,9 +1034,7 @@ void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
                     gte_avsz4_b();
                     gte_stotz(&depth);
                     depth <<= 2;
-                    do {
-                        gte_stsxy(&packet->xy3);
-                    } while (0);
+                    gte_stsxy(&packet->xy3);
                     gte_ldv3(&corners[0]->normal, &corners[1]->normal, &corners[3]->normal);
                     gte_ncct();
                     order = (depth + offset) >> 5;
@@ -1132,9 +1060,7 @@ void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
                     gte_avsz4_b();
                     gte_stotz(&depth);
                     depth <<= 2;
-                    do {
-                        gte_stsxy(&packet->xy3);
-                    } while (0);
+                    gte_stsxy(&packet->xy3);
                     gte_ldv0(&face->normal);
                     gte_nccs();
                     order = (depth + offset) >> 5;
@@ -1158,9 +1084,7 @@ void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
                     gte_avsz4_b();
                     gte_stotz(&depth);
                     depth <<= 2;
-                    do {
-                        gte_stsxy(&packet->xy3);
-                    } while (0);
+                    gte_stsxy(&packet->xy3);
                     gte_ldv3(&corners[0]->normal, &corners[1]->normal, &corners[3]->normal);
                     gte_ncct();
                     order = (depth + offset) >> 5;
@@ -1186,9 +1110,7 @@ void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
                     gte_avsz4_b();
                     gte_stotz(&depth);
                     depth <<= 2;
-                    do {
-                        gte_stsxy(&packet->xy3);
-                    } while (0);
+                    gte_stsxy(&packet->xy3);
                     gte_ldv0(&face->normal);
                     gte_nccs();
                     order = (depth + offset) >> 5;
@@ -1328,12 +1250,12 @@ again:
                 order = ((depth << 2) + objectOffset) >> 5;
                 depth = order;
                 FIND_SLOT(order, slot)
-                } while (0);
-            do {
+            } while (0);
+            {
                 u32 next = *slot;
                 packet->tag = (next & 0xFFFFFF) | 0x5000000;
                 *slot = (next & 0xFF000000) | ((u32)first & 0xFFFFFF);
-            } while (0);
+            }
             gte_stsxy(&packet->xy3);
             packet++;
         } while (--found != 0);
@@ -1362,6 +1284,8 @@ void func_80092FD4(ObjectNode *shadow)
     depth = (s16)shadow->unk5C; /* only on its way to width */
     height = (s16)shadow->unk5E;
     width = depth;
+    /* The two loops that run once were macros in the original: they keep the instructions in this
+     * order. */
     do {
         corners[0].vy = 0;
         corners[1].vy = 0;
@@ -1373,7 +1297,6 @@ void func_80092FD4(ObjectNode *shadow)
     corners[1].vz = height;
     corners[2].vx = width;
     corners[2].vz = -height;
-    /* These were macros in a loop too: it keeps the instructions in this order. */
     do {
         gte_ldv3(&corners[0], &corners[1], &corners[2]);
     } while (0);
@@ -1389,9 +1312,7 @@ void func_80092FD4(ObjectNode *shadow)
     gte_avsz4_b();
     gte_stotz(&depth);
     depth <<= 2;
-    do {
-        gte_stsxy(&packet->xy3);
-    } while (0);
+    gte_stsxy(&packet->xy3);
     GET_ORDER(depth, 0x40, order);
     ADD_PACKET(packet, 9, order);
     SCRATCHPAD->nextPrim = packet + 1;

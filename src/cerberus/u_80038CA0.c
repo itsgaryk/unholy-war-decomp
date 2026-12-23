@@ -249,8 +249,9 @@ void func_80039448(Object *object, Light *light)
     }
 }
 
-/* Sets the brightness of the lights and of the ambient light, negative for the usual ones. */
-s32 func_800394C8(Vec3 *position, s32 a, s32 brightness, s32 ambient, CVECTOR *color)
+/* Sets the brightness of the lights and of the ambient light, negative for the usual ones. A
+ * `radius` other than 0 also asks for the lights that reach a thing of that size at `position`. */
+s32 func_800394C8(Vec3 *position, s32 radius, s32 brightness, s32 ambient, CVECTOR *color)
 {
     Light **lights;
     Light *light;
@@ -264,7 +265,7 @@ s32 func_800394C8(Vec3 *position, s32 a, s32 brightness, s32 ambient, CVECTOR *c
     }
     if (SCRATCHPAD->unkB8 != 0) {
         if (SCRATCHPAD->unkB8 == 3) {
-            a = 0;
+            radius = 0;
             SCRATCHPAD->unkB9 = 3;
         }
         if (brightness != D_800DE730) {
@@ -289,7 +290,7 @@ s32 func_800394C8(Vec3 *position, s32 a, s32 brightness, s32 ambient, CVECTOR *c
         *(s32 *)&D_800DE738 = *(s32 *)color & 0xFFFFFF;
         SCRATCHPAD->unk14 |= 0x7FFFFFFF;
     }
-    D_800DE72C = a;
+    D_800DE72C = radius;
     if (D_800DE72C != 0) {
         D_800E01B8 = *position;
     }
@@ -346,7 +347,7 @@ void func_80039794(void)
 }
 
 /* Turns a vector with the matrix in the coprocessor. The registers depend on the do-while. */
-#define ROTATE_VECTOR(from, to)                                               \
+#define TURN_TO_VIEW(from, to)                                                \
     do {                                                                      \
         gte_ldv0(from);                                                       \
         gte_rtv0();                                                           \
@@ -379,13 +380,13 @@ s32 func_80039ACC(s32 count)
         row = g_lightDirections.m[0];
         while ((light = *used++) != NULL) {
             if (light->unk53 == 1) {
-                ROTATE_VECTOR(&light->direction, row);
+                TURN_TO_VIEW(&light->direction, row);
                 row += 3;
             } else {
                 distance.vx = (light->position.x - light->unk40.x - g_viewPosition.x) >> 5;
                 distance.vy = (light->position.y - light->unk40.y - g_viewPosition.y) >> 5;
                 distance.vz = (light->position.z - light->unk40.z - g_viewPosition.z) >> 5;
-                ROTATE_VECTOR(&distance, &light->direction);
+                TURN_TO_VIEW(&distance, &light->direction);
             }
         }
     }
