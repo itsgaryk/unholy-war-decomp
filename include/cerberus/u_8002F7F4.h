@@ -8,4 +8,15 @@ extern s16 D_800DFE58;
 void func_80031210(s16 value);
 s16 func_800311E8(void);
 
+/* A view that circles a target. */
+typedef struct {
+    s16 pitch;
+    s16 yaw;
+    u8 unk04[8];
+    Vec3 eye;
+    Vec3 target;
+} Orbit;
+
+void func_80030C04(Orbit *orbit, s32 distance, s32 flat, s32 rise);
+
 #endif

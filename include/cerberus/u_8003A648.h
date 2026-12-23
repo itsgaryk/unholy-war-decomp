@@ -154,4 +154,6 @@ void func_8003FF34(s32 arg0);
 void func_8003DE30(void);
 void func_8003C0A8(Face *face, Vec3 *centre);
 
+s32 func_8003BF58(CellRef *cell);
+
 #endif

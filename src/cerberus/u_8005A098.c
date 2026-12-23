@@ -1,11 +1,15 @@
 #include "common.h"
 #include "u_8005A098.h"
+#include "u_80037384.h"
+#include "u_8009D798.h"
 #include "u_800386AC.h"
 #include "u_80098270.h"
 #include "u_8007EC44.h"
 #include "u_8005E2E4.h"
 
 s8 D_800DE77C;
+s16 D_800DE784;
+s16 D_800DE786;
 u8 D_800DE9BC;
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A098);
@@ -122,7 +126,30 @@ void func_8005B010(void)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005B0D4);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005B718);
+void func_8005B718(void)
+{
+    s32 x;
+
+    func_80098D6C(0);
+    if (D_800DE784 == 0) {
+        D_800DE786 = func_8005CF68(D_800DE8BC, 2, -1, -1);
+    }
+    if (++D_800DE784 < 30) {
+        x = D_800DE784 * 260 / 30 - 100;
+    } else {
+        x = 160;
+    }
+    func_8009D7E8();
+    func_800986F0((x & 0xFFFF) | 0x780000, (s32)D_800DDCF4, 1, (s32)D_8011BF38);
+    if (D_800DE784 >= 31) {
+        if (D_800DE784 < 60) {
+            x = -((D_800DE784 - 30) * 260) / 30 + 420;
+        } else {
+            x = 160;
+        }
+        func_800986F0((x & 0xFFFF) | 0x840000, func_80038504(D_800DE9AC), 1, (s32)D_8011BF38);
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005B874);
 

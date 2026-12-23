@@ -141,7 +141,30 @@ void func_8003BF1C(void)
     }
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BF58);
+#else
+/* What is left: the original reads D_8011C1C9 after the pieces are stored, as in func_8003DE30. */
+s32 func_8003BF58(CellRef *cell)
+{
+    MapPiece *pieces[2];
+    MapCell *square;
+    Object *warrior;
+    s32 free;
+
+    if (func_8003D2F4(cell)) {
+        square = &D_800DE97C[cell->x][cell->y + (cell->x >> 1) + (cell->x & 1)];
+        pieces[0] = square->pieces[0];
+        pieces[1] = square->pieces[1];
+        warrior = func_800572CC(D_8011C1C9);
+        free = warrior == NULL || ((WarriorData *)warrior->data)->unk3D6 != 0;
+        if (!free || (pieces[0]->flags & 4)) {
+            return D_800DE97C[cell->x][cell->y + (cell->x >> 1) + (cell->x & 1)].unk08;
+        }
+    }
+    return 0x7FFFF000;
+}
+#endif
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C0A8);

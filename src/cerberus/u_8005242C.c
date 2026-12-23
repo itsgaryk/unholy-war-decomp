@@ -82,7 +82,34 @@ void func_80052548(Object *object, s16 target, s32 step)
 }
 #endif
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800525D4);
+#else
+/* What is left: registers around the calls of TurnTowards' arguments. */
+void func_800525D4(Object *object, Vec3 *velocity, s32 maxTurn)
+{
+    s16 current;
+    s16 target;
+    s16 heading;
+
+    if ((u32)(velocity->x + 0x20) > 0x40 || (u32)(velocity->z + 0x20) > 0x40) {
+        heading = func_8005BD64(-velocity->z, -velocity->x);
+    } else {
+        heading = object->targetHeading;
+    }
+    current = object->heading;
+    if (heading != current) {
+        target = heading & 0xFFF;
+        object->targetHeading = target;
+        if (current != 0x1000) {
+            object->heading = TurnTowards(current, target, maxTurn * 2);
+        } else {
+            object->heading = target;
+        }
+    }
+    func_8009EB70(&object->rotation, (s16)(object->heading + 0x800));
+}
+#endif
 
 void func_800526F0(Object **slot)
 {

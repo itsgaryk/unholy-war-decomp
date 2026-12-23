@@ -13,7 +13,8 @@ typedef struct {
 typedef struct {
     u8 unk00[5];
     s8 terrain;
-    u8 unk06[6];
+    u8 unk06[2];
+    s32 unk08;
     MapPiece *pieces[2];
     u8 unk14[0x14];
 } MapCell;

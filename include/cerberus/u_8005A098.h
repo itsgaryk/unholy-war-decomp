@@ -50,4 +50,10 @@ static __inline__ SfxSample *SoundSample(Object *object)
     return NULL;
 }
 
+extern u8 D_800DDCF4[];
+extern u8 D_8011BF38[];
+extern s16 D_800DE9AC;
+
+void func_8005B718(void);
+
 #endif
