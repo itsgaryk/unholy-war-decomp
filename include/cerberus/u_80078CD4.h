@@ -19,7 +19,9 @@ typedef struct {
 } MapCell;
 
 typedef struct {
-    u8 unk00[0x1C];
+    u8 unk00[4];
+    u32 unk04; /* shifted right by 5 it goes into Object.unk74 to unk7A */
+    u8 unk08[0x14];
     s32 width;
     s32 height;
 } Map;

@@ -31,7 +31,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_80050B24);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_80050DAC);
 
-void func_80051598(Object *object)
+__inline__ void func_80051598(Object *object)
 {
     s32 i = object->trackCount;
     ObjectTrack *track;
@@ -48,7 +48,7 @@ void func_80051598(Object *object)
     }
 }
 
-void func_800515DC(Object *object)
+__inline__ void func_800515DC(Object *object)
 {
     s32 i = object->channelCount;
     ObjectChannel *channel;
@@ -63,7 +63,13 @@ void func_800515DC(Object *object)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_80051614);
+void func_80051614(Object *object)
+{
+    object->flags &= ~8;
+    func_800350C4(object->unk60, 0);
+    func_80051598(object);
+    func_800515DC(object);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800516C0);
 
@@ -89,6 +95,55 @@ void func_800521F4(Object *object)
     object->unk4C = NULL;
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800521FC);
+#else
+/* What is left: the flag updates are done in steps that a plain s32 folds together; Object.flags is probably made of bit-fields there (include/object.h). */
+void func_800521FC(Object *object, s32 frames, s32 fadeIn)
+{
+    u8 alpha;
 
+    if (!fadeIn) {
+        if (!(object->flags & 0x100000)) {
+            object->flags = (object->flags & 0xFFF1FFFF) | 0x40000 | 0x100000;
+            object->red = 0x7F;
+        }
+        alpha = object->red - object->red / (frames + 1);
+    } else {
+        alpha = object->red + (0x7F - object->red) / (frames + 1);
+        if (frames == 0) {
+            object->flags = object->flags & 0xFFF1FFFF & 0xFFEFFFFF;
+        }
+    }
+    object->red = object->green = object->blue = alpha;
+}
+#endif
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800522EC);
+#else
+/* What is left: the flag updates are done in steps that a plain s32 folds together; Object.flags is probably made of bit-fields there (include/object.h). */
+s32 func_800522EC(Object *object, u16 time)
+{
+    if (object->flags & 0x01000000) {
+        object->timer--;
+        func_800521FC(object, object->timer, 0);
+        if (object->timer == 0) {
+            if (object->unk4C != NULL) {
+                object->unk4C->nodeFlags |= 0x40;
+            }
+            object->nodeFlags |= NODE_DELETE;
+            return 1;
+        }
+    } else {
+        object->timer = time;
+        object->unk90 = 0;
+        object->unk92 = 0;
+        if (object->unkC8 != NULL) {
+            object->unkC8->flags |= 1;
+        }
+        object->flags |= 0x01000500;
+    }
+    return 0;
+}
+#endif

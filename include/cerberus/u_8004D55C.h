@@ -2,6 +2,11 @@
 #define U_8004D55C_H
 
 #include "object.h"
+
+/* Not declared by any other header yet. */
+void func_800350C4(void *model, s32 frame);
+void func_80051614(Object *object);
+void func_800521FC(Object *object, s32 frames, s32 fadeIn);
 Object *func_800518CC(Object *model);
 s32 func_800522EC(Object *object, u16 time);
 void func_80051C98(Object *object);
