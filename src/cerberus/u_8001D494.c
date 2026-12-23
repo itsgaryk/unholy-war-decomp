@@ -179,7 +179,116 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001DBAC);
+/* Draws the props that a camera sees. A prop can have more parts, which follow it in the list with
+ * an unk56 not above 0. */
+void func_8001DBAC(void)
+{
+    SVECTOR eye;
+    Prop *prop;
+    Prop *next;
+    Prop *model;
+    Prop *part;
+    Camera *camera;
+    s32 i;
+    s32 reach;
+    s8 ready; /* the matrices are set for this camera */
+
+    prop = D_800DE988->props;
+    while (prop != NULL) {
+        next = prop->next;
+        prop->flags |= 1;
+        if (prop->flags & 0x200) {
+            /* the parts are hidden with the prop, or shown again */
+            if (prop->nodeFlags & 0x81) {
+                if (!(next->nodeFlags & 1)) {
+                    prop = next;
+                    do {
+                        prop->nodeFlags |= 1;
+                        prop = prop->next;
+                    } while (prop != NULL && prop->unk56 < 0);
+                }
+            } else {
+                prop = next;
+                if (next->nodeFlags & 1) {
+                    do {
+                        prop->nodeFlags &= ~1;
+                        prop = prop->next;
+                    } while (prop != NULL && prop->unk56 < 0);
+                }
+            }
+        } else if (!(prop->nodeFlags & 0x81) && (s8)func_8001D090(&prop->position, prop->radius)) {
+            model = prop;
+            if (prop->unk56 <= 0) {
+                model = prop->vertices;
+            }
+            i = 0;
+            camera = D_80124764;
+            func_800350F0(model->unk60);
+            g_partMatrix = *(MATRIX *)&model->rotation;
+            do {
+                D_800DDD58 = camera;
+                ready = 0;
+                part = prop;
+                for (;;) {
+                    if ((camera->flags & 2) &&
+                        (s8)func_800394C8(&part->position, (s16)part->radius, -1, -1, NULL)) {
+                        s32 flags = part->flags;
+
+                        part->flags = flags & ~1;
+                        if (!(flags & 0x100)) {
+                            if (!ready) {
+                                ready = 1;
+                                do { /* the branches and registers need the loop */
+                                    WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);
+                                    GET_PART_VIEW(eye);
+                                    TURN_EYE(eye);
+                                } while (0);
+                            } else {
+                                gte_SetRotMatrix(&g_viewRotation);
+                            }
+                            SCRATCHPAD->unkA8 = (s32)(D_800DE988->unk98 + part->unk52 * 4);
+                            if ((g_flags & 2) && (model->flags & 0x40)) {
+                                func_8008EB34(model->vertices, (ModelFace *)part->faces,
+                                              part->faceCount);
+                            } else if (!(part->nodeFlags & 0x40)) {
+                                func_800907B0(model->vertices, (ModelFace *)part->faces,
+                                              part->faceCount);
+                            } else {
+                                func_8008FA38(model->vertices, (ModelFace *)part->faces,
+                                              part->faceCount);
+                                part->nodeFlags &= ~0x40;
+                            }
+                        }
+                    }
+                    next = part->next;
+                    if (next == NULL || next->unk56 > 0) {
+                        break;
+                    }
+                    part = next;
+                    if (camera == D_80124764) {
+                        next->flags |= 1;
+                    }
+                    eye.vx = next->position.x >> 8;
+                    eye.vy = next->position.y >> 8;
+                    eye.vz = next->position.z >> 8;
+                    reach = -(next->radius << 9);
+                    if ((u32)((PLANE_SIDE(camera->planes[PLANE_FRONT], eye) - reach) >> 4) <
+                            camera->range &&
+                        reach < PLANE_SIDE(camera->planes[PLANE_LEFT], eye) &&
+                        reach < PLANE_SIDE(camera->planes[PLANE_RIGHT], eye) &&
+                        reach < PLANE_SIDE(camera->planes[PLANE_TOP], eye) &&
+                        reach < PLANE_SIDE(camera->planes[PLANE_BOTTOM], eye)) {
+                        camera->flags |= 2;
+                    } else {
+                        camera->flags &= ~2;
+                    }
+                }
+                camera++;
+            } while (++i < 1);
+        }
+        prop = next;
+    }
+}
 
 /* Places an object that hangs on a part of another one: on the middle of a face, or on its origin.
  * Returns 0 if there is no such part, or if it is gone and the object goes too. */

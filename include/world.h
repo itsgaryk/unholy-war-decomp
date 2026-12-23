@@ -147,7 +147,7 @@ typedef struct Prop {
     Vec3 position;
     u8 unk40[0x11];
     u8 nodeFlags;
-    u8 unk52[2];
+    u16 unk52; /* its place in what World.unk98 is, times 4 */
     s16 faceCount; /* as in a Ground */
     s16 unk56;
     GroundFace *faces;
