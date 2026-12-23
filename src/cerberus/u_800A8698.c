@@ -676,8 +676,6 @@ void func_800AA8FC(void)
                         Plan *a;
 
                         for (j = 0, a = D_80118494[i]; j < count - 1; j++, a++) {
-                            Plan *b = a + 1;
-
                             if (a[0].score < a[1].score) {
                                 Plan swap = a[0];
 

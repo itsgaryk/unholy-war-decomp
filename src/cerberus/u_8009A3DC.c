@@ -391,7 +391,6 @@ void func_8009B180(PackedObject *object, ImageBank *bank)
     s32 *link;
     s32 offset;
     s32 i;
-    s32 index;
     s32 count;
     s32 channels;
     s32 sprites;

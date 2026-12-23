@@ -2052,8 +2052,6 @@ void func_800959F4(void)
 /* Plays the sound for what the menu has just done. */
 void func_80095B5C(void)
 {
-    SfxBank *bank;
-    s32 program;
 
     if (D_800E0AF8.unk08 != D_800E0AF8.unk09) {
         D_800E0AF8.unk09 = D_800E0AF8.unk08;
