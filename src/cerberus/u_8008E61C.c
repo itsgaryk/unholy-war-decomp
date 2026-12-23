@@ -1394,7 +1394,327 @@ void func_80092FD4(ObjectNode *shadow)
     SCRATCHPAD->nextPrim = packet + 1;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_80093278);
+/* The other two corners of an upright rectangle, from two opposite ones. */
+#define SET_OTHER_CORNERS(a, b, c, d)                                                              \
+    do {                                                                                           \
+        u32 c_ = ((u16 *)(b))[0] | (((s16 *)(a))[1] << 16);                                        \
+        u32 d_ = ((u16 *)(a))[0] | (((s16 *)(b))[1] << 16);                                        \
+                                                                                                   \
+        *(c) = c_;                                                                                 \
+        *(d) = d_;                                                                                 \
+    } while (0)
+
+/* The corners of an upright sprite, two of them projected. */
+#define SET_UPRIGHT_CORNERS(packet, turn)                                                          \
+    do {                                                                                           \
+        switch (turn) {                                                                            \
+        case 0:                                                                                    \
+            gte_stsxy01(&(packet)->xy0, &(packet)->xy3);                                           \
+            SET_OTHER_CORNERS(&(packet)->xy0, &(packet)->xy3, &(packet)->xy1, &(packet)->xy2);     \
+            break;                                                                                 \
+        case 1:                                                                                    \
+            gte_stsxy01(&(packet)->xy1, &(packet)->xy2);                                           \
+            SET_OTHER_CORNERS(&(packet)->xy2, &(packet)->xy1, &(packet)->xy0, &(packet)->xy3);     \
+            break;                                                                                 \
+        case 2:                                                                                    \
+            gte_stsxy01(&(packet)->xy3, &(packet)->xy0);                                           \
+            SET_OTHER_CORNERS(&(packet)->xy0, &(packet)->xy3, &(packet)->xy1, &(packet)->xy2);     \
+            break;                                                                                 \
+        case 3:                                                                                    \
+            gte_stsxy01(&(packet)->xy2, &(packet)->xy1);                                           \
+            SET_OTHER_CORNERS(&(packet)->xy2, &(packet)->xy1, &(packet)->xy0, &(packet)->xy3);     \
+            break;                                                                                 \
+        }                                                                                          \
+    } while (0)
+
+/* The corners of a sprite in a packet, and how much of a turn it has: 0 to 3 quarters. A tilted one
+ * has three corners projected and still needs the last, an upright one has only two opposite ones. */
+#define SET_SPRITE_CORNERS(packet, flags, turn, corner, last)                                      \
+    if ((flags) & SPRITE_TILTED) {                                                                 \
+        (corner)->vx = -width;                                                                     \
+        (corner)->vy = height;                                                                     \
+        (corner)->vz = 0;                                                                          \
+        switch (turn) {                                                                            \
+        case 0:                                                                                    \
+            gte_stsxy3(&(packet)->xy0, &(packet)->xy1, &(packet)->xy3);                            \
+            gte_ldv0(corner);                                                                      \
+            gte_rtps();                                                                            \
+            last = (u32 *)&(packet)->xy2;                                                          \
+            break;                                                                                 \
+        case 1:                                                                                    \
+            gte_stsxy3(&(packet)->xy2, &(packet)->xy0, &(packet)->xy1);                            \
+            gte_ldv0(corner);                                                                      \
+            gte_rtps();                                                                            \
+            last = (u32 *)&(packet)->xy3;                                                          \
+            break;                                                                                 \
+        case 2:                                                                                    \
+            gte_stsxy3(&(packet)->xy3, &(packet)->xy2, &(packet)->xy0);                            \
+            gte_ldv0(corner);                                                                      \
+            gte_rtps();                                                                            \
+            last = (u32 *)&(packet)->xy1;                                                          \
+            break;                                                                                 \
+        case 3:                                                                                    \
+            gte_stsxy3(&(packet)->xy1, &(packet)->xy3, &(packet)->xy2);                            \
+            gte_ldv0(corner);                                                                      \
+            gte_rtps();                                                                            \
+            last = (u32 *)&(packet)->xy0;                                                          \
+            break;                                                                                 \
+        }                                                                                          \
+        gte_stsxy(last);                                                                           \
+    } else {                                                                                       \
+        SET_UPRIGHT_CORNERS(packet, turn);                                                         \
+    }
+
+/* Steps of func_80093278 that the original has as macros. */
+#define SET_ROTATION(matrix)                                                                       \
+    do {                                                                                           \
+        gte_SetRotMatrix(matrix);                                                                  \
+    } while (0)
+
+#define SET_PART_POSITION()                                                                        \
+    do {                                                                                           \
+        gte_ldtr(g_partToView.t[0] >> 5, g_partToView.t[1] >> 5, g_partToView.t[2] >> 5);          \
+    } while (0)
+
+#define STORE_VECTOR(to)                                                                           \
+    do {                                                                                           \
+        gte_stsv(to);                                                                              \
+    } while (0)
+
+#define SET_SVECTOR(to, x, y, z)                                                                   \
+    do {                                                                                           \
+        (to)->vx = x;                                                                              \
+        (to)->vy = y;                                                                              \
+        (to)->vz = z;                                                                              \
+    } while (0)
+
+/* An upright rectangle around the middle, as two opposite corners. */
+#define SET_OPPOSITE_CORNERS(corners, width, height)                                               \
+    do {                                                                                           \
+        (corners)[0].vx = width;                                                                   \
+        (corners)[0].vy = height;                                                                  \
+        (corners)[0].vz = 0;                                                                       \
+        (corners)[1].vx = -width;                                                                  \
+        (corners)[1].vy = -height;                                                                 \
+        (corners)[1].vz = 0;                                                                       \
+    } while (0)
+
+/* Words is the distance in words from one set of texture coordinates in the packet to the next. */
+#define SET_SPRITE_UVS(packet, material, words)                                                    \
+    do {                                                                                           \
+        if (!((material)->flags & (MATERIAL_MOVES | MATERIAL_SHINY))) {                            \
+            SET_QUAD_UVS(packet, material);                                                        \
+        } else {                                                                                   \
+            func_8008E61C(material, NULL, &(packet)->uv0, words);                                  \
+        }                                                                                          \
+    } while (0)
+
+#define FIND_SPRITE_SLOT(order, slot)                                                              \
+    do {                                                                                           \
+        FIND_SLOT(order, slot);                                                                    \
+    } while (0)
+
+#define SET_SLOT(slot, next, packet)                                                               \
+    do {                                                                                           \
+        *(slot) = ((next) & 0xFF000000) | ((u32)(packet) & 0xFFFFFF);                              \
+    } while (0)
+
+/* Puts a packet of so many words at a place in the ordering table. */
+#define ADD_SPRITE(packet, slot, next, words)                                                      \
+    do {                                                                                           \
+        (next) = *(slot);                                                                          \
+        (packet)->tag = ((next) & 0xFFFFFF) | ((words) << 24);                                     \
+        SET_SLOT(slot, next, packet);                                                              \
+    } while (0)
+
+#define LOAD_COLOR(color)                                                                          \
+    do {                                                                                           \
+        gte_ldrgb(color);                                                                          \
+    } while (0)
+
+#define STORE_NEXT_COLOR(to)                                                                       \
+    do {                                                                                           \
+        gte_strgb(to);                                                                             \
+        (to)++;                                                                                    \
+    } while (0)
+
+/* Draws a sprite of the object: a flat rectangle that looks at the camera, at g_viewPosition. */
+void func_80093278(ObjectNode *node)
+{
+    SpriteNode *sprite = (SpriteNode *)node;
+    union {
+        SVECTOR corners[4];
+        RotMatrix matrix;
+        struct {
+            SVECTOR corner;
+            SVECTOR normal;
+            u32 colors[4];
+        } light;
+    } work;
+    u32 color; /* then what the ordering table had, then the level for the lights */
+    s32 depth; /* also the way of blending, and a counter */
+    u32 lit;
+    s16 width;
+    s16 height;
+    u16 flags;
+    s32 turn;
+    s32 angle;
+    s32 order;
+    u32 *at; /* the last corner, then the place in the ordering table, then the colours */
+    Material *material;
+
+    WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);
+    width = sprite->width;
+    height = sprite->height;
+    if (*(s32 *)&sprite->place != 0 || sprite->place.vz != 0) {
+        MUL_MATRIX0(&sprite->rotation, &g_partToView);
+        gte_ldv0(&sprite->place);
+        gte_rtv0();
+        STORE_VECTOR(&work.corners[0]);
+        g_partToView.t[0] += work.corners[0].vx * width >> 2;
+        g_partToView.t[1] += work.corners[0].vy * height >> 2;
+        g_partToView.t[2] += work.corners[0].vz << 5;
+        SET_ROTATION(&g_worldToView);
+    }
+    SET_PART_POSITION();
+    flags = sprite->flags;
+    if ((flags & SPRITE_TILTED) || (angle = D_800DDD58->view.unk04) != 0) {
+        if (flags & SPRITE_TILTED) {
+            func_8009D9D8(&g_partToView, func_8005BD64(g_viewPosition.z - g_eyePosition.z,
+                g_viewPosition.x - g_eyePosition.x));
+        } else {
+            flags |= SPRITE_TILTED;
+            func_8009EC3C((RotMatrix *)&g_partToView, -angle + 0x800);
+            gte_SetRotMatrix(&g_partToView);
+        }
+        SET_SVECTOR(&work.corners[0], -width, -height, 0);
+        SET_SVECTOR(&work.corners[1], width, -height, 0);
+        SET_SVECTOR(&work.corners[2], width, height, 0);
+        gte_ldv3(&work.corners[0], &work.corners[1], &work.corners[2]);
+    } else {
+        gte_ldrotidentity();
+        SET_OPPOSITE_CORNERS(work.corners, width, height);
+        gte_ldv01(&work.corners[0], &work.corners[1]);
+    }
+    gte_rtpt();
+    material = sprite->material;
+    turn = (flags & 0x180) >> 7;
+    if ((SCRATCHPAD->unkA4 & 0x1000000) || (flags & SPRITE_FLAT_LIGHT)) {
+        u32 *effect;
+        POLY_FT4 *packet = SCRATCHPAD->nextPrim;
+
+        SET_SPRITE_UVS((TexturedQuad *)packet, material, 2);
+        effect = (u32 *)&g_scratch.unkA4;
+        color = material->color;
+        if (*effect & 0x1000000) {
+            depth = *effect >> 29;
+            if (depth != 0) {
+                color |= PACKET_BLEND;
+                packet->tpage &= ~MATERIAL_BLEND_MODE;
+                packet->tpage |= (depth - 1) << 5;
+            }
+            ((TexturedQuad *)packet)->color = (color & 0xFF000000) | (*effect & 0xFFFFFF);
+        } else {
+            ((TexturedQuad *)packet)->color = (color & 0xFF000000) | func_80038CA0((CVECTOR *)&color);
+        }
+        SET_SPRITE_CORNERS((TexturedQuad *)packet, flags, turn, &work.corners[0], at);
+        gte_stsz1(&depth);
+        order = (depth + D_800DDD58->unk02) >> 5;
+        depth = order;
+        FIND_SPRITE_SLOT(order, at);
+        ADD_SPRITE(packet, at, color, 9);
+        SCRATCHPAD->nextPrim = packet + 1;
+    } else {
+        ShadedTexturedQuad *packet = SCRATCHPAD->nextPrim;
+
+        SET_SPRITE_UVS(packet, material, 3);
+        SET_SPRITE_CORNERS(packet, flags, turn, &work.corners[0], at);
+        gte_stsz1(&depth);
+        order = (depth + D_800DDD58->unk02) >> 5;
+        depth = order;
+        FIND_SPRITE_SLOT(order, at);
+        ADD_SPRITE(packet, at, color, 12);
+        if (*(s32 *)&sprite->place != 0 || sprite->place.vz != 0) {
+            TRANSPOSE_MATRIX((RotMatrix *)&g_worldToView, &work.matrix);
+            gte_SetRotMatrix(&work.matrix);
+            APPLY_MATRIX(g_partToView.t, &g_viewPosition);
+            VEC_ADD(&g_viewPosition, &g_viewPosition, &g_eyePosition);
+        }
+        color = material->color;
+        at = work.light.colors;
+        if (flags & SPRITE_TILTED) {
+            TRANSPOSE_MATRIX((RotMatrix *)&g_partToView, &work.matrix);
+            gte_MulMatrix0(&work.matrix, &g_worldToView, &g_viewRotation);
+            func_80039ACC(0);
+        } else if (func_80039ACC((color & 0xFFFFFF) == 0x808080 ? 1 : -1) < 0) {
+            at = D_800C5FC8;
+            if (D_800DDD58->flags & 4) {
+                goto lit;
+            }
+            D_800DDD58->flags |= 4;
+        }
+        lit = color | 0x10000000;
+        LOAD_COLOR(&lit);
+        color = (material->flags >> 24) << 4;
+        work.light.corner.vz = 0;
+        for (depth = 4; depth != 0; depth--) {
+            switch (depth) {
+            case 4:
+                work.light.corner.vx = width;
+                work.light.corner.vy = -height;
+                work.light.normal.vx = 0x93C;
+                work.light.normal.vy = -0x93C;
+                work.light.normal.vz = -0x93C;
+                break;
+            case 3:
+                work.light.normal.vx = -0x93C;
+                work.light.corner.vx -= (width << 1);
+                break;
+            case 2:
+                work.light.normal.vy = 0x93C;
+                work.light.corner.vy += (height << 1);
+                break;
+            case 1:
+                work.light.normal.vx = 0x93C;
+                work.light.corner.vx += (width << 1);
+                break;
+            }
+            func_80039D50(&work.light.corner, color);
+            gte_ldv0(&work.light.normal);
+            gte_nccs();
+            STORE_NEXT_COLOR(at);
+        }
+        at -= 4;
+    lit:
+        switch (turn) {
+        case 0:
+            packet->color0 = at[0];
+            packet->color1 = at[1];
+            packet->color2 = at[2];
+            packet->color3 = at[3];
+            break;
+        case 1:
+            packet->color1 = at[0];
+            packet->color2 = at[1];
+            packet->color3 = at[2];
+            packet->color0 = at[3];
+            break;
+        case 2:
+            packet->color2 = at[0];
+            packet->color3 = at[1];
+            packet->color0 = at[2];
+            packet->color1 = at[3];
+            break;
+        case 3:
+            packet->color3 = at[0];
+            packet->color0 = at[1];
+            packet->color1 = at[2];
+            packet->color2 = at[3];
+            break;
+        }
+        SCRATCHPAD->nextPrim = packet + 1;
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_800942EC);
 
