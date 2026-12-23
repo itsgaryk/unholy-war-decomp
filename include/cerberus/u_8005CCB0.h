@@ -5,6 +5,13 @@
 #include "types.h"
 #include "u_8009D0BC.h"
 
+/* Which sound has a sound effect voice. */
+typedef struct {
+    SfxSample *sample;
+    u32 started;
+    u32 priority;
+} SfxOwner;
+
 /* What one sound effect voice is playing. */
 typedef struct {
     SfxSample *sample;
@@ -13,7 +20,7 @@ typedef struct {
 } SfxSlot;
 
 extern SfxSlot D_800E0494[SFX_VOICES];
-extern SfxSlot D_800E0594[SFX_VOICES];
+extern SfxOwner D_800E0594[SFX_VOICES];
 extern s16 D_800C9FB0; /* sound effect volume */
 
 extern SfxBank *D_800DE8BC;

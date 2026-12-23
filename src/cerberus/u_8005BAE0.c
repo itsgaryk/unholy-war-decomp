@@ -1,4 +1,5 @@
 #include "common.h"
+#include "u_8005C068.h"
 #include "u_8005BAE0.h"
 
 s32 D_800DDCFC; /* random number seed */
@@ -195,4 +196,27 @@ s16 func_8005BED8(s32 adjacent, s32 hypotenuse)
 }
 #endif
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005BAE0", func_8005BFA4);
+#else
+/* What is left: the pan test copies the register before masking it. */
+/* Starts a sample on a voice. A pan of 0 means the middle. */
+void func_8005BFA4(SfxSample *sample, u16 voice, s32 arg2, s32 arg3, s32 frequency, s32 level, s32 pan)
+{
+    u16 side = pan;
+
+    level >>= 4;
+    if (frequency == 0) {
+        frequency = sample->frequency;
+    }
+    if ((u16)side) {
+        side = pan - 1;
+    } else {
+        side = 4;
+    }
+    func_8009D278(voice, level);
+    func_8009D188(voice, side);
+    func_8009D330(voice, frequency);
+    func_8009D384(voice, sample, sample->unk6, arg2, arg3);
+}
+#endif
