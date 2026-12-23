@@ -60,6 +60,9 @@ foreach(target game unholy-war)
 endforeach()
 
 if(WIN32)
+    enable_language(RC)
+    target_sources(unholy-war PRIVATE unholy-war.rc)
+
     include(FetchContent)
     FetchContent_Declare(sdl
         URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.14/SDL3-devel-3.4.14-mingw.tar.gz
