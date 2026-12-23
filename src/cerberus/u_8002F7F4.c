@@ -13,7 +13,37 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_800303A8);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_8003083C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80030B44);
+void func_80030B44(ObjectNode *node)
+{
+    KeyTrack *track = node->anim.track;
+    Vec3 value;
+    u32 old;
+    u32 end;
+
+    if (track != NO_TRACK) {
+        old = track->time;
+        end = KEY_TIME(track->length);
+        track->time = old + 0x80;
+        if (track->time >= end) {
+            if (!(track->flags & 2)) {
+                if (track->time > end) {
+                    track->time = old;
+                    if (old == end) {
+                        return;
+                    }
+                    track->time = end;
+                }
+            } else if ((s32)track->time < 0) {
+                track->time += end;
+            } else {
+                track->time = 0;
+            }
+        }
+        func_8002D78C(track->time, track, &value);
+        node->unk5C = value.x >> 5;
+        node->unk5E = value.y >> 5;
+    }
+}
 
 void func_80030C04(Orbit *orbit, s32 distance, s32 flat, s32 rise)
 {
@@ -59,7 +89,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80030EF0);
 
 s32 func_800311E8(void)
 {
-    if (g_scratch.flags & 0x10) {
+    if (g_flags & 0x10) {
         return 1;
     }
     return D_800DFE58;

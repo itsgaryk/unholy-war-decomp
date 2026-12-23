@@ -20,6 +20,13 @@ typedef struct {
         (to)->z = (a)->z + (b)->z;                                            \
     } while (0)
 
+#define VEC_SUB(to, a, b)                                                     \
+    do {                                                                      \
+        (to)->x = (a)->x - (b)->x;                                            \
+        (to)->y = (a)->y - (b)->y;                                            \
+        (to)->z = (a)->z - (b)->z;                                            \
+    } while (0)
+
 /* The 64-bit product a * b, shifted right. One block of inline assembly in the original: all of its
  * uses, over 800 of them, have these six instructions in a row. */
 #define FixedMul(a, b, shift)                                                                      \
@@ -32,6 +39,13 @@ typedef struct {
                          : "r"(low_), "r"(high_), "n"(shift), "n"(32 - (shift)));                  \
         low_;                                                                                      \
     })
+
+#define VEC_SCALE(to, a, factor, shift)                                       \
+    do {                                                                      \
+        (to)->x = FixedMul((a)->x, factor, shift);                            \
+        (to)->y = FixedMul((a)->y, factor, shift);                            \
+        (to)->z = FixedMul((a)->z, factor, shift);                            \
+    } while (0)
 
 /* The dot product of two Vec3, each term shifted right by 12. Inline assembly in the original too. */
 #define VEC_DOT(a, b)                                                         \

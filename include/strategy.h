@@ -32,8 +32,7 @@ typedef struct CellRef {
 
 /* One cell of the map. It lies on two faces of the ground. */
 typedef struct {
-    s16 unk00;
-    u8 unk02[2];
+    s32 unk00;
     u8 unk04; /* bits */
     s8 terrain; /* 0: no cell */
     s16 unk06;
@@ -89,8 +88,7 @@ typedef struct {
     MapPos pos;
 } CellEffect;
 
-/* What the game keeps of a match in strategy mode. It is saved as a whole (func_80079D40), and the
- * two teams follow it in memory. */
+/* What the game keeps of a match in strategy mode. It is saved as a whole (func_80079D40). */
 typedef struct {
     s8 highlight; /* highlight the units with a bit in both masks */
     s8 side;      /* whose turn it is? Negative before the first */
@@ -139,7 +137,7 @@ typedef struct {
     s32 unk04; /* both grow by the income of the turn (func_8007845C) */
     s32 unk08;
     s32 unk0C;
-    u8 unk10[4];
+    s32 unk10; /* pieces of the other side taken? (func_8003DF18) */
     Home home;
 } TeamHeader;
 
@@ -151,12 +149,13 @@ typedef struct {
     s32 unk04;
     s32 unk08;
     s32 unk0C;
-    u8 unk10[4];
+    s32 unk10; /* pieces of the other side taken? (func_8003DF18) */
     Home home;
     TeamUnit units[TEAM_SLOTS]; /* from TEAM_UNITS on: cleared when a match is loaded */
 } Team;
 
-/* The match that is being played. */
+/* The match being played. The original reaches the teams from the address of state.side
+ * (func_8003C788, func_8003F3FC), so it is one variable. */
 typedef struct {
     MatchState state;
     Team teams[2];
@@ -189,7 +188,7 @@ typedef struct {
 typedef struct {
     s16 power;
     u8 unk02[4];
-    s16 unk06;
+    s16 unk06; /* may enter terrain with effect 7 (func_8003FB30) */
     PowerCost special;
     TerrainRule terrain[16]; /* by MapCell.terrain */
 } PieceInfo;
@@ -266,7 +265,7 @@ extern Ground *D_800DE984; /* the ground of the map */
 extern s32 D_800DE9C4;     /* how many of D_8011CFEC are used */
 extern MapPos D_8011CFEC[];
 extern Match D_8011C1C8;
-extern Team D_8011C5B4[2];
+extern Team D_8011C5B4[2]; /* D_8011C1C8.teams: some functions name it by itself */
 extern SelectState D_800E06FC[];
 
 /* Objects shown on the map, 0 if there is none. */

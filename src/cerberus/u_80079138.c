@@ -48,10 +48,10 @@ static __inline__ void FirePower(void)
     if (weapon != NULL) {
         WeaponSlot slot;
 
-        slot.unk04 = 0;
+        slot.key = 0;
         slot.weapon = weapon;
         slot.unk08 = 0;
-        slot.unk0C = 0;
+        slot.target = NULL;
         slot.unk10 = 0;
         func_800449C8(object, object, &slot);
         D_800E090C.unk04 = 0;
@@ -140,7 +140,7 @@ void func_80079D40(SavedMatch *slots, s32 index)
         slot->teams[i].header = *(TeamHeader *)&D_8011C1C8.teams[i];
         *(UnitList *)slot->teams[i].units = *(UnitList *)D_8011C1C8.teams[i].units;
     }
-    if (SCRATCHPAD->flags2 & 0x440000) {
+    if (g_flags2 & 0x440000) {
         slot->state.side = -1;
     }
 }
@@ -306,7 +306,7 @@ s32 func_8007C440(s32 event, MapPos *pos)
         s32 text;
 
         func_8007B608(pos, -150, 0);
-        text = D_8011BF0C->character == 3 ? 55 : 64;
+        text = D_8011BF0C[0]->character == 3 ? 55 : 64;
         SET_POWER_TEXT(text);
         return 0;
     }
@@ -360,8 +360,8 @@ s32 func_8007C740(s32 event, MapPos *pos)
     if (event == POWER_USE) {
         s32 text;
 
-        func_8007867C(pos, D_8011BF0C->character);
-        text = D_8011BF0C->character == 5 ? 57 : 65;
+        func_8007867C(pos, D_8011BF0C[0]->character);
+        text = D_8011BF0C[0]->character == 5 ? 57 : 65;
         SET_POWER_TEXT(text);
         return 0;
     }

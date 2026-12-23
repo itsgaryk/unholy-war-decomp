@@ -2,6 +2,9 @@
 #define U_8002F7F4_H
 
 #include "scratch.h"
+#include "object.h"
+
+void func_8002D78C(s32 time, KeyTrack *track, Vec3 *value);
 
 extern s16 D_800DFE58;
 

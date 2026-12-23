@@ -155,14 +155,14 @@ void func_8005D1B4(void)
     D_800DDD10[1] = func_80099E18(1);
     D_800DDD08[0] = D_800DDD00[0];
     D_800DDD08[1] = D_800DDD00[1];
-    flags = g_scratch.flags & 0xC;
+    flags = g_flags & 0xC;
     if (flags == 0) {
         D_800DDD00[1] = D_800DDD10[1];
         D_800DDD00[0] = D_800DDD10[0];
     } else if (flags == 0xC) {
         D_800DDD00[0] = func_8002CF00(0);
         D_800DDD00[1] = func_8002CF00(1);
-    } else if (g_scratch.flags & 4) {
+    } else if (g_flags & 4) {
         D_800DDD00[0] = func_8002CF00(0);
         D_800DDD00[1] = D_800DDD10[0];
     } else {
@@ -478,7 +478,7 @@ void func_8005DE80(Object *object)
         surface = func_800363F8(object->ground, object->groundIndex) - 1;
         if (surface >= 0
             && ((object->flags & 0x40)
-                || SCRATCHPAD->time % (D_800DE904->slots[surface].period + 1) == 0)) {
+                || g_time % (D_800DE904->slots[surface].period + 1) == 0)) {
             drop = func_80035204(D_800DE904->slots[surface].source);
             if (drop != NULL) {
                 drop->position = object->position;

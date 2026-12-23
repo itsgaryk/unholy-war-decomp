@@ -66,7 +66,7 @@ u32 func_8008B52C(u32 previous)
             continue;
         }
         if (count != 14 && count != 16 && pick == 14) {
-            if (!(g_scratch.flags2 & 0x10000) || previous == 15) {
+            if (!(g_flags2 & 0x10000) || previous == 15) {
                 continue;
             }
             return 15;
@@ -151,7 +151,7 @@ s32 func_8008DDAC(void)
     s32 flags;
 
     func_8008BBB8();
-    if (g_scratch.flags & 0x40000000) {
+    if (g_flags & 0x40000000) {
         D_800DE808 = 0;
         return 1;
     }
@@ -166,9 +166,9 @@ s32 func_8008DDAC(void)
         }
         return 0;
     case 3:
-        flags = g_scratch.flags2;
+        flags = g_flags2;
         if (flags & 0x20000) {
-            g_scratch.flags2 = flags | 0x0C000000;
+            g_flags2 = flags | 0x0C000000;
             func_8007ECE4();
         } else {
             func_8007ECE4();

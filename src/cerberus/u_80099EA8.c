@@ -20,7 +20,7 @@ void func_80099EA8(s8 demo)
 {
     s32 mode;
 
-    SCRATCHPAD->flags = 0;
+    g_flags = 0;
     mode = -1;
     if (demo != 0) {
         mode = 1;
@@ -80,7 +80,7 @@ s8 func_8009A070(void)
     start = GET_TIME();
     func_8005B0D4();
     D_800DE8F4 = GET_TIME() - start;
-    if (SCRATCHPAD->flags & 0x40000000) {
+    if (g_flags & 0x40000000) {
         return 0;
     }
     return 1;
@@ -108,7 +108,7 @@ int main(int argc, s32 *argv)
     }
     func_80099EA8(demo);
     D_800DE86C = 30;
-    SCRATCHPAD->flags |= 0x8000;
+    g_flags |= 0x8000;
     D_800DE868 = SCRATCHPAD->ticks;
     while (func_8009A070()) {
     }

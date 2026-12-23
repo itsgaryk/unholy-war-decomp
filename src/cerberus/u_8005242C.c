@@ -2,6 +2,39 @@
 #include "u_8004D55C.h"
 #include "u_8005240C.h"
 #include "u_8005242C.h"
+#include "u_80040340.h"
+#include "u_8005944C.h"
+#include "u_800634F0.h"
+#include "u_80098270.h"
+#include "gte.h"
+#include "u_8005CCB0.h"
+#include "u_800539F8.h"
+#include "u_8006082C.h"
+#include "settings.h"
+#include "u_8002F7F4.h"
+#include "u_8009CAB8.h"
+#include "u_8009CC78.h"
+#include "u_800386AC.h"
+#include "u_8009A3DC.h"
+#include "u_8003A648.h"
+
+s32 D_800DE93C;
+u8 *D_800DE774;
+u8 *D_800DE778;
+u8 *D_800DE8EC;
+
+/* An effect at a place, not moving yet. */
+static __inline__ void PlaceEffect(s32 index, Vec3 *position)
+{
+    Object *effect = func_800649F4(index);
+
+    if (effect != NULL) {
+        effect->flags |= 0x2000000;
+        effect->position = *position;
+        effect->lastPosition = effect->position;
+        effect->unk74 = effect->unk76 = effect->unk78 = effect->unk7A = 0x180;
+    }
+}
 
 void func_8005242C(Object *object)
 {
@@ -34,22 +67,25 @@ void func_80052454(Object *object, Object **from, Object **to)
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800524D0);
 #else
 /* What is left: register use and the order of the tests. func_80052548 is probably func_800524D0 inlined; no signature tried gives either. */
-s32 func_800524D0(s16 wanted, s16 current, s16 step)
+s16 func_800524D0(s32 target, s16 current, s16 range)
 {
-    s32 limit;
-    s32 distance;
+    s32 step;
+    s32 half;
+    s32 diff;
 
-    limit = step >> 1;
-    if (current != 0x1000 && limit < 0x800) {
-        distance = (limit + (wanted - current)) & 0xFFF;
-        if (step < distance) {
-            if (((distance - limit) & 0xFFF) > 0x800) {
-                return (current - limit) & 0xFFF;
+    if (current == 0x1000) { return target; }
+    step = range >> 1;
+    half = step;
+    if (half < 0x800) {
+        diff = (step + (target - current)) & 0xFFF;
+        if (diff > range) {
+            if (((diff - half) & 0xFFF) > 0x800) {
+                return (current - step) & 0xFFF;
             }
-            return (current + limit) & 0xFFF;
+            return (current + step) & 0xFFF;
         }
     }
-    return wanted;
+    return target;
 }
 #endif
 
@@ -120,16 +156,959 @@ void func_800526F0(Object **slot)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005273C);
+static __inline__ Object *AttachEffect(Object *object, s32 index)
+{
+    Object *effect = func_800649F4(index);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80052964);
+    if (effect != NULL) {
+        effect->flags &= ~0x800000;
+        effect->position = object->position;
+        func_80051EFC(effect, object, object, 0);
+        effect->lastPosition = effect->position;
+        effect->unk74 = effect->unk76 = effect->unk78 = effect->unk7A = 0x180;
+    }
+    return effect;
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80052BDC);
+void func_8005273C(Object *object, Object *pickup, MoverData *change)
+{
+    WarriorData *data = object->data;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80052E60);
+    switch (func_80059EF4(pickup)) {
+    case 1:
+        data->health += 160;
+        break;
+    case 2:
+    default:
+        change->unk0A += 300;
+        object->flags |= 0x8;
+        break;
+    case 3:
+        if (change->unk10 >= 0) {
+            change->unk10 += 180;
+        } else if (change->unk10 >= -9999) {
+            change->unk10 -= 180;
+        } else {
+            return;
+        }
+        if (data->unk4A8 == NULL) {
+            data->unk4A8 = AttachEffect(object, 6);
+        }
+        break;
+    case 4:
+        data->unk3D4 += 300;
+        if (data->unk4A4 == NULL) {
+            data->unk4A4 = AttachEffect(object, 5);
+        }
+        break;
+    case 5:
+        change->unk0C += 300;
+        break;
+    }
+    func_8005A098(pickup, 0, object);
+}
+
+static __inline__ s32 Sq(s32 x)
+{
+    return x * x;
+}
+
+s32 func_80052964(StartPlace *start, Vec3 *position, s32 pass)
+{
+    VECTOR offset;
+    RotMatrix saved;
+
+    if (pass == 0) {
+        ScenePlace *place = start->place;
+
+        if (place == NULL) {
+            return 0;
+        }
+        offset.vx = func_8005BAE0() % (place->sizeX * 2) - place->sizeX;
+        offset.vy = func_8005BAE0() % (place->sizeY * 2) - place->sizeY;
+        offset.vz = func_8005BAE0() % (place->sizeZ * 2) - place->sizeZ;
+        offset.vx <<= 5;
+        offset.vy <<= 5;
+        offset.vz <<= 5;
+        do {
+            gte_ReadRotMatrix(&saved);
+        } while (0);
+        gte_SetRotMatrix(&place->rotation);
+        ApplyRotMatrixLV(&offset, (VECTOR *)position);
+        gte_SetRotMatrix(&saved);
+        position->x += place->position.x;
+        position->y += place->position.y;
+        position->z += place->position.z;
+    } else if (pass == 1) {
+        if (start->place == NULL && start->near != NULL) {
+            offset.vx = position->x - start->near->position.x;
+            offset.vy = position->y - start->near->position.y;
+            offset.vz = position->z - start->near->position.z;
+            offset.vx >>= 12;
+            offset.vz >>= 12;
+            offset.vx = Sq(offset.vx) + Sq(offset.vz);
+            if (offset.vx < 40 * 40) {
+                return 0;
+            }
+            if (offset.vx > 50 * 50) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+void func_80052BDC(Object *object, Object *near, s32 kind)
+{
+    ScenePlace *places[32];
+    StartPlace start;
+    struct {
+        ScenePlace *place;
+        s32 distance;
+    } sorted[32];
+    VECTOR delta;
+    ScenePlace *place;
+    s32 distance;
+    s32 count = 0;
+    s32 i;
+    s32 j;
+    s32 k;
+
+    for (place = D_800DE988->unk68[5]; place != NULL; place = place->next) {
+        if (place->unk53 == PLACE_START && place->unk5C == kind) {
+            places[count++] = place;
+        }
+    }
+    if (count != 0) {
+        if (near != NULL) {
+            func_80098F48((u8 *)sorted, 0, sizeof(sorted));
+            for (i = 0; i < count; i++) {
+                delta.vx = places[i]->position.x - near->position.x;
+                delta.vy = places[i]->position.y - near->position.y;
+                delta.vz = places[i]->position.z - near->position.z;
+                delta.vx >>= 12;
+                delta.vz >>= 12;
+                distance = delta.vx * delta.vx + delta.vz * delta.vz;
+                for (j = 0; j < i; j++) {
+                    if (distance < sorted[j].distance) {
+                        for (k = i; k > j; k--) {
+                            sorted[k] = sorted[k - 1];
+                        }
+                        break;
+                    }
+                }
+                {
+                    ScenePlace *found = places[i];
+
+                    sorted[j].distance = distance;
+                    sorted[j].place = found;
+                }
+            }
+            for (i = 0; i < count; i++) {
+                if (sorted[i].distance >= 80 * 80) {
+                    start.place = sorted[i].place;
+                    break;
+                }
+            }
+            if (i == count) {
+                start.place = sorted[count - 1].place;
+            }
+        } else {
+            start.place = places[func_8005BAE0() % count];
+        }
+    } else {
+        start.place = NULL;
+        start.near = near;
+    }
+    func_80036D84(object, (Object *)&start, func_80052964);
+}
+
+void func_80052E60(Object *object, Vec3 *to, s32 frames)
+{
+    Object search;
+    WarriorData *data = object->data;
+
+    if (to != NULL) {
+        data->entry.position = *to;
+    } else {
+        search.ground = NULL;
+        search.flags = 0;
+        search.unk92 = OBJECT_WARRIOR;
+        func_80052BDC(&search, NULL, data->side->side);
+        data->entry.position = search.position;
+    }
+    data->entry.delay = frames;
+    if ((s16)frames < 0) {
+        frames = -frames;
+        PlaceEffect(2, &object->position);
+    }
+    data->entry.velocity = object->velocity;
+    VEC_SUB(&object->velocity, &data->entry.position, &object->position);
+    VEC_SCALE(&object->velocity, &object->velocity, 0x1000000 / (frames << 12), 12);
+    object->flags |= 0x100;
+    object->unk90 = 0;
+    object->unk91 = 3;
+    object->unk92 = 0;
+    object->nodeFlags |= NODE_VISIBLE;
+    data->unk410 = NULL;
+    data->unk408 = 0;
+    data->unk400 = NULL;
+    func_800438DC(data->weapons, 3, data->energy);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800530AC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005337C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80053710);
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800539F8);
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800541D4);
+
+void func_800545F8(s32 value)
+{
+    D_800DE93C = value;
+}
+
+/* Lowers D_800DE93C by the given amount and keeps it between 0 and 0x1000 (1.0). */
+void func_80054604(s32 amount)
+{
+    D_800DE93C -= amount;
+    if (D_800DE93C <= 0) {
+        D_800DE93C = 0;
+    } else if (D_800DE93C > 0x1000) {
+        D_800DE93C = 0x1000;
+    }
+}
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005463C);
+
+void func_80054B58(Object *object)
+{
+    WarriorData *data = object->data;
+    s32 i;
+
+    ReleaseObject(&data->unk4A8);
+    ReleaseObject(&data->unk4A4);
+    for (i = 19; i >= 0; i--) {
+        data->mover.changes[i].frames = 0;
+    }
+    if (data->side->character == 13) {
+        func_80089398(object);
+    }
+}
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80054C14);
+
+s16 func_80054F5C(Vec3 *direction, s32 buttons)
+{
+    s32 angle;
+    s16 heading;
+
+    if (buttons & 0xFFFF0000) {
+        angle = func_8005BC74(-((buttons >> 24) << 5), -(((buttons << 8) >> 24) << 5));
+    } else {
+        switch ((u32)(buttons & 0xF000)) {
+        case 0x1000:
+            angle = 0;
+            break;
+        case 0x9000:
+            angle = 0x200;
+            break;
+        case 0x8000:
+            angle = 0x400;
+            break;
+        case 0xC000:
+            angle = 0x600;
+            break;
+        case 0x4000:
+            angle = 0x800;
+            break;
+        case 0x6000:
+            angle = 0xA00;
+            break;
+        case 0x2000:
+            angle = 0xC00;
+            break;
+        case 0x3000:
+            angle = 0xE00;
+            break;
+        default:
+            direction->z = 0;
+            direction->y = 0;
+            direction->x = 0;
+            return 0x1000;
+        }
+    }
+    heading = angle + (D_8012476A - D_8012476C);
+    direction->x = func_8005BC24(heading) >> 2;
+    direction->y = 0;
+    direction->z = func_8005BC24(0x400 - heading) >> 2;
+    return heading;
+}
+
+s32 func_800550D8(Object *object, WarriorData *data, s8 held)
+{
+    Object *clone;
+
+    if (data->mover.totals[5] != 0) {
+        if (held) {
+            object->flags |= 0x4000000;
+            data->unk4B8 = (Object *)data->mover.totals[5];
+            data->unk4BC = func_80043604(data->unk4B8);
+            object->velocity.x = object->velocity.y = object->velocity.z = 0;
+            object->heading = object->targetHeading = (object->heading + 0x40) & 0xFFF;
+            func_8009EB70(&object->rotation, object->heading + 0x800);
+            return 1;
+        }
+        if (object->flags & 0x4000000) {
+            return 0;
+        }
+        data->unk4B8->timer = 1;
+    } else {
+        if (held) {
+            return 0;
+        }
+        if (!(object->flags & 0x4000000)) {
+            return 0;
+        }
+        object->flags &= ~0x4000000;
+    }
+    func_800443A4(object, data->unk4BC);
+    clone = data->side->unk8C;
+    if (clone != NULL) {
+        clone->nodeFlags &= ~NODE_FREE;
+        clone = func_800518CC(clone);
+        if (clone != NULL) {
+            *(MATRIX *)&clone->rotation = *(MATRIX *)&object->rotation;
+            clone->lastPosition = clone->position;
+            clone->flags = ((clone->flags | 0xC100500) & ~0xE0000) | 0x40000;
+            clone->unk74 = clone->unk76 = clone->unk78 = clone->unk7A = 0x500;
+            clone->timer = 30;
+            clone->unk91 = 11;
+            clone->unkA4.value = 1;
+            *(u32 *)&clone->red = 0x808080;
+            clone->unk7C = NULL;
+        }
+    }
+    return 0;
+}
+
+void func_800552C4(Object *object, WarriorData *data)
+{
+    s32 input = data->mover.input;
+    Vec3 velocity;
+    s32 i;
+
+    if ((s8)func_800550D8(object, data, 1)) {
+        input |= 0xF000;
+    }
+    if (g_flags & 0xC00000) {
+        velocity.x = velocity.y = velocity.z = 0;
+        func_800525D4(object, &velocity, data->mover.unk12);
+        for (i = 6; i >= 0; i--) {
+            data->mover.effects[i].unk00 = NULL;
+        }
+    } else if (input == -1) {
+        for (i = 6; i >= 0; i--) {
+            data->mover.effects[i].unk00 = NULL;
+        }
+    } else {
+        if ((input & 0xA000) == 0xA000) {
+            if (!(g_flags & 2)) {
+                velocity = object->velocity;
+                velocity.y = 0;
+            } else {
+                velocity = object->unk40;
+                input &= ~0xA000;
+                velocity.y = 0;
+            }
+            func_8009D838(velocity.x, 0, velocity.z);
+            velocity.x = SCRATCHPAD->normal.vx;
+            velocity.y = SCRATCHPAD->normal.vy;
+            velocity.z = SCRATCHPAD->normal.vz;
+        } else {
+            func_80054F5C(&velocity, input);
+        }
+        func_8004F680(object, &velocity, input);
+    }
+    data->unk410 = 0;
+    data->unk408 = 0;
+    data->unk400 = 0;
+    data->flags &= 0x3C037F;
+    func_800438DC(data->weapons, 3, data->energy);
+}
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80055474);
+
+__inline__ void func_80055C3C(Object *object, WarriorData *data)
+{
+    Object *other;
+    s32 i;
+
+    if (g_flags & 0xC06002 || D_800DE9BD != 0) {
+        return;
+    }
+    other = func_800572CC(1 - data->side->side);
+    if (other != NULL && other->unk4C == object) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {
+        if (!(data->mover.input & D_800DE6BC[i])) {
+            data->flags &= ~(0x10 << i);
+        } else if (!(data->flags & (0x10 << i))) {
+            data->flags |= 2 << i;
+            if ((s16)data->side->flags & (0x100 << i)) {
+                data->flags |= 0x10 << i;
+            }
+        }
+    }
+}
+
+void func_80055D54(Object *object)
+{
+    func_80055474(object, object->data);
+    func_80055C3C(object, object->data);
+    func_800552C4(object, object->data);
+}
+
+void func_80055E88(Object *object)
+{
+    WarriorData *data = object->data;
+    Object *holder;
+    Entry *entry;
+    s32 grounded;
+
+    func_8004E66C(data, data->health > 0 && data->unk3F8 < 4);
+    holder = object->unk4C;
+    entry = &data->entry;
+    if (holder != NULL) {
+        if (holder->unk91 == 3) {
+            return;
+        }
+        data->entry.delay = 1;
+    }
+    if (data->entry.delay < 0) {
+        data->entry.delay++;
+        if (data->entry.delay == 0) {
+            PlaceEffect(3, &data->entry.position);
+        }
+    } else {
+        data->entry.delay--;
+    }
+    if (entry->delay == 0) {
+        if (holder == NULL) {
+            object->position = entry->position;
+        }
+        object->nodeFlags &= ~(NODE_VISIBLE | 0x04);
+        object->unk90 = data->side->side + 1;
+        object->unk91 = data->side->side + 1;
+        object->unk92 = OBJECT_WARRIOR;
+        object->velocity = entry->velocity;
+        func_80051598(object);
+        grounded = (object->flags & 0x20) ^ 0x20;
+        object->flags |= 0x20;
+        object->position.y -= 0x800;
+        do {
+            object->ground = NULL;
+            object->position.y += 0x800;
+            func_8003697C(object);
+        } while (object->ground == NULL && holder == NULL);
+        object->flags = (object->flags & ~0x100) ^ grounded;
+        if (!(object->flags & 0x20)) {
+            data->mover.unk48 = 0;
+            data->mover.unk05 = 0;
+            data->mover.unk04 = 0;
+            func_800353B4(object->ground, object->groundIndex, &object->position, &object->position);
+        }
+    }
+    D_800C9170[data->side->character](object, 16, (s32)entry);
+}
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80056108);
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80056734);
+
+static __inline__ s16 Regain(WarriorData *data, s32 energy)
+{
+    Side *side = data->side;
+    s32 step;
+
+    if ((g_flags & (4 << side->side)) && (u8)D_800C9FA4.unk00 < 2) {
+        if ((u8)D_800C9FA4.unk00 == 0) {
+            step = side->unk9C >> 1;
+        } else {
+            step = side->unk9C * 3 >> 2;
+        }
+    } else {
+        step = data->side->unk9C;
+    }
+    return energy + step;
+}
+
+void func_80056C10(Object *object, WarriorData *data)
+{
+    if (data->unk3F8 < 4) {
+        data->energy += data->mover.totals[9] - data->mover.totals[3];
+        if (data->unk3D0 == 0) {
+            if (!(data->side->flags & 0x10) || !(object->flags & 0x20)) {
+                data->unk3D0 = data->side->unk9E;
+                data->energy = Regain(data, data->energy);
+            }
+        } else {
+            data->unk3D0--;
+        }
+        if (data->unk3D4 != 0) {
+            if (--data->unk3D4 != 0) {
+                data->energy = data->maxEnergy;
+            } else if (data->unk4A4 != NULL) {
+                func_800522EC(data->unk4A4, 15);
+                data->unk4A4->unk91 = 11;
+                data->unk4A4 = NULL;
+            }
+        } else if (data->energy < 0) {
+            data->energy = 0;
+        } else if (data->energy > data->maxEnergy) {
+            data->energy = data->maxEnergy;
+        }
+    }
+    func_80056734(object, data);
+}
+
+void func_80056DDC(Object *object, WarriorData *data)
+{
+    s32 i;
+
+    if (data->unk3F8 == 0 && !(g_flags & 2)) {
+        for (i = 0; i < 3; i++) {
+            data->unk474[i] = NULL;
+            if (data->flags & (2 << i)) {
+                Weapon *weapon;
+
+                if (data->weapons[i].unk06 == 0
+                    && ((weapon = data->weapons[i].weapon) == NULL || (s8)func_80043618(object, weapon))) {
+                    {
+                        if (weapon != NULL) {
+                            if (data->energy < func_80043548(weapon)) {
+                                data->flags = (data->flags | 0x80) & ~(2 << i);
+                            } else {
+                                Object *projectile;
+
+                                data->energy -= func_80043548(weapon);
+                                projectile = func_800449C8(object, object, &data->weapons[i]);
+                                data->unk474[i] = projectile;
+                                if (projectile != NULL) {
+                                    if ((projectile->nodeFlags & NODE_VISIBLE) && func_800437FC(projectile)) {
+                                        data->unk480[i] = projectile;
+                                        data->unk48C[i] = D_800DE948;
+                                        data->unk498[i] = g_time + projectile->timer;
+                                    } else if (func_800436DC(weapon)) {
+                                        data->unk480[i] = projectile;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    data->flags &= ~(2 << i);
+                }
+            }
+        }
+    }
+}
+
+void func_80056FC8(Object *object)
+{
+    func_80056108(object, object->data);
+    func_80056DDC(object, object->data);
+    func_80056C10(object, object->data);
+}
+
+void func_80057010(s32 side, FighterInfo *info)
+{
+    Object *object;
+    Side *state;
+    s32 unused[2];
+
+    info->side = side;
+    info->flags = 1;
+    if (D_800E03EB[side] == 0 && (object = func_800572CC(side)) != NULL) {
+        WarriorData *data = object->data;
+
+        state = data->side;
+        info->character = state->character;
+        if (!(g_flags & 0x40002) || !func_8003A414(side, &info->health)) {
+            info->maxHealth = state->maxHealth;
+            info->maxEnergy = state->maxEnergy;
+        }
+        info->health = data->health;
+        info->energy = data->energy;
+        if (data->health < 150) {
+            info->flags |= 0x02;
+        }
+        if (data->flags & 0x80) {
+            info->flags |= 0x04;
+        }
+        if (data->mover.unk0A != 0) {
+            info->flags |= 0x08;
+        }
+        if (data->mover.unk10 > 0) {
+            info->flags |= 0x10;
+        }
+        if (data->unk3D4 != 0 || data->mover.totals[9] != 0) {
+            info->flags |= 0x20;
+        }
+        if (data->mover.unk0C != 0) {
+            info->flags |= 0x40;
+        }
+        __builtin_memcpy(&info->unk0C, (s32 *)&state->unkC0, 6);
+    } else {
+        Side *sides = (Side *)D_800DE8EC;
+        s32 character = D_800E03E9[side];
+
+        info->character = character;
+        state = sides + character;
+        if (!(g_flags & 0x40002) || !func_8003A414(side, &info->health)) {
+            info->health = info->maxHealth = state->maxHealth;
+            info->energy = info->maxEnergy = state->maxEnergy;
+        }
+        func_80098F48((u8 *)&info->unk0C, 0xFF, 6);
+    }
+}
+
+s32 func_80057278(s32 side)
+{
+    Object *object;
+    WarriorData *data;
+
+    if (side != -1) {
+        object = func_800572CC(side);
+        if (object != NULL) {
+            data = object->data;
+            if ((u32)(data->unk3F8 - 2) < 2) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+Object *func_800572CC(s32 side)
+{
+    return D_800E0224[side].object;
+}
+
+void func_800572F0(s32 side, u8 character)
+{
+    D_800E03E4 = side;
+    D_800E03E9[side] = character;
+    D_800E03EB[side] = 1;
+    D_800E03ED[side] = 1;
+}
+
+void func_80057334(void *data, ObjectNode *root, ObjectNode *parent, s32 mode)
+{
+    ObjectNode *node;
+    s32 i;
+    s32 nodeMode;
+    KeyTrack *track;
+
+    for (node = parent->child; node != NULL; node = node->next) {
+        Anim *anim = data;
+
+        nodeMode = mode;
+        for (i = 0; i < 4; i++) {
+            s8 index = node->anim.indices[i];
+
+            if (index >= 0
+                && (anim->tracks[i][index].keys != NO_TRACK
+                    || (i == 2 && (s32)anim->tracks[2][index].length < anim->frameCount << 7))) {
+                break;
+            }
+        }
+        switch (node->kind) {
+        case 5:
+            if ((s8)node->unk53 >= 0 && anim->tracks[4][(s8)node->unk53].keys != NO_TRACK) {
+                i = 0;
+            }
+            break;
+        case 8:
+            if (((s8)node->unk52 >= 0 && anim->tracks[5][(s8)node->unk52].keys != NO_TRACK)
+                || ((s8)node->unk53 >= 0 && anim->tracks[5][(s8)node->unk53].keys != NO_TRACK)) {
+                i = 0;
+            }
+            break;
+        }
+        if (i < 4) {
+            if (parent == root && node->kind == 5) {
+                anim->flags |= 8;
+                return;
+            }
+            nodeMode = 2;
+        }
+        track = &anim->tracks[1][node->anim.indices[1]];
+        if (nodeMode == 2) {
+            track->flags |= 8;
+        } else {
+            track->flags &= ~8;
+        }
+        func_80057334(data, root, node, nodeMode);
+    }
+}
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005754C);
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80057A3C);
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80057E64);
+
+__inline__ void func_800580D0(s32 side)
+{
+    Side *fighter = &D_800E0224[side];
+    s32 i;
+
+    func_8009D514(fighter->sounds);
+    for (i = 0; i < 3; i++) {
+        if (fighter->weapons[i] != NULL) {
+            func_8004330C(fighter->weapons[i]);
+        }
+    }
+    if (fighter->unkAC != NULL) {
+        func_8004330C(fighter->unkAC);
+    }
+    for (i = 0; i < 1; i++) {
+        if (fighter->unkB0[i] != NULL) {
+            func_8004330C(fighter->unkB0[i]);
+        }
+    }
+    fighter->object = NULL;
+}
+
+void func_80058194(Object **objects, s32 side)
+{
+    Object *object;
+    ImageBank *bank;
+
+    if (func_8009CEB8(D_800DE91C) > 0) {
+        bank = D_800DE920;
+        object = (Object *)(D_800DE944 + func_8009CED0(D_800DE91C));
+        func_8009CAF4(object, bank);
+        object->unkA4.value = 1;
+        object->unk7C = NULL;
+        object->flags |= 0x10000000;
+        object->nodeFlags |= 8;
+        if (object->unkC8 != NULL) {
+            Side *fighter = (Side *)D_800DE8EC + side;
+
+            object->unkC8->unk54.word = D_8011D62C[fighter->sheet].id;
+            object->unkC8->unk5C = fighter->unk38;
+            object->unkC8->unk5E = fighter->unk3A;
+        }
+    } else {
+        object = NULL;
+    }
+    objects[side] = object;
+    D_800DE91C++;
+}
+
+void func_800582C0(Object **slots, s32 index)
+{
+    if (slots[index] != NULL) {
+        slots[index] = NULL;
+    }
+}
+
+s32 func_800582E4(Object **fighters, s32 arg)
+{
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        fighters[i] = D_800E0224[i].object;
+    }
+    for (i = 0; i < 2; i++) {
+        if (fighters[i] != NULL) {
+            break;
+        }
+    }
+    if (i == 2) {
+        return -1;
+    }
+    for (i = 0; i < 2; i++) {
+        if (fighters[i] == NULL
+            || D_800C9170[((WarriorData *)fighters[i]->data)->side->character](fighters[i], 14,
+                                                                             arg) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+#ifndef NON_MATCHING
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800583FC);
+#else
+/* What is left: register allocation of side and object, and what the original does to velocity.y (it multiplies position.y by zero). */
+void func_800583FC(s32 side, s16 event)
+{
+    Object *object = D_800E0224[side].object;
+    Vec3 from;
+
+    object->flags &= ~0x100;
+    func_8003E488(object, event);
+    D_800E03E7[side] = 7;
+    D_800E03EB[side] = 1;
+    from = object->position;
+    func_80058DD8(side, 2);
+    VEC_SUB(&object->velocity, &object->position, &from);
+    object->position = from;
+    func_80031210(0);
+    object->ground = NULL;
+    object->flags = (object->flags | 0x9100) & ~4;
+}
+#endif
+
+s32 func_80058524(void)
+{
+    s32 other;
+
+    if (D_800E03E5[0] != -1) {
+        if (D_800E03EB[D_800E03E5[0]] == 0) {
+            D_800E03E7[D_800E03E5[0]] = 7;
+        }
+        if (func_80058DD8(D_800E03E5[0], 1)) {
+            other = 1 - D_800E03E5[0];
+            func_80058DD8(D_800E03E5[0], 2);
+            if (D_800DDD30 == 1 || D_800E03E7[other] == 8) {
+                return 1;
+            }
+            if (g_flags & (0x400 << other)) {
+                return 0;
+            }
+            D_800E03E5[0] = other;
+        }
+        return 0;
+    }
+    return 1;
+}
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005861C);
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800587BC);
+
+s8 func_80058DD8(s32 side, s32 event)
+{
+    if (event == 0) {
+        D_800E03E6[0] = 0;
+        if (!func_8009CDA0()) {
+            D_800E03EF[side] = 1;
+            return 0;
+        }
+    start:
+        if (D_800E03ED[side] != 0) {
+            D_800E03ED[side] = 0;
+            func_8005904C(side);
+            D_800E03E7[side] = 1;
+        } else if (D_800E03EB[side] == 0) {
+            D_800E03E7[side] = 7;
+        }
+    } else if (D_800E03E7[side] == 8) {
+        return 1;
+    }
+    if (D_800E03EF[side] != 0) {
+        if (!func_8009CDA0()) {
+            return 0;
+        }
+        D_800E03EF[side] = 0;
+        goto start;
+    }
+    if (D_800E03E7[side] != 0 && D_800E03E7[side] != 7) {
+        if (event == 2) {
+            while (!func_80057A3C(side, D_800E03E9[side])) {
+            }
+        } else if (!func_80057A3C(side, D_800E03E9[side])) {
+            return 0;
+        }
+    }
+    if (event == 2 && D_800E03E7[side] == 7) {
+        if (D_800E0224[side].object == NULL) {
+            func_8005754C(side, D_800E03E9[side]);
+        }
+        func_800587BC(side, D_800E03EB[side]);
+        D_800E03EB[side] = 0;
+        D_800E03E7[side] = 8;
+    }
+    return 1;
+}
+
+void func_8005904C(s32 side)
+{
+    if ((u8)(D_800E03E7[side] - 2) < 3) {
+        while (!(s8)func_8009CDA0()) {
+        }
+    }
+    if (D_800E0224[side].object != NULL) {
+        Side *fighter = &D_800E0224[side];
+
+        if (fighter->flags & 8) {
+            fighter->flags &= ~8;
+            func_8005242C(fighter->object);
+        }
+        func_800580D0(side);
+    }
+    D_800E03E7[side] = 0;
+    if (D_800E03E5[0] == side) {
+        D_800E03E5[0] = -1;
+    }
+}
+
+void func_800591BC(Object *object)
+{
+    WarriorData *data = object->data;
+
+    data->side->flags &= ~8;
+    func_8005904C(data->side->side);
+}
+
+void func_80059208(void)
+{
+    s32 side;
+
+    for (side = 0; side < 2; side++) {
+        Side *fighter = &D_800E0224[side];
+        Object *object = fighter->object;
+
+        if (object != NULL) {
+            WarriorData *data = object->data;
+
+            if (g_flags & 0x40000) {
+                func_8003A538(side, &data->health);
+            }
+            data->mover.unk10 = 0;
+            if (func_80038850() && data->health > 0) {
+                fighter->object->ground = NULL;
+                if (fighter->flags & 8) {
+                    fighter->flags &= ~8;
+                    func_8005242C(fighter->object);
+                }
+            } else if (!(g_flags & 0x40000) || data->health <= 0) {
+                func_8005904C(side);
+            } else {
+                fighter->object->ground = NULL;
+            }
+        }
+    }
+}
+
+void func_80059338(void)
+{
+    D_800E03E5[0] = -1;
+    D_801246E4 = func_80055E88;
+    D_8011B778 = func_800541D4;
+    D_8011D65C = func_80053710;
+    D_8011B790 = func_800530AC;
+    g_flags |= 0x80000;
+    D_800DE774 = &D_800DE944[func_8009CED0(++D_800DE91C)];
+    D_800DE778 = &D_800DE944[func_8009CED0(++D_800DE91C)];
+    D_800DE8EC = &D_800DE944[func_8009CED0(++D_800DE91C)];
+    D_800DE91C += 16;
+}

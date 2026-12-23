@@ -134,16 +134,16 @@ void func_80062078(s32 kind, s32 step, s32 offset)
         y = offset + 40;
     }
     if (kind == 0) {
-        first = !(g_scratch.flags & 2) << 2;
+        first = !(g_flags & 2) << 2;
         second = 1;
     } else {
-        if (g_scratch.flags & 2) {
+        if (g_flags & 2) {
             second = 3;
             first = 2;
         } else {
             second = 3;
             first = 5;
-            if (g_scratch.flags & 8) {
+            if (g_flags & 8) {
                 first = D_800C9FA4.unk00 + 6;
             }
         }
@@ -245,7 +245,7 @@ void func_800632F4(s32 player, s8 *list, s32 *values)
         state->characters[n++] = first++;
         state->count++;
     }
-    if (g_scratch.flags2 & 0x2000) {
+    if (g_flags2 & 0x2000) {
         if ((s32)list != 1) {
             state->flags |= 1 << n;
             state->characters[n] = 14;
@@ -253,7 +253,7 @@ void func_800632F4(s32 player, s8 *list, s32 *values)
             state->count++;
         }
     }
-    if (g_scratch.flags2 & 0x4000) {
+    if (g_flags2 & 0x4000) {
         if ((s32)list != 0) {
             state->flags |= 1 << n;
             state->characters[n] = 15;

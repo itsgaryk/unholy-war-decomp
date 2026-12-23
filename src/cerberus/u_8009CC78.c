@@ -42,9 +42,9 @@ retry:
         D_800DE888 = dest;
     }
     if (wait) {
-        SCRATCHPAD->flags &= 0x7FFFFFFF;
+        g_flags &= 0x7FFFFFFF;
     } else {
-        SCRATCHPAD->flags |= 0x80000000;
+        g_flags |= 0x80000000;
     }
     return dest;
 }
@@ -53,15 +53,15 @@ s8 func_8009CDA0(void)
 {
     s32 status;
 
-    if (SCRATCHPAD->flags < 0) {
+    if (g_flags < 0) {
         status = CdReadSync(1, 0);
         if (status == 0) {
-            SCRATCHPAD->flags &= 0x7FFFFFFF;
+            g_flags &= 0x7FFFFFFF;
         } else if (status < 0) {
             func_8009CC78(D_800DE884, D_800DE888, 0);
         }
     }
-    return ((u32)SCRATCHPAD->flags >> 31) ^ 1;
+    return ((u32)g_flags >> 31) ^ 1;
 }
 
 s32 func_8009CEB8(s32 index)

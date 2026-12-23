@@ -23,7 +23,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", func_80034B4C);
 void func_800350C4(void *model, s32 frame)
 {
     if (model != NULL) {
-        ((ModelHeader *)model)[-1].time = SCRATCHPAD->time + frame;
+        ((ModelHeader *)model)[-1].time = g_time + frame;
     }
 }
 

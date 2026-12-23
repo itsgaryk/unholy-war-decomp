@@ -47,6 +47,16 @@ extern void (*D_801246F4)();
 extern void (*D_801246F8)();
 extern void (*D_80124704)();
 
+/* A place where a pick-up appears. */
+typedef struct {
+    u8 delay; /* in seconds: at least delay, and less than delay + spread */
+    u8 spread;
+    u8 lifetime; /* in seconds */
+    u8 unk03;
+    u16 timer; /* frames until the next one */
+    s16 unk06;
+    Object *source;
+} PickupSlot;
 /* One of the three things that can happen to an object, kept from offset 0xB0. */
 typedef struct {
     u32 condition : 12;
@@ -73,19 +83,16 @@ typedef struct {
         s16 unk2;
         Object *source;
     } slots[3];
-    struct {
-        u8 unk00[8];
-        Object *source;
-    } unk1C[6];
+    PickupSlot pickups[6];
     struct {
         s16 kind; /* one more than the argument for func_800430F4, 0 for none */
         s16 unk02;
-        Object *object;
+        Weapon *weapon;
     } unk64[4];
     struct {
         s16 kind; /* one more than the argument for func_80048090, 0 for none */
         s16 unk02;
-        Object *object;
+        Summon *summon;
     } unk84[4];
     void *unkA4;
     void *unkA8;

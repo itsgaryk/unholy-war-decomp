@@ -12,7 +12,7 @@ typedef struct {
 
 /* The game's globals in the 1 KB of fast memory at 0x1F800000. */
 typedef struct {
-    u32 time; /* compared with the times at which something ends */
+    u32 time; /* g_time */
     void *unk04[4]; /* the lights in use, ended by NULL */
     s32 unk14;
     RotMatrix unk18; /* the direction of each light, with its strength */
@@ -21,11 +21,10 @@ typedef struct {
     RotMatrix rotationX; /* only the sines and cosines are written each time */
     RotMatrix rotationY;
     u8 unk84[0x2C];
-    s32 flags; /* state of the whole game, tested everywhere */
-    s32 flags2;
+    u8 unkB0[8]; /* g_flags and g_flags2 */
     u8 unkB8;
     s8 unkB9;
-    s16 unkBA;
+    s16 unkBA; /* g_unkBA */
     u8 unkBC[0xC];
     void *unkC8; /* $sp, while the stack is in this memory (func_8001FA94) */
     u8 unkCC[0x40];
@@ -40,5 +39,12 @@ typedef struct {
  * for the store of a read-modify-write. g_scratch puts the address in a register first. */
 #define SCRATCHPAD ((Scratch *)0x1F800000)
 extern Scratch g_scratch;
+
+/* Words in the same memory that are variables of their own: the original never takes their address
+ * or reaches one from another. */
+extern u32 g_time;   /* 0x1F800000, compared with the times at which something ends */
+extern s32 g_flags;  /* 0x1F8000B0, state of the whole game, tested everywhere */
+extern s32 g_flags2; /* 0x1F8000B4 */
+extern s16 g_unkBA;  /* 0x1F8000BA, -1 for a fight outside strategy mode? (func_80059F00) */
 
 #endif

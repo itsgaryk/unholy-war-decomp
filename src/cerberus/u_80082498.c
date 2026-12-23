@@ -34,14 +34,14 @@ s32 func_80082498(s32 index)
 {
     s32 shown;
 
-    if (!(SCRATCHPAD->flags & 0x20000000)) {
-        s32 flags = SCRATCHPAD->flags2;
+    if (!(g_flags & 0x20000000)) {
+        s32 flags = g_flags2;
         char *text;
 
         D_800E09A8.kind = 0;
         D_800E09A8.unk14 = 0;
         text = D_800C9DF0[index];
-        SCRATCHPAD->flags2 = flags | 2;
+        g_flags2 = flags | 2;
         func_800821EC(text);
         shown = 1;
     } else {
@@ -55,8 +55,8 @@ void func_80082510(s32 index, s32 kind, s8 *answer)
     D_800E09A8.kind = 2;
     D_800E09A8.unk0A = kind;
     D_800E09A8.unk14 = (s32)answer;
-    SCRATCHPAD->flags |= 0x20000000;
-    SCRATCHPAD->flags2 &= ~2;
+    g_flags |= 0x20000000;
+    g_flags2 &= ~2;
     *answer = -1;
     func_800821EC(D_800C9DF0[index]);
 }
@@ -65,7 +65,7 @@ s32 func_80082598(void)
 {
     s32 result = 0;
 
-    if (SCRATCHPAD->flags & 0x20000000) {
+    if (g_flags & 0x20000000) {
         result = D_800E09A8.kind == 2;
     }
     return result;
@@ -78,8 +78,8 @@ char *func_800825CC(s32 index)
 
 void func_800825E8(void)
 {
-    SCRATCHPAD->flags &= ~0x20000000;
-    SCRATCHPAD->flags2 &= ~2;
+    g_flags &= ~0x20000000;
+    g_flags2 &= ~2;
 }
 
 #ifndef NON_MATCHING
@@ -171,7 +171,7 @@ void func_80082D90(void)
     if (D_800C9F84.current == -1) {
         s32 index = D_800C9FA4.unk03 - 1;
 
-        if (SCRATCHPAD->flags & 0x8000) {
+        if (g_flags & 0x8000) {
             D_800DE944 = D_800DE9A4 + 0x26800;
         } else {
             D_800DE944 = D_800DE9A4 + 0x42000;
@@ -209,23 +209,23 @@ void func_80082D90(void)
                 D_800C9F84.current = -1;
                 func_800401DC(D_800C9F84.sheets, 1);
                 func_80037624();
-                if (SCRATCHPAD->flags & 0x8000) {
+                if (g_flags & 0x8000) {
                     func_80037600(0x21, (s32)(D_800DE9A4 + 0x26800));
                 }
                 func_80037710(0);
-                SCRATCHPAD->flags2 &= ~0x200000;
-                if (SCRATCHPAD->flags & 0x8000) {
+                g_flags2 &= ~0x200000;
+                if (g_flags & 0x8000) {
                     func_8005AFEC(0);
                     while (!(s8)func_8009CDA0()) {
                     }
                     D_800DE9A8 = D_800DE998 + func_8009CED0(0);
                 }
-                if (SCRATCHPAD->flags2 & 0x4000000) {
-                    SCRATCHPAD->flags2 &= ~0x4000000;
+                if (g_flags2 & 0x4000000) {
+                    g_flags2 &= ~0x4000000;
                     func_8009A884();
                     func_8009A92C(&D_8011B7A4);
-                    if (!(SCRATCHPAD->flags2 & 0x80000)) {
-                        SCRATCHPAD->flags |= 0x8040;
+                    if (!(g_flags2 & 0x80000)) {
+                        g_flags |= 0x8040;
                     }
                 }
             }

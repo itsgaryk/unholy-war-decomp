@@ -17,9 +17,9 @@ void func_8009CAB8(s32 arg0, s32 arg1)
     func_8009B4E0(arg0, arg0, arg1);
 }
 
-void func_8009CAF4(void)
+void func_8009CAF4(Object *object, ImageBank *bank)
 {
-    func_8009B180();
+    func_8009B180(object, bank);
 }
 
 /* Turns the offsets in a file of models into addresses. */
