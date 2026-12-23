@@ -215,7 +215,7 @@ void func_80045B54(Object *object)
                     return;
                 }
             }
-            if (!(object->nodeFlags & NODE_VISIBLE)) {
+            if (!(object->nodeFlags & NODE_HIDDEN)) {
                 s32 i;
 
                 slot->unk06 = 0;
@@ -223,7 +223,7 @@ void func_80045B54(Object *object)
                 for (i = 0; i < 2; i++) {
                     Object *target = func_800572CC(i);
 
-                    if (target != NULL && !(target->nodeFlags & (NODE_VISIBLE | NODE_DELETE))) {
+                    if (target != NULL && !(target->nodeFlags & (NODE_HIDDEN | NODE_DELETE))) {
                         func_80043ABC(slot, 1, object, target);
                     }
                 }
@@ -283,9 +283,9 @@ void func_80045B54(Object *object)
         if ((data->unk22 & 4) && (data->slot.target->nodeFlags & NODE_DELETE)) {
             data->unk22 &= ~4;
         }
-        if (object->nodeFlags & NODE_VISIBLE) {
+        if (object->nodeFlags & NODE_HIDDEN) {
             if (--object->timer == 0) {
-                object->nodeFlags &= ~(NODE_VISIBLE | 4);
+                object->nodeFlags &= ~(NODE_HIDDEN | 4);
                 object->flags |= 4;
                 func_800444A0(object, weapon);
                 object->flags |= 0x20;
@@ -293,7 +293,7 @@ void func_80045B54(Object *object)
             return;
         }
         other = NULL;
-        if (object->unk92 != 0) {
+        if (object->kind != 0) {
             s32 shots[6];
             s32 i = data->hitCount;
             s32 count = 0;
@@ -304,7 +304,7 @@ void func_80045B54(Object *object)
                     Object *hit = data->hits[i];
                     s32 damage;
 
-                    switch (hit->unk92) {
+                    switch (hit->kind) {
                     case OBJECT_WARRIOR:
                         found = i;
                         damage = 0;
@@ -417,9 +417,9 @@ void func_80045B54(Object *object)
         return;
     }
     weapon = ((ProjectileData *)object->data)->slot.weapon;
-    if (object->nodeFlags & NODE_VISIBLE) {
+    if (object->nodeFlags & NODE_HIDDEN) {
         if (--object->timer == 0) {
-            object->nodeFlags &= ~(NODE_VISIBLE | 4);
+            object->nodeFlags &= ~(NODE_HIDDEN | 4);
             object->flags |= 4;
             PlayWeaponSound(object, weapon, kind);
         }
@@ -506,7 +506,7 @@ s32 func_80046B54(Object *object, Object *other, s32 amount)
     SummonData *data = object->data;
 
     if (amount > 0) {
-        s8 type = other->unk92;
+        s8 type = other->kind;
         Summon *kind = data->kind;
         Object *target = other;
 
@@ -564,7 +564,7 @@ s32 func_80046CF0(Object *object, Object *other, s32 distance)
     if (distance == -2) {
         Object *target = other;
 
-        if (other->unk92 == OBJECT_PROJECTILE) {
+        if (other->kind == OBJECT_PROJECTILE) {
             if (func_80040A04(other, object)) {
                 return 300 << 12;
             }
@@ -573,7 +573,7 @@ s32 func_80046CF0(Object *object, Object *other, s32 distance)
                 if (SummonOwner(data->kind) != target) {
                     return data->kind->unk10 << 5;
                 }
-            } else if (other->unk92 == OBJECT_SUMMONED) {
+            } else if (other->kind == OBJECT_SUMMONED) {
                 return 0x3000;
             }
         }
@@ -589,7 +589,7 @@ s32 func_80046CF0(Object *object, Object *other, s32 distance)
         return func_8004E540(object, (SoundEmitter *)other, distance);
     }
     if (other->unk50 == 0) {
-        if (other->unk92 == OBJECT_PROJECTILE) {
+        if (other->kind == OBJECT_PROJECTILE) {
             if (object->flags & 0x4000000) {
                 return -1;
             }
@@ -599,7 +599,7 @@ s32 func_80046CF0(Object *object, Object *other, s32 distance)
             }
             return 0;
         }
-        if (other->unk92 == OBJECT_WARRIOR) {
+        if (other->kind == OBJECT_WARRIOR) {
             if (object->flags & 0x4000000) {
                 return -1;
             }
@@ -690,14 +690,14 @@ void func_800471A0(SummonPlace *place)
     if ((s8)func_8005A444(&place->event, 1)) {
         switch (((place->event >> 12) & 0xF) - 1) {
         case 2:
-            place->nodeFlags |= NODE_VISIBLE;
+            place->nodeFlags |= NODE_HIDDEN;
             break;
         case 3:
             place->nodeFlags &= ~5;
             break;
         }
     }
-    if (!(place->nodeFlags & NODE_VISIBLE)) {
+    if (!(place->nodeFlags & NODE_HIDDEN)) {
         if (g_flags & 0x7EE0) {
             return;
         }
@@ -809,12 +809,12 @@ void func_800473A4(Object *object)
                 remains->flags |= 0xC100504;
                 *(s32 *)&remains->red = 0x808080;
                 if (remains->unkC8 != NULL) {
-                    remains->unkC8->flags |= NODE_VISIBLE;
+                    remains->unkC8->flags |= NODE_HIDDEN;
                 }
                 remains->timer = 30;
                 remains->unk91 = 11;
                 remains->unk90 = 0;
-                remains->unk92 = 0;
+                remains->kind = 0;
                 remains->unk7C = NULL;
                 remains->unkA4.value = 1;
             }
@@ -835,7 +835,7 @@ void func_800473A4(Object *object)
             func_8002F398(2);
             object->unk90 = 0;
             object->unk91 = 0;
-            object->unk92 = 0;
+            object->kind = 0;
             object->unk93 = 3;
             object->velocity.x = object->velocity.y = object->velocity.z = 0;
             object->flags |= 0x400000;
@@ -941,13 +941,13 @@ void func_80047E24(Object *object, Object *source)
     object->unk7C = kind->unk4C;
     func_8002F238(object, 0, 0);
     object->unk90 = 4;
-    object->unk92 = OBJECT_SUMMONED;
+    object->kind = OBJECT_SUMMONED;
     object->unk91 = 10;
     object->unk93 = 0;
     object->timer = kind->unk04;
     object->heading = object->targetHeading = func_8005BAE0() & 0xFFF;
     if (object->unkC8 != NULL) {
-        object->unkC8->flags &= ~NODE_VISIBLE;
+        object->unkC8->flags &= ~NODE_HIDDEN;
     }
     func_80098F48((u8 *)&data->mover, 0, sizeof(MoverData));
     data->mover.move = kind->move;
@@ -1454,7 +1454,7 @@ void func_80049888(Object *object, SoundEmitter *emitter)
         } while (sphere != NULL);
         when = first;
         if (object->unkA2 >= first
-            && D_8011D658[object->unk92](object, emitter, (first << 3) | hit)) {
+            && D_8011D658[object->kind](object, emitter, (first << 3) | hit)) {
             object->unkA2 = when;
         }
     }
@@ -1470,7 +1470,7 @@ typedef struct FaceCorner {
 } FaceCorner;
 
 #define IS_TOUCH_ONLY(object, ground)                                         \
-    ((object)->unk92 == 0 || ((g_flags & 2) && !((ground)->flags & 0x80)) ||  \
+    ((object)->kind == 0 || ((g_flags & 2) && !((ground)->flags & 0x80)) ||  \
      ((object)->flags & 0x500))
 
 #define SV_SET(to, a, b, c)                                                   \
@@ -1676,7 +1676,7 @@ s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
             sum.vx = sum.vy = sum.vz = 0;
             a = radius >> 10;
             low.vx = low.vy = low.vz = -a;
-            if (object->unk92 != 2) {
+            if (object->kind != 2) {
                 low.vy =
                     (object->position.y + object->velocity.y - object->lastPosition.y + 0x155) >> 5;
             }
@@ -1875,7 +1875,7 @@ s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
             if (object->flags & 0x200) {
                 if (b < object->unkA2) {
                     object->unkA2 = b;
-                    D_8011D658[object->unk92](object, ground, &face->normalX);
+                    D_8011D658[object->kind](object, ground, &face->normalX);
                 }
                 goto next_face;
             }
@@ -2197,7 +2197,7 @@ void func_8004C084(Object *object)
             }
         }
     }
-    if (!(object->flags & 0xC00) && object->unk92 != 0) {
+    if (!(object->flags & 0xC00) && object->kind != 0) {
         func_8004BAA8(object);
     }
 }
@@ -2333,7 +2333,7 @@ void func_8004CAE8(Object *object)
             object->lastPosition.x -= object->velocity.x;
             object->lastPosition.y -= object->velocity.y;
             object->lastPosition.z -= object->velocity.z;
-            if (object->unk92 == OBJECT_PROJECTILE && func_800437C4(object)) {
+            if (object->kind == OBJECT_PROJECTILE && func_800437C4(object)) {
                 if (object->unkA2 >= 0x1000) {
                     object->unk40.x = object->unk40.y = object->unk40.z = 0;
                 } else {

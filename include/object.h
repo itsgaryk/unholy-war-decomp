@@ -68,7 +68,7 @@ struct ObjectNode {
     s32 unk70;
 };
 
-/* Kinds of Object.unk92, from the functions that test it. */
+/* Kinds of Object.kind, from the functions that test it. */
 enum {
     OBJECT_WARRIOR = 1,
     OBJECT_PROJECTILE = 2,
@@ -76,7 +76,7 @@ enum {
 };
 
 /* Object.nodeFlags */
-#define NODE_VISIBLE 0x01
+#define NODE_HIDDEN 0x01
 #define NODE_FREE 0x08 /* the block may be cloned into again */
 #define NODE_DELETE 0x20
 #define NODE_RELIGHT 0x40 /* the light on it has changed (func_80038864), or a light itself has */
@@ -152,7 +152,7 @@ struct Object {
     ObjectChannel *channels;
     s8 unk90;
     s8 unk91;
-    s8 unk92; /* OBJECT_ */
+    s8 kind; /* OBJECT_ */
     s8 unk93;
     HitSphere *spheres;
     SVECTOR unk98;
@@ -299,7 +299,7 @@ typedef struct {
     u8 unk21;
     u8 unk22;
     s8 voice; /* of the sound that it makes, -1 for none */
-    u32 unk24; /* the time when it was fired */
+    u32 firedTime; /* the time when it was fired */
     ShotContact contacts[8];
     Object *hits[6];
     u16 hitTimes[6];
@@ -432,17 +432,17 @@ struct WarriorData {
     s16 unk3D0;
     s8 unk3D2;
     s8 unk3D3;
-    u16 unk3D4; /* frames left with full energy (func_80056C10) */
+    u16 fullEnergyFrames; /* frames left with full energy (func_80056C10) */
     s16 unk3D6;
     Entry entry;
     s16 unk3F8;
     u16 unk3FA;
-    s32 unk3FC; /* how far unk400 is, */
-    Object *unk400; /* an opponent (func_8002BFA4) */
-    s32 unk404;     /* how far unk408 is, */
-    Object *unk408; /* something else of interest, with unk92 == 5 (func_800530AC) */
-    s32 unk40C; /* how far unk410 is, */
-    Object *unk410; /* a projectile or creature that comes near */
+    s32 opponentDistance; /* how far unk400 is, */
+    Object *opponent; /* an opponent (func_8002BFA4) */
+    s32 otherDistance;     /* how far unk408 is, */
+    Object *other; /* something else of interest, with unk92 == 5 (func_800530AC) */
+    s32 threatDistance; /* how far unk410 is, */
+    Object *threat; /* a projectile or creature that comes near */
     WeaponSlot weapons[3];
     WeaponSlot unk45C;
     Object *unk474[3];

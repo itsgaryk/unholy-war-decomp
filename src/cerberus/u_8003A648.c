@@ -431,7 +431,7 @@ void func_8003B394(void)
             }
             func_8003B1B4();
             if (winner != NULL) {
-                winner->object->nodeFlags |= NODE_VISIBLE;
+                winner->object->nodeFlags |= NODE_HIDDEN;
             }
         }
     }
@@ -457,7 +457,7 @@ void func_8003B394(void)
 
         if (object != NULL) {
             object->flags |= 0x500;
-            object->nodeFlags |= NODE_VISIBLE;
+            object->nodeFlags |= NODE_HIDDEN;
         }
     }
 }
@@ -1074,7 +1074,7 @@ void func_8003DC94(MapPos *pos)
         func_8003A700(pos, &object->position);
         object->lastPosition = object->position;
         size = D_800DE958->unk04 >> 5;
-        object->nodeFlags &= ~NODE_VISIBLE;
+        object->nodeFlags &= ~NODE_HIDDEN;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = size;
         if (D_8011C1C8.state.side == 0) {
             D_800DE8D0 = 0xFF3F3F;
@@ -1096,8 +1096,8 @@ void func_8003DE30(void)
     if (D_800DE8D8 != -1) {
         GET_CELL_FACES(D_800DE8D8, D_800DE8DA, pieces);
         D_800DE8D8 = -1;
-        D_8011B704[0]->nodeFlags |= NODE_VISIBLE;
-        D_8011B704[1]->nodeFlags |= NODE_VISIBLE;
+        D_8011B704[0]->nodeFlags |= NODE_HIDDEN;
+        D_8011B704[1]->nodeFlags |= NODE_HIDDEN;
         for (i = 0; i < 2; i++) {
             pieces[i]->flags &= ~8;
         }
@@ -1252,7 +1252,7 @@ void func_8003E730(void)
 
         g_flags &= ~0x800000;
         team = &D_8011C1C8.teams[side];
-        team->units[D_8011BE90.other].object->nodeFlags &= ~NODE_VISIBLE;
+        team->units[D_8011BE90.other].object->nodeFlags &= ~NODE_HIDDEN;
         func_800572CC(side)->flags &= ~0x1000;
         D_8011BF0C[0] = NULL;
         func_8003F524(side, 1);
@@ -1312,7 +1312,7 @@ static __inline__ void LevelFighters(Object *model, s32 other)
     y = &object->position.y;
     object->ground = NULL;
     object->flags |= 0x100;
-    if ((g_flags & 2) && !(model->nodeFlags & NODE_VISIBLE)) {
+    if ((g_flags & 2) && !(model->nodeFlags & NODE_HIDDEN)) {
         otherY = &model->position.y;
     } else {
         object = func_800572CC(other);
@@ -1397,7 +1397,7 @@ void func_8003EBC8(void)
                         D_8011BE90.unk04 = 0;
                         func_80058DD8(other, 0);
                     }
-                } else if (!(model->nodeFlags & NODE_VISIBLE) && func_80058DD8(other, 1)) {
+                } else if (!(model->nodeFlags & NODE_HIDDEN) && func_80058DD8(other, 1)) {
                     func_80058DD8(other, 2);
                     object = func_800572CC(other);
                     object->flags |= 0x9000;
@@ -1405,12 +1405,12 @@ void func_8003EBC8(void)
                     func_8009EB70(&object->rotation, (s16)(object->heading + 0x800));
                     object->targetHeading = model->targetHeading;
                     object->position = model->position;
-                    model->nodeFlags |= NODE_VISIBLE;
+                    model->nodeFlags |= NODE_HIDDEN;
                 }
             }
             if (D_8011BE90.time >= 90) {
                 func_800525D4(model, &model->velocity, 0x88);
-                if (model->nodeFlags & NODE_VISIBLE) {
+                if (model->nodeFlags & NODE_HIDDEN) {
                     func_800572CC(other)->targetHeading = model->targetHeading;
                 }
                 if (D_8011BE90.time >= 120) {
@@ -1427,7 +1427,7 @@ void func_8003EBC8(void)
                 }
             } else {
                 LevelFighters(model, other);
-                if ((g_flags & 2) && (model->nodeFlags & NODE_VISIBLE)) {
+                if ((g_flags & 2) && (model->nodeFlags & NODE_HIDDEN)) {
                     object = func_800572CC(other);
                     ((WarriorData *)object->data)->flags |= 0x200000;
                     object->ground = NULL;
@@ -1492,7 +1492,7 @@ void func_8003F524(s32 side, s8 done)
         func_8005904C(side);
     }
     if (D_8011BF0C[0] != NULL) {
-        D_8011BF0C[0]->object->nodeFlags &= ~NODE_VISIBLE;
+        D_8011BF0C[0]->object->nodeFlags &= ~NODE_HIDDEN;
         D_8011BF0C[0]->object->flags |= 4;
     }
     if (!done) {

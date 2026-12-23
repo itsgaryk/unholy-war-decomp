@@ -30,7 +30,7 @@
         } else {                                                                         \
             (sector) = OBJECT_SECTOR(object_);                                           \
         }                                                                                \
-        if (object_->unk92 == 5) {                                                       \
+        if (object_->kind == 5) {                                                       \
             (answer) = -1;                                                               \
         } else {                                                                         \
             GET_ANSWER(object_, answer)                                                  \
@@ -270,13 +270,13 @@ s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
 {
     if (data->mover.unk10 == 0
         && (!sometimes || D_800C9FA4.unk00 == 2 || (D_800C9FA4.unk00 == 1 && (func_8005BAE0() & 0xF) == 0))) {
-        if (data->unk410 != NULL) {
-            if (data->unk410->unk92 == OBJECT_SUMMONED) {
-                if (data->unk40C < 20 << 12) {
+        if (data->threat != NULL) {
+            if (data->threat->kind == OBJECT_SUMMONED) {
+                if (data->threatDistance < 20 << 12) {
                     return 3;
                 }
-            } else if (data->unk40C < 40 << 12 && func_8004386C(data->unk410) < 0) {
-                Object *projectile = data->unk410;
+            } else if (data->threatDistance < 40 << 12 && func_8004386C(data->threat) < 0) {
+                Object *projectile = data->threat;
                 Vec3 step;
 
                 if (projectile->timer + 7 < frames) {
@@ -289,15 +289,15 @@ s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
                 step.y *= frames;
                 step.z *= frames;
                 if (func_80048E4C(object, &projectile->lastPosition, &step, projectile->unk7A)
-                    && ((object->flags & 0x500) || func_8002A2D0(data->unk410, object))) {
+                    && ((object->flags & 0x500) || func_8002A2D0(data->threat, object))) {
                     return 2;
                 }
             }
         }
-        if (data->unk400 != NULL) {
-            if (data->unk3FC < 20 << 12
-                && (u32)(data->unk400->lastPosition.y - object->lastPosition.y + (20 << 12)) <= 40 << 12
-                && ((WarriorData *)data->unk400->data)->unk3D6 <= 0) {
+        if (data->opponent != NULL) {
+            if (data->opponentDistance < 20 << 12
+                && (u32)(data->opponent->lastPosition.y - object->lastPosition.y + (20 << 12)) <= 40 << 12
+                && ((WarriorData *)data->opponent->data)->unk3D6 <= 0) {
                 return 1;
             }
         }
@@ -373,11 +373,11 @@ Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase)
     Object *target = NULL;
 
     if (chase->until > g_time && chase->target != NULL) {
-        if (chase->target->unk50 != 0 || !(chase->target->flags & 0x10) || data->unk400 != 0) {
+        if (chase->target->unk50 != 0 || !(chase->target->flags & 0x10) || data->opponent != 0) {
             target = chase->target;
         }
-    } else if (data->unk400 != 0) {
-        chase->target = func_8002C1C4(object, data->unk400, chase, 0x32000);
+    } else if (data->opponent != 0) {
+        chase->target = func_8002C1C4(object, data->opponent, chase, 0x32000);
         target = chase->target;
         if (target != NULL) {
             chase->until = g_time + 15;
@@ -407,22 +407,22 @@ Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range)
     s32 nearRange;
 
     if (chase->unk02 == 1 && chase->until > g_time && chase->target != NULL &&
-        (chase->target->unk50 != 0 || !(chase->target->flags & 0x10) || data->unk400 != NULL)) {
+        (chase->target->unk50 != 0 || !(chase->target->flags & 0x10) || data->opponent != NULL)) {
         target = chase->target;
     } else {
-        target = data->unk408;
-        if (data->unk400 != NULL) {
+        target = data->other;
+        if (data->opponent != NULL) {
             nearRange = range >> 1;
             if (target != NULL) {
-                if (data->unk3FC >= data->unk404 + nearRange) {
+                if (data->opponentDistance >= data->otherDistance + nearRange) {
                     goto keep;
                 }
-                toItem.x = data->unk408->position.x - object->position.x;
-                toItem.y = data->unk408->position.y - object->position.y;
-                toItem.z = data->unk408->position.z - object->position.z;
-                toEnemy.x = data->unk400->position.x - object->position.x;
-                toEnemy.y = data->unk400->position.y - object->position.y;
-                toEnemy.z = data->unk400->position.z - object->position.z;
+                toItem.x = data->other->position.x - object->position.x;
+                toItem.y = data->other->position.y - object->position.y;
+                toItem.z = data->other->position.z - object->position.z;
+                toEnemy.x = data->opponent->position.x - object->position.x;
+                toEnemy.y = data->opponent->position.y - object->position.y;
+                toEnemy.z = data->opponent->position.z - object->position.z;
                 if (FixedMul(toItem.x, toEnemy.x, 12) + FixedMul(toItem.z, toEnemy.z, 12) > 0) {
                     s32 side;
                     s32 quarter;
@@ -432,7 +432,7 @@ Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range)
                     quarter = range >> 2;
                     side = FixedMul(toEnemy.x, toItem.z, 12) - FixedMul(toEnemy.z, toItem.x, 12);
                     if ((u32)(side + quarter) <= (u32)(quarter * 2) &&
-                        func_8002A2D0(data->unk400, data->unk408)) {
+                        func_8002A2D0(data->opponent, data->other)) {
                         goto enemy;
                     }
                 }
@@ -440,17 +440,17 @@ keep:
                 nearRange >>= 1;
             } else {
 enemy:
-                if (data->unk3FC >= range || data->unk3FC >= (range + nearRange) >> 1) {
-                    target = data->unk400;
+                if (data->opponentDistance >= range || data->opponentDistance >= (range + nearRange) >> 1) {
+                    target = data->opponent;
                 } else {
                     target = NULL;
                 }
             }
-            if (data->unk3FC <= nearRange ||
+            if (data->opponentDistance <= nearRange ||
                 (target == NULL && data->mover.unk10 == 0 && object->ground != NULL &&
                  OBJECT_SECTOR(object) >= 0 &&
                  ((D_800DE988->level->sectors + OBJECT_SECTOR(object))->flags & 2))) {
-                target = (Object *)func_8002C1C4(object, data->unk400, chase, range + 0xA000);
+                target = (Object *)func_8002C1C4(object, data->opponent, chase, range + 0xA000);
             }
         }
         chase->target = target;
@@ -470,32 +470,32 @@ s32 func_8002C9FC(WarriorData *data, WarriorData **opponent)
     s32 distance;
     s32 sector;
 
-    if (data->unk400 != NULL) {
-        *opponent = data->unk400->data;
+    if (data->opponent != NULL) {
+        *opponent = data->opponent->data;
         if ((*opponent)->side->flags & 1) {
             if (data->entry.unk06 != 0) {
                 result = -1;
             } else if (((*opponent)->side->flags & 0x10) && (*opponent)->energy < 250) {
-                if (data->mover.unk10 == 0 && data->unk400->ground != NULL
-                    && (sector = OBJECT_SECTOR(data->unk400)) >= 0
+                if (data->mover.unk10 == 0 && data->opponent->ground != NULL
+                    && (sector = OBJECT_SECTOR(data->opponent)) >= 0
                     && ((D_800DE988->level->sectors + sector)->flags & 2)) {
                     result = -1;
-                } else if (data->unk410 != NULL && data->unk410->unk92 == OBJECT_PROJECTILE
+                } else if (data->threat != NULL && data->threat->kind == OBJECT_PROJECTILE
                     && (*opponent)->side->character == 2
-                    && func_80043488(data->unk410) == data->unk400
-                    && data->unk410->velocity.x == 0 && data->unk410->velocity.z == 0) {
+                    && func_80043488(data->threat) == data->opponent
+                    && data->threat->velocity.x == 0 && data->threat->velocity.z == 0) {
                     result = -1;
                 } else {
                     result = 1;
                 }
             } else {
-                D_800C9170[(*opponent)->side->character](data->unk400, 0x12, (s32)&distance);
-                if (distance >= 6 && (data->unk400->flags & 0x20)
-                    && data->unk400->position.y - data->unk400->unkC8->position.y > 10 << 12) {
+                D_800C9170[(*opponent)->side->character](data->opponent, 0x12, (s32)&distance);
+                if (distance >= 6 && (data->opponent->flags & 0x20)
+                    && data->opponent->position.y - data->opponent->unkC8->position.y > 10 << 12) {
                     result = -1;
                 } else if (data->side->character == 10 && distance == 5) {
                     result = 1;
-                    if (data->unk3FC < 20 << 12) {
+                    if (data->opponentDistance < 20 << 12) {
                         result = -1;
                     }
                 }
@@ -627,16 +627,16 @@ s32 func_8002CF00(s32 side)
                                     (D_800C9FA4.unk00 != 1 || (func_8005BAE0() & 0xF) == 0)) {
                                     s32 kind;
 
-                                    if ((data->unk410 != NULL && data->unk40C < 20 << 12 &&
-                                         (kind = func_8004386C(data->unk410)) == 7 &&
-                                         func_8002BF20(object, data->unk410, kind)) ||
-                                        (data->unk400 != NULL &&
+                                    if ((data->threat != NULL && data->threatDistance < 20 << 12 &&
+                                         (kind = func_8004386C(data->threat)) == 7 &&
+                                         func_8002BF20(object, data->threat, kind)) ||
+                                        (data->opponent != NULL &&
                                          (((WarriorData *)other->data)->flags & 0x40000) &&
                                          !(data->flags & 0x40000) &&
                                          data->side->character !=
                                              ((WarriorData *)other->data)->side->character &&
-                                         data->unk3FC < 35 << 12 &&
-                                         func_8002BF20(object, data->unk400, 30))) {
+                                         data->opponentDistance < 35 << 12 &&
+                                         func_8002BF20(object, data->opponent, 30))) {
                                         buttons |= D_800DE6BC[3];
                                     }
                                 }

@@ -8,7 +8,7 @@
 /* A place in the scene where creatures appear, one at a time. It starts like an ObjectNode. */
 typedef struct {
     u8 unk00[0x51];
-    u8 nodeFlags; /* NODE_VISIBLE: stopped */
+    u8 nodeFlags; /* NODE_HIDDEN: stopped */
     u8 unk52[0x12];
     s32 flags; /* negative: what.summon is set */
     u8 unk68[0x38];

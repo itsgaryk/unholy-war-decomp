@@ -27,7 +27,7 @@ enum {
 
 /* True when the opponent is near enough for the character with a Diver. */
 #define IS_DIVE_NEAR(data, own)                                                                    \
-    ((data)->unk3FC <= 0x14000 || ((data)->mover.unk0A != 0 && D_800C9FA4.unk00 == 2) ||           \
+    ((data)->opponentDistance <= 0x14000 || ((data)->mover.unk0A != 0 && D_800C9FA4.unk00 == 2) ||           \
      (own)->state == 2)
 
 /* The same for the character of func_8007357C, who can leap up and come down on the others. */

@@ -175,6 +175,23 @@ def fix(path, number, old, new):
     return False
 
 
+def fix_macros(old, new):
+    """Renames the uses inside #define bodies, unless the compiler then rejects one."""
+    saved = {}
+    for path in glob.glob("src/*/*.c") + glob.glob("include/**/*.h", recursive=True):
+        text = read(path)
+        changed = re.sub(r"^[ \t]*#define(?:.*\\\n)*.*", lambda m: re.sub(
+            r"(\.|->)(\s*)%s\b" % old, r"\g<1>\g<2>" + new, m[0]), text, flags=re.M)
+        if changed != text:
+            saved[path] = text
+            write(path, changed)
+    if saved and f"has no member named `{new}'" not in compile_all():
+        return True
+    for path, text in saved.items():
+        write(path, text)
+    return False
+
+
 def follow(batch):
     while True:
         output = compile_all()
@@ -185,6 +202,8 @@ def follow(batch):
                 sys.exit("\n".join(other[:10]))
             return
         done = [fix(p, int(n), old, batch[old]) for p, n, old in sorted(errors) if old in batch]
+        if not any(done):
+            done = [fix_macros(old, batch[old]) for old in {m for _, _, m in errors} if old in batch]
         if not any(done):
             sys.exit("fix by hand (probably in a macro):\n" + "\n".join(
                 f"{p}:{n}: {m}" for p, n, m in sorted(errors)[:20]))

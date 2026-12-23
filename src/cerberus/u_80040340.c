@@ -127,7 +127,7 @@ s32 func_800407A4(Object *owner, Attack *attack, Object *target)
 {
     s32 other;
 
-    switch (target->unk92) {
+    switch (target->kind) {
     case OBJECT_WARRIOR: {
         WarriorData *data = target->data;
 
@@ -213,7 +213,7 @@ s32 func_80040AC4(Object *projectile, Object *target, s32 when)
     ProjectileData *data;
     ProjectileData *first;
 
-    if (target->unk92 == OBJECT_PROJECTILE && ((ProjectileData *)projectile->data)->owner == ((ProjectileData *)target->data)->owner) {
+    if (target->kind == OBJECT_PROJECTILE && ((ProjectileData *)projectile->data)->owner == ((ProjectileData *)target->data)->owner) {
         return -2;
     }
     first = projectile->data;
@@ -231,11 +231,11 @@ s32 func_80040AC4(Object *projectile, Object *target, s32 when)
         if (data->unk20 != 0) {
             return 0;
         }
-        if (target->unk92 == OBJECT_WARRIOR || target->unk92 == OBJECT_SUMMONED) {
+        if (target->kind == OBJECT_WARRIOR || target->kind == OBJECT_SUMMONED) {
             if (func_8004349C(projectile, NULL) <= 0) {
                 return -1;
             }
-            if (!(s8)func_8004DEB4(((MoverData *)target->data)->contacts, projectile, ((ProjectileData *)projectile->data)->unk24)) {
+            if (!(s8)func_8004DEB4(((MoverData *)target->data)->contacts, projectile, ((ProjectileData *)projectile->data)->firedTime)) {
                 return 0;
             }
         }
@@ -250,7 +250,7 @@ static __inline__ s32 IsNewContact(ShotContact *contacts, Object *target, u32 fi
 
     for (i = 0; i < 8; i++, contacts++) {
         /* BUG: the time is that of the target both times, not that of the contact. */
-        if (contacts->object == target && ((ProjectileData *)target->data)->unk24 == fired) {
+        if (contacts->object == target && ((ProjectileData *)target->data)->firedTime == fired) {
             if (contacts->time != g_time) {
                 return g_time >= contacts->until;
             }
@@ -264,7 +264,7 @@ static __inline__ s32 AddContact(ShotContact *contacts, Object *target)
 {
     s32 i;
 
-    if (!IsNewContact(contacts, target, ((ProjectileData *)target->data)->unk24)) {
+    if (!IsNewContact(contacts, target, ((ProjectileData *)target->data)->firedTime)) {
         return 0;
     }
     for (i = 0; i < 8; i++, contacts++) {
@@ -342,7 +342,7 @@ s32 func_80040C5C(Object *projectile, Object *target, s32 when)
         s8 result = 1;
         s8 push = 0;
 
-        if (other->unk92 == OBJECT_PROJECTILE) {
+        if (other->kind == OBJECT_PROJECTILE) {
             Attack *shot = PROJECTILE_ATTACK((ProjectileData *)other->data);
 
             if ((*(s32 *)attack & 0x800000) && !(*(s32 *)shot & 0x104)) {
@@ -360,7 +360,7 @@ s32 func_80040C5C(Object *projectile, Object *target, s32 when)
                 }
                 result = 0;
             }
-        } else if (other->unk92 == OBJECT_WARRIOR) {
+        } else if (other->kind == OBJECT_WARRIOR) {
             if (((WarriorData *)other->data)->flags & 0x40000) {
                 if (attack->unk3A == 0 && attack->unk00_19) {
                     break;
@@ -371,9 +371,9 @@ s32 func_80040C5C(Object *projectile, Object *target, s32 when)
                 }
                 PUSH_IF(attack, result, push);
             }
-        } else if (other->unk92 == OBJECT_SUMMONED) {
+        } else if (other->kind == OBJECT_SUMMONED) {
             PUSH_IF(attack, result, push);
-        } else if (other->unk92 == 5) {
+        } else if (other->kind == 5) {
             result = 0;
             push = 1;
         }
@@ -911,7 +911,7 @@ s32 func_80043504(Object *projectile)
 {
     ProjectileData *data = projectile->data;
 
-    return data->unk24;
+    return data->firedTime;
 }
 
 u16 func_80043518(Object *projectile)
@@ -1012,7 +1012,7 @@ s32 func_80043834(Object *projectile)
 
 s32 func_8004386C(Object *object)
 {
-    if (object->unk92 == OBJECT_PROJECTILE) {
+    if (object->kind == OBJECT_PROJECTILE) {
         ProjectileData *data = object->data;
         Attack *attack = PROJECTILE_ATTACK(data);
 
@@ -1062,7 +1062,7 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
     Object *owner;
     Attack *other;
 
-    if (object->unk50 != 1 && object->unk92 == OBJECT_PROJECTILE) {
+    if (object->unk50 != 1 && object->kind == OBJECT_PROJECTILE) {
         owner = ((ProjectileData *)object->data)->owner;
     } else {
         owner = object;
@@ -1072,8 +1072,8 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
             attack = WEAPON_ATTACK(slots->weapon);
         }
         if (slots->unk14 != -1 &&
-            (target->unk92 != OBJECT_PROJECTILE || slots->target == NULL ||
-             (slots->target->unk92 == OBJECT_PROJECTILE &&
+            (target->kind != OBJECT_PROJECTILE || slots->target == NULL ||
+             (slots->target->kind == OBJECT_PROJECTILE &&
               (!attack->unk00_7 || attack->unk14 != 0 ||
                (other = PROJECTILE_ATTACK((ProjectileData *)target->data),
                 other->unk00_7 && other->unk14 == 0)))) &&
@@ -1090,8 +1090,8 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
                 delta.y = target->lastPosition.y - slots->unk08->position.y;
                 delta.z = target->lastPosition.z - slots->unk08->position.z;
             }
-            if (slots->target == NULL || (slots->target->unk92 == OBJECT_PROJECTILE &&
-                                          (target->unk92 != OBJECT_PROJECTILE ||
+            if (slots->target == NULL || (slots->target->kind == OBJECT_PROJECTILE &&
+                                          (target->kind != OBJECT_PROJECTILE ||
                                            (attack->unk00_7 && attack->unk14 == 0 &&
                                             (!other->unk00_7 || other->unk14 != 0))))) {
                 range = slots->unk14;
@@ -1222,13 +1222,13 @@ void func_800444A0(Object *projectile, Weapon *weapon)
     if (data->slot.unk08 != 0) {
         projectile->position = ((Object *)data->slot.unk08)->position;
     }
-    projectile->unk92 = OBJECT_PROJECTILE;
+    projectile->kind = OBJECT_PROJECTILE;
     projectile->targetHeading = projectile->heading;
     projectile->timer = weapon->unk40;
     ((ProjectileData *)projectile->data)->hitCount = 0;
     ((ProjectileData *)projectile->data)->unk100 = attack->unk3A;
     ((ProjectileData *)projectile->data)->unkFE = attack->unk3A;
-    ((ProjectileData *)projectile->data)->unk24 = g_time;
+    ((ProjectileData *)projectile->data)->firedTime = g_time;
     projectile->lastPosition = projectile->position;
     projectile->unk74 = projectile->unk76 = projectile->unk78 = projectile->unk7A = 0x180;
     data->unkFC = 0;
@@ -1277,7 +1277,7 @@ Object *func_80044830(Weapon *weapon, Object *from, Object *owner, s32 index)
         ((ProjectileData *)object->data)->owner = owner;
         object->timer = 0;
         object->unk90 = 0;
-        object->unk92 = 0;
+        object->kind = 0;
         object->unk91 = 6;
         if (owner->unk50 == 0) {
             object->flags |= owner->flags & 0x8000;
@@ -1288,7 +1288,7 @@ Object *func_80044830(Weapon *weapon, Object *from, Object *owner, s32 index)
         } else {
             ((ProjectileData *)object->data)->unk22 = 0;
             if (object->unkC8 != NULL) {
-                object->unkC8->flags &= ~NODE_VISIBLE;
+                object->unkC8->flags &= ~NODE_HIDDEN;
             }
         }
         if (from != NULL) {

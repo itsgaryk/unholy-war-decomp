@@ -159,7 +159,7 @@ void func_8006CC2C(s32 side, Team *team)
         if (D_8011BEE8[0] != NULL) {
             D_8011BEE8[0]->nodeFlags |= NODE_DELETE;
             if (D_8011BEE8[0]->unkC8 != NULL) {
-                D_8011BEE8[0]->unkC8->flags &= ~NODE_VISIBLE;
+                D_8011BEE8[0]->unkC8->flags &= ~NODE_HIDDEN;
             }
             D_8011BEE8[0] = NULL;
         }
@@ -169,7 +169,7 @@ void func_8006CC2C(s32 side, Team *team)
             D_8011BEE8[0] = model = func_8003DC44(current + 12);
             if (model != NULL) {
                 if (model->unkC8 != NULL) {
-                    model->unkC8->flags |= NODE_VISIBLE;
+                    model->unkC8->flags |= NODE_HIDDEN;
                 }
                 if (!((team->characters >> current) & 1)) {
                     D_8011BEE8[0]->flags |= 0x100000;
@@ -539,7 +539,7 @@ void func_8006E454(void)
         Object *object;
 
         func_80058DD8(D_8011C1C8.state.side, 2);
-        D_8011BF0C[0]->object->nodeFlags |= NODE_VISIBLE;
+        D_8011BF0C[0]->object->nodeFlags |= NODE_HIDDEN;
         object = func_800572CC(D_8011C1C8.state.side);
         func_80078000(object, D_8011C1C8.state.side, team->current);
         D_800DE90C = 0;

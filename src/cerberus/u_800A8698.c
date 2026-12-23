@@ -468,7 +468,7 @@ void func_800A9C98(void)
         index = func_80079318(&D_800DE8B4->unk10, D_8011C1C8.state.side, D_800DE8A8->character);
         D_800DE8A8 = &D_8011C1C8.teams[D_8011C1C8.state.side].units[index];
         D_800DE8A8->unk0E = number;
-        D_800DE8A8->object->nodeFlags |= NODE_VISIBLE;
+        D_800DE8A8->object->nodeFlags |= NODE_HIDDEN;
         if (D_800DE8A8->object->unkC8 != NULL) {
             D_800DE8A8->object->unkC8->flags |= 5;
         }
@@ -768,7 +768,7 @@ void func_800AAC54(s32 player, s32 *flags)
         if (func_800311E8() != 0) {
             break;
         }
-        if (!(D_800DE8A8->object->nodeFlags & NODE_VISIBLE)) {
+        if (!(D_800DE8A8->object->nodeFlags & NODE_HIDDEN)) {
             D_800DE8A0 = 5;
             D_8011C1C8.teams[D_8011C1C8.state.side].totals[TOTAL_WARRIORS]++;
         } else {
@@ -778,7 +778,7 @@ void func_800AAC54(s32 player, s32 *flags)
             func_8003CD1C();
             func_8003CCF0();
             func_8005CBDC(D_800DE9B0, 17);
-            D_800DE8A8->object->nodeFlags &= ~NODE_VISIBLE;
+            D_800DE8A8->object->nodeFlags &= ~NODE_HIDDEN;
             if (D_800DE8A8->object->unkC8 != NULL) {
                 D_800DE8A8->object->unkC8->flags &= ~1;
             }

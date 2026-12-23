@@ -351,7 +351,7 @@ static __inline__ s8 UpdatePart(ObjectNode *node)
 {
     if (!(s8)func_800350F0(node->unk58)) {
         if (!(*(u16 *)&node->unk52 & 8)) {
-            node->flags |= NODE_VISIBLE;
+            node->flags |= NODE_HIDDEN;
             return 0;
         }
         func_800350C4(node->unk58, 0);
@@ -389,7 +389,7 @@ static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame
 
 /* Whether a part is hidden: by itself, with its parent, or by its animation. */
 #define GET_HIDDEN(parent, node, frame, anim, index, hidden)                  \
-    hidden = (node)->flags & NODE_VISIBLE;                                    \
+    hidden = (node)->flags & NODE_HIDDEN;                                    \
     if (hidden == 0) {                                                        \
         hidden = (parent)->nodeFlags & 0x80;                                  \
         if (hidden == 0) {                                                    \
@@ -483,7 +483,7 @@ void func_8001E6B8(Object *parent)
         }
         link = &node->next;
         if (D_800DE70C->flags & 4) {
-            node->flags &= ~(NODE_VISIBLE | 4 | 0x80);
+            node->flags &= ~(NODE_HIDDEN | 4 | 0x80);
             state = PART_RESET;
             if (kind == 7) {
                 func_800350C4(node->unk58, 1);
@@ -605,11 +605,11 @@ void func_8001E6B8(Object *parent)
                 Object *found[2];
                 ObjectChannel *channel = &D_800DE70C->channels[index - 1];
 
-                if (D_800DE70C->unk92 == 0) {
+                if (D_800DE70C->kind == 0) {
                     index = 0;
                     found[0] = NULL;
                 } else {
-                    index = D_8011B78C[D_800DE70C->unk92](D_800DE70C, found, -index);
+                    index = D_8011B78C[D_800DE70C->kind](D_800DE70C, found, -index);
                 }
                 func_8002FBD4(channel, found[0], index);
             }
@@ -828,7 +828,7 @@ void func_8001F84C(Object *object)
     func_8001F108(object);
     STACK_FROM_SCRATCHPAD();
     if (!(object->flags & 1) || (object->nodeFlags & (NODE_RELIGHT | NODE_DELETE | 4)) != 4) {
-        if ((object->flags & 5) == 1 || (object->nodeFlags & (NODE_VISIBLE | NODE_DELETE))) {
+        if ((object->flags & 5) == 1 || (object->nodeFlags & (NODE_HIDDEN | NODE_DELETE))) {
             object->nodeFlags |= 4;
         } else {
             object->nodeFlags &= ~4;
@@ -1051,7 +1051,7 @@ hidden:
         }
     }
     if (!(object->flags & 1) || !(object->nodeFlags & 4)) {
-        if ((object->flags & 5) == 1 || (object->nodeFlags & NODE_VISIBLE)) {
+        if ((object->flags & 5) == 1 || (object->nodeFlags & NODE_HIDDEN)) {
             object->nodeFlags |= 4;
         } else {
             object->nodeFlags &= ~4;
@@ -1064,7 +1064,7 @@ hidden:
             func_800350C4(object->unk60, 1);
         }
         if (!(object->nodeFlags & 5)) {
-            if (object->unkC8 != NULL && !(object->unkC8->flags & NODE_VISIBLE)) {
+            if (object->unkC8 != NULL && !(object->unkC8->flags & NODE_HIDDEN)) {
                 g_viewPosition = object->position;
                 object->unkC8->unk60.half[0] = 0;
                 object->unkC8->unk60.half[1] = object->heading;
@@ -1139,7 +1139,7 @@ void func_80020A70(Object *parent)
             continue;
         }
         if (D_800DE70C->flags & 4) {
-            node->flags &= ~(NODE_VISIBLE | 4 | 0x80);
+            node->flags &= ~(NODE_HIDDEN | 4 | 0x80);
             state = PART_RESET;
             if (kind == 7) {
                 func_800350C4(node->unk58, 1);
@@ -1222,7 +1222,7 @@ void func_8002100C(Object *object)
         }
     }
     if (!(object->flags & 1) || !(object->nodeFlags & 4)) {
-        if ((object->flags & 5) == 1 || (object->nodeFlags & (NODE_VISIBLE | NODE_DELETE))) {
+        if ((object->flags & 5) == 1 || (object->nodeFlags & (NODE_HIDDEN | NODE_DELETE))) {
             object->nodeFlags |= 4;
         } else {
             object->nodeFlags &= ~4;
@@ -1243,8 +1243,8 @@ void func_800211B0(ObjectNode *node, ObjectNode *parent)
 {
     node->unk40.x = node->unk40.y = node->unk40.z = 0;
     node->flags &= 0x7A;
-    if (parent != NULL && (parent->flags & NODE_VISIBLE)) {
-        node->flags |= NODE_VISIBLE;
+    if (parent != NULL && (parent->flags & NODE_HIDDEN)) {
+        node->flags |= NODE_HIDDEN;
     }
     if (node->kind == 1) {
         Object *object = (Object *)node;
@@ -1252,7 +1252,7 @@ void func_800211B0(ObjectNode *node, ObjectNode *parent)
         func_80051614(object);
         object->flags &= ~0x7E5E04;
         if (object->flags & 0x8000) {
-            object->nodeFlags |= NODE_VISIBLE;
+            object->nodeFlags |= NODE_HIDDEN;
             object->flags |= 0x800;
         }
         if (object->flags & 0x10000) {
@@ -1280,7 +1280,7 @@ static __inline__ s8 StartModel(ObjectNode *node)
 {
     if (!func_800350F0(node->unk58)) {
         if (!(*(u16 *)&node->unk52 & 8)) {
-            node->flags |= NODE_VISIBLE;
+            node->flags |= NODE_HIDDEN;
             return 0;
         }
         func_800350C4(node->unk58, 0);
@@ -1324,7 +1324,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
         }
         state = flags;
         if ((state & 0x81) == 1) {
-            node->flags |= NODE_VISIBLE;
+            node->flags |= NODE_HIDDEN;
             goto show;
         }
         if (!(state & 0x80) && kind == 1) {
@@ -1356,7 +1356,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
             func_800303A8(owner, parent, node);
             if (kind == 1) {
                 if (!(state & 0x80) && (owner->flags & 0x8000)) {
-                    node->flags &= ~NODE_VISIBLE;
+                    node->flags &= ~NODE_HIDDEN;
                     owner->flags &= ~0x800;
                 }
                 state &= 0x84;

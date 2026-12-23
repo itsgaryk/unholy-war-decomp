@@ -86,7 +86,7 @@ s32 func_80059800(SoundEmitter *emitter, Vec3 *position, s32 event)
 
 s8 func_800599B8(Object *object, s32 kind, s32 slot)
 {
-    SoundEmitter *emitter = D_800DE988->unk68[object->unk92];
+    SoundEmitter *emitter = D_800DE988->unk68[object->kind];
     SoundEmitter *found[10];
     u32 count = 0;
     s32 walls = 0;
@@ -119,7 +119,7 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
             if (walls == 0) {
                 return 1;
             }
-            emitter = D_800DE988->unk68[object->unk92];
+            emitter = D_800DE988->unk68[object->kind];
             for (; emitter != NULL; emitter = emitter->unk00) {
                 if (!(emitter->flags & 0x81) && emitter->unk53 == kind
                     && (slot < 0 || emitter->unk5C == slot) && (s32)emitter->sound < 0) {
@@ -154,15 +154,15 @@ s32 func_80059DAC(s32 slot)
         return 0;
     }
     if (object->unkC8 != NULL) {
-        object->unkC8->flags &= ~NODE_VISIBLE;
+        object->unkC8->flags &= ~NODE_HIDDEN;
     }
     object->unkC2 = slot;
     object->flags |= 0x520;
     object->timer = D_800DE904->pickups[slot].lifetime * 30;
     object->unk91 = 9;
-    object->unk92 = 5;
+    object->kind = 5;
     if (!func_800599B8(object, 0x13, slot)) {
-        object->nodeFlags |= NODE_DELETE | NODE_VISIBLE;
+        object->nodeFlags |= NODE_DELETE | NODE_HIDDEN;
         return 0;
     }
     object->position.y += 0x6000;
@@ -219,7 +219,7 @@ void func_8005A098(Object *object, s32 time, Object *by)
         func_8005CBDC(D_800DE950, 1);
     }
     if ((object->timer = time) != 0) {
-        if (by->unk92 == 1) {
+        if (by->kind == 1) {
             part = (ObjectNode *)by;
         } else {
             for (part = by->children; part != NULL; part = part->next) {
@@ -228,10 +228,10 @@ void func_8005A098(Object *object, s32 time, Object *by)
                 }
             }
         }
-        object->unk92 = 0;
+        object->kind = 0;
         func_80051EFC(object, by, part, 0);
         if (object->unkC8 != NULL) {
-            object->unkC8->flags |= NODE_VISIBLE;
+            object->unkC8->flags |= NODE_HIDDEN;
         }
     }
     slot->timer = (slot->delay + func_8005BAE0() % slot->spread) * 30;

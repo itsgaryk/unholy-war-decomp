@@ -110,7 +110,7 @@ void func_8008824C(Object *object)
             data->flags |= 0x80;
         } else {
             other = func_800572CC(1 - data->side->side);
-            if (other != NULL && !(other->nodeFlags & NODE_VISIBLE) && other->unk4C == NULL) {
+            if (other != NULL && !(other->nodeFlags & NODE_HIDDEN) && other->unk4C == NULL) {
                 WarriorData *otherData = other->data;
 
                 if (otherData->unk3F8 == 0 && otherData->mover.unk10 == 0 &&
@@ -156,12 +156,12 @@ s32 func_800887C4(Object *object, WarriorData *data)
         }
     } else if (HAS_SURE_AIM(data, 1) && data->energy >= func_80043548(data->weapons[1].weapon) &&
                (u32)data->weapons[1].unk10 <= 0x18FFF) {
-        use = data->weapons[1].target != data->unk408;
+        use = data->weapons[1].target != data->other;
 
         if (!use) {
             s32 chance;
 
-            switch (func_80059EF4(data->unk408)) {
+            switch (func_80059EF4(data->other)) {
             case 1:
                 use = data->health == data->maxHealth;
                 break;
@@ -183,7 +183,7 @@ s32 func_800887C4(Object *object, WarriorData *data)
         }
     }
     if (D_800C9FA4.unk00 != 0 && data->energy >= func_80043548(data->weapons[2].weapon) &&
-        ((data->unk400 != NULL && enemy->unk408 != NULL && enemy->unk404 <= 0x1E000) ||
+        ((data->opponent != NULL && enemy->other != NULL && enemy->otherDistance <= 0x1E000) ||
          ((use = func_8002BFA4(object, data, 7, 1)) != 0 && use != 1) ||
          IS_CREATURE_NEAR(object, data, 0xC00))) {
         buttons = D_800DE6BC[2];
@@ -191,10 +191,10 @@ s32 func_800887C4(Object *object, WarriorData *data)
     if (own->chase.unk01 == 2) {
         target = func_8002C4BC(object, data, &own->chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
-               (data->unk400 != NULL && data->unk3FC <= 0x14000 && data->mover.unk0A == 0 &&
-                IS_WEAPON_LOADED(data, 0) && IS_LEAVING(object, data->unk400, &delta))) {
+               (data->opponent != NULL && data->opponentDistance <= 0x14000 && data->mover.unk0A == 0 &&
+                IS_WEAPON_LOADED(data, 0) && IS_LEAVING(object, data->opponent, &delta))) {
         SET_CHASE_STATE(&own->chase, 0, 0);
-        target = data->unk400;
+        target = data->opponent;
     } else {
         switch (own->chase.unk01) {
         case 0:
@@ -216,10 +216,10 @@ s32 func_800887C4(Object *object, WarriorData *data)
         goto follow;
     }
 search:
-    if (data->unk400 != NULL) {
-        delta.x = data->unk400->position.x - object->position.x;
-        delta.y = data->unk400->position.y - object->position.y;
-        delta.z = data->unk400->position.z - object->position.z;
+    if (data->opponent != NULL) {
+        delta.x = data->opponent->position.x - object->position.x;
+        delta.y = data->opponent->position.y - object->position.y;
+        delta.z = data->opponent->position.z - object->position.z;
         heading = func_8002BB58(&delta, &buttons);
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
@@ -304,13 +304,13 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
     case 12: {
         Object *other = arg;
 
-        if (other->unk92 == 0) {
+        if (other->kind == 0) {
             Weapon *weapon = data->unk45C.weapon;
 
             data->unk45C.weapon = data->weapons[1].weapon;
             data->weapons[1].weapon = weapon;
             ToggleEffect(data->unk4C0);
-        } else if (other->unk92 != 5) {
+        } else if (other->kind != 5) {
             func_80043ABC(&data->weapons[0], 3, object, other);
         } else if (!(own->swapped & 1)) {
             func_80043ABC(&data->weapons[1], 1, object, other);
@@ -395,14 +395,14 @@ void func_80089814(Object *object)
         if (fire && burrow->timer == 0) {
             burrow->timer = 5;
             burrow->hidden = 0;
-            object->unk92 = 4;
+            object->kind = 4;
         }
         if (burrow->timer != 0) {
             burrow->timer--;
             func_800521FC(object, burrow->timer, burrow->hidden);
             if (burrow->timer == 0) {
                 if (burrow->hidden == 1) {
-                    object->unk92 = OBJECT_WARRIOR;
+                    object->kind = OBJECT_WARRIOR;
                 } else {
                     burrow->hidden = 1;
                     burrow->timer = 5;
@@ -435,8 +435,8 @@ s32 func_80089A48(Object *object, WarriorData *data)
         ((func_8002BFA4(object, data, 7, 0) &&
           (D_800C9FA4.unk00 == 2 || (D_800C9FA4.unk00 == 0 && !(func_8005BAE0() & 31)) ||
            (D_800C9FA4.unk00 == 1 && !(func_8005BAE0() & 3)))) ||
-         (data->unk400 != NULL && (enemy->side->character == 11 || enemy->side->character == 14) &&
-          data->unk3FC <= 0x28000 && busy < 0 && enemy->unk3D6 > 0 &&
+         (data->opponent != NULL && (enemy->side->character == 11 || enemy->side->character == 14) &&
+          data->opponentDistance <= 0x28000 && busy < 0 && enemy->unk3D6 > 0 &&
           (D_800C9FA4.unk00 == 2 || (D_800C9FA4.unk00 == 1 && !(func_8005BAE0() & 31)))) ||
          (IS_CREATURE_NEAR(object, data, 0xA00) &&
           (D_800C9FA4.unk00 == 2 || (D_800C9FA4.unk00 == 1 && !(func_8005BAE0() & 127)))))) {
@@ -450,10 +450,10 @@ s32 func_80089A48(Object *object, WarriorData *data)
     }
     if (D_800C9FA4.unk00 != 0 && !(object->flags & 0x20) &&
         data->energy >= func_80043548(data->weapons[2].weapon) &&
-        ((data->unk3D4 != 0 && D_800C9FA4.unk00 == 2) ||
-         (buttons == 0 && data->unk400 != NULL && enemy->mover.unk0A == 0 &&
-          (data->unk3FC > 0x64000 ||
-           (data->unk3FC > 0x46000 && !func_8002A2D0(object, data->unk400)))))) {
+        ((data->fullEnergyFrames != 0 && D_800C9FA4.unk00 == 2) ||
+         (buttons == 0 && data->opponent != NULL && enemy->mover.unk0A == 0 &&
+          (data->opponentDistance > 0x64000 ||
+           (data->opponentDistance > 0x46000 && !func_8002A2D0(object, data->opponent)))))) {
         buttons = D_800DE6BC[2];
         if (own->chase.unk01 == 3) {
             SET_CHASE_STATE(&own->chase, 0, 0);
@@ -462,10 +462,10 @@ s32 func_80089A48(Object *object, WarriorData *data)
     if (own->chase.unk01 == 2) {
         target = func_8002C4BC(object, data, &own->chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
-               (data->unk400 != NULL && data->unk3FC <= 0x1E000 && IS_WEAPON_LOADED(data, 0) &&
-                IS_LEAVING(object, data->unk400, &delta))) {
+               (data->opponent != NULL && data->opponentDistance <= 0x1E000 && IS_WEAPON_LOADED(data, 0) &&
+                IS_LEAVING(object, data->opponent, &delta))) {
         SET_CHASE_STATE(&own->chase, 0, 0);
-        target = data->unk400;
+        target = data->opponent;
     } else {
         switch (own->chase.unk01) {
         case 0:
@@ -486,30 +486,30 @@ s32 func_80089A48(Object *object, WarriorData *data)
             SET_CHASE_STATE(&own->chase, 3, 300);
             /* fall through */
         case 3:
-            if (data->unk408 != NULL && data->unk404 <= 0x13FFF) {
-                if (data->unk400 == NULL) {
-                    target = data->unk408;
+            if (data->other != NULL && data->otherDistance <= 0x13FFF) {
+                if (data->opponent == NULL) {
+                    target = data->other;
                 } else {
                     Vec3 between;
 
-                    delta.x = data->unk408->position.x - object->position.x;
-                    delta.y = data->unk408->position.y - object->position.y;
-                    delta.z = data->unk408->position.z - object->position.z;
-                    between.x = data->unk408->position.x - data->unk400->position.x;
-                    between.y = data->unk408->position.y - data->unk400->position.y;
-                    between.z = data->unk408->position.z - data->unk400->position.z;
+                    delta.x = data->other->position.x - object->position.x;
+                    delta.y = data->other->position.y - object->position.y;
+                    delta.z = data->other->position.z - object->position.z;
+                    between.x = data->other->position.x - data->opponent->position.x;
+                    between.y = data->other->position.y - data->opponent->position.y;
+                    between.z = data->other->position.z - data->opponent->position.z;
                     if (FixedMul(delta.x, between.x, 12) + FixedMul(delta.z, between.z, 12) > 0 &&
                         FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <
                             FixedMul(between.x, between.x, 12) +
                                 FixedMul(between.z, between.z, 12)) {
-                        target = data->unk408;
+                        target = data->other;
                     }
                 }
             }
             if (target == NULL) {
                 target = func_8002C4BC(object, data, &own->chase);
                 if (target == NULL) {
-                    target = data->unk400;
+                    target = data->opponent;
                     if (target != NULL) {
                         own->chase.unk02 = 1;
                         own->chase.until = g_time + 15;
@@ -530,10 +530,10 @@ s32 func_80089A48(Object *object, WarriorData *data)
         goto follow;
     }
 search:
-    if (data->unk400 != NULL) {
-        delta.x = data->unk400->position.x - object->position.x;
-        delta.y = data->unk400->position.y - object->position.y;
-        delta.z = data->unk400->position.z - object->position.z;
+    if (data->opponent != NULL) {
+        delta.x = data->opponent->position.x - object->position.x;
+        delta.y = data->opponent->position.y - object->position.y;
+        delta.z = data->opponent->position.z - object->position.z;
         heading = func_8002BB58(&delta, &buttons);
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
@@ -638,10 +638,10 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
 void func_8008ABB0(Object *object)
 {
     D_801246DC[2](object);
-    if (object->unk92 == OBJECT_WARRIOR) {
+    if (object->kind == OBJECT_WARRIOR) {
         WarriorData *data = object->data;
 
-        object->unk92 = 4;
+        object->kind = 4;
         if (data->weapons[1].weapon != NULL) {
             func_800449C8(object, object, &data->weapons[1]);
         }

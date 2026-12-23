@@ -30,7 +30,7 @@ void func_8002F3C4(Object *object)
     anim = object->unk7C;
     if (anim == NULL) {
         object->flags |= 0x200000;
-    } else if (!(object->nodeFlags & (NODE_DELETE | NODE_VISIBLE)) && !(object->flags & 4)) {
+    } else if (!(object->nodeFlags & (NODE_DELETE | NODE_HIDDEN)) && !(object->flags & 4)) {
         count = 1;
         if (!(object->unkA4.value & 1)) {
             count = ((Anim **)anim)[0]->counts[1];

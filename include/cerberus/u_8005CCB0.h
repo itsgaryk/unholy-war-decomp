@@ -38,7 +38,7 @@ extern s8 D_800DDD24[2]; /* and in the last frame */
 
 /* Callbacks filled in by func_8005D800. */
 extern void (*D_8011B774[])(); /* the same, by Object.unk93 */
-/* By Object.unk92: does an object touch another, and how far along its way does it get to one? */
+/* By Object.kind: does an object touch another, and how far along its way does it get to one? */
 extern s32 (*D_8011D658[])();
 extern s32 (*D_8011B78C[])();
 extern s32 (*D_8011D668)();
