@@ -12,8 +12,8 @@ typedef struct {
 } Question;
 
 extern Question g_question;
-extern char D_800DE6C0[];
-extern char D_800DE6C4[];
+extern char g_questionYesText[];
+extern char g_questionNoText[];
 extern s32 g_fadeColor;
 extern s16 g_levelId;
 

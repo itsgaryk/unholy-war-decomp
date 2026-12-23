@@ -11,7 +11,7 @@
 #include "u_800634F0.h"
 #include "map_powers.h"
 #include "u_80083BBC.h"
-#include "u_8008824C.h"
+#include "swapper_burrower.h"
 #include "u_8009D838.h"
 #include "computer_player.h"
 
@@ -1117,8 +1117,8 @@ s32 GetCellStanding(s32 side, MapPos *pos)
             for (i = 0; i < 6; i++) {
                 MapPos next;
 
-                next.x = pos->x + D_800C5F64[i].x;
-                next.y = pos->y + D_800C5F64[i].y;
+                next.x = pos->x + g_neighbourSteps[i].x;
+                next.y = pos->y + g_neighbourSteps[i].y;
                 if (home.x == next.x && home.y == next.y) {
                     flags |= 0x80;
                     break;
@@ -1377,8 +1377,8 @@ s32 FindTurnStopCell(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
         for (i = 0; i < 6; i++) {
             MapPos next;
 
-            next.x = from.x + D_800C5F64[i].x;
-            next.y = from.y + D_800C5F64[i].y;
+            next.x = from.x + g_neighbourSteps[i].x;
+            next.y = from.y + g_neighbourSteps[i].y;
             if (!IsCellOnMap(&next)) {
                 continue;
             }
@@ -1510,7 +1510,7 @@ void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
         }
         if (SAME_CELL(mover->to, &plan->target)) {
             same = plan;
-            if (distance == 0 && SAME_CELL(&same->unk10, &same->to) &&
+            if (distance == 0 && SAME_CELL(&same->spawnCell, &same->to) &&
                 ((flags | same->flags) & 2)) {
                 if (flags & 2) {
                     if (score >= 0) {
@@ -1565,8 +1565,8 @@ void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
                 MapPos nearStop;
                 MapPos nearNext;
 
-                near.x = pos->x + D_800C5F64[j].x;
-                near.y = pos->y + D_800C5F64[j].y;
+                near.x = pos->x + g_neighbourSteps[j].x;
+                near.y = pos->y + g_neighbourSteps[j].y;
                 if (IsCellOnMap(&near) && AreCellsAdjacent(&near, (CellRef *)pos)) {
                     old = FindTurnStopCell(&near, mover, &nearStop, &nearNext);
                     if (old != 0 && old < least) {
@@ -1615,8 +1615,8 @@ void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
             } else {
                 for (start = 0; start < g_targetCellCount; start++) {
                     for (j = 0; j < 6; j++) {
-                        next.x = g_targetCells[start].x + D_800C5F64[j].x;
-                        next.y = g_targetCells[start].y + D_800C5F64[j].y;
+                        next.x = g_targetCells[start].x + g_neighbourSteps[j].x;
+                        next.y = g_targetCells[start].y + g_neighbourSteps[j].y;
                         if (SAME_CELL(&next, pos)) {
                             break;
                         }
@@ -1659,7 +1659,7 @@ void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
             }
         }
     }
-    plan->unk10 = stop;
+    plan->spawnCell = stop;
     plan->unk14 = next;
     plan->score = score;
     plan->cost = total;
@@ -1686,7 +1686,7 @@ void RateAttackMove(Mover *mover, s32 score)
     MapPos found;
     MapPos pos;
     MapPos *at;
-    s32 reach = (u16)mover->unk2C;
+    s32 reach = (u16)mover->powerResult;
     s32 best;
     s32 distance;
     s32 loss;

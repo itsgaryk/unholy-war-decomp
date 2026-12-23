@@ -124,8 +124,8 @@ void UpdateSummonPick(s32 side, Team *team)
                 for (i = 0; i < 6; i++) {
                     MapPos pos;
 
-                    pos.x = g_reachedCells[0].x + D_800C5F64[i].x;
-                    pos.y = g_reachedCells[0].y + D_800C5F64[i].y;
+                    pos.x = g_reachedCells[0].x + g_neighbourSteps[i].x;
+                    pos.y = g_reachedCells[0].y + g_neighbourSteps[i].y;
                     if (IsCellOnMap(&pos)) {
                         g_reachedCells[g_reachedCount++] = pos;
                     }
@@ -181,7 +181,7 @@ void UpdateSummonPick(s32 side, Team *team)
                                   FixedMul(0x19000, g_pieceInfo[current].distance, 12));
                 g_summonModel[0]->lastPosition = g_summonModel[0]->position;
                 g_summonModel[0]->unk74 = g_summonModel[0]->unk76 =
-                    g_summonModel[0]->unk78 = g_summonModel[0]->unk7A = g_map->unk04 >> 5;
+                    g_summonModel[0]->unk78 = g_summonModel[0]->unk7A = g_map->cellSize >> 5;
             }
         }
     }
@@ -314,7 +314,7 @@ void DrawMapHud(void)
                     GetSideName(g_match.state.side));
             MeasureText(text, &size, (u8 *)g_fontSheets);
             size.width = 160 - (size.width >> 1);
-            sprintf(text, D_800DDDC8, names[g_match.state.side]);
+            sprintf(text, g_openParenFormat, names[g_match.state.side]);
             size.width =
                 DrawShadowedText(POSITION(size.width, 190), (s32)text, 8, (s32)g_fontSheets);
             if (g_match.state.side == 0) {
@@ -336,7 +336,7 @@ void DrawMapHud(void)
         Picture *icon;
 
         if (IS_MAP_FREE()) {
-            sprintf(number, D_800DDDD0, ((g_match.state.turn - 1) >> 1) + 1);
+            sprintf(number, g_turnFormat, ((g_match.state.turn - 1) >> 1) + 1);
             DrawShadowedText(XY(160, 26), (s32)number, 9, (s32)g_fontSheets);
             if (g_match.state.side == 0) {
                 g_drawColor = 0x80A04B4B;
@@ -345,7 +345,7 @@ void DrawMapHud(void)
             }
             DrawShadowedText(XY(160, 36), GetSideName(g_match.state.side), 9, (s32)g_fontSheets);
             g_drawColor = 0;
-            sprintf(number, D_800DDDC0, team->aur);
+            sprintf(number, g_aurFormat, team->aur);
             DrawShadowedText(XY(160, 46), (s32)number, 9, (s32)g_fontSheets);
         }
         DrawUnitPanels();
@@ -368,7 +368,7 @@ void DrawMapHud(void)
             if ((u32)terrain < 14) {
                 name = FindText(terrain);
             } else if (terrain == 14) {
-                name = (s32)D_800DDDD8;
+                name = (s32)g_waterText;
             } else {
                 name = 0;
             }
@@ -405,34 +405,34 @@ void DrawMapHud(void)
                 ScaleLighting(0x800, 0x800);
             }
             DrawSummonPanel(side, team);
-            ADD_HINT_TEXT(hint, 3, g_turn.choices & 1, D_800DDDE0);
+            ADD_HINT_TEXT(hint, 3, g_turn.choices & 1, g_buyText);
             break;
         case 11:
             confirm = 1;
-            ADD_HINT_TEXT(hint, 3, 1, D_800DDDE4);
+            ADD_HINT_TEXT(hint, 3, 1, g_placeText);
             break;
         case 10:
         case 12:
             confirm = 1;
-            ADD_HINT_TEXT(hint, 3, 1, D_800DDDEC);
+            ADD_HINT_TEXT(hint, 3, 1, g_retireText);
             break;
         case 8:
             if (g_flags & 0x400000) {
                 goto none;
             }
             confirm = 1;
-            ADD_HINT(hint, 3, g_turn.action != -1, D_800DDDF4);
+            ADD_HINT(hint, 3, g_turn.action != -1, g_attackText);
             break;
         case 9:
-            ADD_HINT(hint, 3, 1, D_800DDDFC);
-            ADD_HINT(hint, 6, (g_turn.choices >> 1) & 1, D_800DDE04);
-            ADD_HINT(hint, 4, g_turn.choices & 1, D_800DDE0C);
+            ADD_HINT(hint, 3, 1, g_passText);
+            ADD_HINT(hint, 6, (g_turn.choices >> 1) & 1, g_saveText);
+            ADD_HINT(hint, 4, g_turn.choices & 1, g_loadText);
             break;
         case 3:
             if (g_turn.phase == -2) {
                 goto none;
             }
-            ADD_HINT(hint, 3, 1, D_800DDE14);
+            ADD_HINT(hint, 3, 1, g_doneText);
             break;
         case 1:
             SHOW_CANCEL(canCancel, 0);
@@ -443,15 +443,15 @@ void DrawMapHud(void)
                 goto none;
             }
             if (g_turn.action == 3) {
-                ADD_HINT(hint, 3, 1, D_800DDE1C);
-                ADD_HINT(hint, 6, 1, D_800DDE24);
+                ADD_HINT(hint, 3, 1, g_baseText);
+                ADD_HINT(hint, 6, 1, g_playerText);
             } else if (g_turn.action == 1) {
-                ADD_HINT(hint, 3, g_turn.choices & 1, D_800DDE2C);
+                ADD_HINT(hint, 3, g_turn.choices & 1, g_moveText);
                 ADD_HINT(hint, 6, (g_turn.choices >> 2) & 1,
                          (char *)g_pieceInfo[D_8011BF0C[0]->character].special.unk00);
             } else if (g_turn.action == 2) {
-                ADD_HINT(hint, 3, 1, D_800DDDE0);
-                ADD_HINT(hint, 6, 1, D_800DDDEC);
+                ADD_HINT(hint, 3, 1, g_buyText);
+                ADD_HINT(hint, 6, 1, g_retireText);
             }
             if (g_turn.baseAction != 0) {
                 SHOW_CANCEL(canCancel, 1);
@@ -459,7 +459,7 @@ void DrawMapHud(void)
                 s32 next;
 
                 hint->icon = 5;
-                hint->text = D_800DDE34;
+                hint->text = g_nextText;
                 next = FindNextUnit(team, team->current,
                                     g_match.state.movedUnits ^ g_match.state.poweredUnits,
                                     GetBaseCell(&pos, side) &&
@@ -506,13 +506,13 @@ void DrawMapHud(void)
         do { /* runs once, as in SHOW_CANCEL */
             if (canCancel) {
                 DRAW_BUTTON(x, 5, icon);
-                DrawShadowedText(POSITION(x + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE3C, 8,
+                DrawShadowedText(POSITION(x + PICTURE_WIDTH(icon) + 2, 215), (s32)g_cancelText, 8,
                               (s32)g_fontSheets);
             }
         } while (0);
         if (!(g_flags & 0x6000) && !GetCameraWait() && g_turn.state != TURN_ASK_END) {
             DRAW_BUTTON(260, 4, icon);
-            DrawShadowedText(POSITION(260 + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE44, 8,
+            DrawShadowedText(POSITION(260 + PICTURE_WIDTH(icon) + 2, 215), (s32)g_helpText, 8,
                           (s32)g_fontSheets);
         }
     }

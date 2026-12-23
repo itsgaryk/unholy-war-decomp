@@ -272,7 +272,7 @@ void UpdateCharacterChoice(s32 side)
         }
         if (state->unk02 >= 24 && (g_flags & (4 << side))) {
             result =
-                func_800ABE70(side, state->current, g_selectStates[1 - side].current, g_levelId);
+                ChooseComputerFighter(side, state->current, g_selectStates[1 - side].current, g_levelId);
             if (result == 0) {
                 if (state->unk02 >= 24) {
                     pressed |= 0x10;

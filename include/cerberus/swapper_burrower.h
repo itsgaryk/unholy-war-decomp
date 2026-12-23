@@ -1,5 +1,5 @@
-#ifndef U_8008824C_H
-#define U_8008824C_H
+#ifndef SWAPPER_BURROWER_H
+#define SWAPPER_BURROWER_H
 
 #include "object.h"
 #include "strategy.h"
@@ -12,15 +12,15 @@ typedef struct {
     u8 timer;
     u8 unk2E[2];
     Object *effect;
-    void *unk34[1];
+    void *effectModel[1];
 } Swapper;
 
-void UpdateSwapper(Object *object);
-s32 ThinkSwapper(Object *object, WarriorData *data);
+void UpdateSwapper(Object *object); /* Name guessed. */
+s32 ThinkSwapper(Object *object, WarriorData *data); /* Name guessed. */
 void RemoveHeldObject(Object *object);
-s32 HandleSwapperEvent(Object *object, s32 event, void *arg);
-void UpdateBurrower(Object *object);
-s32 ThinkBurrower(Object *object, WarriorData *data);
+s32 HandleSwapperEvent(Object *object, s32 event, void *arg); /* Name guessed. */
+void UpdateBurrower(Object *object); /* Name guessed. */
+s32 ThinkBurrower(Object *object, WarriorData *data); /* Name guessed. */
 s32 HandleBurrowerEvent(Object *object, s32 event, void *arg);
 void UpdateBurrowedShot(Object *object);
 s32 CanBurrowStep(Vec3 *from, Vec3 *to, s32 step);

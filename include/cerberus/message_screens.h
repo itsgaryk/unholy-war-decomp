@@ -60,7 +60,7 @@ void AskQuestion(s32 index, s32 kind, s8 *answer);
 s32 IsQuestionOpen(void);
 char *GetMessage(s32 index);
 void CloseMessage(void);
-s8 CheckMashPress(s8 *timers, s32 side);
+s8 CheckMashPress(s8 *timers, s32 side); /* Name guessed. */
 void DrawHealthBar(HitLog *log, s32 value, s32 step);
 void AddHitMark(HitLog *log, s32 side, s32 x);
 void DrawLoadingPrompts(Camera *unused);

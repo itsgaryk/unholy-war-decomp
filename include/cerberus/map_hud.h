@@ -20,23 +20,23 @@ extern s8 g_summonPick[];
 extern Object *g_summonModel[]; /* the model of that character */
 extern s8 g_hudFlashFrames;
 extern s8 g_hudFadeFrames; /* frames until DrawMarkedPiecesHud has faded in or out */
-extern char D_800DDDC8[];
-extern char D_800DDDD0[];
-extern char D_800DDDD8[];
-extern char D_800DDDE0[];
-extern char D_800DDDE4[];
-extern char D_800DDDEC[];
-extern char D_800DDDF4[];
-extern char D_800DDDFC[];
-extern char D_800DDE04[];
-extern char D_800DDE0C[];
-extern char D_800DDE14[];
-extern char D_800DDE1C[];
-extern char D_800DDE24[];
-extern char D_800DDE2C[];
-extern char D_800DDE34[];
-extern char D_800DDE3C[];
-extern char D_800DDE44[];
+extern char g_openParenFormat[];
+extern char g_turnFormat[];
+extern char g_waterText[];
+extern char g_buyText[];
+extern char g_placeText[];
+extern char g_retireText[];
+extern char g_attackText[];
+extern char g_passText[];
+extern char g_saveText[];
+extern char g_loadText[];
+extern char g_doneText[];
+extern char g_baseText[];
+extern char g_playerText[];
+extern char g_moveText[];
+extern char g_nextText[];
+extern char g_cancelText[];
+extern char g_helpText[];
 
 /* The next piece after current that can still do something: NO_UNIT if there is none, -1 if it is a
  * new piece's turn. */
@@ -74,7 +74,7 @@ void DrawSummonPanel(s32 side, Team *team);
 void UpdateSummonPick(s32 side, Team *team);
 void DrawScenarioTip(void);
 void StartWarriorAction(void);
-s8 MoveInsaneUnit(Team *team, PieceInfo **info);
+s8 MoveInsaneUnit(Team *team, PieceInfo **info); /* Name guessed. */
 void RetireUnit(s32 side, s32 index);
 
 /* Functions of other areas that no header declares yet. */

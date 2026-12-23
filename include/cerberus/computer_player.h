@@ -12,7 +12,7 @@ typedef struct {
     s16 cost;
     MapPos to;
     MapPos target;
-    MapPos unk10;
+    MapPos spawnCell;
     MapPos unk14;
 } Plan;
 
@@ -34,17 +34,17 @@ extern s32 g_computerButtons[2]; /* the buttons that the computer player presses
 
 s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover);
 s32 MeasureUnitStep(MapPos *from, MapPos *to, u32 piece);
-s32 RandomUnitBias(void);
+s32 RandomUnitBias(void); /* Name guessed. */
 void AddPlannedUnits(void);
 void SearchPlans(s32 index, Plan *plan, s32 flags);
 void StartBestPlan(void);
-void ConsiderCell(Mover *mover, MapPos *to, s32 flags);
+void ConsiderCell(Mover *mover, MapPos *to, s32 flags); /* Name guessed. */
 void FindPlans(Mover *mover);
 void PlanTurn(void);
 void ResetComputer(void);
 void UpdateComputer(s32 player, s32 *flags);
 void SetBattleHealth(s32 side, s32 health);
-s32 func_800ABE70(s32 side, s32 entry, s32 enemy, s32 terrain);
+s32 ChooseComputerFighter(s32 side, s32 entry, s32 enemy, s32 terrain);
 void SteerComputerWalk(Object *object, s32 side);
 s32 TakeComputerButtons(s32 side);
 

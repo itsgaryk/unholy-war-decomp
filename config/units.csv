@@ -44,7 +44,7 @@ cerberus,message_screens,strategy
 cerberus,settings_changes,strategy
 cerberus,u_80083BBC,strategy
 cerberus,question,strategy
-cerberus,u_8008824C,strategy
+cerberus,swapper_burrower,strategy
 cerberus,menu_control,front-end
 cerberus,picture_choice,system
 cerberus,model_draw,rendering

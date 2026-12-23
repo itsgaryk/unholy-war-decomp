@@ -326,7 +326,7 @@ void StepShot(Object *object)
                         if (hit->unk4C == NULL && hit->timer != 0) {
                             CollectPickup(hit, 0x1E, object);
                             if (IS_WARRIOR(data->owner)) {
-                                D_800C9170[((WarriorData *)data->owner->data)->side->character](
+                                g_characterHandlers[((WarriorData *)data->owner->data)->side->character](
                                     data->owner, 12, (s32)hit);
                             }
                         }
@@ -381,7 +381,7 @@ void StepShot(Object *object)
                 use.unk00 = 0;
                 use.projectile = object;
                 use.cost = attack->cost;
-                if (D_800C9170[((WarriorData *)data->owner->data)->side->character](
+                if (g_characterHandlers[((WarriorData *)data->owner->data)->side->character](
                         data->owner, 13, (s32)&use) == -1 ||
                     !IsHighEnough(data->owner, weapon)) {
                     object->timer = 1;

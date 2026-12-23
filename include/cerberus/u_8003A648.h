@@ -84,7 +84,7 @@ s32 GetStepCost(MapPos *from, MapPos *to, PieceInfo *info);
 void TrimMovePath(Vec3 *position);
 s32 GetCellUnit(s32 side, MapPos *pos);
 extern MapPos D_80123798[]; /* where TrimMovePath puts the way it finds */
-extern MapPos D_800C5F64[6]; /* the steps to the cells around one */
+extern MapPos g_neighbourSteps[6]; /* the steps to the cells around one */
 s8 IsCellOnMap(MapPos *pos);
 
 void GetCellCentre(MapPos *pos, Vec3 *position);

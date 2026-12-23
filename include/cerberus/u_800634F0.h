@@ -137,8 +137,8 @@ enum {
         (copy)->from.x = VEC_LENGTH_LONG(&(copy)->from);                      \
     }
 
-extern char D_800DDDB4[]; /* a number of three digits */
-extern char D_800DDDC0[]; /* a number and AUR */
+extern char g_threeDigitFormat[]; /* a number of three digits */
+extern char g_aurFormat[]; /* a number and AUR */
 extern PanelSlot g_panelSlots[2][2];
 extern SheetRef g_portraitSheets[20];
 extern Object *g_selectModels[];
@@ -158,19 +158,19 @@ void BuildPanelSheets(void);
 void UnloadSelectAssets(void);
 void LoadSelectAssets(void);
 void DrawSelectPanel(SelectPanel *panel, s32 step, s32 x, s32 y);
-void UpdateDasher(Object *object);
+void UpdateDasher(Object *object); /* Name guessed. */
 void UpdateShrinks(WarriorData *data);
-void UpdateCharger(Object *object);
+void UpdateCharger(Object *object); /* Name guessed. */
 void ChargeUp(Object *object);
-s32 ThinkCharger(Object *object, WarriorData *data);
+s32 ThinkCharger(Object *object, WarriorData *data); /* Name guessed. */
 s32 HandleChargerEvent(Object *object, s32 event, void *arg);
-s32 ThinkShrinker(Object *object, WarriorData *data);
+s32 ThinkShrinker(Object *object, WarriorData *data); /* Name guessed. */
 s32 HandleShrinkerEvent(Object *object, s32 event, void *arg);
-s32 ThinkCarrier(Object *object, WarriorData *data);
+s32 ThinkCarrier(Object *object, WarriorData *data); /* Name guessed. */
 s32 HandleCarrierEvent(Object *object, s32 event, void *arg);
-s32 ThinkDasher(Object *object, WarriorData *data);
+s32 ThinkDasher(Object *object, WarriorData *data); /* Name guessed. */
 s32 HandleDasherEvent(Object *object, s32 event, void *arg);
-void UpdateCarrier(Object *object);
+void UpdateCarrier(Object *object); /* Name guessed. */
 void DrawUnitPanels(void);
 void ShowAttackMarks(void);
 s32 FindAttackCells(MapPos *from);
@@ -181,8 +181,8 @@ s16 ButtonsToDirection(Vec3 *direction, s32 buttons);
 void MakeRotationYX(RotMatrix *rotation, s16 a, s16 b);
 
 Object *CreateSelectModel(s32 index);
-s32 func_80064A28(void);
-void UpdateShrinker(Object *object);
-s32 func_80068F90(Object *object, Object *other);
+s32 GetPortraitSheetId(void);
+void UpdateShrinker(Object *object); /* Name guessed. */
+s32 CheckSameGround(Object *object, Object *other);
 
 #endif

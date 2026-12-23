@@ -356,7 +356,7 @@ void TracePath(void)
     if (!((object)->flags & 0x10)) {                                                     \
         (answer) = 0;                                                                    \
     } else {                                                                             \
-        D_800C9170[((WarriorData *)(object)->data)->side->character](object, 0x12,       \
+        g_characterHandlers[((WarriorData *)(object)->data)->side->character](object, 0x12,       \
                                                                      (s32)&(answer));    \
     }
 
@@ -404,7 +404,7 @@ s32 CanReachObject(Object *object, Object *other, s32 targetSector)
         }
     }
     if (other->unk50 == 0 && (other->flags & 0x10)) {
-        D_800C9170[((WarriorData *)other->data)->side->character](other, 0x12, (s32)&otherAnswer);
+        g_characterHandlers[((WarriorData *)other->data)->side->character](other, 0x12, (s32)&otherAnswer);
         if (otherAnswer != -1) {
             return -1;
         }

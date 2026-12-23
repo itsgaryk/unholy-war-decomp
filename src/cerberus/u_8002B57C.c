@@ -14,7 +14,7 @@
 /* What the character functions answer to event 0x12, 0 for anything without them. */
 #define GET_ANSWER(object, answer)                                                       \
     if ((object)->flags & 0x10) {                                                        \
-        D_800C9170[((WarriorData *)(object)->data)->side->character](object, 0x12,       \
+        g_characterHandlers[((WarriorData *)(object)->data)->side->character](object, 0x12,       \
                                                                      (s32)&(answer));    \
     } else {                                                                             \
         (answer) = 0;                                                                    \
@@ -489,7 +489,7 @@ s32 func_8002C9FC(WarriorData *data, WarriorData **opponent)
                     result = 1;
                 }
             } else {
-                D_800C9170[(*opponent)->side->character](data->opponent, 0x12, (s32)&distance);
+                g_characterHandlers[(*opponent)->side->character](data->opponent, 0x12, (s32)&distance);
                 if (distance >= 6 && (data->opponent->flags & 0x20)
                     && data->opponent->position.y - data->opponent->unkC8->position.y > 10 << 12) {
                     result = -1;
@@ -609,7 +609,7 @@ s32 func_8002CF00(s32 side)
                         } else {
                             u32 held = buttons;
 
-                            buttons = D_800C9170[data->side->character](object, 0x12, 0);
+                            buttons = g_characterHandlers[data->side->character](object, 0x12, 0);
                             if (buttons & 0xF000) {
                                 ComputerData *own;
                                 s32 turn = IsTurn(held, buttons);
@@ -622,7 +622,7 @@ s32 func_8002CF00(s32 side)
                                         own->turnTime = g_time + 7;
                                     }
                                 }
-                                if (!(buttons & D_800DE6BC[3]) && !(held & D_800DE6BC[3]) &&
+                                if (!(buttons & g_actionButtons[3]) && !(held & g_actionButtons[3]) &&
                                     !(object->flags & 0x20) && g_settings.unk00 != 0 &&
                                     (g_settings.unk00 != 1 || (NextRandom() & 0xF) == 0)) {
                                     s32 kind;
@@ -637,7 +637,7 @@ s32 func_8002CF00(s32 side)
                                              ((WarriorData *)other->data)->side->character &&
                                          data->opponentDistance < 35 << 12 &&
                                          func_8002BF20(object, data->opponent, 30))) {
-                                        buttons |= D_800DE6BC[3];
+                                        buttons |= g_actionButtons[3];
                                     }
                                 }
                             }

@@ -24,7 +24,7 @@ typedef struct PathStep {
 } PathStep;
 
 extern PathStep g_objectPath[];
-extern s32 (*D_800C9170[])(Object *object, s32 event, s32 arg);
+extern s32 (*g_characterHandlers[])(Object *object, s32 event, s32 arg);
 
 /* In u_800451F4. */
 s8 IsWithinSweep(Object *object, Vec3 *position, Vec3 *step, s32 radius);

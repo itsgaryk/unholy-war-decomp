@@ -685,7 +685,7 @@ void PrepareObjectDraw(Object *object)
             if (object->flags & 0x4000000) {
                 SCRATCHPAD->unkAC = D_8011D644[0].id;
             } else if ((object->flags & 0x10) && ((MoverData *)object->data)->unk10 > 0) {
-                SCRATCHPAD->unkAC = func_80064A28();
+                SCRATCHPAD->unkAC = GetPortraitSheetId();
             }
             if (object->flags & 0x100000) {
                 if (object->flags & 0x8000) {

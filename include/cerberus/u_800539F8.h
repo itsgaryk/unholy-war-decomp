@@ -22,7 +22,7 @@ extern u16 D_800C5F94[]; /* by character: the first of its sound files */
 extern u8 D_800DDD30;
 extern Object *D_800DE948;
 extern u8 g_fadeFrames; /* also in u_8005A098.h */
-extern u8 *D_800DE6BC; /* the input bit of each weapon */
+extern u8 *g_actionButtons; /* the input bit of each weapon */
 
 /* Handlers filled in by func_80059338. */
 extern void (*D_801246E4)();
@@ -72,7 +72,7 @@ void SteerWarrior(Object *object);
 void ApplyInput(Object *object, WarriorData *data);
 void UpdateWarriorInput(Object *object, WarriorData *data);
 /* The handler of each character, called with an event number. */
-extern s32 (*D_800C9170[])(Object *object, s32 event, s32 arg);
+extern s32 (*g_characterHandlers[])(Object *object, s32 event, s32 arg);
 void SetIntroCamera(Object *object, s32 event);
 
 void func_800545F8(s32 value);

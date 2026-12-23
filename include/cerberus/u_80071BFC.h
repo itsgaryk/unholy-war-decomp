@@ -62,18 +62,18 @@ enum {
 extern SheetRef g_hudSheets[42]; /* four for each side first */
 
 s32 IsMapBusy(void);
-s32 func_80071C48(Object *object, WarriorData *data);
-s32 func_800728D4(Object *object, s32 event, void *arg);
-void UpdateLeaper(Object *object);
-s32 ThinkLeaper(Object *object, WarriorData *data);
-void UpdateDiver(Object *object);
-s32 ThinkDiver(Object *object, WarriorData *data);
-s32 func_80076C70(Object *object, WarriorData *data);
-s32 func_80077BC0(Object *object, s32 event, void *arg);
+s32 ThinkBlaster(Object *object, WarriorData *data); /* Name guessed. */
+s32 HandleBlasterEvent(Object *object, s32 event, void *arg);
+void UpdateLeaper(Object *object); /* Name guessed. */
+s32 ThinkLeaper(Object *object, WarriorData *data); /* Name guessed. */
+void UpdateDiver(Object *object); /* Name guessed. */
+s32 ThinkDiver(Object *object, WarriorData *data); /* Name guessed. */
+s32 ThinkOverloader(Object *object, WarriorData *data);
+s32 HandleOverloaderEvent(Object *object, s32 event, void *arg); /* Name guessed. */
 void UpdateStatusMarks(TeamUnit *unit, s32 side, s32 index);
 void AttachStatusMarks(Object *object, s32 side, s32 index);
 void PlaceStatusMarks(TeamUnit *unit, s32 side, s32 index);
-void RefreshAurSites(void);
+void RefreshAurSites(void); /* Name guessed. */
 s32 GetSideIncome(s32 side);
 void PayIncome(s32 side);
 void AddBarrier(MapPos *pos, s32 side);

@@ -640,7 +640,7 @@ s8 SteerShot(Object *projectile)
     s16 turn;
 
     push.x = (s32)projectile;
-    if (D_800C9170[((WarriorData *)data->owner->data)->side->character](data->owner, 0xD,
+    if (g_characterHandlers[((WarriorData *)data->owner->data)->side->character](data->owner, 0xD,
                                                                         (s32)&push) == -1) {
         if (data->unk22 & 4) {
             HomeShot(projectile, PROJECTILE_ATTACK((ProjectileData *)projectile->data),

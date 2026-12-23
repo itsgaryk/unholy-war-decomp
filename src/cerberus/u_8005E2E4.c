@@ -311,10 +311,10 @@ void SetViewRect(s32 x, s32 y, s32 width, s32 height)
     gte_SetGeomScreen(g_cameras[0].view.screen >> 12);
 }
 
-/* The buttons that the computer holds down for the character of HandleComputerEvent (see
+/* The buttons that the computer holds down for the character of HandleTransporterEvent (see
  * computer.h).
  * State 4 waits near the opponent until it moves. */
-s32 GetComputerButtons(Object *object, WarriorData *data)
+s32 ThinkTransporter(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Chase *chase = data->unk4C0;
@@ -336,18 +336,18 @@ s32 GetComputerButtons(Object *object, WarriorData *data)
     }
     ready = IsWeaponReady(data, 0);
     if (ready && IsShotClear(object, data->weapons[0].target)) {
-        buttons |= D_800DE6BC[0];
+        buttons |= g_actionButtons[0];
     }
     if (!(object->flags & 0x20) && HAS_SURE_AIM(data, 1) &&
         data->energy >= GetWeaponCost(data->weapons[1].weapon) &&
         (u32)data->weapons[1].unk10 <= 0x1DFFF &&
         (u32)(data->weapons[1].target->position.y - object->position.y + 0x5000) <= 0xA000) {
-        buttons = D_800DE6BC[1];
+        buttons = g_actionButtons[1];
     }
     if (chase->unk01 == 2) {
         target = func_8002C4BC(object, data, chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
-               (IS_CREATURE_NEAR(object, data, 0xC00) && (buttons |= D_800DE6BC[3]) != 0)) {
+               (IS_CREATURE_NEAR(object, data, 0xC00) && (buttons |= g_actionButtons[3]) != 0)) {
         if (chase->unk01 != 3) {
             SET_CHASE_STATE(chase, 0, 0);
         }
@@ -379,7 +379,7 @@ s32 GetComputerButtons(Object *object, WarriorData *data)
                     data->energy >= GetWeaponCost(data->weapons[2].weapon) &&
                     data->opponent != NULL && data->opponentDistance > 0x4B000 &&
                     (g_settings.unk00 == 1 || !IsShotClear(object, data->opponent))) {
-                    buttons |= D_800DE6BC[2];
+                    buttons |= g_actionButtons[2];
                 } else if ((data->energy == data->side->maxEnergy &&
                             (busy >= 0 || enemy->mover.unk10 == 0)) ||
                            (IS_OPPONENT_MARKED(data, enemy) &&
@@ -393,7 +393,7 @@ s32 GetComputerButtons(Object *object, WarriorData *data)
                 (target = FindRetreatPlace(object, data->threat, chase, 0x4B000)) != NULL) {
                 if (object->position.y - object->unkC8->position.y <= 0x13FFF &&
                     chase->unk08 >= g_time) {
-                    buttons |= D_800DE6BC[3];
+                    buttons |= g_actionButtons[3];
                     if (data->energy >= GetWeaponCost(data->weapons[0].weapon) * 2) {
                         SET_CHASE_STATE(chase, 0, 0);
                     } else {
@@ -441,7 +441,7 @@ s32 GetComputerButtons(Object *object, WarriorData *data)
             }
             target = func_8002C4BC(object, data, chase);
             if (target != NULL && jump) {
-                buttons |= D_800DE6BC[3];
+                buttons |= g_actionButtons[3];
             }
             break;
         }
@@ -460,7 +460,7 @@ search:
             if (target == NULL && chase->unk01 < 2 && object->heading == object->targetHeading &&
                 !(HELD_BUTTONS(data) & 0xF000) &&
                 (!(NextRandom() & 3) ||
-                 (!(object->flags & 0x20) && !(buttons & D_800DE6BC[0]) &&
+                 (!(object->flags & 0x20) && !(buttons & g_actionButtons[0]) &&
                   (ready || !IsShotClear(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
                 TAKE_OPPONENT(chase, data, target, 15);
                 goto follow;
@@ -475,8 +475,8 @@ follow:
         height += 0x14000;
     }
     if (((way & 0xA0) == 0x20 && delta.y + 0x14000 > 0) || (height > 0 && chase->unk01 != 3)) {
-        if ((object->flags & 0x20) || !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
-            buttons |= D_800DE6BC[3];
+        if ((object->flags & 0x20) || !(HELD_BUTTONS(data) & g_actionButtons[3])) {
+            buttons |= g_actionButtons[3];
         }
     }
     if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
@@ -522,8 +522,8 @@ done:
     return ComputerMoveCost(from, to, mover);
 }
 
-/* What the character of GetComputerButtons does at the events of its life. */
-s32 HandleComputerEvent(Object *object, s32 event, void *arg)
+/* What the character of ThinkTransporter does at the events of its life. */
+s32 HandleTransporterEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     NodeLists *own;
@@ -558,7 +558,7 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
                               ? 0
                               : 6;
         } else {
-            return GetComputerButtons(object, data);
+            return ThinkTransporter(object, data);
         }
         break;
     case 19: {
@@ -580,8 +580,8 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
                     pos = *other.from;
                     other.index = mover->index;
                 } else {
-                    pos.x = other.from->x + D_800C5F64[i].x;
-                    pos.y = other.from->y + D_800C5F64[i].y;
+                    pos.x = other.from->x + g_neighbourSteps[i].x;
+                    pos.y = other.from->y + g_neighbourSteps[i].y;
                     if (!IsCellOnMap(&pos)) {
                         continue;
                     }
