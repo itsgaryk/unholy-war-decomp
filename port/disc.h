@@ -19,4 +19,10 @@ s32 Disc_Read(s32 sector, s32 count, void *to);
 /* The same with all 2352 bytes, for music and movies. An .iso doesn't have them: returns 0. */
 s32 Disc_ReadRaw(s32 sector, s32 count, void *to);
 
+/*
+ * How loud the game wants the music from the disc, for Xa_Mix: left to left, left to right, right to
+ * right and right to left, where 0x80 leaves a channel as it is.
+ */
+void Disc_GetCdVolume(u8 volume[4]);
+
 #endif

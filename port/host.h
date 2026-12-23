@@ -20,8 +20,14 @@ void Host_PollEvents(void);
 u64 Host_GetTime(void); /* microseconds */
 void Host_Sleep(u32 microseconds);
 
-/* The buttons held on controller 0 or 1, as bits like in GetPadButtons, or -1 without a controller. */
-s32 Host_GetButtons(s32 port);
+typedef struct {
+    u16 buttons; /* what is held, as bits like in GetPadButtons */
+    u8 analog;   /* it has sticks: 0 is left or up, 0x80 the middle, 0xFF right or down */
+    u8 rightX, rightY, leftX, leftY;
+} HostPad;
+
+/* Reads controller 0 or 1. Returns 0 if there is none. */
+s32 Host_GetPad(s32 port, HostPad *pad);
 
 /* The window for render_gl.c, which has an OpenGL 3.3 core context. */
 s32 Host_HasWindow(void);

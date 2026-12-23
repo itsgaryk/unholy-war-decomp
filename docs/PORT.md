@@ -41,6 +41,22 @@ Things that every part has to know:
 - **Division by zero** ends the program on Windows. The original has a `break` there, so it never
   divides by zero either: such a crash means that a value before it is wrong.
 
+## Controls
+
+The keyboard is controller 1. Gamepads take controllers 1 and 2 in the order in which they are found,
+and the first one works together with the keyboard. A game for two therefore needs two gamepads. To
+the game, a gamepad is an analog controller, with its buttons in the console's places.
+
+| Console | Key |
+|---|---|
+| Directions | Arrow keys |
+| Cross, circle, square, triangle | Z, X, A, S |
+| L1, R1, L2, R2 | Q, W, 1, 2 |
+| Start, select | Enter, Backspace or right Shift |
+
+F11 or Alt+Enter changes between a window and the full screen. Keys are named by their place on a
+US keyboard.
+
 ## The approach in short
 
 1. **The matched source is shared, not copied.** The port compiles the files in `src/cerberus/` with a
