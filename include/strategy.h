@@ -93,7 +93,7 @@ typedef struct {
 typedef struct {
     s8 highlight; /* highlight the units with a bit in both masks */
     s8 side;      /* whose turn it is? Negative before the first */
-    u8 unk02[2];
+    u16 unk02;
     s16 unk04;
     s16 unk06;
     u16 first;  /* a bit for each unit */
@@ -120,6 +120,17 @@ typedef struct {
     Vec3 position;
 } TeamUnit;
 
+/* The cell that a side has to hold, and what stands on it (func_80079138). */
+typedef struct {
+    MapPos pos;
+    Object *object;
+} Home;
+
+/* All pieces of a side, to copy them at once. */
+typedef struct {
+    TeamUnit units[TEAM_UNITS];
+} UnitList;
+
 typedef struct {
     u8 current; /* index into units */
     u8 unk01[3];
@@ -127,8 +138,7 @@ typedef struct {
     u8 unk08[4];
     s32 unk0C;
     u8 unk10[4];
-    MapPos unk14;
-    Object *unk18; /* what stands on unk14 (func_80079138) */
+    Home home;
 } TeamHeader;
 
 /* The same members as TeamHeader, and then what is not saved. */
@@ -139,8 +149,7 @@ typedef struct {
     u8 unk08[4];
     s32 unk0C;
     u8 unk10[4];
-    MapPos unk14;
-    Object *unk18;
+    Home home;
     TeamUnit units[TEAM_UNITS];
     u8 unk15C[0x200]; /* cleared when a match is loaded */
 } Team;
@@ -166,10 +175,19 @@ typedef struct {
     s16 amount;
 } TerrainRule;
 
+/* What it takes to use the special power of a piece: Team.unk04 pays for it. */
+typedef struct {
+    u8 unk00[0x14];
+    s16 cost;
+    s16 costPerStep;
+    u16 unk18;
+} PowerCost;
+
 /* What a character is worth as a piece: an array at D_800DE980, indexed by TeamUnit.character. */
 typedef struct {
     s16 power;
-    u8 unk02[0x20];
+    u8 unk02[6];
+    PowerCost special;
     TerrainRule terrain[16]; /* by MapCell.terrain */
 } PieceInfo;
 
@@ -193,14 +211,15 @@ typedef struct {
     CellRef *to;
     s32 unk28;
     s32 unk2C;
-    MapPos unk30;
+    s32 cost; /* of the power it would use (func_8007E144) */
 } Mover;
 
 /* The pieces a side may choose from. */
 typedef struct {
     u16 flags; /* one bit for each entry of characters[] that may be picked */
-    s16 unk02;
-    u8 unk04[2];
+    u16 unk02;
+    u8 unk04;
+    s8 unk05;
     s8 current;
     s8 unk07;
     u8 unk08[2];

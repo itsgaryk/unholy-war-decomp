@@ -57,7 +57,7 @@ void func_8003BF1C(void);
 void func_8003CCF0(void);
 void func_8003D3C8(s32 side, s32 index);
 void func_8003DA60(void);
-s32 func_8003DBEC(s32 side);
+s8 func_8003DBEC(s32 side);
 Object *func_8003DC44(s32 index);
 void func_8003E0E8(void);
 void func_8003E158(void);
@@ -67,7 +67,7 @@ void func_8003F760(void);
 s16 func_8003C768(void);
 void func_8003C778(s16 value);
 s32 func_8004001C(void);
-s8 func_8003CBEC(s32 side, MapPos *pos);
+s32 func_8003CBEC(s32 side, MapPos *pos);
 s8 func_8003D2F4(MapPos *pos);
 
 void func_8003A700(MapPos *pos, Vec3 *position);

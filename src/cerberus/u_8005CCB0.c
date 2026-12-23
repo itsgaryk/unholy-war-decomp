@@ -374,13 +374,6 @@ void func_8005DA04(void)
     D_800DE8E4 = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C)));
 }
 
-/* Free a sound effect bank and forget it. */
-#define FREE_SOUNDS(bank)    \
-    do {                     \
-        func_8009D514(bank); \
-        (bank) = NULL;       \
-    } while (0)
-
 void func_8005DB14(void)
 {
     func_8005944C();

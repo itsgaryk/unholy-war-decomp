@@ -113,7 +113,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if (mover->flags & 2) {
-            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->unk30);
+            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 side;
                 s32 unit;
@@ -133,7 +133,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
                     if (mover->unk16 & 8) {
                         value *= 2;
                     }
-                    func_800A7FF4(mover, value, piece->maxHealth);
+                    func_800A7FF4(mover, value);
                 }
             }
         }
@@ -245,7 +245,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
             score = func_800A81B0(mover);
             mover->unk28 += mover->info->power << 13;
             if (mover->unk16 == 0x40 &&
-                (mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->unk30)) != 0) {
+                (mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost)) != 0) {
                 func_800A7284(mover, (MapPos *)mover->to, mover->unk28, mover->unk16 | 2, score);
             } else if ((mover->unk28 >> 12) > mover->info->power + 1) {
                 s32 i;
@@ -256,7 +256,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
                     pos.x = mover->to->x + D_800C5F64[i].x;
                     pos.y = mover->to->y + D_800C5F64[i].y;
                     if (func_8003D2F4(&pos) && func_8003BD90(&pos, mover->to)) {
-                        mover->unk2C = func_8007E144(&pos, &mover->unk30);
+                        mover->unk2C = func_8007E144(&pos, &mover->cost);
                         if (mover->unk2C != 0) {
                             func_800A7284(mover, &pos, mover->unk28, mover->unk16 | 2, score);
                         }

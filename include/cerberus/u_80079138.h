@@ -2,13 +2,95 @@
 #define U_80079138_H
 
 #include "strategy.h"
+#include "u_800539F8.h"
 
 extern Vec3 D_800E08EC;
-extern MapPos D_800E0920;
 
+/* The answer to event 0 of a power: what it does, with a number in the high half. */
+enum {
+    POWER_CHECK, /* can it be used there? */
+    POWER_USE,
+    POWER_SHOW /* 1 when it has been shown */
+};
+
+/* The special power of a character in strategy mode. */
+typedef struct {
+    s8 target; /* 1 an opponent, 2 one's own piece, 3 an empty cell */
+    s32 (*handler)(s32 event, MapPos *pos);
+} Power;
+
+/* The power that is being used. */
+typedef struct {
+    s8 index; /* which of the three that a character has */
+    s8 unit;
+    s8 unk02;
+    s8 unk03;
+    s8 unk04;
+    s16 text; /* the message that says what happened, or why it can't be used. NO_TEXT for none */
+    u16 unk08;
+    u8 unk0A[6];
+    s32 side;
+    MapPos pos; /* of the unit */
+    Power *power;
+    PieceInfo *info;
+    PowerCost *cost;
+} PowerUse;
+
+#define NO_TEXT 10000
+
+#define SET_POWER_TEXT(number)                                                \
+    do {                                                                      \
+        D_800E090C.text = (number);                                           \
+    } while (0)
+
+/* The power can't be used on this cell, and the text says why. */
+#define REFUSE_POWER(number)                                                  \
+    do {                                                                      \
+        D_800DE914 = 0;                                                       \
+        D_800E090C.text = (number);                                           \
+    } while (0)
+
+/* What a slot of the memory card has in it. */
+typedef struct {
+    s16 unk00; /* -1 for nothing */
+    s16 round;
+    s16 unk04;
+} SaveLabel;
+
+/* The clock of an animation that shows a power. */
+typedef struct {
+    s16 time; /* -1 before it starts */
+    Vec3 position;
+} PowerClock;
+
+extern Power D_800C96F0[][3]; /* by character */
+extern PowerUse D_800E090C;
+extern PowerClock D_8011DFB0;
+
+void func_80079138(s32 side);
 s8 func_80079224(MapPos *pos, s32 side);
 Vec3 *func_80079284(s32 side);
+s32 func_8007992C(s32 side);
+void func_80079D40(SavedMatch *slots, s32 index);
+void func_80079E78(SaveLabel *labels, SavedMatch *slots);
+s32 func_8007B420(s32 side);
+void func_8007B608(MapPos *pos, s32 amount, s32 around);
 s32 func_8007B8B0(MapPos *pos);
+s32 func_8007BB18(s32 event, MapPos *pos);
+s32 func_8007C440(s32 event, MapPos *pos);
+s32 func_8007C54C(s32 event, MapPos *pos);
+s32 func_8007C740(s32 event, MapPos *pos);
+s32 func_8007C858(s32 event, MapPos *pos);
+s32 func_8007DB6C(s32 event, MapPos *pos);
 s32 func_8007DD14(MapPos *from, MapPos *to, s32 range);
+void func_8007DE2C(s32 side, TeamUnit *unit);
+s8 func_8007DEF4(MapPos *pos);
+s32 func_8007E144(MapPos *pos, s32 *cost);
+
+/* Functions of other areas that no header declares yet. */
+s32 func_80031220(s32 a, s32 b);
+void func_8003BCD0(s32 side);
+void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s32 a);
+Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot);
 
 #endif

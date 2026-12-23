@@ -218,7 +218,7 @@ s32 func_800856C8(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if ((mover->flags & 2) && mover->unk28 == 0) {
-            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->unk30);
+            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 score = -(mover->unk18 >> 2);
 
@@ -283,7 +283,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
                 pos.x = mover->from->x + D_800C5F64[i].x;
                 pos.y = mover->from->y + D_800C5F64[i].y;
                 if (func_8003D2F4(&pos)) {
-                    mover->unk2C = func_8007E144(&pos, &mover->unk30);
+                    mover->unk2C = func_8007E144(&pos, &mover->cost);
                     if (mover->unk2C != 0) {
                         TeamUnit *piece;
 
@@ -366,7 +366,7 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
                     pos.y = mover->from->y + D_800C5F64[i].y;
                     if (func_8003D2F4(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
                                                 func_800A5CB4(mover->side, &pos) == 0x40)) {
-                        mover->unk2C = func_8007E144(&pos, &mover->unk30);
+                        mover->unk2C = func_8007E144(&pos, &mover->cost);
                         if (mover->unk2C != 0 && func_800A5ED4(&pos, mover) < mover->unk18) {
                             func_800A7284(mover, &pos, 0, 2, -mover->unk18);
                         }

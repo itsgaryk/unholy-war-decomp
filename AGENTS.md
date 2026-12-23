@@ -82,6 +82,12 @@ GCC 2.7.2 with one changed number (below) and `-O2 -G8 -mcpu=8000`, then Sony's 
   teams and the pieces of the strategy mode. `VEC_ADD` in `include/fixed.h` and `GET_CELL_FACES` in
   `include/strategy.h` are `do { } while (0)` macros because the original's were: the compiler moves no
   instruction across the edge of a loop, so a load or store that will not stay in place often means a macro.
+- When the first arm of an `if`/`else` sits far from its test, behind a later jump, the test was in a
+  `do { } while (0)` macro: the loop pass moves such an arm out of line.
+- A macro whose block starts with a pointer (`Vec3 *from_ = (from);`) reads `x` through a register and `y` and
+  `z` straight from the address.
+- Many functions contain an earlier function of the same file. Mark that one `__inline__` and call it.
+- After a call, a missing `sll 24` means that the prototype in that file returned `s32`; an extra one means `s8`.
 - The long run of `mult`s through `$t0` to `$t5` is `VEC_DOT(a, b)`. With the `0x6882` range tests before it and
   `SquareRoot12` after it, it is `VEC_LENGTH(v)`, a macro with `? :` (an inline function does not match).
 - Inline functions that answer yes or no return `s8`; that keeps the extra register copy before the branch.

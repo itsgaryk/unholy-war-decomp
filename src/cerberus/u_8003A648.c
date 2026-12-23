@@ -251,7 +251,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C8F4);
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CBEC);
 #else
 /* What is left: the original keeps both bytes on the stack, in a way a local array does not reproduce. */
-s8 func_8003CBEC(s32 side, MapPos *cell)
+s32 func_8003CBEC(s32 side, MapPos *cell)
 {
     CellOwner *entry = &D_8011C1C8.state.owners[cell->x][MAP_ROW(cell)];
     s32 found[2];
@@ -367,7 +367,7 @@ void func_8003DA60(void)
 }
 #endif
 
-s32 func_8003DBEC(s32 side)
+s8 func_8003DBEC(s32 side)
 {
     TeamUnit *unit = D_8011C5B4[side].units;
     s32 i = TEAM_UNITS;
