@@ -49,7 +49,10 @@ typedef struct {
     u32 flags; /* bit 17 of the coprocessor's FLAG for that face: a corner is too near */
     u32 code; /* the code of its packet */
     s32 done; /* the face is drawn after all */
-    u8 unk144[0x10];
+    u32 nextTag; /* of the packet that is overwritten first, to put it back */
+    u32 lastUv;  /* the upper halves of the packet's words with texture coordinates, */
+    u32 firstUv; /* where the first two name the page and the palette */
+    s32 splits;  /* how many times func_800A32C4 and the like have called themselves */
     void *savedStack; /* $sp during that call */
 } Scratch;
 
