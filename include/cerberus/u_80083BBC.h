@@ -54,11 +54,11 @@ s32 func_800869F4(Object *object, WarriorData *data);
 s32 func_800879C0(Object *object, s32 event, void *arg);
 
 /* Functions of other areas that no header declares yet. */
-void func_800353B4(Ground *ground, s16 face, Vec3 *position, Vec3 *to);
-Ground *func_8003642C(Object *object, s16 *face);
-void func_8003697C(Object *object);
-s32 func_800A5CB4(s32 side, MapPos *pos);
-s32 func_800A5ED4(MapPos *pos, Mover *mover);
-void func_800A7284(Mover *mover, MapPos *pos, s32 a, s32 b, s32 score);
+void ProjectOntoFace(Ground *ground, s16 face, Vec3 *position, Vec3 *to);
+Ground *MoveOverGround(Object *object, s16 *face);
+void SnapToGround(Object *object);
+s32 GetCellStanding(s32 side, MapPos *pos);
+s32 SimulateCellFights(MapPos *pos, Mover *mover);
+void AddPlan(Mover *mover, MapPos *pos, s32 a, s32 b, s32 score);
 
 #endif

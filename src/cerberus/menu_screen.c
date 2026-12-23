@@ -82,7 +82,7 @@ void CloseMenuScreens(void)
 
     g_menuLoaded = 0;
     g_flags &= ~0x10;
-    func_80034480();
+    EndScene();
     sound = 0;
     id = g_menuScreen;
     switch (id) {
@@ -229,7 +229,7 @@ void UpdateMenuModel(void)
             size = (0xC00 - time) * 4;
             size = 0x1000 - size;
         }
-        func_80038EB0(size, size);
+        ScaleLighting(size, size);
     }
     if (time >= 0x1000 && g_currentAnim != 7) {
         g_shownModels[0]->flags |= 0x400000;
@@ -250,7 +250,7 @@ void UpdateMenuModel(void)
         D_800DE68C--;
         model->unkB8 &= 0xFFF;
         model->heading &= 0xFFF;
-        func_8009ED08(&model->rotation, model->unkB8, model->heading);
+        MakeRotationYX(&model->rotation, model->unkB8, model->heading);
     }
 }
 
@@ -558,8 +558,8 @@ void DrawMenu(void)
     if (g_backgroundPicture != 0) {
         LoadBackground(g_backgroundPicture);
     } else {
-        func_800394C8(NULL, 0, -1, -1, NULL);
-        DrawViewportGradient(func_80038CA0(&g_world->unkA8), func_80038CA0(&g_world->unkB0));
+        SetLightLevels(NULL, 0, -1, -1, NULL);
+        DrawViewportGradient(GetFlatLitColor(&g_world->unkA8), GetFlatLitColor(&g_world->unkB0));
     }
     if (g_menuScreen == 1) {
         pulse = g_menuClock % 400;
@@ -975,7 +975,7 @@ static __inline__ Object *ShowModel(s32 index, Object *type, s32 x, s32 y, s32 z
     model->heading = 0;
     model->unk74 = model->unk76 = model->unk78 = model->unk7A = 0x180;
     model->unkB8 = 0;
-    func_8009ED08(&model->rotation, 0, model->heading);
+    MakeRotationYX(&model->rotation, 0, model->heading);
     model->flags |= 0x500;
     model->unk90 = -1;
     g_shownModels[index] = model;
@@ -990,12 +990,12 @@ void SetUpMenuScene(void)
     for (i = 0; i < 2; i++) {
         g_shownModels[i] = NULL;
     }
-    func_8003427C();
-    g_world->unkA0.vx = 0x100;
-    g_world->unkA0.vy = 0x100;
-    g_world->unkA0.vz = 0x100;
-    func_80038E54();
-    g_world->unk52 |= 1;
+    ResetWorld();
+    g_world->ambientColor.vx = 0x100;
+    g_world->ambientColor.vy = 0x100;
+    g_world->ambientColor.vz = 0x100;
+    ResetSceneLighting();
+    g_world->sceneStarted |= 1;
     FillData((u8 *)&g_cameras[0].view, 0, sizeof(View));
     D_80124818 = 0x7FFFF000;
     SetCameraScreenDistance(g_cameras, GetDefaultScreenDistance(g_cameras));

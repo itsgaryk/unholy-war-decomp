@@ -798,7 +798,7 @@ void UpdateMenus(void)
                     g_settings.unk03 = level;
                 } else if (g_activeLine == 2) {
                     HidePowerModel(1);
-                    func_80095C98(0);
+                    OpenLoadMatchScreen(0);
                     do {
                         UpdateLoadGameScreen();
                     } while (g_flags2 & 8);
@@ -819,7 +819,7 @@ void UpdateMenus(void)
                     s32 level;
 
                     g_levelId = g_warLevel + 200;
-                    func_800387E8();
+                    ClearStageList();
                     ResetSceneLoad();
                     g_menuState = 3;
                     g_flags = (g_flags | 0x210000) & ~0x8000;
@@ -915,10 +915,10 @@ void UpdateMenus(void)
             g_flags &= ~0x8000;
             g_levelId = g_menuChoice[1] - 2;
             if (g_levelId == -2) {
-                func_800386AC(1);
-                g_levelId = func_800387F8();
+                ResetStageList(1);
+                g_levelId = TakeNextStage();
             } else {
-                func_800387E8();
+                ClearStageList();
                 if (g_levelId == -1) {
                     g_levelId = PickRandomMap(-1);
                 } else if (g_levelId == 14 && g_menuItemCount != 18 && (g_flags2 & 0x10000)) {
@@ -1095,7 +1095,7 @@ s8 UpdateDemo(void)
                 g_savedDifficulty = g_settings.unk00;
                 g_settings.unk00 = 2;
                 g_levelId = NextRandom() % 14;
-                func_800387E8();
+                ClearStageList();
                 ResetSceneLoad();
                 D_800DDD30 = 2;
                 g_flags |= 0x101100C;

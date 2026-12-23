@@ -103,8 +103,8 @@ void func_8004045C(SheetRef *sheet, s32 index, DrawnImage **image);
 void func_8005AFEC(s32 colour);
 void func_8005B010(void);
 void LoadMatch(SavedMatch *slots, s32 index);
-void func_800957C4(s32 colour);
-void func_800959F4(void);
-void func_80095B5C(void);
+void DrawSaveSlots(s32 colour);
+void CloseCardScreen(void);
+void PlayCardMenuSound(void);
 
 #endif

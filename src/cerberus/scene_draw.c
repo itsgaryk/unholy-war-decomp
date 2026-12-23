@@ -1,18 +1,18 @@
 #include "common.h"
 #include "frontend_imports.h"
 #include "render.h"
-#include "u_80021CC8.h"
-#include "u_8001D494.h"
+#include "scene_draw.h"
+#include "object_draw.h"
 #include "u_8002F7F4.h"
-#include "u_8003427C.h"
+#include "scene.h"
 #include "u_80034748.h"
 #include "u_8004D55C.h"
 #include "u_8009D838.h"
 
-Object *D_800DE928; /* the lists of what is drawn, */
-Object *D_800DE930;
-Object *D_800DE9C8; /* and what comes to them after this frame */
-Object *D_800DE9CC;
+Object *g_unshadowedObjects; /* the lists of what is drawn, */
+Object *g_shadowedObjects;
+Object *g_unshadowedObjectsTail; /* and what comes to them after this frame */
+Object *g_shadowedObjectsTail;
 
 /* Puts an object behind another one or, without one, at the start of a list. The loops that run
  * once in this file were found by matching: they decide the order of the blocks and the
@@ -71,7 +71,7 @@ static __inline__ void ResetCameras(void)
 }
 
 /* Draws the scene as each camera sees it. */
-void func_80021CC8(void)
+void DrawScene(void)
 {
     SVECTOR eye;
     RotMatrix rotation;
@@ -86,7 +86,7 @@ void func_80021CC8(void)
         return;
     }
     BeginFrame();
-    func_80034AF0();
+    AnimateSheets();
     for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         camera->unk02 = 0;
         camera->flags &= ~6;
@@ -98,8 +98,8 @@ void func_80021CC8(void)
         do {
             gte_SetRotMatrix(&g_world->rotation);
         } while (0);
-        func_8009DE98((RotMatrix *)&camera->toView, -camera->view.unk00, -camera->view.heading,
-                      -camera->view.unk04 + 0x800);
+        TurnLoadedMatrixXYZ((RotMatrix *)&camera->toView, -camera->view.unk00,
+                            -camera->view.heading, -camera->view.unk04 + 0x800);
         g_eyePosition = camera->view.from;
         ApplyRotMatrixLV((VECTOR *)&g_eyePosition, (VECTOR *)camera->toView.t);
         do {
@@ -124,22 +124,22 @@ void func_80021CC8(void)
                   eye.vz * camera->planes[j].z);
         }
     }
-    func_8002130C((ObjectNode *)g_world, NULL, 0);
+    DrawAttachments((ObjectNode *)g_world, NULL, 0);
     STACK_TO_SCRATCHPAD();
-    func_8001DBAC();
+    DrawProps();
     STACK_FROM_SCRATCHPAD();
-    func_8001FA94();
+    UpdateObjects();
     STACK_TO_SCRATCHPAD();
     ResetCameras();
-    DRAW_LIST(D_800DE928, D_800DE9C8, func_8002100C);
-    DRAW_LIST(D_800DE930, D_800DE9CC, func_80020318);
+    DRAW_LIST(g_unshadowedObjects, g_unshadowedObjectsTail, DrawObjectIfInView);
+    DRAW_LIST(g_shadowedObjects, g_shadowedObjectsTail, DrawShadowedObject);
     STACK_FROM_SCRATCHPAD();
     func_8005B874();
     EndFrame();
 }
 
 /* Moves the end of a path, and notes what it comes past on the way. */
-void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
+void AdvancePathTracer(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
 {
     Vec3 target;
     Vec3 edge;
@@ -160,64 +160,64 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
     }
     for (; i < last; i++) {
         found = 0;
-        if (D_800DF010[i].kind < 0) {
+        if (g_pathEdges[i].kind < 0) {
             found = STEP_END;
-        } else if (D_800DF010[i].passage != NULL) {
-            if (D_800DF010[i].kind > 0) {
+        } else if (g_pathEdges[i].passage != NULL) {
+            if (g_pathEdges[i].kind > 0) {
                 found = STEP_SECTOR;
-                if (D_800DF010[i].passage->sectors[0] != 0xFF) {
+                if (g_pathEdges[i].passage->sectors[0] != 0xFF) {
                     found |= STEP_LAST;
                 }
-            } else if ((g_world->level->sectors + D_800DF010[i].passage->sectors[0])->flags & 6) {
+            } else if ((g_world->level->sectors + g_pathEdges[i].passage->sectors[0])->flags & 6) {
                 found = STEP_SECTOR;
             }
         }
         if (found || !flags || ((flags & STEP_LAST) && i == last - 1)) {
-            VEC_SUB_PLAIN(&left, D_800DF010[i].left, &tracer->position);
+            VEC_SUB_PLAIN(&left, g_pathEdges[i].left, &tracer->position);
             sideLeft = CROSS_XZ(move, &left);
-            VEC_SUB_PLAIN(&right, D_800DF010[i].right, &tracer->position);
+            VEC_SUB_PLAIN(&right, g_pathEdges[i].right, &tracer->position);
             sideRight = CROSS_XZ(move, &right);
             if (sideLeft == sideRight) {
-                VEC_SUB_PLAIN(&right, D_800DF010[i].right, D_800DF010[i].left);
+                VEC_SUB_PLAIN(&right, g_pathEdges[i].right, g_pathEdges[i].left);
                 edge.x = right.z;
                 edge.y = 0;
                 edge.z = -right.x;
                 sideLeft = CROSS_XZ(&left, &edge);
                 if (sideLeft <= 0) {
-                    target = *D_800DF010[i].left;
+                    target = *g_pathEdges[i].left;
                 } else {
                     sideRight = CROSS_XZ(&edge, &right);
                     if (sideLeft >= sideRight) {
-                        target = *D_800DF010[i].right;
+                        target = *g_pathEdges[i].right;
                     } else {
                         target = tracer->position;
                     }
                 }
             } else if (sideLeft == 0) {
-                target = *D_800DF010[i].left;
+                target = *g_pathEdges[i].left;
             } else if (sideRight == 0) {
-                target = *D_800DF010[i].right;
+                target = *g_pathEdges[i].right;
             } else if ((sideLeft ^ sideRight) > 0) {
                 if ((sideLeft < 0 && sideRight < sideLeft) ||
                     (sideLeft > 0 && sideLeft < sideRight)) {
-                    target = *D_800DF010[i].left;
+                    target = *g_pathEdges[i].left;
                 } else {
-                    target = *D_800DF010[i].right;
+                    target = *g_pathEdges[i].right;
                 }
             } else {
-                VEC_SUB_PLAIN(&edge, D_800DF010[i].right, D_800DF010[i].left);
+                VEC_SUB_PLAIN(&edge, g_pathEdges[i].right, g_pathEdges[i].left);
                 sideLeft = FixedMul(sideLeft, 0x40000000 / (sideLeft - sideRight), 18);
                 VEC_SCALE(&edge, &edge, sideLeft, 12);
-                VEC_ADD(&target, &edge, D_800DF010[i].left);
+                VEC_ADD(&target, &edge, g_pathEdges[i].left);
             }
             if (found && flags) {
-                D_800DE9D0[tracer->count].flags = found;
-                if (D_800DF010[i].kind == 0) {
-                    D_800DE9D0[tracer->count].sector = D_800DF010[i].passage->sectors[0];
+                g_foundPath[tracer->count].flags = found;
+                if (g_pathEdges[i].kind == 0) {
+                    g_foundPath[tracer->count].sector = g_pathEdges[i].passage->sectors[0];
                 } else {
-                    D_800DE9D0[tracer->count].sector = D_800DF010[i].sector;
+                    g_foundPath[tracer->count].sector = g_pathEdges[i].sector;
                 }
-                D_800DE9D0[tracer->count++].position = target;
+                g_foundPath[tracer->count++].position = target;
             }
         }
     }
@@ -239,28 +239,29 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
             tracer->count--;
         }
     } else {
-        if (D_800DF010[last].kind < 0) {
+        if (g_pathEdges[last].kind < 0) {
             flags |= STEP_END;
-        } else if (D_800DF010[last].passage != NULL) {
-            if (D_800DF010[last].kind > 0) {
+        } else if (g_pathEdges[last].passage != NULL) {
+            if (g_pathEdges[last].kind > 0) {
                 flags |= STEP_SECTOR;
-                if (D_800DF010[last].passage->sectors[0] != 0xFF) {
+                if (g_pathEdges[last].passage->sectors[0] != 0xFF) {
                     flags |= STEP_LAST;
                 }
-            } else if ((g_world->level->sectors + D_800DF010[last].passage->sectors[0])->flags & 6) {
+            } else if ((g_world->level->sectors + g_pathEdges[last].passage->sectors[0])->flags &
+                       6) {
                 flags |= STEP_SECTOR;
             }
         }
         if ((flags & STEP_LAST) && tracer->count != 0 &&
-            tracer->position.x == D_800DE9D0[tracer->count - 1].position.x &&
-            tracer->position.z == D_800DE9D0[tracer->count - 1].position.z &&
-            tracer->position.y == D_800DE9D0[tracer->count - 1].position.y) {
+            tracer->position.x == g_foundPath[tracer->count - 1].position.x &&
+            tracer->position.z == g_foundPath[tracer->count - 1].position.z &&
+            tracer->position.y == g_foundPath[tracer->count - 1].position.y) {
             tracer->count--;
-            flags |= D_800DE9D0[tracer->count].flags;
+            flags |= g_foundPath[tracer->count].flags;
         }
     }
     n = tracer->count++;
-    D_800DE9D0[n].flags = flags;
-    D_800DE9D0[n].position = tracer->position;
-    D_800DE9D0[n].sector = D_800DF010[last].sector;
+    g_foundPath[n].flags = flags;
+    g_foundPath[n].position = tracer->position;
+    g_foundPath[n].sector = g_pathEdges[last].sector;
 }

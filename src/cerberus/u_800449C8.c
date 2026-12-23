@@ -93,7 +93,7 @@ Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot)
                     extraCount--;
                     extra = func_80044830(weapon, shot, owner, 0);
                     if (extra != NULL) {
-                        func_8009EB70(&extra->rotation, extra->heading + 0x800);
+                        MakeRotationY(&extra->rotation, extra->heading + 0x800);
                         if (attack->unk00_0) {
                             func_80051EFC(extra, object,
                                           slot->unk08 != NULL ? (Object *)slot->unk08 : object,

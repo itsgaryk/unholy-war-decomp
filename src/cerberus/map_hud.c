@@ -200,13 +200,13 @@ void UpdateSummonPick(s32 side, Team *team)
         axis.x = -axis.z;
         axis.z = axis.y;
         axis.y = 0;
-        func_8009EB70(&rotation, -(g_summonModel[0]->heading + 0x800));
+        MakeRotationY(&rotation, -(g_summonModel[0]->heading + 0x800));
         ROTATE_VECTOR(&rotation, &axis, &turned, &saved);
         VEC_NORMALIZE(&turned);
         SET_AXIS_TURN(&turn, &turned, (g_cameras[0].view.unk00 - 0x155) & 0xFFF);
-        func_8009EB70(&g_summonModel[0]->rotation, g_summonModel[0]->heading + 0x800);
+        MakeRotationY(&g_summonModel[0]->rotation, g_summonModel[0]->heading + 0x800);
         gte_SetRotMatrix(&g_summonModel[0]->rotation);
-        func_8009E338((MATRIX *)&g_summonModel[0]->rotation, &turn);
+        ApplyTurn((MATRIX *)&g_summonModel[0]->rotation, &turn);
         g_summonModel[0]->heading = (g_summonModel[0]->heading + 0x33) & 0xFFF;
     }
 }
@@ -302,7 +302,7 @@ void DrawMapHud(void)
             s32 names[2];
             TextSize size;
 
-            func_80038EB0(0x800, 0x800);
+            ScaleLighting(0x800, 0x800);
             sprintf(text, "Scenario %d: %s", func_8003C768() - 199, FindText(func_8003C768()));
             DrawShadowedText(XY(160, 40), (s32)text, 9, (s32)g_fontSheets);
             func_8009D7E8();
@@ -312,7 +312,7 @@ void DrawMapHud(void)
             GetOpponentNames(g_settings.unk03, names);
             sprintf(text, "%s (%s) goes first", names[g_match.state.side],
                     GetSideName(g_match.state.side));
-            func_800371D0(text, &size, (u8 *)g_fontSheets);
+            MeasureText(text, &size, (u8 *)g_fontSheets);
             size.width = 160 - (size.width >> 1);
             sprintf(text, D_800DDDC8, names[g_match.state.side]);
             size.width =
@@ -402,7 +402,7 @@ void DrawMapHud(void)
         }
         case 2:
             if (g_summonModel[0] != NULL) {
-                func_80038EB0(0x800, 0x800);
+                ScaleLighting(0x800, 0x800);
             }
             DrawSummonPanel(side, team);
             ADD_HINT_TEXT(hint, 3, g_turn.choices & 1, D_800DDDE0);

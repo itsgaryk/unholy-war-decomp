@@ -1,5 +1,5 @@
-#ifndef U_80021CC8_H
-#define U_80021CC8_H
+#ifndef SCENE_DRAW_H
+#define SCENE_DRAW_H
 
 #include "u_8002B57C.h"
 #include "world.h"
@@ -16,7 +16,7 @@ typedef struct {
     Vec3 *right;
 } PathEdge;
 
-/* PathStep.flags, and the last argument of func_800221E0 */
+/* PathStep.flags, and the last argument of AdvancePathTracer */
 #define STEP_LAST 0x10
 #define STEP_SECTOR 0x20
 #define STEP_END 0x40
@@ -40,18 +40,19 @@ typedef struct {
     u8 leftStep; /* the edge that left comes from, */
     u8 rightStep; /* and right */
     u8 step;  /* the first one that has not been passed */
-    u8 count; /* of D_800DE9D0 */
+    u8 count; /* of g_foundPath */
     s32 length;
     Vec3 position;
     Vec3 left;
     Vec3 right;
 } PathTracer;
 
-extern PathEdge D_800DF010[];
-extern PathStep D_800DE9D0[]; /* the places where the path has to turn or where something happens */
+extern PathEdge g_pathEdges[];
+/* the places where the path has to turn or where something happens */
+extern PathStep g_foundPath[];
 
-void func_80021CC8(void);
-void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags);
+void DrawScene(void);
+void AdvancePathTracer(PathTracer *tracer, s32 last, Vec3 *move, s32 flags);
 
 /* Functions of other areas that no header declares yet. */
 void func_8005B874(void);

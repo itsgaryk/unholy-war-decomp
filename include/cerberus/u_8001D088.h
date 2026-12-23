@@ -100,7 +100,7 @@ typedef struct {
     u8 left; /* steps that are still shown after the thing stopped */
     u8 flags;
     Material *material;
-    s32 *parts; /* the texture animation (func_80034B4C) */
+    s32 *parts; /* the texture animation (AnimateTexture) */
     s16 next; /* negative for a trail that starts */
     s16 current;
     TrailStep *steps;

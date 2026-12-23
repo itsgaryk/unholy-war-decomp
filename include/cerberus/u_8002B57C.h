@@ -6,11 +6,11 @@
 
 s32 func_8002F134(Object *object);
 void func_8002F238(Object *object, u32 frame, s32 anim);
-void func_80036D84(void *object, void *source, s32 (*place)(), ...);
-s8 func_8002A2D0(Object *projectile, Object *object);
+void PlaceOnGround(void *object, void *source, s32 (*place)(), ...);
+s8 IsShotClear(Object *projectile, Object *object);
 s32 func_8002F164(Object *object);
-/* In u_80022C9C: finds the way to a sector, into D_800DF7F0. */
-void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
+/* In path_find: finds the way to a sector, into g_objectPath. */
+void FindPath(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
                    s32 targetAnswer);
 s16 func_8002BB58(Vec3 *direction, s32 *buttons);
 
@@ -23,7 +23,7 @@ typedef struct PathStep {
                 * corner is on, 0 or 1 */
 } PathStep;
 
-extern PathStep D_800DF7F0[];
+extern PathStep g_objectPath[];
 extern s32 (*D_800C9170[])(Object *object, s32 event, s32 arg);
 
 /* In u_800451F4. */
@@ -148,8 +148,8 @@ typedef struct {
     } while (0)
 
 s32 func_8002F164(Object *object);
-/* In u_80022C9C: finds the way to a sector, into D_800DF7F0. */
-void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
+/* In path_find: finds the way to a sector, into g_objectPath. */
+void FindPath(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
                    s32 targetAnswer);
 
 /* A place that the computer player may walk to. A character's handler gets each with event 0. */

@@ -464,7 +464,7 @@ void func_8004130C(Object *projectile, s8 bounce)
     if (angle != 0x1000) {
         projectile->unkB8 = -angle & 0xFFF;
     }
-    func_8009ED08(&projectile->rotation, !attack->unk00_18 ? -projectile->unkB8 : 0,
+    MakeRotationYX(&projectile->rotation, !attack->unk00_18 ? -projectile->unkB8 : 0,
                   projectile->heading + 0x800);
     projectile->targetHeading = projectile->heading;
 }
@@ -493,11 +493,11 @@ void func_80041A2C(Object *object, Attack *attack)
     if (object->heading == 0x1000) {
         object->velocity.x = object->velocity.z = 0;
         object->velocity.y = FixedMul(speed, Sine(object->unkB8) >> 2, 12);
-        func_8009EAA4(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0);
+        MakeRotationX(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0);
     } else if (!attack->unk00_5 && !(data->unk22 & 0x10)) {
         object->velocity.x = -FixedMul(speed, Sine(object->heading) >> 2, 12);
         object->velocity.z = -FixedMul(speed, Sine(0x400 - object->heading) >> 2, 12);
-        func_8009ED08(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0,
+        MakeRotationYX(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0,
                       object->heading + 0x800);
     } else {
         object->velocity.x = FixedMul(-FixedMul(speed, Sine(object->heading) >> 2, 12),
@@ -506,7 +506,7 @@ void func_80041A2C(Object *object, Attack *attack)
         object->velocity.z = FixedMul(-FixedMul(speed,
                                                Sine(0x400 - object->heading) >> 2, 12),
                                       Sine(0x400 - object->unkB8) >> 2, 12);
-        func_8009ED08(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0,
+        MakeRotationYX(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0,
                       object->heading + 0x800);
     }
 }
@@ -625,7 +625,7 @@ void func_80041EF4(Object *projectile, Attack *attack)
             (projectile->heading + (attack->scatter >> 1) - NextRandom() % attack->scatter) &
             0xFFF;
     }
-    func_8009ED08(&projectile->rotation, !attack->unk00_18 ? -projectile->unkB8 : 0,
+    MakeRotationYX(&projectile->rotation, !attack->unk00_18 ? -projectile->unkB8 : 0,
                   projectile->heading + 0x800);
 }
 
@@ -777,7 +777,7 @@ void func_80042B1C(Object *projectile)
         if (pitch != 0x1000) {
             projectile->unkB8 = -pitch & 0xFFF;
         }
-        func_8009ED08(&projectile->rotation, !attack->unk00_18 ? -projectile->unkB8 : 0,
+        MakeRotationYX(&projectile->rotation, !attack->unk00_18 ? -projectile->unkB8 : 0,
                       projectile->heading + 0x800);
     }
     projectile->targetHeading = projectile->heading;
@@ -1123,7 +1123,7 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
                 tilt = attack->tilt;
                 if (slots->key == 0) {
                     if (attack->pitch > 0) {
-                        func_8009E638(&inverse, &object->rotation, -attack->pitch);
+                        MultiplyRotationX(&inverse, &object->rotation, -attack->pitch);
                         TRANSPOSE_MATRIX(&inverse, &inverse);
                     } else {
                         TRANSPOSE_MATRIX(&object->rotation, &inverse);

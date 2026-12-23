@@ -35,7 +35,7 @@ void func_8005273C(Object *object, Object *pickup, MoverData *data);
 void func_8005242C(Object *object);
 void func_80052454(Object *object, Object **from, Object **to);
 void func_800526F0(Object **slot);
-void func_8009EB70(RotMatrix *rotation, s16 angle);
+void MakeRotationY(RotMatrix *rotation, s16 angle);
 void func_80052548(Object *object, s16 target, s32 step);
 
 /* func_800526F0 inlined, as other units have it. */
