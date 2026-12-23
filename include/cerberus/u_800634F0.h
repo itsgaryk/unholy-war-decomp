@@ -97,12 +97,12 @@ void func_8006C1E8(void);
 s32 func_8006C3CC(MapPos *from);
 
 /* Functions of other areas that no header declares yet. */
-s8 func_8003BD90(MapPos *a, CellRef *b);
+s8 func_8003BD90(MapPos *from, CellRef *to);
 s8 func_8005CF68(void *a, s32 b, s32 c, s32 d);
 void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
 s32 func_8005BE40(s32 opposite, s32 hypotenuse);
 
-void func_800649F4(s32 index);
+Object *func_800649F4(s32 index);
 s32 func_80064A28(void);
 void func_80068F38(Object *object);
 s32 func_80068F90(Object *object, Object *other);

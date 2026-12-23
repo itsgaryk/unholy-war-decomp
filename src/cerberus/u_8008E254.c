@@ -33,7 +33,7 @@ void func_8008E254(s32 index, s32 next)
             D_800DE816 = 0xE;
         }
     }
-    SCRATCHPAD->flags2 |= 0x1000;
+    g_flags2 |= 0x1000;
 }
 
 /* One frame of choosing with the left and right buttons, which shows and reads out the choice. */
@@ -42,11 +42,11 @@ void func_8008E360(void)
     s32 pressed;
     s32 previous;
 
-    if (!(SCRATCHPAD->flags2 & 0x800)) {
+    if (!(g_flags2 & 0x800)) {
         while (!func_8009CDA0()) {
         }
         func_80037600(D_800DE816 + 9, (s32)D_800DE818);
-        SCRATCHPAD->flags2 |= 0x800;
+        g_flags2 |= 0x800;
         func_80037710(0);
         while (!func_8009CDA0()) {
         }
@@ -57,7 +57,7 @@ void func_8008E360(void)
     pressed = D_800DDD00[D_800DE815] & ~D_800DDD08[D_800DE815];
     if (pressed & 0x10) {
         func_8005CBDC(D_800DE8E4, 1);
-        SCRATCHPAD->flags2 &= ~0x800;
+        g_flags2 &= ~0x800;
         func_80037624();
         func_80037710(0);
         func_8005AFEC(0);

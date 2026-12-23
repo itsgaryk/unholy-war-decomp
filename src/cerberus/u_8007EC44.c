@@ -60,7 +60,7 @@ void func_8007EC44(s32 id)
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007ECE4);
 #else
-/* What is left: the original loads and stores g_scratch.flags by symbol; this puts its address
+/* What is left: the original loads and stores g_flags by symbol; this puts its address
  * in a register. */
 void func_8007ECE4(void)
 {
@@ -69,8 +69,8 @@ void func_8007ECE4(void)
     s32 id;
 
     D_800DE634 = 0;
-    flags = g_scratch.flags;
-    g_scratch.flags = flags & ~0x10;
+    flags = g_flags;
+    g_flags = flags & ~0x10;
     func_80034480();
     sound = 0;
     id = D_800DE648;
@@ -125,8 +125,8 @@ void func_8007F0B4(s32 menu)
         break;
     }
     file = D_800E0994[menu];
-    D_800DE920 = file;
-    func_800401E4(0, file);
+    D_800DE920 = (ImageBank *)file;
+    func_800401E4(0, (ImageBank *)file);
     func_80040028(D_8011CDD8[menu], index, 0);
 }
 
@@ -359,7 +359,7 @@ void func_80081688(void)
     func_80031210(0);
     D_8011DFC0 = 0;
     D_8011DFC4 = 0;
-    g_scratch.flags = (g_scratch.flags | 0x10) & ~0x7000;
+    g_flags = (g_flags | 0x10) & ~0x7000;
     func_8005E9FC(&D_800DE7EC, 7, 0x70000, 0x7F003F);
 }
 #endif

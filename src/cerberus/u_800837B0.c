@@ -63,16 +63,16 @@ void func_80083920(void)
         D_800C9FA4.levels[4] = D_800C9FA4.levels[5];
     }
     if (D_800C9FA4.levels[2] == 11) {
-        SCRATCHPAD->flags2 |= 0x8000;
+        g_flags2 |= 0x8000;
     }
     if (D_800C9FA4.levels[5] == 11) {
-        SCRATCHPAD->flags2 |= 0x10000;
+        g_flags2 |= 0x10000;
     }
     if (D_800C9FA4.levels[3] == 11) {
-        SCRATCHPAD->flags2 |= 0x2000;
+        g_flags2 |= 0x2000;
     }
     if (D_800C9FA4.levels[6] == 11) {
-        SCRATCHPAD->flags2 |= 0x4000;
+        g_flags2 |= 0x4000;
     }
 }
 

@@ -5,7 +5,7 @@
 u32 D_800DDCFC; /* random number seed */
 
 /* Steps the random number generator: the "minimal standard" one, by Schrage's method. */
-s32 func_8005BAE0(void)
+u32 func_8005BAE0(void)
 {
     u32 quotient;
     u32 next;

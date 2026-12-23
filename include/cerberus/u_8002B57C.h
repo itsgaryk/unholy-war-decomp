@@ -4,18 +4,36 @@
 #include "object.h"
 
 s32 func_8002F134(Object *object);
+void func_8002F238(Object *object, u32 frame, s32 anim);
+void func_80036D84(void *object, void *source, s32 (*place)(), ...);
+s8 func_8002A2D0(Object *projectile, Object *object);
 s32 func_8002F164(Object *object);
-s32 func_8002BB58(Vec3 *direction, s32 *buttons);
+s16 func_8002BB58(Vec3 *direction, s32 *buttons);
 extern s16 D_8012476A;
 
 /* In u_800451F4. */
-s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s16 arg3);
+s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s32 radius);
 
 /* The animation data an object's unk7C points to, and where in it the object is. */
 typedef struct {
-    u8 unk00[8];
+    u8 unk00;
+    s8 channelCount; /* words in Object.unkA4.array */
+    u8 unk02[4];
+    u8 flags; /* 0x08: see func_80057334 */
+    u8 unk07;
     s32 frameCount;
+    KeyTrack *tracks[6]; /* a part names its own in each (func_80057334) */
 } Anim;
+
+/* A key of a value that follows a curve. */
+typedef struct {
+    u32 time; /* see KEY_TIME */
+    s32 value;
+    s32 leave; /* the slope of the curve after the key, */
+    s32 enter; /* and before it */
+} CurveKey;
+
+s32 func_8002D3B8(s32 time, u32 when, u32 from, u32 to, u32 *keys);
 
 typedef struct {
     s32 frame;
@@ -37,8 +55,12 @@ static __inline__ void GetAnimPlace(Object *object, AnimPlace *place)
 s32 func_8002F164(Object *object);
 
 typedef struct {
-    u8 unk00[0xC];
-    u32 until; /* g_scratch.time up to which the target is kept */
+    u8 unk00;
+    u8 unk01; /* signed? 0xFF, 0, 2 */
+    s8 unk02;
+    s16 unk04; /* health of the opponent */
+    u32 unk08;
+    u32 until; /* g_time up to which the target is kept */
     u8 unk10[4];
     Object *target;
 } Chase;

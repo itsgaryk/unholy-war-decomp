@@ -18,24 +18,30 @@ extern Object *D_8011B6F8[];
 extern Object *D_8011B728[];
 extern s16 D_8011BDFE[2][5];
 extern s16 D_8011BE12[2][5];
-extern CVECTOR D_8011BE85; /* the colour of the highlighted unit before it was highlighted */
-extern u8 D_8011BE88;
-extern TeamUnit *D_8011BE8C; /* the highlighted unit */
+
+/* The unit that is highlighted. */
+typedef struct {
+    s8 side;
+    PingPong pulse; /* of its colour */
+    CVECTOR colour; /* what it had before. cd: set while there is something to restore */
+    TeamUnit *unit;
+} Highlight;
+
+extern Highlight D_8011BE7C;
 extern s8 D_8011BE90;
 extern s8 D_8011BE91;
 extern s16 D_8011BE92;
 extern s8 D_8011BE94;
-extern s8 D_8011C1C9; /* the side being played? */
-extern s16 D_8011C1CC;
 
 extern s32 D_800DE754;
+extern s32 D_800DE8D0; /* colour of the marked cell */
 extern s32 D_800DE758;
 
 /* Functions of other areas that no header declares yet. */
 void func_80038EB0(s32 a, s32 b);
-void func_80057E64(s32 side, s32 event);
+s32 func_80057E64(s32 side, s32 second);
 void func_80077E70(TeamUnit *unit, s32 side, s32 index);
-void func_800781D4(Object *object, s32 side, s32 index, TeamUnit *unit);
+void func_800781D4(); /* (Object *object, s32 side, s32 index, TeamUnit *unit), but func_8003F524 passes only three */
 void func_800AAC54(s32 mode, s32 *flags);
 
 void func_8003ACA0(TeamUnit *unit);
@@ -44,7 +50,14 @@ s32 *func_8003C714(s32 side);
 void func_8003F3FC(void);
 s32 func_8003C788(Vec3 *position);
 
-extern TeamUnit *D_8011BF0C;
+extern TeamUnit *D_8011BF0C[];
+extern Object *D_8011B724;
+extern void *D_800DE9B0; /* also in u_800821EC.h */
+void func_8003C8F4(Vec3 *position, MapPos *cell);
+s8 func_80035F58(Ground *ground, GroundFace *face, Vec3 *position);
+s8 func_8003BD90(MapPos *from, CellRef *to);
+void func_8003697C();
+void func_8003A264(Ground *ground, s16 face, GroundFace **faces);
 void func_8003B1B4(void);
 s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading);
 void func_8003BF1C(void);
@@ -79,7 +92,7 @@ extern MapPos D_8011D670[]; /* the way of the piece that moves (func_8003C1AC) *
 
 s32 func_8003F6CC(void);
 void func_8003F778(MapPos *from, void (*callback)(), s32 arg2);
-void func_8003FD08();
+s32 func_8003FD08(MapPos *from, MapPos *to, PieceInfo *info);
 void func_8003FF34(s32 arg0);
 void func_8003DE30(void);
 void func_8003C0A8(GroundFace *face, Vec3 *centre);

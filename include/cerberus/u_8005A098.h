@@ -5,6 +5,7 @@
 
 #include "u_8005C068.h"
 #include "u_8009D0BC.h"
+#include "u_80040028.h"
 
 #define FADE_STEPS 15
 
@@ -19,6 +20,7 @@ void func_800394C8(s32 a, s32 b, s32 c, s32 d, s32 e);
 void func_8005DFAC(void);
 
 void func_8005A21C(Object *object);
+s32 func_8005A2F0(s32 unused, Object *object);
 void func_8005A328(s32 a, s32 b, s32 c);
 s32 func_8005A37C(u32 first, u32 second);
 void func_8005AFEC(s32 colour);
@@ -26,21 +28,37 @@ void func_8005B010(void);
 void func_8005BA58(void);
 void func_8005BAC0(void);
 
-/* A sound bank as loaded: the count, then the samples. */
-typedef struct {
-    u32 count;
-    SfxSample samples[1];
-} SampleTable;
+extern SfxBank *D_800DE918;
 
-extern SampleTable *D_800DE918;
+/* A place in the scene that a sound comes from. It starts like an ObjectNode. */
+typedef struct SoundEmitter {
+    u8 unk00[0x20];
+    RotMatrix rotation;
+    Vec3 position;
+    u8 unk40[0x10];
+    u8 kind;
+    u8 flags;
+    u8 unk52;
+    s8 unk53;
+    s16 unk54; /* sizes of a box around position (func_80059800) */
+    s16 unk56;
+    s16 unk58;
+    s16 unk5A; /* 5 bits below the unit of positions */
+    u32 unk5C;
+    u32 sound; /* 12 bits: index of the sample */
+    s32 voice; /* the low byte: 0xFF for none */
+    struct SoundEmitter *next; /* in D_800DE780, or NOT_LISTED */
+} SoundEmitter;
+
+#define NOT_LISTED ((SoundEmitter *)-1)
 
 /* The sample of a sound id, the first one if the id is out of range. */
-static __inline__ SfxSample *SoundSample(Object *object)
+static __inline__ SfxSample *SoundSample(SoundEmitter *emitter)
 {
-    SampleTable *table = D_800DE918;
+    SfxBank *table = D_800DE918;
 
     if (table != NULL) {
-        u32 id = (u32)object->unk60 & 0xFFF;
+        u32 id = emitter->sound & 0xFFF;
 
         if (id < table->count) {
             return &table->samples[id];
@@ -51,8 +69,15 @@ static __inline__ SfxSample *SoundSample(Object *object)
 }
 
 extern u8 D_800DDCF4[];
-extern u8 D_8011BF38[];
 extern s16 D_800DE9AC;
+extern SfxBank *D_800DE950;
+extern s8 D_800DE8C4;    /* entries in D_8011DCC4 */
+extern s32 D_8011DCC4[]; /* ids of sounds to play? (func_8005A098) */
+
+void func_8005A4E4(SoundEmitter *emitter);
+void func_8005A5A4(SoundEmitter *emitter);
+void func_8005A640(void);
+void func_8005A74C(SoundEmitter *emitter, s32 time);
 
 void func_8005B718(void);
 

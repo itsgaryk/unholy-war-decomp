@@ -2,4 +2,9 @@
 __SN_ENTRY_POINT = 0x8001D054; // type:func
 __main = 0x8001D088; // type:func
 main = 0x8009A1CC; // type:func
-g_scratch = 0x1F800000; // size:0x400
+g_scratch = 0x1F800000; // size:0x400 allow_duplicated:True
+g_time = 0x1F800000; // size:0x4 allow_duplicated:True
+g_flags = 0x1F8000B0; // size:0x4
+g_flags2 = 0x1F8000B4; // size:0x4
+g_unkBA = 0x1F8000BA; // size:0x2
+D_8011BE7C = 0x8011BE7C; // size:0x14

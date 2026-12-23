@@ -1,5 +1,6 @@
 #include "common.h"
 #include "u_8005A098.h"
+#include "u_8004CF94.h"
 #include "u_80037384.h"
 #include "u_8009D798.h"
 #include "u_800386AC.h"
@@ -8,11 +9,38 @@
 #include "u_8005E2E4.h"
 
 s8 D_800DE77C;
+SoundEmitter *D_800DE780;
 s16 D_800DE784;
 s16 D_800DE786;
 u8 D_800DE9BC;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A098);
+void func_8005A098(Object *object, s32 time, Object *by)
+{
+    PickupSlot *slot = &D_800DE904->pickups[object->unkC2];
+    ObjectNode *part;
+
+    if (by->flags & 0x10) {
+        func_8005CBDC(D_800DE950, 1);
+    }
+    if ((object->timer = time) != 0) {
+        if (by->unk92 == 1) {
+            part = (ObjectNode *)by;
+        } else {
+            for (part = by->children; part != NULL; part = part->next) {
+                if ((*(s32 *)&part->kind & 0x81FF) == 6) {
+                    break;
+                }
+            }
+        }
+        object->unk92 = 0;
+        func_80051EFC(object, by, part, 0);
+        if (object->unkC8 != NULL) {
+            object->unkC8->flags |= NODE_VISIBLE;
+        }
+    }
+    slot->timer = (slot->delay + func_8005BAE0() % slot->spread) * 30;
+    D_8011DCC4[D_800DE8C4++] = func_8005A37C('0', object->unkC2 + '0') | 0x4000;
+}
 
 void func_8005A21C(Object *object)
 {
@@ -20,11 +48,11 @@ void func_8005A21C(Object *object)
 
     if (holder != NULL && holder->unk93 == 1) {
         object->timer = 0;
-    } else if (!(g_scratch.flags & 0x80) || object->unkC2 == -1) {
+    } else if (!(g_flags & 0x80) || object->unkC2 == -1) {
         object->timer--;
     }
-    if (object->timer <= 0 || (g_scratch.flags & 0x1200)
-        || ((g_scratch.flags & 0x80) && func_80038850())) {
+    if (object->timer <= 0 || (g_flags & 0x1200)
+        || ((g_flags & 0x80) && func_80038850())) {
         object->unk91 = 0;
         object->nodeFlags |= NODE_DELETE;
     }
@@ -81,24 +109,110 @@ s32 func_8005A37C(u32 first, u32 second)
 }
 #endif
 
-/* func_8005A444 takes a count too, which the declaration in u_8005CCB0.h leaves out. */
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A444);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A4E4);
-
-void func_8005A5A4(Object *object)
+s8 func_8005A444(s32 *ids, s32 count)
 {
-    u32 voice = (u8)object->flags;
+    s8 known = D_800DE77C;
+    s8 result;
+    s32 i;
+    s32 left;
+    s32 id;
+    s32 found;
+    s32 *entry;
 
-    if ((s8)func_8005C32C(SoundSample(object), voice)) {
-        func_8009D450(voice);
+    if (known != 0) {
+        result = 0;
+        for (i = 0; i < count; i++, ids++) {
+            id = *ids & 0xFFF;
+            if (id != 0) {
+                *ids = id;
+                left = known;
+                entry = D_800E03F4;
+                do {
+                    found = *entry++;
+                    if (id == (found & 0xFFF)) {
+                        *ids = found;
+                        result = 1;
+                        break;
+                    }
+                } while (--left != 0);
+            }
+        }
+        return result;
     }
-    object->flags |= 0xFF;
+    return 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A640);
+#ifndef NON_MATCHING
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A4E4);
+#else
+/* What is left: registers only. */
+void func_8005A4E4(SoundEmitter *emitter)
+{
+    SfxSample *sample = SoundSample(emitter);
+    s32 voice = emitter->voice;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A74C);
+    emitter->voice = (func_8005C72C(sample, (voice >> 16) & 0x3FFF, (voice >> 8) & 0xFF, sample->frequency,
+                          &emitter->position, emitter->unk5A << 5, voice & 0xFF, 1, 1) & 0xFF) | (emitter->voice & ~0xFF);
+}
+#endif
+
+__inline__ void func_8005A5A4(SoundEmitter *emitter)
+{
+    u32 voice = (u8)emitter->voice;
+
+    if ((s8)func_8005C32C(SoundSample(emitter), voice)) {
+        func_8009D450(voice);
+    }
+    emitter->voice |= 0xFF;
+}
+
+void func_8005A640(void)
+{
+    SoundEmitter *emitter;
+    SoundEmitter *next;
+    s32 voice;
+
+    for (emitter = D_800DE780; emitter != NULL; emitter = next) {
+        next = emitter->next;
+        do {
+        if (emitter->unk53 == 10 && ((emitter->sound >> 16) & 0xFF) == 0 && (emitter->sound + 0x1000000) >> 24 == 1) {
+            voice = (u8)emitter->voice;
+            if (voice < 8) {
+                func_8005A5A4(emitter);
+            }
+        }
+        D_800DE780 = emitter->next;
+        emitter->next = NOT_LISTED;
+        } while (0);
+    }
+}
+
+void func_8005A74C(SoundEmitter *emitter, s32 time)
+{
+    if (time == 0) {
+        emitter->unk5C = 0;
+        if (emitter->next == NOT_LISTED) {
+            emitter->next = D_800DE780;
+            D_800DE780 = emitter;
+        }
+    } else if (time < 0) {
+        if (emitter->unk53 != 10 || ((emitter->voice >> 16) & 0x3FFF)) {
+            emitter->unk52 &= ~1;
+        }
+        if (((emitter->sound >> 12) & 0xF) != 1 || (emitter->flags & 0x81) || (emitter->unk52 & 1)) {
+            emitter->unk5C = 0xFFFF0000;
+        } else if (D_800DE988->unk52 & 1) {
+            emitter->unk5C = 0;
+            if (emitter->next == NOT_LISTED) {
+                emitter->next = D_800DE780;
+                D_800DE780 = emitter;
+            }
+        }
+        emitter->unk52 &= ~0x40;
+    } else {
+        func_8004CF94((s32)emitter, time);
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A864);
 

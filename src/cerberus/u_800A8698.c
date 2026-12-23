@@ -20,7 +20,7 @@ s32 D_800DE894; /* how many more combinations to look at */
 s32 D_800DE898; /* how many of D_801183E0 are used */
 u32 D_800DE89C; /* SCRATCHPAD->ticks when CHECK_TIME last let the game go on */
 u8 D_800DE8A0;
-u32 D_800DE8A4; /* SCRATCHPAD->time of the next step */
+u32 D_800DE8A4; /* g_time of the next step */
 TeamUnit *D_800DE8A8; /* the piece that was chosen */
 Plan *D_800DE8B4;     /* and what to do with it */
 
@@ -30,7 +30,7 @@ Plan *D_800DE8B4;     /* and what to do with it */
 #define CHECK_TIME()                                                          \
     do {                                                                      \
         if (SCRATCHPAD->ticks - D_800DE89C >= 2) {                            \
-            if (!func_8009A070() || !(SCRATCHPAD->flags & 2)) {               \
+            if (!func_8009A070() || !(g_flags & 2)) {               \
                 longjmp(D_80118464, -1);                                      \
             }                                                                 \
             D_800DE89C = SCRATCHPAD->ticks;                                   \
@@ -485,7 +485,7 @@ void func_800A9C98(void)
             D_800DE8A8->object->unkC8->flags |= 5;
         }
     }
-    SCRATCHPAD->flags &= ~0x2000;
+    g_flags &= ~0x2000;
     func_8003C8F4(&D_80124768.to, &pos);
     func_8003C8F4(&view.to, &other);
     if (pos.x != other.x || pos.y != other.y) {
@@ -829,7 +829,7 @@ void func_800AAC54(s32 player, s32 *flags)
         D_8011C1C8.state.highlight = 0;
         break;
     case 4:
-        if (g_scratch.flags & 0x6000) {
+        if (g_flags & 0x6000) {
             break;
         }
         if (func_800311E8() != 0) {
@@ -838,7 +838,7 @@ void func_800AAC54(s32 player, s32 *flags)
         if (D_8011BE5C.state == 3) {
             if (D_8011BE5C.unk01 == 0) {
                 D_8011BE5C.unk01 = -1;
-                func_8003A700(&D_800DE8B4->unk10, &D_8011BF0C->object->position);
+                func_8003A700(&D_800DE8B4->unk10, &D_8011BF0C[0]->object->position);
                 D_800DE8A0 = 5;
                 D_800DE8A4 = SCRATCHPAD->time + 30;
             }
@@ -903,20 +903,20 @@ void func_800AAC54(s32 player, s32 *flags)
 
 void func_800ABDCC(s32 side, s32 health)
 {
-    if (SCRATCHPAD->flags & 0x40000) {
+    if (g_flags & 0x40000) {
         D_8011C1C8.teams[side].units[D_8011DCF4[side][func_80060874(side)].unit].health = health;
     }
 }
 
 s32 func_800ABE70(void)
 {
-    return !(SCRATCHPAD->flags & 0x40000) ? 0 : func_800A57D0();
+    return !(g_flags & 0x40000) ? 0 : func_800A57D0();
 }
 
 void func_800ABEAC(Object *object, s32 side)
 {
     if (side == D_8011C1C8.state.side && D_8011BE5C.state == 3 && D_8011BE5C.unk01 == -1) {
-        if (SCRATCHPAD->time < D_800DE8A4) {
+        if (g_time < D_800DE8A4) {
             D_800DDD00[side] = 0;
         } else {
             Vec3 to;
@@ -925,7 +925,7 @@ void func_800ABEAC(Object *object, s32 side)
             D_800DE90C = 0;
             func_8003C8F4(&object->position, D_8011D670);
             func_8003A700(D_8011D670, &to);
-            func_8003C1AC(&D_8011BF0C->object->position);
+            func_8003C1AC(&D_8011BF0C[0]->object->position);
             object->unk40.x = to.x - object->position.x;
             object->unk40.y = to.y - object->position.y;
             object->unk40.z = to.z - object->position.z;
@@ -937,7 +937,7 @@ void func_800ABEAC(Object *object, s32 side)
                     0) {
                 if (D_800DE90C == 0) {
                     D_800DE90C = 0;
-                    func_8003C8F4(&D_8011BF0C->position, D_8011D670);
+                    func_8003C8F4(&D_8011BF0C[0]->position, D_8011D670);
                     func_8003C1AC(&object->position);
                     D_800DDD00[side] = 0x40;
                     return;

@@ -24,7 +24,7 @@ void func_800821EC(char *text)
     D_800E09A8.source = line;
     D_800E09A8.lineCount = 0;
     D_800E09A8.width = 0;
-    D_800E09A8.openTime = g_scratch.time;
+    D_800E09A8.openTime = g_time;
     while ((end = strchr(line, '\n')) != NULL) {
         D_800E09A8.lines[D_800E09A8.lineCount++] = line;
         *end = 0;

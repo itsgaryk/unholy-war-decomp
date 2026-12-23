@@ -10,7 +10,7 @@ extern s16 D_800C6FD8[];    /* arctangent of a ratio */
 extern s16 D_800C7FDC[];    /* arcsine of a ratio */
 extern u16 D_800C8FE0[];    /* reciprocals */
 
-s32 func_8005BAE0(void);
+u32 func_8005BAE0(void);
 u32 func_8005BBA8(u32 seed);
 s32 func_8005BC24(s16 angle);
 s32 func_8005BC74(s32 x, s32 y);

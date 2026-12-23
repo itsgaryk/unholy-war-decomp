@@ -36,7 +36,7 @@ void func_80064680(SelectPanel *panel)
     MapPos unused;
 
     if (state->unk02 == 0) {
-        if (SCRATCHPAD->flags & 0xC00) {
+        if (g_flags & 0xC00) {
             if (state->unk05 != 0) {
                 DrawHint(panel->side, D_800E0600[0].id);
                 return;
@@ -92,9 +92,9 @@ void func_800648F0(void)
     D_800DE950 = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C++)));
 }
 
-void func_800649F4(s32 index)
+Object *func_800649F4(s32 index)
 {
-    func_80035204(D_800E06A0[index]);
+    return func_80035204(D_800E06A0[index]);
 }
 
 s32 func_80064A28(void)
@@ -303,7 +303,7 @@ s32 func_8006C3CC(MapPos *from)
         to.y = from->y + D_800C5F64[i].y;
         if (func_8003D2F4(&to) && func_8003BD90(from, (CellRef *)&to) &&
             func_8003CBEC(1 - D_8011C1C8.state.side, &to) != NO_UNIT &&
-            func_8003A648(D_8011C1C8.state.side, D_8011BF0C->character, (CellRef *)&to) == 0) {
+            func_8003A648(D_8011C1C8.state.side, D_8011BF0C[0]->character, (CellRef *)&to) == 0) {
             D_80123E3C[D_800DE914++] = to;
         }
     }

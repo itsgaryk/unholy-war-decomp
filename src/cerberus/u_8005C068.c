@@ -108,7 +108,7 @@ s8 func_8005C384(Vec3 *position, s32 range, s32 *level, s32 *pan)
     s32 side;
     u32 angle;
 
-    if (SCRATCHPAD->flags & 2) {
+    if (g_flags & 2) {
         delta.x = D_80124768.to.x - position->x;
         delta.y = D_80124768.to.y - position->y;
         delta.z = D_80124768.to.z - position->z;

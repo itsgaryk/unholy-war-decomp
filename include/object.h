@@ -4,6 +4,7 @@
 #include "sdk.h"
 #include "fixed.h"
 #include "scratch.h"
+#include "cerberus/u_8009D0BC.h"
 
 /*
  * The objects of a scene and the data behind them: warriors, projectiles, pick-ups and effects.
@@ -20,6 +21,20 @@ typedef struct Object Object;
 typedef struct ObjectNode ObjectNode;
 typedef struct WarriorData WarriorData;
 
+/* Something animated by a list of keys. Times are in the upper 12 bits of a word, see KEY_TIME. */
+typedef struct {
+    u32 length;
+    u32 time;
+    u8 unk08;
+    u8 unk09;
+    u8 keyCount;
+    u8 flags; /* 0x02: start again at the end */
+    u32 *keys; /* -1 for none */
+} KeyTrack;
+
+#define NO_TRACK ((void *)-1)
+#define KEY_TIME(key) (((key) >> 20) << 7)
+
 /* A part in the tree below an object. Links are to the next part and the first child. */
 struct ObjectNode {
     ObjectNode *unk00;
@@ -28,7 +43,11 @@ struct ObjectNode {
     u8 unk0C[0x14];
     RotMatrix rotation;
     Vec3 position;
-    u8 unk40[0x10];
+    u8 unk40[0xC];
+    union {
+        KeyTrack *track; /* moves the texture (func_80030B44) */
+        s8 indices[4];   /* as loaded: into the first of Anim.tracks (func_80057334) */
+    } anim;
     u8 kind; /* 0 is an unused part */
     u8 flags;
     u8 unk52;
@@ -155,9 +174,11 @@ typedef struct {
     u32 unk00_23 : 7;
     u32 unk00_30 : 1;
     u32 unk00_31 : 1;
-    s16 unk04; /* bits for whom it can hit, see func_800407A4 */
-    s16 unk06;
-    u8 unk08[0xC];
+    u16 unk04; /* bits for whom it can't hit, and for whom it can: see func_800407A4 */
+    u16 unk06;
+    u8 unk08[4];
+    s16 unk0C;
+    u8 unk0E[6];
     s32 unk14;
     u8 unk18[8];
     s16 unk20;
@@ -174,24 +195,25 @@ typedef struct {
 } Attack;
 
 typedef struct {
-    u8 unk00[0x64];
-    s16 unk64;
-    s16 unk66;
-} WeaponLimit;
-
-typedef struct {
-    s32 unk00; /* a bit for each of limits */
-    s8 unk04;
+    u16 unk00; /* a bit for each of parts: 0x01 for a Summon, 0x08 for a Weapon */
+    u8 unk02[2];
+    s8 side; /* -1 for none */
     u8 unk05;
-    u8 unk06[3];
+    u8 unk06[2];
+    s8 sheet; /* index into D_8011D62C */
     s8 unk09;
     s8 unk0A;
     s8 level; /* index into attacks */
     s16 unk0C;
     s16 unk0E;
-    u8 unk10[0xC];
-    WeaponLimit *limits[3];
-    u8 unk28[0x18];
+    u16 unk10;
+    u16 unk12;
+    u8 unk14[4];
+    SfxBank *sounds;
+    void *parts[3]; /* each a Summon or a Weapon */
+    Object *models[4]; /* the last one is optional? */
+    s32 soundRange;
+    s32 unk3C;
     s16 unk40;
     u8 unk42[0xE];
     Attack attacks[1]; /* as many as the weapon has levels */
@@ -199,12 +221,20 @@ typedef struct {
 
 #define WEAPON_ATTACK(weapon) (&(weapon)->attacks[(weapon)->level])
 
+/* A weapon in use. */
+typedef struct {
+    Weapon *weapon;
+    u16 key; /* names the slot in calls (func_80044278) */
+    u16 unk06;
+    s32 unk08;
+    Object *target;
+    s32 unk10;
+    s32 unk14;
+} WeaponSlot;
+
 typedef struct {
     Object *owner;
-    Weapon *weapon;
-    u8 unk08[8];
-    s32 unk10;
-    u8 unk14[8];
+    WeaponSlot slot;
     u16 unk1C; /* the low four bits are the level of the weapon when it fired */
     u8 unk1E[2];
     u8 unk20;
@@ -217,9 +247,14 @@ typedef struct {
     u16 hitTimes[6];
     u8 unkAC[0x48];
     u8 hitCount;
+    u8 unkF5;
+    s16 unkF6[3];
+    s16 unkFC; /* unkF6 has been set */
+    u16 unkFE;
+    u16 unk100;
 } ProjectileData;
 
-#define PROJECTILE_ATTACK(data) (&(data)->weapon->attacks[(data)->unk1C & 0xF])
+#define PROJECTILE_ATTACK(data) (&(data)->slot.weapon->attacks[(data)->unk1C & 0xF])
 
 /* How something moves. Copied as a whole. */
 typedef struct {
@@ -240,18 +275,25 @@ typedef struct {
 
 typedef struct {
     void *unk00;
-    s16 unk04;
-    u8 unk06[2];
+    s32 time;
 } MoverEffect;
 
 typedef struct {
     Object *object;
-    u8 unk04[0xC];
+    Vec3 unk04;
     Vec3 unk10;
     s32 unk1C;
-    s32 unk20;
-    s32 unk24; /* a time, compared with that of the scratchpad (func_8004DEB4) */
+    u32 unk20;
+    u32 unk24; /* a time, compared with that of the scratchpad (func_8004DEB4) */
 } Contact;
+
+/* Something that changes how an object moves for a while. */
+typedef struct {
+    s8 kind; /* index into MoverData.totals */
+    u8 frames; /* left. 0: not used */
+    s16 amount;
+    Object *source;
+} MoverChange;
 
 /* The data of a warrior starts with the same members. */
 typedef struct {
@@ -271,43 +313,32 @@ typedef struct {
     Vec3 unk50;
     MoverEffect effects[7];
     s32 unk94;
-    u8 unk98[0x10];
-    s32 unkA8;
-    s32 unkAC;
-    s32 unkB0;
-    s32 unkB4;
-    s32 unkB8;
-    s32 unkBC;
-    s32 unkC0;
-    u8 unkC4[0xA0];
+    s32 totals[11]; /* of the changes, by kind. For kinds 5 and 7 the source */
+    MoverChange changes[20];
     Contact contacts[15];
 } MoverData;
 
-typedef struct {
-    Weapon *weapon;
-    u16 unk04;
-    u16 unk06;
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10;
-    s32 unk14;
-} WeaponSlot;
-
 /* One side of a fight. */
 typedef struct {
-    u16 flags;
+    s16 flags;
     s8 side;
     s8 character; /* index into the character functions at 800C9170 */
     MoveParams move;
-    u8 unk38[6];
+    u16 unk38;
+    u16 unk3A;
+    u8 sheet; /* index into D_8011D62C */
+    u8 unk3D;
     s16 unk3E;
     u8 unk40[0x44];
     Object *object;
-    u8 unk88[0xC];
+    u8 unk88[4];
+    Object *unk8C;
+    u8 unk90[4];
     void *sounds;
-    u8 unk98[4];
-    s16 unk9C; /* WarriorData.unk3D0 starts at one of these (func_80056C10) */
-    s16 unk9E;
+    s16 maxHealth;
+    s16 maxEnergy;
+    s16 unk9C; /* energy won back at a time, */
+    s16 unk9E; /* and the frames between two times (func_80056C10) */
     Weapon *weapons[3];
     Weapon *unkAC;
     Weapon *unkB0[1];
@@ -315,10 +346,20 @@ typedef struct {
     s32 unkB8;
     u8 unkBC[2];
     s16 unkBE;
-    u8 unkC0[2];
+    s16 unkC0;
     s16 unkC2;
-    u8 unkC4[0x1C];
+    s16 unkC4;
+    u8 unkC6[0x1A];
 } Side;
+
+/* How a warrior comes into the fight: at a place, after some frames (func_80055E88). */
+typedef struct {
+    ObjectNode *unk00;
+    s16 delay; /* frames left */
+    s16 unk06;
+    Vec3 position;
+    Vec3 velocity;
+} Entry;
 
 struct WarriorData {
     MoverData mover;
@@ -333,21 +374,17 @@ struct WarriorData {
     s16 unk3D0;
     s8 unk3D2;
     s8 unk3D3;
-    s16 unk3D4;
+    u16 unk3D4; /* frames left with full energy (func_80056C10) */
     s16 unk3D6;
-    ObjectNode *unk3D8;
-    s16 unk3DC;
-    s16 unk3DE;
-    Vec3 unk3E0;
-    Vec3 unk3EC;
+    Entry entry;
     s16 unk3F8;
     s16 unk3FA;
-    s32 unk3FC;
-    s32 unk400;
+    s32 unk3FC; /* how far unk400 is, */
+    Object *unk400; /* an opponent (func_8002BFA4) */
     u8 unk404[4];
     s32 unk408;
-    s32 unk40C;
-    s32 unk410;
+    s32 unk40C; /* how far unk410 is, */
+    Object *unk410; /* a projectile or creature that comes near */
     WeaponSlot weapons[3];
     WeaponSlot unk45C;
     Object *unk474[3];
@@ -359,7 +396,8 @@ struct WarriorData {
     Side *side;
     void *unk4B0;
     void *unk4B4;
-    u8 unk4B8[8];
+    Object *unk4B8; /* what holds the warrior, */
+    Weapon *unk4BC; /* and the weapon it came from (func_800550D8) */
     void *unk4C0;
 };
 
@@ -374,18 +412,20 @@ typedef struct {
     u8 unk00;
     s8 side; /* -1 for none */
     u8 unk02;
-    u8 unk03;
+    s8 sheet; /* index into D_8011D62C */
     s16 unk04;
     s16 damage;
     s16 unk08;
     s16 unk0A;
     Object *model;
-    s32 unk10;
+    u16 unk10;
+    u8 delay; /* frames before the next one: at least delay, and less than delay + spread */
+    u8 spread; /* 0: only one */
     s16 unk14;
     s16 unk16;
     MoveParams move;
     void *unk4C[4];
-    s32 sound;
+    SfxBank *sound;
     u8 unk60[4];
     s16 count;
     s16 maxCount;
@@ -394,14 +434,16 @@ typedef struct {
 typedef struct {
     MoverData mover;
     Summon *kind;
-    u8 unk3C0[4];
+    u8 unk3C0; /* frames until it turns another way */
+    u8 unk3C1[3];
     s16 unk3C4;
     s16 unk3C6;
     s32 unk3C8;
     s32 unk3CC;
     s32 unk3D0;
-    u8 unk3D4[0x10];
-    void *unk3E4;
+    Object *unk3D4; /* the nearest one hit, */
+    s32 unk3D8;     /* and how far it is */
+    WeaponSlot slot;
 } SummonData;
 
 #endif
