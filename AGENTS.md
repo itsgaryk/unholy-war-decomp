@@ -58,6 +58,12 @@ settled, so do not change flags to fix a mismatch:
   D_800DE93C;`, no `extern`, no value). All others are only declared `extern` in the owning unit's
   header. The data itself still comes from the generated assembly.
 - `include/sdk.h` holds the Sony library declarations that are used.
+- Shared types: `include/object.h` (objects, weapons, attacks, warriors, sides), `include/scratch.h`
+  (scratchpad), `include/gte.h` (coprocessor macros), `include/fixed.h` (`Vec3`, `FixedMul`). Run
+  `tools/decomp.py layout` after changing a struct: it checks that every `unkXX` member is at 0xXX.
+- `mult`, `mflo`, `mfhi`, `srl`, `sll`, `or` is `FixedMul(a, b, shift)`; a 64-bit C multiply doesn't match.
+- Take the address of an attack before its member (`WEAPON_ATTACK(weapon, level)->damage`):
+  `weapon->attacks[level].damage` swaps the operands of the `addu`.
 - Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
   Run `make` after a rename.
 

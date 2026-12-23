@@ -51,11 +51,31 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80056C10);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80056DDC);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80056FC8);
+void func_80056FC8(Object *object)
+{
+    func_80056108(object, object->data);
+    func_80056DDC(object, object->data);
+    func_80056C10(object, object->data);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80057010);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80057278);
+s32 func_80057278(s32 side)
+{
+    Object *object;
+    WarriorData *data;
+
+    if (side != -1) {
+        object = func_800572CC(side);
+        if (object != NULL) {
+            data = object->data;
+            if ((u32)(data->unk3F8 - 2) < 2) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800572CC);
 
@@ -73,7 +93,12 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800580D0);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80058194);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800582C0);
+void func_800582C0(Object **slots, s32 index)
+{
+    if (slots[index] != NULL) {
+        slots[index] = NULL;
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800582E4);
 
@@ -89,7 +114,13 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80058DD8);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_8005904C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800591BC);
+void func_800591BC(Object *object)
+{
+    WarriorData *data = object->data;
+
+    data->side->flags &= ~8;
+    func_8005904C(data->side->side);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80059208);
 
