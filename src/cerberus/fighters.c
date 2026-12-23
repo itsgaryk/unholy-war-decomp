@@ -766,7 +766,12 @@ void UpdateDyingWarrior(Object *object)
 
     if (!(object->nodeFlags & NODE_HIDDEN) && data->unk3F8 == 1 && (object->flags & 0x4020) &&
         data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
+#ifdef PORT
+        /* BUG: without its argument. On the console, the register still holds the object. */
+        g_updateHandlers[object->updateIndex](object);
+#else
         g_updateHandlers[object->updateIndex]();
+#endif
         return;
     }
     object->controlIndex = 0;

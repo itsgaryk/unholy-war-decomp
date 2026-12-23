@@ -21,8 +21,8 @@ for each pull request and runs `--self-test`, which needs no disc, on Linux and 
 
 **Where it stands (step 1 done):** the game loads its files from the disc image and runs its own code
 for the title screen and into the demo fight, in a window that stays one colour. All of Sony's
-functions exist, and most do nothing. After about 34 seconds the demo fight stops at a division by zero, as
-the empty coprocessor puts everything in one place. `--verbose` names each empty function that the game calls.
+functions exist, and most do nothing. The coprocessor works, so the demo fights go on: 300,000 ticks (39
+minutes) ran without a stop. `--verbose` names each empty function that the game calls.
 
 Things that every part has to know:
 
@@ -232,7 +232,7 @@ Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty
 | Step | Part | Files it owns | Needs |
 |---|---|---|---|
 | 1 | **Skeleton**: build files, `PORT` versions of the macros, memory block, symbol addresses, data from the disc, empty libraries. The game links and starts. | `port.h`, `main.c`, `memory.c`, `heap.c`, `setjmp.c`, `port_stack.h`, `CMakeLists.txt`, `tools/port/`, shared headers | done |
-| 2a | **Coprocessor** and libgte, with tests | `port/gte.c`, `port/port_gte.h` | 1 |
+| 2a | **Coprocessor** and libgte, with tests | `port/gte.c`, `port/gte_test.c`, `port/port_gte.h` | done |
 | 2b | **Interpreter** and function tests, then the lockstep runner | `tools/reference/` | 1 |
 | 2c | **Source clean-up**: prototypes, unset values, missing returns | `src/`, `include/cerberus/` | 1 |
 | 2d | **Platform and disc**: window, controllers, time, file reading | `port/platform.c`, `port/host*`, `port/disc.*` | 1 |
@@ -274,3 +274,9 @@ The asset formats (M3 in the README) need no separate work first: the game's own
 - A 32-bit test program reserved both address ranges 30 times on each of two real Windows versions.
 - The interpreter ran original functions and compiled drafts side by side, as described above. It had no
   coprocessor yet.
+- `gte.c` gave the same registers and memory as the instructions of every macro in `gte.h`, and as the
+  original code of libgte, on 400,000 random inputs each. They ran in the interpreter with the coprocessor
+  of an established emulator (Mednafen), which is not part of this repository. The division was also
+  compared for every depth at 13 screen distances.
+- Two calls in the game leave out an argument, which the console's register still holds
+  (`UpdateDyingWarrior`, `func_8005D2F0`). Both crashed the port and have a `PORT` version now.

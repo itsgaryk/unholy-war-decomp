@@ -7,6 +7,8 @@
 #include "scratch.h"
 #include "random_trig.h"
 
+s32 TestGte(void); /* gte_test.c */
+
 static s32 g_failures;
 
 #define CHECK(condition)                                        \
@@ -61,6 +63,7 @@ s32 RunSelfTest(void)
     CHECK(FixedMul(-0x12345678, 0x7654321, 12) == (s32)0xE368F477);
     SeedRandom(12345); /* also takes 12345 & 7 steps: one */
     CHECK(NextRandom() == 1790989824);
+    g_failures += TestGte();
     Port_Log("self-test: %s", g_failures == 0 ? "passed" : "FAILED");
     return g_failures != 0;
 }

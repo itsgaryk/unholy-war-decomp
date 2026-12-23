@@ -180,7 +180,12 @@ s8 func_8005D2F0(Object *object, s32 arg1)
             object->nodeFlags &= ~NODE_HIDDEN;
         }
     }
+#ifdef PORT
+    /* BUG: without the count. On the console, the register still holds arg1. */
+    return MatchEvents(&object->velocity.z, arg1);
+#else
     return MatchEvents(&object->velocity.z);
+#endif
 }
 
 #define EVENTS(object) ((EventTrigger *)&(object)->velocity.z)
