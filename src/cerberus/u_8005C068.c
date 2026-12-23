@@ -106,7 +106,69 @@ void func_8005C980(void)
     }
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005C068", func_8005CA00);
+#else
+/* The same steps as func_8005BFA4. */
+static inline void PlaySample(SfxSample *sample, u16 voice, s32 arg2, s32 arg3, s32 frequency, u16 level, u16 pan)
+{
+    u16 side = pan;
+
+    level >>= 4;
+    if (frequency == 0) {
+        frequency = sample->frequency;
+    }
+    if (side != 0) {
+        side = pan - 1;
+    } else {
+        side = 4;
+    }
+    func_8009D278(voice, level);
+    func_8009D188(voice, side);
+    func_8009D330(voice, frequency);
+    func_8009D384(voice, sample, sample->unk6, arg2, arg3);
+}
+
+/* What is left: close; the loop end pointer and the inlined sample start use other registers. */
+/* Starts the queued sound effects, the last queued first. */
+void func_8005CA00(void)
+{
+    s32 count = D_800DE78C;
+    s32 voice;
+    s32 loop;
+    SfxRequest *request;
+    SfxSample *replaces;
+
+    D_800DE78C = 0;
+    D_800DE788++;
+    request = &D_800E04F4[count];
+    while (--request != D_800E04F4 - 1) {
+        replaces = request->replaces;
+        voice = SFX_VOICES;
+        loop = 0;
+        if (replaces != NULL) {
+            if (replaces == (SfxSample *)-1) {
+                loop = request->sample->unk6;
+            } else {
+                for (voice = 0; voice < SFX_VOICES; voice++) {
+                    if (D_800E0594[voice].sample == request->replaces) {
+                        if (D_800E0594[voice].sample == request->sample
+                            && D_800DE788 - D_800E0594[voice].started < 60 && func_8009D420(voice)) {
+                            goto next;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        voice = func_8005C174(voice, request->sample, request->unk10);
+        if (voice >= 0) {
+            PlaySample(request->sample, voice, 0, loop, request->unk8, request->unkC, request->unkE);
+        }
+    next:;
+    }
+}
+#endif
 
 /* A bank's sample for a program, or its first one if the program is out of range. */
 static inline SfxSample *BankSample(SfxBank *bank, s32 program)
