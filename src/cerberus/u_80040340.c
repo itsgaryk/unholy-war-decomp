@@ -249,7 +249,28 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800438DC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043ABC);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80044278);
+s32 func_80044278(ObjectLink *link, s32 count, s32 key, Object **other)
+{
+    if (key != 0) {
+        do {
+            if (link->key == key) {
+                Object *found = link->other;
+
+                *other = found;
+                if (found == NULL || found->nodeFlags & 0x21) {
+                    *other = NULL;
+                }
+                break;
+            }
+            link++;
+            if (--count == 0) {
+                key = 0;
+                break;
+            }
+        } while (1);
+    }
+    return key;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800442D8);
 

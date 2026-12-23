@@ -3,6 +3,21 @@
 
 #include "object.h"
 
+/* Pairs an object with another one. Guess: what a projectile or weapon is linked to. */
+typedef struct {
+    u8 unk00[4];
+    u16 key;
+    u8 unk06[6];
+    Object *other;
+    u8 unk10[8];
+} ObjectLink;
+
+s32 func_80044278(ObjectLink *link, s32 count, s32 key, Object **other);
+
+/* Where a sound of a warrior or projectile comes from, and how loud it is there. */
+void func_8005C384(Vec3 *position, s32 range, s32 *level, s32 *pan);
+void func_800442D8(Object *object, Weapon *weapon);
+void func_800443A4(Object *object, Weapon *weapon);
 s32 func_800407A4(Object *owner, Attack *attack, Object *target);
 void func_80040A04(Object *projectile, Object *target);
 s32 func_80040A50(Object *projectile, Object *target);
