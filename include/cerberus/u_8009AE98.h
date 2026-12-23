@@ -1,6 +1,7 @@
 #ifndef U_8009AE98_H
 #define U_8009AE98_H
 
+#include "scratch.h"
 #include "types.h"
 #include "u_80040028.h"
 
@@ -66,13 +67,91 @@ typedef struct {
     s32 unkC8;
 } PackedObject;
 
-/* The file that holds an object; its offsets count from base. */
+/* The lists of a level, each kind of node starting with the same links. */
 typedef struct {
-    u8 unk00[0x58];
+    s32 next;
+    s32 unk04;
+    s32 child;
+    u8 unk0C[0x40];
+    s32 path; /* -1 for none */
+    u8 unk50[2];
+    u16 flags;
+    s32 image; /* index in the bank, becomes an address */
+    s32 unk58;
+} PackedItem;
+
+typedef struct {
+    s32 next;
+    s32 unk04;
+    s32 child;
+    u8 unk0C[0x47];
+    s8 kind;
+    u8 unk54[8];
+    s32 unk5C;
+    u8 unk60[8];
+    s32 unk68;
+} PackedEmitter;
+
+typedef struct {
+    s32 next;
+    s32 unk04;
+    s32 child;
+    u8 unk0C[0x48];
+    s16 spriteCount;
+    s16 unk56;
+    s32 sprites;
+    s32 unk5C;
+    s32 unk60;
+    s32 flags;
+} PackedGround;
+
+typedef struct { u8 unk00[0xC]; s32 data; } PackedPath;
+typedef struct { u8 unk00[4]; s32 unk04; s32 unk08; s32 unk0C; s32 unk10; } PackedSector;
+
+typedef struct {
+    u8 count;
+    u8 unk01[3];
+    s32 unk04;
+    s32 unk08;
+    s32 heads;   /* 16 bytes each, with what the middles point to behind them */
+    s32 middles; /* index of a half word, with what the lasts point to behind them */
+    s32 lasts;
+    s32 headCount;
+    s32 middleCount;
+    u8 unk20[4];
+    s32 lastCount;
+    u8 unk28[4];
+    PackedSector sectors[1];
+} PackedLevel;
+
+/* A World as it is in a file; its offsets count from base. */
+typedef struct {
+    u8 unk00[8];
+    s32 child;
+    u8 unk0C[0x14];
+    RotMatrix rotation;
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 unk40[0x18];
     s32 base;
+    u8 unk5C[4];
+    s32 objects;
+    s32 ground;
+    s32 emitters[7];
+    s32 boxes;
+    s32 images;
+    s32 unk8C;
+    s32 unk90;
+    s32 unk94;
+    s32 unk98;
+    s32 unk9C;
+    u8 unkA0[0x2C];
+    s32 level;
 } Package;
 
 void func_8009AFD4(PackedNode *node, s32 base, ImageBank *bank);
+void func_8009BCDC(Package *package, ImageBank *bank);
 void func_8009BA04(PackedObject *object, Package *package, ImageBank *bank);
 void func_8009B180(PackedObject *object, ImageBank *bank);
 void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank);

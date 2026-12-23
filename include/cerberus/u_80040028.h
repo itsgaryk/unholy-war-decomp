@@ -8,7 +8,8 @@ typedef struct {
     s32 id;
     u8 part;
     u8 flags;
-    u8 unk6[0xA];
+    u8 unk6[6];
+    void *frames; /* a BankFrame for each part */
 } BankEntry;
 
 /* The start of a loaded image bank. */

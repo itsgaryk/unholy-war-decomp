@@ -30,6 +30,26 @@ typedef struct {
     u16 clut;
 } BankFrame;
 
+/* A BankImage as func_80040348 leaves it: as frame if one of the flags 0x1F400 is set, or as sprite. */
+typedef struct {
+    s32 flags;
+    u32 color;
+    union {
+        BankFrame frame;
+        struct { u8 u0; u8 v0; u16 clut; u16 unk4; u16 page; } sprite;
+    } at;
+    u16 unk10;
+    u16 width;
+    u16 unk14;
+    u16 height;
+} DrawnImage;
+
+#define HAS_FRAME(image) ((image)->flags & 0x1F400)
+#define IMAGE_WIDTH(image)                                                                         \
+    (HAS_FRAME(image) ? (image)->at.frame.u1 - (image)->at.frame.u0 + 1 : (image)->width)
+#define IMAGE_HEIGHT(image)                                                                        \
+    (HAS_FRAME(image) ? (image)->at.frame.v1 - (image)->at.frame.v0 + 1 : (image)->height)
+
 typedef struct {
     u8 unk00[5];
     u8 last;
