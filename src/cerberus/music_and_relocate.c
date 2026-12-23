@@ -123,11 +123,11 @@ void StartMusic(MusicHandle *music)
         StartTrack();
     } else if (music->type == 1) {
         g_music.flags |= 2;
-        SpuInit();
+        SsUtReverbOff();
         SpuClearReverbWorkArea(1);
         SsUtSetReverbType(1);
         SsUtSetReverbDepth(0x24, 0x24);
-        SpuInitHot();
+        SsUtReverbOn();
         if (g_music.flags & 0x40) {
             SsSeqSetVol(g_music.track.seq, 0, 0);
         }
@@ -152,7 +152,7 @@ inline void StopMusic(void)
             CdControlF(9, 0);
         } else if (g_music.flags & 2) {
             SsSeqStop(g_music.track.seq);
-            SpuInit();
+            SsUtReverbOff();
             SpuClearReverbWorkArea(1);
             SsUtSetReverbType(0);
             SsUtSetReverbDepth(0, 0);

@@ -17,6 +17,7 @@ typedef struct {
     s32 headless;      /* no window and no sound */
     s32 fixedClock;    /* time moves by fixed steps, so that a run repeats exactly */
     u32 stopAfter;     /* end after this many ticks (128 a second); 0: never */
+    const char *writeSound; /* a .wav file to write the sound to, or NULL */
     s32 verbose;       /* say which empty library functions the game calls */
 } Options;
 

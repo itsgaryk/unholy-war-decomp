@@ -101,9 +101,6 @@ The game code calls 107 named library functions and 14 without a name (nearly al
 
 Not needed: `EnterCriticalSection`, `FlushCache`, `_96_remove` and the like become empty functions.
 
-`SpuRead` in `include/sdk.h` is almost certainly `SpuWrite`: `TransferSamples` uses it to upload. The
-port treats it as an upload. Rename it with the next change to `sdk.h` (DECOMP-290).
-
 ### Libraries and licences
 
 The build downloads SDL 3.4.14 from its GitHub releases and checks its checksum.

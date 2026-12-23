@@ -794,4 +794,4 @@ cerberus,800ABDCC,164,SetBattleHealth,computer_player,strategy,matched
 cerberus,800ABE70,60,ChooseComputerFighter,computer_player,strategy,matched
 cerberus,800ABEAC,620,SteerComputerWalk,computer_player,strategy,matched
 cerberus,800AC118,28,TakeComputerButtons,computer_player,strategy,matched
-cerberus,800AC134,32,InitSpu,computer_player,strategy,matched
+cerberus,800AC134,32,SpuInit,computer_player,strategy,matched

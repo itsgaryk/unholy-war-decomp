@@ -176,7 +176,7 @@ SfxBank *RelocateSfxBank(SfxBank *bank)
 /* Name guessed. */
 void TransferSamples(u8 *addr, u32 size)
 {
-    SpuRead(addr, size);
+    SpuWrite(addr, size);
 }
 
 s8 IsSampleTransferDone(void)
@@ -189,7 +189,7 @@ void InitSound(void)
     SpuReverbAttr reverb;
 
     _96_remove();
-    InitSpu();
+    SpuInit();
     reverb.mode = 0x100;
     reverb.depth.left = 0;
     reverb.depth.right = 0;

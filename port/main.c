@@ -53,6 +53,7 @@ static const char g_usage[] =
     "  --headless      no window and no sound\n"
     "  --fixed-clock   time moves by fixed steps, so that each run is the same\n"
     "  --stop-after N  end after N ticks (128 a second)\n"
+    "  --write-sound F write the sound to the .wav file F\n"
     "  --verbose       say which library functions are not done yet\n"
     "  --self-test     check the program without a disc\n"
     "  --draw-test     check the drawing, in a window but without a disc\n";
@@ -74,6 +75,8 @@ int main(int argc, char **argv)
             g_options.fixedClock = 1;
         } else if (strcmp(argv[i], "--stop-after") == 0 && i + 1 < argc) {
             g_options.stopAfter = strtoul(argv[++i], NULL, 10);
+        } else if (strcmp(argv[i], "--write-sound") == 0 && i + 1 < argc) {
+            g_options.writeSound = argv[++i];
         } else if (strcmp(argv[i], "--verbose") == 0) {
             g_options.verbose = 1;
         } else if (strcmp(argv[i], "--self-test") == 0) {
