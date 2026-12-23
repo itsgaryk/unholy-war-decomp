@@ -26,6 +26,7 @@ typedef struct {
 extern u32 D_800DE92C;
 extern SfxVoice D_80118380[SFX_VOICES];
 
+void func_800AC134(void); /* unnamed library function */
 void func_8009D0BC(u32 bank);
 void func_8009D164(void);
 void func_8009D188(u16 voice, u16 pan);

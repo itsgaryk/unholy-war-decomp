@@ -1,7 +1,7 @@
 #include "common.h"
 #include "u_8009CC78.h"
 #include "system_scratch.h"
-#include "system_sdk.h"
+#include "sdk.h"
 
 s32 D_800DE880;
 s32 D_800DE884;

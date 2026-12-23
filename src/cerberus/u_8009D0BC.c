@@ -1,6 +1,6 @@
 #include "common.h"
 #include "u_8009D0BC.h"
-#include "system_sdk.h"
+#include "sdk.h"
 #include "u_8005CCB0.h"
 #include "u_8009A3DC.h"
 

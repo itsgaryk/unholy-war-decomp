@@ -1,12 +1,12 @@
 #include "common.h"
 #include "u_80099C40.h"
 #include "system_scratch.h"
-#include "system_sdk.h"
+#include "sdk.h"
 #include "u_8009D6A8.h"
 
 void func_80099C40(void)
 {
-    InitPAD((u8 *)&D_80117890[0], sizeof(PadBuffer), (u8 *)&D_80117890[1], sizeof(PadBuffer));
+    InitPAD((char *)&D_80117890[0], sizeof(PadBuffer), (char *)&D_80117890[1], sizeof(PadBuffer));
     StartPAD();
     ChangeClearPAD(0);
 }

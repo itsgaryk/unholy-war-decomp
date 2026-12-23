@@ -1,7 +1,7 @@
 #include "common.h"
 #include "u_8009D6A8.h"
 #include "system_scratch.h"
-#include "system_sdk.h"
+#include "sdk.h"
 #include "u_800991D4.h"
 
 s32 D_800DE88C;
