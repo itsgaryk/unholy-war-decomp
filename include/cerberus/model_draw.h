@@ -32,7 +32,7 @@ typedef struct {
     u8 unk40[0x12];
     u16 flags;
     Material *material;
-    s32 unk58;
+    s32 model;
     s16 width;
     s16 height;
     SVECTOR place; /* of its middle, in halves of its size */

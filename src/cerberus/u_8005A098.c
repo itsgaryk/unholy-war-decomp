@@ -196,7 +196,7 @@ void UpdateEmitters(void)
         emitter->unk52 &= ~0x40;
         sphere.position = emitter->position;
         sphere.radius = emitter->unk5A << 5;
-        for (other = g_world->unk68[4]; other != NULL; other = other->unk00) {
+        for (other = g_world->places[4]; other != NULL; other = other->unk00) {
             if (other->flags & 0x81) {
                 continue;
             }
@@ -561,8 +561,8 @@ void func_8005BA58(void)
     s32 first;
 
     SetLightLevels(NULL, 0, -1, -1, NULL);
-    first = GetFlatLitColor(&g_world->unkA8);
-    DrawViewportGradient(first, GetFlatLitColor(&g_world->unkB0));
+    first = GetFlatLitColor(&g_world->backgroundTop);
+    DrawViewportGradient(first, GetFlatLitColor(&g_world->backgroundBottom));
 }
 
 void func_8005BAC0(void)

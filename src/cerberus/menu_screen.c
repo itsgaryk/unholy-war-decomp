@@ -559,7 +559,7 @@ void DrawMenu(void)
         LoadBackground(g_backgroundPicture);
     } else {
         SetLightLevels(NULL, 0, -1, -1, NULL);
-        DrawViewportGradient(GetFlatLitColor(&g_world->unkA8), GetFlatLitColor(&g_world->unkB0));
+        DrawViewportGradient(GetFlatLitColor(&g_world->backgroundTop), GetFlatLitColor(&g_world->backgroundBottom));
     }
     if (g_menuScreen == 1) {
         pulse = g_menuClock % 400;
@@ -1003,12 +1003,12 @@ void SetUpMenuScene(void)
     model = ShowModel(1, g_loadedModels[1], 0, 0, -0x800);
     model->nodeFlags |= 1;
     g_movingModel = model;
-    g_world->unkA8.r = 2;
-    g_world->unkA8.g = 0;
-    g_world->unkA8.b = 0x2A;
-    g_world->unkB0.r = 0x4B;
-    g_world->unkB0.g = 0x2A;
-    g_world->unkB0.b = 7;
+    g_world->backgroundTop.r = 2;
+    g_world->backgroundTop.g = 0;
+    g_world->backgroundTop.b = 0x2A;
+    g_world->backgroundBottom.r = 0x4B;
+    g_world->backgroundBottom.g = 0x2A;
+    g_world->backgroundBottom.b = 7;
     g_hurryState = 1;
     g_currentAnim = -1;
     g_drawMenuCallback = DrawMenu;

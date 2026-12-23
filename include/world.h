@@ -24,7 +24,7 @@ typedef struct {
 
 /* A quad that can be walked on. */
 typedef struct {
-    s32 *unk00;      /* flags of its material? */
+    s32 *material; /* Name guessed. Bit 0 of the word matters where a face is looked for. */
     u16 vertices[4]; /* index into Ground.vertices */
     s32 distance;    /* of its plane from the origin, along the normal: unit 1 / 0x200 */
     s16 normalX;
@@ -47,7 +47,7 @@ typedef struct {
 
 /* The piece of ground that Object.ground points to. It starts like any other ObjectNode. */
 typedef struct Ground {
-    struct Ground *unk00; /* the next one in World.grounds */
+    struct Ground *nextInList; /* in World.grounds, or in World.props where a prop is read as ground */
     ObjectNode *next;
     ObjectNode *child;
     u8 unk0C[0x14];
@@ -60,17 +60,24 @@ typedef struct Ground {
     u8 unk52;
     u8 unk53;
     s16 faceCount;
-    s16 unk56;
+    s16 vertexCount; /* 0 or less for a prop that has no vertices of its own */
     GroundFace *faces;
     GroundVertex *vertices;
     s32 unk60;
-    s32 flags; /* with 0x12 set the vertices have to be rotated first */
+    s32 flags; /* SHAPE_ */
     Vec3 center;
     u8 unk74[6];
     s16 radius;
 } Ground;
 
 #define GROUND_LINKS(ground) ((FaceLink *)&(ground)->faces[(ground)->faceCount])
+
+/* Ground.flags and Prop.flags. 0x20 and 0x40 also matter. */
+#define SHAPE_UNSEEN 0x001  /* Name guessed. Set each frame, cleared when the light reaches it */
+#define SHAPE_TURNED 0x012  /* either bit: the vertices have to be rotated first */
+#define SHAPE_SOLID 0x020   /* Name guessed. Needed to stand on it or run into it */
+#define SHAPE_INVISIBLE 0x100 /* its faces are not drawn */
+#define SHAPE_HAS_PARTS 0x200 /* the props behind it with no vertices are parts of it */
 
 /* The sector that an object with a ground stands in, negative for none. */
 #define OBJECT_SECTOR(object)                                                 \
@@ -84,7 +91,9 @@ typedef struct Ground {
 typedef struct {
     u16 left; /* the ends of the edge: index into Ground.vertices */
     u16 right;
-    u8 unk04[4];
+    u8 leftFlags; /* of the corner at each end, as in PathEdge */
+    u8 rightFlags;
+    u8 unk06[2];
     u8 sectors[4]; /* the ones that it leads to, 0xFF for none. All but the first need a jump? */
     u8 others[4];  /* the way back in that sector: index into its passages << 2, and two flags */
     u8 unk10[0x10];
@@ -113,6 +122,10 @@ typedef struct {
     Sector sectors[1]; /* as many as the level has */
 } Level;
 
+/* Light.state */
+#define LIGHT_CHANGED 0x01 /* what it lights has to be marked again */
+#define LIGHT_SHINING 0x02
+
 /* A light. It starts like an ObjectNode. */
 typedef struct Light {
     struct Light *next;
@@ -125,7 +138,7 @@ typedef struct Light {
     u8 unk4C[4];
     u8 unk50;
     u8 nodeFlags;
-    u8 unk52;
+    u8 state;
     u8 kind; /* kind: 1 shines everywhere, 2 from its position */
     u16 red;
     u16 green;
@@ -147,13 +160,13 @@ typedef struct Prop {
     Vec3 position;
     u8 unk40[0x11];
     u8 nodeFlags;
-    u16 unk52; /* its place in what World.unk98 is, times 4 */
+    u16 colorsStart; /* Name guessed. Where its colours start in World.faceColors, in words */
     s16 faceCount; /* as in a Ground */
-    s16 unk56;
+    s16 vertexCount;
     GroundFace *faces;
-    void *vertices; /* if unk56 is not above 0: the Ground that has them */
-    void *unk60;
-    s32 flags;
+    void *vertices; /* if vertexCount is not above 0: the Ground that has them */
+    void *model;
+    s32 flags; /* SHAPE_ */
     u16 radius;
 } Prop;
 
@@ -173,17 +186,18 @@ typedef struct {
     u8 unk54[0xC];
     Ground *grounds;
     Prop *props;
-    void *unk68[7]; /* lists of sound emitters, by kind? (StartScene) */
-    Object *unk84;
+    /* Name guessed. Lists by kind: sounds (SoundEmitter), and places such as where to start */
+    void *places[7];
+    Object *unk84; /* an eighth list? func_8005A098 reads sound emitters from it */
     u8 unk88[8];
-    Light *lights; /* the ones with unk53 == 2 come first (AddLight) */
+    Light *lights; /* the ones of kind 2 come first (AddLight) */
     s32 unk94;
-    u8 *unk98; /* the light on each face, for DrawPart? */
+    u8 *faceColors; /* Name guessed. The lit colours of faces, kept (DrawFacesKeepingColors) */
     Object *objects;
     SVECTOR ambientColor; /* copied to rotationX's place in the scratchpad (ResetSceneLighting) */
-    CVECTOR unkA8;
+    CVECTOR backgroundTop; /* the gradient behind the scene */
     CVECTOR unkAC;
-    CVECTOR unkB0;
+    CVECTOR backgroundBottom;
     Vec3 least; /* the box around everything (PlaceOnGround) */
     Vec3 most;
     Level *level;

@@ -105,8 +105,8 @@ void DrawPart(Object *object, ObjectNode *node, MeshPart *part, s32 track)
         if (!(track & 0x40)) {
             draw = DrawFacesWithKeptColors;
         }
-        SCRATCHPAD->unkA8 =
-            (s32)(g_world->unk98 + *(u16 *)&object->unk52 * 4 + part->firstFace * 16);
+        SCRATCHPAD->partColors =
+            (s32)(g_world->faceColors + *(u16 *)&object->unk52 * 4 + part->firstFace * 16);
     }
     *(RotMatrix *)&g_partMatrix = node->rotation;
     index = part->place & 0xF;
@@ -196,8 +196,8 @@ void DrawProps(void)
     prop = g_world->props;
     while (prop != NULL) {
         next = prop->next;
-        prop->flags |= 1;
-        if (prop->flags & 0x200) {
+        prop->flags |= SHAPE_UNSEEN;
+        if (prop->flags & SHAPE_HAS_PARTS) {
             /* the parts are hidden with the prop, or shown again */
             if (prop->nodeFlags & 0x81) {
                 if (!(next->nodeFlags & 1)) {
@@ -205,7 +205,7 @@ void DrawProps(void)
                     do {
                         prop->nodeFlags |= 1;
                         prop = prop->next;
-                    } while (prop != NULL && prop->unk56 < 0);
+                    } while (prop != NULL && prop->vertexCount < 0);
                 }
             } else {
                 prop = next;
@@ -213,17 +213,17 @@ void DrawProps(void)
                     do {
                         prop->nodeFlags &= ~1;
                         prop = prop->next;
-                    } while (prop != NULL && prop->unk56 < 0);
+                    } while (prop != NULL && prop->vertexCount < 0);
                 }
             }
         } else if (!(prop->nodeFlags & 0x81) && (s8)IsInView(&prop->position, prop->radius)) {
             model = prop;
-            if (prop->unk56 <= 0) {
+            if (prop->vertexCount <= 0) {
                 model = prop->vertices;
             }
             i = 0;
             camera = g_cameras;
-            AnimateModel(model->unk60);
+            AnimateModel(model->model);
             g_partMatrix = *(MATRIX *)&model->rotation;
             do {
                 g_drawCamera = camera;
@@ -234,8 +234,8 @@ void DrawProps(void)
                         (s8)SetLightLevels(&part->position, (s16)part->radius, -1, -1, NULL)) {
                         s32 flags = part->flags;
 
-                        part->flags = flags & ~1;
-                        if (!(flags & 0x100)) {
+                        part->flags = flags & ~SHAPE_UNSEEN;
+                        if (!(flags & SHAPE_INVISIBLE)) {
                             if (!ready) {
                                 ready = 1;
                                 do { /* the branches and registers need the loop */
@@ -246,7 +246,8 @@ void DrawProps(void)
                             } else {
                                 gte_SetRotMatrix(&g_viewRotation);
                             }
-                            SCRATCHPAD->unkA8 = (s32)(g_world->unk98 + part->unk52 * 4);
+                            SCRATCHPAD->partColors =
+                                (s32)(g_world->faceColors + part->colorsStart * 4);
                             if ((g_flags & 2) && (model->flags & 0x40)) {
                                 DrawLitFaces(model->vertices, (ModelFace *)part->faces,
                                               part->faceCount);
@@ -261,12 +262,12 @@ void DrawProps(void)
                         }
                     }
                     next = part->next;
-                    if (next == NULL || next->unk56 > 0) {
+                    if (next == NULL || next->vertexCount > 0) {
                         break;
                     }
                     part = next;
                     if (camera == g_cameras) {
-                        next->flags |= 1;
+                        next->flags |= SHAPE_UNSEEN;
                     }
                     eye.vx = next->position.x >> 8;
                     eye.vy = next->position.y >> 8;
@@ -1262,7 +1263,7 @@ void ResetScenePart(ObjectNode *node, ObjectNode *parent)
         func_8003083C(object, 0);
     } else if (node->kind == 2) {
         node->flags |= NODE_RELIGHT;
-        StartModelAnimation(((Prop *)node)->unk60, 0);
+        StartModelAnimation(((Prop *)node)->model, 0);
     } else if (node->kind == 7) {
         StartModelAnimation(node->unk58, 0);
         if (parent == NULL && node->anim.track != NO_TRACK) {

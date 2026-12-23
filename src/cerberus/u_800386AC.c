@@ -100,14 +100,15 @@ void MarkLitByLight(Light *light)
     if (light == NULL || light->kind != 2) {
         everywhere = 1;
     }
-    for (ground = g_world->grounds; ground != NULL; ground = ground->unk00) {
-        if (!(ground->nodeFlags & (NODE_HIDDEN | NODE_RELIGHT)) && !(ground->flags & 0x100) &&
+    for (ground = g_world->grounds; ground != NULL; ground = ground->nextInList) {
+        if (!(ground->nodeFlags & (NODE_HIDDEN | NODE_RELIGHT)) &&
+            !(ground->flags & SHAPE_INVISIBLE) &&
             ground->faceCount != 0) {
             RELIGHT(ground, ground->center, ground->radius + light->range)
         }
     }
     for (prop = g_world->props; prop != NULL; prop = prop->next) {
-        if (!(prop->nodeFlags & (NODE_HIDDEN | NODE_RELIGHT)) && !(prop->flags & 0x100)) {
+        if (!(prop->nodeFlags & (NODE_HIDDEN | NODE_RELIGHT)) && !(prop->flags & SHAPE_INVISIBLE)) {
             RELIGHT(prop, prop->position, light->range + prop->radius)
         }
     }

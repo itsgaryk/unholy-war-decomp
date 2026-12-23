@@ -1606,7 +1606,7 @@ s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
     again:
         if (up > 0xB50) {
         turn:
-            if (!(face->distance & 1) || face != faces || (g_flags & 2) || !(*faces->unk00 & 1)) {
+            if (!(face->distance & 1) || face != faces || (g_flags & 2) || !(*faces->material & 1)) {
                 goto next_face;
             }
             for (i = 0; i < 4; i++) {
@@ -2062,7 +2062,7 @@ again:
         s32 vertexCount;
 
         face = &ground->faces[index];
-        if (!(g_flags & 2) && (*face->unk00 & 1)) {
+        if (!(g_flags & 2) && (*face->material & 1)) {
             return;
         }
         vertexCount = 0;
@@ -2118,13 +2118,13 @@ again:
         {
             SVECTOR unk98;
             MATRIX place;
-            s32 count = ground->unk56;
+            s32 count = ground->vertexCount;
             GroundVertex *corners = ground->vertices;
             s32 flags;
             s8 hit;
 
             place = *(MATRIX *)&ground->rotation;
-            ground->unk56 = vertexCount;
+            ground->vertexCount = vertexCount;
             ground->vertices = vertices;
             SET_IDENTITY(&ground->rotation);
             ground->position.y = object->position.y;
@@ -2134,7 +2134,7 @@ again:
             hit = func_80049C44(object, ground, walls, edge);
             ground->flags = flags;
             object->unk98 = unk98;
-            ground->unk56 = count;
+            ground->vertexCount = count;
             ground->vertices = corners;
             *(MATRIX *)&ground->rotation = place;
             if (!hit) {
@@ -2174,13 +2174,13 @@ void func_8004C084(Object *object)
 
             if (IS_WITHIN(&object->lastPosition, &prop->position, reach) &&
                 func_80048E4C(object, &prop->position, &object->velocity, prop->radius)) {
-                func_80049C44(object, prop->unk56 > 0 ? (Ground *)prop : (Ground *)prop->vertices,
+                func_80049C44(object, prop->vertexCount > 0 ? (Ground *)prop : (Ground *)prop->vertices,
                               prop->faces, prop->faceCount);
             }
         }
     }
     mask &= ~0x600;
-    for (ground = g_world->grounds; ground != NULL; ground = ground->unk00) {
+    for (ground = g_world->grounds; ground != NULL; ground = ground->nextInList) {
         if ((ground->flags & mask) == 0x20 && !(ground->nodeFlags & 0x81)) {
             u32 reach = (ground->radius << 5) + speed +
                         EstimateLength(ground->movement.x, ground->movement.y, ground->movement.z);
