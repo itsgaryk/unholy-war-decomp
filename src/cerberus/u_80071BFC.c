@@ -67,7 +67,7 @@ s32 ThinkBlaster(Object *object, WarriorData *data)
             /* fall through */
         case 1:
             target =
-                func_8002C628(object, data, chase, GetWeaponRange(data->weapons[1].weapon) * 3 >> 1);
+                ChooseChaseTarget(object, data, chase, GetWeaponRange(data->weapons[1].weapon) * 3 >> 1);
             if ((data->mover.unk0A == 0 || !IS_WEAPON_LOADED(data, 0) ||
                  (data->opponent != NULL && (enemy->mover.unk10 != 0 || (enemy->flags & 0x40000)))) &&
                 chase->unk08 >= g_time) {
@@ -111,12 +111,12 @@ search:
     }
     goto end;
 follow:
-    way = func_8002B57C(object, target, &delta);
+    way = FindWayToObject(object, target, &delta);
     STEER_UP(object, data, way, &delta, buttons, 0x238);
     if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
         goto search;
     }
-    buttons |= func_8002BC74(&object->position);
+    buttons |= GetPathStepButtons(&object->position);
 end:
     return buttons;
 }
@@ -361,14 +361,14 @@ void UpdateLeaper(Object *object)
     } else if (own->state == LEAP_TOP) {
         if (--own->time == 0) {
             if (other != NULL) {
-                own->mark = func_800518CC(own->models[1]);
+                own->mark = CloneObject(own->models[1]);
                 if (own->mark != NULL) {
-                    func_80051EFC(own->mark, other, other, 0);
+                    AttachObject(own->mark, other, other, 0);
                 }
             } else {
                 own->mark = NULL;
             }
-            own->ownMark = func_800518CC(own->models[1]);
+            own->ownMark = CloneObject(own->models[1]);
             if (own->ownMark != NULL) {
                 own->ownMark->position = object->unkC8->position;
                 own->ownMark->flags &= ~0x20;
@@ -511,7 +511,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
                 own->chase.unk08 = g_time;
             }
             if (func_8002BFA4(object, data, 30, 1) >= 2) {
-                target = (Object *)func_8002C1C4(object, data->threat, &own->chase, 0x4B000);
+                target = (Object *)FindRetreatPlace(object, data->threat, &own->chase, 0x4B000);
                 if (target != NULL) {
                     if (object->position.y - object->unkC8->position.y <= 0x13FFF &&
                         own->chase.unk08 >= g_time) {
@@ -567,7 +567,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
             break;
         case 1:
             target =
-                func_8002C628(object, data, &own->chase, GetWeaponRange(data->weapons[0].weapon));
+                ChooseChaseTarget(object, data, &own->chase, GetWeaponRange(data->weapons[0].weapon));
             if (own->chase.unk08 <= g_time) {
                 SET_CHASE_STATE(&own->chase, 0, 0);
             }
@@ -636,13 +636,13 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
             delta.x = data->opponent->position.x - object->position.x;
             delta.y = data->opponent->position.y - object->position.y;
             delta.z = data->opponent->position.z - object->position.z;
-            heading = func_8002BB58(&delta, &buttons);
+            heading = DirectionToButtons(&delta, &buttons);
             if (IS_HEADING_FOR(object, heading)) {
                 buttons &= 0xFFFF0FFF;
             }
         }
     } else {
-        way = func_8002B57C(object, target, &delta);
+        way = FindWayToObject(object, target, &delta);
         height = target->position.y - object->position.y;
         if (target == data->opponent) {
             height += 0x19000;
@@ -653,7 +653,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
                 buttons |= g_actionButtons[3];
             }
         }
-        buttons |= func_8002BC74(&object->position);
+        buttons |= GetPathStepButtons(&object->position);
     }
     return buttons;
 }
@@ -908,7 +908,7 @@ void UpdateDiver(Object *object)
     switch (own->state) {
     case DIVER_IDLE:
         if (data->flags & 8) {
-            if (func_8002F134(object) != 0) {
+            if (GetAnimIndex(object) != 0) {
                 data->flags &= ~8;
             } else {
                 s16 cost = GetWeaponCost(own->weapon);
@@ -931,15 +931,15 @@ void UpdateDiver(Object *object)
         data->unk3D6 = 1;
         pressed = (data->flags & 8) != 0;
         data->flags &= ~8;
-        if (!(charging = func_8002F134(object) == 7) || !pressed || (object->flags & 0x20) ||
+        if (!(charging = GetAnimIndex(object) == 7) || !pressed || (object->flags & 0x20) ||
             data->unk3F8 != 0 ||
             ((opponent = GetSideObject(1 - data->side->side)) != NULL &&
              ((WarriorData *)opponent->data)->unk3F8 != 0)) {
             if (charging) {
-                func_8002F238(object, -0x180, 0);
+                SetAnimFrame(object, -0x180, 0);
             }
             own->state = DIVER_IDLE;
-        } else if (func_8002F164(object) >= FIXED_ONE) {
+        } else if (GetAnimProgress(object) >= FIXED_ONE) {
             own->state = DIVER_FIRING;
             own->time = 300;
             own->delay = 15 + NextRandom() % 15;
@@ -1104,19 +1104,19 @@ search:
         delta.x = data->opponent->position.x - object->position.x;
         delta.y = data->opponent->position.y - object->position.y;
         delta.z = data->opponent->position.z - object->position.z;
-        heading = func_8002BB58(&delta, &buttons);
+        heading = DirectionToButtons(&delta, &buttons);
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
         }
     }
     goto end;
 follow:
-    way = func_8002B57C(object, target, &delta);
+    way = FindWayToObject(object, target, &delta);
     STEER_UP(object, data, way, &delta, buttons, 0x238);
     if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
         goto search;
     }
-    buttons |= func_8002BC74(&object->position);
+    buttons |= GetPathStepButtons(&object->position);
 end:
     return buttons;
 }
@@ -1163,7 +1163,7 @@ s32 HandleDiverEvent(Object *object, s32 event, void *arg) /* Name guessed. */
         return buttons;
     }
     case 15:
-        if ((own->state == DIVER_CHARGING && func_8002F134(object) == 7) ||
+        if ((own->state == DIVER_CHARGING && GetAnimIndex(object) == 7) ||
             (own->state == DIVER_FIRING && own->time > 284)) {
             Picture *image;
             s32 width;
@@ -1171,7 +1171,7 @@ s32 HandleDiverEvent(Object *object, s32 event, void *arg) /* Name guessed. */
             if (own->state == DIVER_FIRING) {
                 width = 106;
             } else {
-                width = func_8002F164(object);
+                width = GetAnimProgress(object);
                 width = (width * 106) >> 12;
                 if (width == 0) {
                     width = 1;
@@ -1271,7 +1271,7 @@ s32 ThinkOverloader(Object *object, WarriorData *data)
             SET_CHASE_STATE(&own->chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
-            target = func_8002C628(object, data, &own->chase,
+            target = ChooseChaseTarget(object, data, &own->chase,
                                    GetWeaponRange(data->weapons[1].weapon) * 3 >> 1);
             if (g_settings.unk00 == 2 && target != NULL && target != data->opponent &&
                 data->opponent != NULL && !(object->flags & 0x20) && data->opponentDistance <= 0x1E000 &&
@@ -1337,7 +1337,7 @@ search:
         delta.x = data->opponent->position.x - object->position.x;
         delta.y = data->opponent->position.y - object->position.y;
         delta.z = data->opponent->position.z - object->position.z;
-        heading = func_8002BB58(&delta, &buttons);
+        heading = DirectionToButtons(&delta, &buttons);
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
@@ -1355,12 +1355,12 @@ search:
     }
     goto end;
 follow:
-    way = func_8002B57C(object, target, &delta);
+    way = FindWayToObject(object, target, &delta);
     STEER_UP(object, data, way, &delta, buttons, 0x238);
     if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
         goto search;
     }
-    buttons |= func_8002BC74(&object->position);
+    buttons |= GetPathStepButtons(&object->position);
 end:
     return buttons;
 }
@@ -1455,12 +1455,12 @@ void AttachStatusMarks(Object *object, s32 side, s32 index)
     Object *other = g_madnessMarks[side][index];
 
     if (other != NULL) {
-        func_80051EFC(other, object, object, 0);
+        AttachObject(other, object, object, 0);
     }
     other = g_overloadMarks[side][index];
 
     if (other != NULL) {
-        func_80051EFC(other, object, object, 0);
+        AttachObject(other, object, object, 0);
     }
 }
 
@@ -1469,7 +1469,7 @@ void PlaceStatusMarks(TeamUnit *unit, s32 side, s32 index)
     Object *object = g_madnessMarks[side][index];
 
     if (object != NULL) {
-        func_800521F4(object);
+        DetachObject(object);
         object->position = unit->position;
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x500;
@@ -1477,7 +1477,7 @@ void PlaceStatusMarks(TeamUnit *unit, s32 side, s32 index)
     }
     object = g_overloadMarks[side][index];
     if (object != NULL) {
-        func_800521F4(object);
+        DetachObject(object);
         object->position = unit->position;
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x500;

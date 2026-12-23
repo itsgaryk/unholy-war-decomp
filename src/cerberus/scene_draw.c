@@ -41,7 +41,7 @@ Object *g_shadowedObjectsTail;
                     draw(object);                                             \
                 } else {                                                      \
                     SET_NEXT(list, previous, next);                           \
-                    func_80051C98(object);                                    \
+                    FreeObject(object);                                    \
                 }                                                             \
                 object = next;                                                \
             }                                                                 \
@@ -92,7 +92,7 @@ void DrawScene(void)
         camera->flags &= ~6;
         if (!(camera->flags & 1)) {
             camera->flags |= 1;
-            func_80030D60(&camera->view);
+            MeasureView(&camera->view);
         }
         /* The three loops that run once are needed to match: macros of the original. */
         do {

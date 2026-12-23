@@ -215,7 +215,7 @@ void UpdateEmitters(void)
                         step.x = emitter->unk40.x - other->unk40.x;
                         step.y = emitter->unk40.y - other->unk40.y;
                         step.z = emitter->unk40.z - other->unk40.z;
-                        if (func_80048364(&sphere, (Object *)other, &step, &reach, NULL)) {
+                        if (SweepSphere(&sphere, (Object *)other, &step, &reach, NULL)) {
                             other->unk5C = 0;
                             if (other->next == NOT_LISTED) {
                                 other->next = g_activeEmitters;
@@ -447,7 +447,7 @@ void RunGameTurn(void)
             g_flags = (g_flags | 0x1020) & 0xFFFEDFFF;
             g_levelPackage->sceneStarted &= ~1;
             if (D_800DDD30 != 0 && !(g_flags & 0x40002)) {
-                func_80031210(0);
+                SetCameraWait(0);
                 g_fadeFrames = FADE_STEPS;
                 g_fadeColor = 0;
                 g_fadeState = 2;
@@ -457,7 +457,7 @@ void RunGameTurn(void)
             }
         }
     } else if ((g_flags & 0x1000000) && (s8)LoadNextFighter()) {
-        func_80031210(0);
+        SetCameraWait(0);
         g_flags = (g_flags & ~0x1000000) | 0x20;
     }
     if (g_flags & 0x20) {
@@ -468,7 +468,7 @@ void RunGameTurn(void)
         g_flags &= ~0x20;
     }
     STACK_TO_SCRATCHPAD();
-    func_80033848();
+    UpdateCamera();
     STACK_FROM_SCRATCHPAD();
     UpdateEmitters();
     UpdateLights();

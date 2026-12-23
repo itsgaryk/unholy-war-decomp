@@ -154,7 +154,7 @@ void ShowPowerModel(s32 index);
 void HidePowerModel(s32 index);
 
 /* Functions of other areas that no header declares yet. */
-void func_80031220(View *view, s32 time);
+void MoveCameraTo(View *view, s32 time);
 void DeclareWinner(s32 side);
 void KillUnit(TeamUnit *unit, s32 side, s32 index, s8 taken);
 Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot);

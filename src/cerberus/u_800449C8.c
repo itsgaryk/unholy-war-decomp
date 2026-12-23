@@ -53,7 +53,7 @@ Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
                 if (attack->unk00_2) {
                     Object *to = owner != NULL ? owner : object;
 
-                    func_80051EFC(shot, to, slot->unk08 != NULL ? (Object *)slot->unk08 : to,
+                    AttachObject(shot, to, slot->unk08 != NULL ? (Object *)slot->unk08 : to,
                                   !attack->unk00_26);
                 }
                 if (slot->unk08 != NULL) {
@@ -95,7 +95,7 @@ Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
                     if (extra != NULL) {
                         MakeRotationY(&extra->rotation, extra->heading + 0x800);
                         if (attack->unk00_0) {
-                            func_80051EFC(extra, object,
+                            AttachObject(extra, object,
                                           slot->unk08 != NULL ? (Object *)slot->unk08 : object,
                                           !attack->unk00_24);
                         }
@@ -116,7 +116,7 @@ Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
     }
     D_800DE948 = extra;
     if (weapon->unk44 != 0) {
-        func_80032844(weapon->unk44);
+        ShakeCamera(weapon->unk44);
     }
     return shot;
 }

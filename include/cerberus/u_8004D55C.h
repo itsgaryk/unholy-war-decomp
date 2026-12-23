@@ -18,38 +18,38 @@ typedef struct {
     s16 sizes[3]; /* 5 bits below the unit of positions */
     s16 unk5A;
     s32 strength;
-    s32 limit; /* the greatest speed it gives; for the parts of func_8004ECD0 PUSH_ flags */
+    s32 limit; /* the greatest speed it gives; for the parts of ApplyPushPart PUSH_ flags */
     u32 damage; /* the low half: how much it hurts. The high half: frames until it does again */
 } PushPart;
 
-/* PushPart.limit in func_8004ECD0. With neither, it pushes along its own y axis. */
+/* PushPart.limit in ApplyPushPart. With neither, it pushes along its own y axis. */
 #define PUSH_FADES 0x02 /* away from its middle, less with the distance */
 
 /* Not declared by any other header yet. */
 void StartModelAnimation(void *model, s32 frame);
-void func_80051614(Object *object);
-void func_800521FC(Object *object, s32 frames, s32 fadeIn);
-Object *func_800518CC(Object *model);
+void RestartModelAnim(Object *object);
+void SetObjectFade(Object *object, s32 frames, s32 fadeIn);
+Object *CloneObject(Object *model);
 s8 func_8004DF28(Contact *contacts, Object *object, s32 arg2, u32 arg3);
-s32 func_8004E0F0(Object *object, Object *other);
-s32 func_8004E540(Object *object, SoundEmitter *emitter, s32 time);
-void func_80051CE0(ObjectNode *parent, Object *object);
-void func_8004F45C(Object *object, MoverData *data, Vec3 *step);
-Object *func_80051EFC(Object *object, Object *to, Object *part, s32 arg3);
-void func_800490B0(Object *object, s32 when, Vec3 *push, Vec3 *place);
+s32 CanUsePart(Object *object, Object *other);
+s32 UsePart(Object *object, SoundEmitter *emitter, s32 time);
+void AttachNodeObjects(ObjectNode *parent, Object *object);
+void ApplyPulls(Object *object, MoverData *data, Vec3 *step);
+Object *AttachObject(Object *object, Object *to, Object *part, s32 arg3);
+void GetContactPush(Object *object, s32 when, Vec3 *push, Vec3 *place);
 
 /* In u_8005A098. */
 void TriggerEmitter(SoundEmitter *emitter, s32 time);
 s32 func_800522EC(Object *object, u16 time);
-void func_80051C98(Object *object);
-void func_800521F4(Object *object);
-void func_80051598(Object *object);
-void func_800515DC(Object *object);
+void FreeObject(Object *object);
+void DetachObject(Object *object);
+void ResetTracks(Object *object);
+void ResetChannels(Object *object);
 
 s32 EstimateLength(s32 x, s32 y, s32 z);
-s32 func_8004F378(Object *from, Object *to, Vec3 *delta);
+s32 GetPullStrength(Object *from, Object *to, Vec3 *delta);
 
-void func_800516C0(Object *object);
-void func_800517D4(ObjectNode *node, u8 *block, u8 *old);
+void ResetObject(Object *object);
+void CopyNodeTree(ObjectNode *node, u8 *block, u8 *old);
 
 #endif

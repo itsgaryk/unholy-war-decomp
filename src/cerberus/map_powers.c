@@ -135,7 +135,7 @@ static __inline__ void LoseHome(s32 side)
     if (home->pos.x != -1 && GetCellUnit(1 - side, &home->pos) != NO_UNIT) {
         Object *object;
 
-        func_80031220(NULL, 30);
+        MoveCameraTo(NULL, 30);
         object = SpawnCellMarker(&home->pos, 11);
         if (object != NULL) {
             object->flags |= 0x800000;
@@ -425,7 +425,7 @@ s32 ShowMatchResults(s32 side)
     s32 start;
     s32 row;
 
-    if ((g_flags & 0x6000) || func_800311E8()) {
+    if ((g_flags & 0x6000) || GetCameraWait()) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
@@ -1663,7 +1663,7 @@ s32 RunPower(s32 arg)
         g_powerUse.power[-1].handler(POWER_USE, &g_cursorCell);
         if (g_powerUse.text != -1) {
             ShowMessage(g_powerUse.text | 0x80000000);
-            func_80031220(NULL, 0x1E);
+            MoveCameraTo(NULL, 0x1E);
         }
     }
     return result;

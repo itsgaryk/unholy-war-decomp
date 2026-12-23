@@ -358,7 +358,7 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
             SET_CHASE_STATE(chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
-            target = func_8002C628(object, data, chase, GetWeaponRange(data->weapons[0].weapon));
+            target = ChooseChaseTarget(object, data, chase, GetWeaponRange(data->weapons[0].weapon));
             if (chase->unk08 <= g_time) {
                 SET_CHASE_STATE(chase, 0, 0);
             }
@@ -390,7 +390,7 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
                 chase->unk08 = g_time;
             }
             if (func_8002BFA4(object, data, 30, 1) >= 2 &&
-                (target = func_8002C1C4(object, data->threat, chase, 0x4B000)) != NULL) {
+                (target = FindRetreatPlace(object, data->threat, chase, 0x4B000)) != NULL) {
                 if (object->position.y - object->unkC8->position.y <= 0x13FFF &&
                     chase->unk08 >= g_time) {
                     buttons |= g_actionButtons[3];
@@ -454,7 +454,7 @@ search:
         delta.x = data->opponent->position.x - object->position.x;
         delta.y = data->opponent->position.y - object->position.y;
         delta.z = data->opponent->position.z - object->position.z;
-        heading = func_8002BB58(&delta, &buttons);
+        heading = DirectionToButtons(&delta, &buttons);
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
             if (target == NULL && chase->unk01 < 2 && object->heading == object->targetHeading &&
@@ -469,7 +469,7 @@ search:
     }
     goto end;
 follow:
-    way = func_8002B57C(object, target, &delta);
+    way = FindWayToObject(object, target, &delta);
     height = target->position.y - object->position.y;
     if (target == data->opponent && chase->unk01 != 4) {
         height += 0x14000;
@@ -482,7 +482,7 @@ follow:
     if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
         goto search;
     }
-    buttons |= func_8002BC74(&object->position);
+    buttons |= GetPathStepButtons(&object->position);
 end:
     return buttons;
 }

@@ -15,7 +15,7 @@ extern SfxBank *g_levelSounds; /* the sound samples of the level, NULL if it has
 
 /* Functions of other areas that no header declares yet. */
 void LoadSceneWeapons(void);
-void func_800482A8(void);
+void LoadSceneSummons(void);
 void LoadPickups(void);
 
 s32 IsLevelLoaded(void);

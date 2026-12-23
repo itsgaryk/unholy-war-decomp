@@ -479,7 +479,7 @@ void StartBestPlan(void)
     if (pos.x != other.x || pos.y != other.y) {
         ResetCursor();
         ClearCursorTargets();
-        func_80031220(&view, 0);
+        MoveCameraTo(&view, 0);
     }
 }
 
@@ -758,7 +758,7 @@ void UpdateComputer(s32 player, s32 *flags)
         *flags &= ~2;
         break;
     case 1:
-        if (func_800311E8() != 0) {
+        if (GetCameraWait() != 0) {
             break;
         }
         RetireUnit(g_match.state.side,
@@ -766,7 +766,7 @@ void UpdateComputer(s32 player, s32 *flags)
         g_computerStep = 5;
         break;
     case 2:
-        if (func_800311E8() != 0) {
+        if (GetCameraWait() != 0) {
             break;
         }
         if (!(g_planUnit->object->nodeFlags & NODE_HIDDEN)) {
@@ -790,13 +790,13 @@ void UpdateComputer(s32 player, s32 *flags)
             if (!SAME_CELL(&pos, &other)) {
                 GET_VIEW(&view)
                 view.to = g_planUnit->position;
-                func_80031220(&view, 0);
+                MoveCameraTo(&view, 0);
             }
             g_computerTime = SCRATCHPAD->time + 60;
         }
         break;
     case 3:
-        if (func_800311E8() != 0) {
+        if (GetCameraWait() != 0) {
             break;
         }
         if (g_match.state.actionsLeft == 3) {
@@ -812,7 +812,7 @@ void UpdateComputer(s32 player, s32 *flags)
             PositionToCell(&g_cameras[0].view.to, &pos);
             PositionToCell(&view.to, &other);
             if (!SAME_CELL(&pos, &other)) {
-                func_80031220(&view, 0);
+                MoveCameraTo(&view, 0);
                 break;
             }
         }
@@ -822,7 +822,7 @@ void UpdateComputer(s32 player, s32 *flags)
         if (g_flags & 0x6000) {
             break;
         }
-        if (func_800311E8() != 0) {
+        if (GetCameraWait() != 0) {
             break;
         }
         if (g_turn.state == 3) {
@@ -840,7 +840,7 @@ void UpdateComputer(s32 player, s32 *flags)
             if (!SAME_CELL(&pos, &g_bestPlan->to)) {
                 GET_VIEW(&view)
                 GetCellCentre(&g_bestPlan->to, &view.to);
-                func_80031220(&view, 0);
+                MoveCameraTo(&view, 0);
                 g_computerTime = SCRATCHPAD->time + 60;
             } else if ((g_turn.action & 2) || !(g_bestPlan->flags & 1)) {
                 g_computerButtons[g_match.state.side] = 0x80;
@@ -872,14 +872,14 @@ void UpdateComputer(s32 player, s32 *flags)
         break;
     case 6:
     case 7:
-        if (func_800311E8() != 0) {
+        if (GetCameraWait() != 0) {
             break;
         }
         PositionToCell(&g_cameras[0].view.to, &pos);
         if (!SAME_CELL(&pos, &g_bestPlan->unk14)) {
             GET_VIEW(&view)
             GetCellCentre(&g_bestPlan->unk14, &view.to);
-            func_80031220(&view, 0);
+            MoveCameraTo(&view, 0);
             g_computerTime = SCRATCHPAD->time + 60;
         } else {
             g_computerButtons[g_match.state.side] = 0x40;

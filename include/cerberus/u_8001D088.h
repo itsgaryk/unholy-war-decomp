@@ -15,7 +15,7 @@ typedef struct {
     s16 pad;
 } Plane;
 
-/* From where to where the map is looked at (func_80031220). */
+/* From where to where the map is looked at (MoveCameraTo). */
 typedef struct {
     s16 unk00;
     s16 heading;
@@ -26,7 +26,7 @@ typedef struct {
     Vec3 to;
 } View;
 
-/* The parts that a view is taken from while g_flags has 0x10 (func_80033848). */
+/* The parts that a view is taken from while g_flags has 0x10 (UpdateCamera). */
 typedef struct {
     ObjectNode *from;
     ObjectNode *to;

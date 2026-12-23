@@ -9,7 +9,7 @@
 /*
  * What the functions share that steer the computer's warriors. Each character has its own, which
  * returns the buttons that the computer holds down. Chase.unk01 is what the warrior is up to: 0
- * nothing, 1 a target from func_8002C628, 2 one from func_8002C4BC, 3 the opponent.
+ * nothing, 1 a target from ChooseChaseTarget, 2 one from func_8002C4BC, 3 the opponent.
  */
 
 static __inline__ void AddNode(NodeList *list, LinkedNode *node)
@@ -49,7 +49,7 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
     ((data)->opponent != NULL && (enemy)->unk3D6 > 0 && (enemy)->mover.unk10 == 0)
 #define IS_CREATURE_NEAR(object, data, distance)                                                   \
     ((data)->threat != NULL && func_8004386C((data)->threat) == 6 &&                               \
-     func_8004F378(object, (data)->threat, 0) > (distance))
+     GetPullStrength(object, (data)->threat, 0) > (distance))
 
 /* Goes to another state for a number of frames. Not do { } while (0), which doesn't match. */
 #define SET_CHASE(chase, newState, step, newTarget, frames)                   \
@@ -163,9 +163,9 @@ static __inline__ Object *PickNode(NodeList *list)
     return (Object *)node;
 }
 
-s32 func_8002B57C(Object *object, Object *target, Vec3 *delta);
-s32 func_8002BC74(Vec3 *position);
-Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range);
+s32 FindWayToObject(Object *object, Object *target, Vec3 *delta);
+s32 GetPathStepButtons(Vec3 *position);
+Object *ChooseChaseTarget(Object *object, void *moverData, Chase *chase, s32 range);
 s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes);
 s32 func_8002C9FC(WarriorData *data, WarriorData **enemy);
 s32 ArcSine(s32 opposite, s32 hypotenuse);

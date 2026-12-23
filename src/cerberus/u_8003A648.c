@@ -145,7 +145,7 @@ void ResetMapCells(void)
 
 void SpawnUnitObject(TeamUnit *unit, s32 side)
 {
-    Object *object = func_800518CC(g_unitModels[unit->character]);
+    Object *object = CloneObject(g_unitModels[unit->character]);
 
     if (object != NULL) {
         u16 heading;
@@ -211,7 +211,7 @@ TeamUnit *ResolveFight(void)
         g_cameras[0].view.unk00 = view->height & 0xFFF;
         g_cameras[0].view.heading = view->pitch & 0xFFF;
         GetCellCentre(&D_800DE924, &g_cameras[0].view.to);
-        func_80030C04(&g_cameras[0].view, view->distance, 0x1000, 0x1000);
+        OrbitView(&g_cameras[0].view, view->distance, 0x1000, 0x1000);
     }
     QueueBankSfx(D_800DE9B0, 11);
     g_cameras[0].flags |= 1;
@@ -229,7 +229,7 @@ void SpawnTeamObjects(void)
         g_unitMoves[side].timer = 0;
         for (i = 0, unit = g_match.teams[side].units; i < TEAM_UNITS; i++, unit++) {
             if (unit->health > 0) {
-                Object *object = func_800518CC(g_unitModels[unit->character]);
+                Object *object = CloneObject(g_unitModels[unit->character]);
 
                 if (object != NULL) {
                     u16 heading;
@@ -373,7 +373,7 @@ void SetUpMap(void)
             D_800DE94C = (s32(*)[4])view - g_match.state.unk32C;
             g_cameras[0].view.heading = view->pitch;
             g_cameras[0].view.unk00 = view->height;
-            func_80030C04(&g_cameras[0].view, 0xFA000, 0x1000, 0x1000);
+            OrbitView(&g_cameras[0].view, 0xFA000, 0x1000, 0x1000);
             view->distance = 0xFA000;
             g_flags &= ~0x1000;
             StartScreenFade(0);
@@ -413,7 +413,7 @@ void SetUpMap(void)
                                .position,
                           &pos);
             GetCellCentre(&pos, &g_cameras[0].view.to);
-            func_80030C04(&g_cameras[0].view, 0xFA000, 0x1000, 0x1000);
+            OrbitView(&g_cameras[0].view, 0xFA000, 0x1000, 0x1000);
             view->distance = 0xFA000;
             g_flags &= ~0x1000;
             StartScreenFade(0);
@@ -454,7 +454,7 @@ void SetUpMap(void)
     D_8011BF0C[0] =
         &g_match.teams[g_match.state.side].units[g_teams[g_match.state.side].current];
     for (i = 0; i < 2; i++) {
-        Object *object = func_800518CC(g_cursorMarks[i]);
+        Object *object = CloneObject(g_cursorMarks[i]);
 
         if (object != NULL) {
             object->flags |= 0x500;
@@ -642,7 +642,7 @@ void CellToPosition(MapPos *pos, Vec3 *position)
 
 __inline__ Object *SpawnCellMarker(MapPos *pos, s32 kind)
 {
-    Object *object = func_800518CC(g_mapObjectModels[kind]);
+    Object *object = CloneObject(g_mapObjectModels[kind]);
 
     if (object != NULL) {
         GetCellCentre(pos, &object->position);
@@ -1132,7 +1132,7 @@ void KillUnit(TeamUnit *unit, s32 side, s32 index, s8 taken)
             object->flags |= 0x800000;
         }
         QueueBankSfx(D_800DE9B0, 20);
-        func_80031220(0, 30);
+        MoveCameraTo(0, 30);
         g_match.teams[1 - side].totals[TOTAL_KILLS]++;
     }
 }
@@ -1340,7 +1340,7 @@ void UpdateFightTransition(void)
             g_fightIntro.time--;
             return;
         }
-        func_80031210(0);
+        SetCameraWait(0);
         StartScreenFade(g_fadeColor);
         ScaleLighting(0x1000, 0x1000);
         g_flags &= ~0x400000;
@@ -1387,9 +1387,9 @@ void UpdateFightTransition(void)
                 view.unk04 = 0;
                 view.screen = 0;
                 view.from.x = 20 << 12;
-                func_80031220(&view, 60);
+                MoveCameraTo(&view, 60);
             } else if (g_fightIntro.time == 90) {
-                func_80031210(-1);
+                SetCameraWait(-1);
             }
             g_fightIntro.time--;
             if (g_flags & 2) {

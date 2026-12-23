@@ -10,7 +10,7 @@
  * The objects of a scene and the data behind them: warriors, projectiles, pick-ups and effects.
  *
  * An Object is allocated in one block with everything it owns behind it, and is made by cloning a
- * loaded one (func_800518CC). `data` points to what the kind of object needs: MoverData for
+ * loaded one (CloneObject). `data` points to what the kind of object needs: MoverData for
  * whatever moves by itself (WarriorData for a warrior), ProjectileData for a projectile.
  *
  * Names are guesses from use unless a comment gives the evidence. Unknown members are named after
@@ -46,7 +46,7 @@ struct ObjectNode {
     Vec3 position;
     Vec3 unk40;
     union {
-        KeyTrack *track; /* moves the texture (func_80030B44) */
+        KeyTrack *track; /* moves the texture (ScrollNodeTexture) */
         s8 indices[4];   /* as loaded: into the first of Anim.tracks (BindAnimTracks) */
     } anim;
     u8 kind; /* 0 is an unused part */
@@ -101,7 +101,7 @@ typedef struct {
     s16 maxTilt;
     s16 turn;
     s16 tilt;
-    s16 unk08; /* unk0A, slowed down with the object (func_8004F680) */
+    s16 unk08; /* unk0A, slowed down with the object (UpdateVelocity) */
     s16 unk0A;
     RotMatrix rotation;
     ObjectNode *node;
@@ -114,7 +114,7 @@ typedef struct HitSphere {
     Vec3 position;
     Vec3 step; /* how far it has moved */
     u8 unk4C[5];
-    u8 flags; /* 0x40, of the first: new, so its object has no bounds yet (func_8004C7E8) */
+    u8 flags; /* 0x40, of the first: new, so its object has no bounds yet (MoveSpheres) */
     u8 unk52[2];
     s32 radius;
 } HitSphere;
@@ -183,7 +183,7 @@ struct Object {
 /* One of the ways a weapon can be used. */
 typedef struct {
     u32 unk00_0 : 1;
-    u32 unk00_1 : 1; /* needs somebody to hit, and moves on to them (func_80045404) */
+    u32 unk00_1 : 1; /* needs somebody to hit, and moves on to them (SpawnHitEffect) */
     u32 unk00_2 : 1;
     u32 unk00_3 : 1;
     u32 unk00_4 : 1;
@@ -192,7 +192,7 @@ typedef struct {
     u32 unk00_7 : 1;
     u32 unk00_8 : 1;
     u32 kind : 4;
-    u32 trail : 3; /* frames between two of its puffs of smoke, 0: one in each (func_80045B54) */
+    u32 trail : 3; /* frames between two of its puffs of smoke, 0: one in each (StepShot) */
     u32 unk00_16 : 2;
     u32 unk00_18 : 1; /* the model does not tilt */
     u32 unk00_19 : 1;
@@ -231,7 +231,7 @@ typedef struct {
     u8 unk32;
     u8 unk33;
     s16 changeFrames; /* how long the MoverChange lasts that it makes, 0 for none, */
-    s16 changeAmount; /* and its amount. Its kind is that of the attack (func_80045404) */
+    s16 changeAmount; /* and its amount. Its kind is that of the attack (SpawnHitEffect) */
     s16 pitch; /* below 0: aimed so that it falls on its target (AimShot) */
     s16 unk3A;
     s16 damage;
@@ -263,7 +263,7 @@ typedef struct {
     s32 unk3C;
     s16 unk40;
     s16 delay; /* frames before the first shot */
-    s16 unk44; /* for func_80032844 */
+    s16 unk44; /* for ShakeCamera */
     s16 unk46;
     u8 chances[8]; /* of each attack, for a shot that is over: the first at least as high as a
                     * random number (UpdateShot) */
@@ -303,7 +303,7 @@ typedef struct {
     ShotContact contacts[8];
     Object *hits[6];
     u16 hitTimes[6];
-    Vec3 pushes[6]; /* what each hit does to the speed (func_800490B0) */
+    Vec3 pushes[6]; /* what each hit does to the speed (GetContactPush) */
     u8 hitCount;
     u8 unkF5;
     s16 unkF6[3];
@@ -342,7 +342,7 @@ typedef struct {
     Vec3 unk10;
     s32 unk1C;
     u32 unk20;
-    u32 unk24; /* a time, compared with that of the scratchpad (func_8004DEB4) */
+    u32 unk24; /* a time, compared with that of the scratchpad (CanAddContact) */
 } Contact;
 
 /* Something that changes how an object moves for a while. */
@@ -388,7 +388,7 @@ typedef struct {
     u8 unk3D;
     s16 unk3E;
     s16 unk40; /* how far the model may lean over when it turns, */
-    s16 unk42; /* and how much of that at a time (func_8004F680) */
+    s16 unk42; /* and how much of that at a time (UpdateVelocity) */
     struct Anim *anims[16];
     Object *object;
     Object *objects[3]; /* the first is the fighter itself */

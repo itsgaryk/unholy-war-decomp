@@ -21,7 +21,7 @@ s8 g_retireAnswer;
 #define IS_PUSHED(side, button) ((g_playerButtons[side] & (button)) && !(g_lastPlayerButtons[side] & (button)))
 
 /* Whether the view or a fight still has to finish something. */
-#define IS_BUSY() ((g_flags & 0x6000) || func_800311E8())
+#define IS_BUSY() ((g_flags & 0x6000) || GetCameraWait())
 
 #define VIEW_DISTANCE(view)                                                   \
     ((g_flags & 2) ? (view)->distanceStep * (20 << 12) + (40 << 12)           \
@@ -400,7 +400,7 @@ void UpdateTurn(void)
             QueueBankSfx(g_menuSounds, 1);
             ReturnToMap();
         } else if (IS_PUSHED(side, PAD_CROSS) && ((g_turn.choices >> g_turn.action) & 1)) {
-            if (!func_800311E8()) {
+            if (!GetCameraWait()) {
                 g_turn.goal.to = &g_turn.unit->object->position;
                 g_turn.goal.pitch = g_cameras[0].view.heading;
             }
@@ -716,7 +716,7 @@ done:
         view.unk04 = 0;
         view.screen = 0;
         view.from.x = g_turn.goal.distance;
-        func_80031220(&view, g_turn.viewTime);
+        MoveCameraTo(&view, g_turn.viewTime);
     }
     if (buttons != -1) {
         g_playerButtons[g_match.state.side] = buttons;

@@ -163,7 +163,7 @@ s32 TestAttackOnTarget(Object *owner, Attack *attack, Object *target)
         
         s32 result;
 
-        target = func_80046A7C(target);
+        target = GetSummonOwner(target);
         if (target == NULL) {
             other = 2;
         } else {
@@ -235,7 +235,7 @@ s32 TestShotHit(Object *projectile, Object *target, s32 when)
             if (GetShotDamage(projectile, NULL) <= 0) {
                 return -1;
             }
-            if (!(s8)func_8004DEB4(((MoverData *)target->data)->contacts, projectile, ((ProjectileData *)projectile->data)->firedTime)) {
+            if (!(s8)CanAddContact(((MoverData *)target->data)->contacts, projectile, ((ProjectileData *)projectile->data)->firedTime)) {
                 return 0;
             }
         }
@@ -384,7 +384,7 @@ hit:
             data->hits[data->hitCount] = target;
             data->hitTimes[data->hitCount] = when;
             if (push) {
-                func_800490B0(other, when, &data->pushes[data->hitCount], &place);
+                GetContactPush(other, when, &data->pushes[data->hitCount], &place);
             }
             data->hitCount++;
         }
@@ -827,7 +827,7 @@ Weapon *LoadWeapon(s32 side, s32 kind)
     }
     for (i = 0; i < 3; i++) {
         if ((weapon->unk00 >> i) & 1) {
-            weapon->parts[i] = func_80048090(side, (s32)weapon->parts[i]);
+            weapon->parts[i] = LoadSummon(side, (s32)weapon->parts[i]);
         } else if (weapon->unk00 & (8 << i)) {
             weapon->parts[i] = LoadWeapon(side, (s32)weapon->parts[i]);
         }
@@ -845,7 +845,7 @@ void FreeWeapon(Weapon *weapon)
     for (i = 0; i < 3; i++) {
         if (weapon->parts[i] != NULL) {
             if ((weapon->unk00 >> i) & 1) {
-                func_8004822C(weapon->parts[i]);
+                FreeSummon(weapon->parts[i]);
             } else {
                 FreeWeapon(weapon->parts[i]);
             }
@@ -929,7 +929,7 @@ __inline__ s32 GetWeaponCost(Weapon *weapon)
         return 0x1400;
     }
     for (i = 0; i < 3; i++) {
-        if (((weapon->unk00 >> i) & 1) && func_80046ABC((Summon *)weapon->parts[i])) {
+        if (((weapon->unk00 >> i) & 1) && IsSummonAtLimit((Summon *)weapon->parts[i])) {
             return 0x1400;
         }
     }
@@ -1270,7 +1270,7 @@ void InitShot(Object *projectile, Weapon *weapon)
 
 Object *CreateShot(Weapon *weapon, Object *from, Object *owner, s32 index)
 {
-    Object *object = func_800518CC(weapon->models[index]);
+    Object *object = CloneObject(weapon->models[index]);
 
     if (object != NULL) {
         object->unkC2 = index;

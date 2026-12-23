@@ -94,7 +94,7 @@ typedef struct {
         Weapon *weapon;
     } unk64[4];
     struct {
-        s16 kind; /* one more than the argument for func_80048090, 0 for none */
+        s16 kind; /* one more than the argument for LoadSummon, 0 for none */
         s16 unk02;
         Summon *summon;
     } unk84[4];
@@ -107,7 +107,7 @@ typedef struct {
 extern SceneData *g_sceneData;
 
 /* Functions of other areas. */
-void func_8003083C(Object *object, s32 direction);
+void StepObjectAnim(Object *object, s32 direction);
 s8 MatchEvents();
 
 Object *CloneDisplayObject(Object *source);
@@ -119,8 +119,8 @@ void func_8004020C(void);
 void func_8004029C(void);
 void func_800402C4(void);
 void func_80040340(void);
-void func_80046A1C(void);
-void func_80048250(void);
+void InitShotHandlers(void);
+void InitSummonHandlers(void);
 void func_80059338(void);
 void UnloadFighters(void);
 void SetViewRect(s32 x, s32 y, s32 width, s32 height);

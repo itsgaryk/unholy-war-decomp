@@ -170,7 +170,7 @@ static __inline__ Object *AttachEffect(Object *object, s32 index)
     if (effect != NULL) {
         effect->flags &= ~0x800000;
         effect->position = object->position;
-        func_80051EFC(effect, object, object, 0);
+        AttachObject(effect, object, object, 0);
         effect->lastPosition = effect->position;
         effect->unk74 = effect->unk76 = effect->unk78 = effect->unk7A = 0x180;
     }
@@ -513,7 +513,7 @@ s32 ReactToNearby(Object *object, Object *other, s32 distance)
             return 1000 << 12;
         }
         if (other->kind == OBJECT_SUMMONED) {
-            if (data->mover.unk08 != 0 || func_80046A7C(other) == object) {
+            if (data->mover.unk08 != 0 || GetSummonOwner(other) == object) {
 ignore:
                 return -2;
             }
@@ -532,11 +532,11 @@ ignore:
         if (other->unk50 != 3) {
             return 0;
         }
-        return func_8004E0F0(object, other);
+        return CanUsePart(object, other);
     }
     switch (other->unk50) {
     case 3:
-        func_8004E540(object, (SoundEmitter *)other, distance);
+        UsePart(object, (SoundEmitter *)other, distance);
         return; /* BUG: no value, so the caller gets what that call leaves in $v0 */
     case 0:
         if (other->kind == 5) {
@@ -560,7 +560,7 @@ ignore:
             if (data->flags & 0x40000) {
                 return 0;
             }
-            if (!func_80046A54(other)) {
+            if (!GetSummonDamage(other)) {
                 break;
             }
             if (other->flags & 0x4000000) {
@@ -784,7 +784,7 @@ void UpdateDyingWarrior(Object *object)
             }
             g_characterHandlers[data->side->character](object, 4, 0);
             QueueBankSfx(data->side->sounds, 3);
-            func_8002F238(object, -0x180, 1);
+            SetAnimFrame(object, -0x180, 1);
             object->flags |= 0x400000;
         }
     }
@@ -795,7 +795,7 @@ void UpdateDyingWarrior(Object *object)
     if (other != NULL) {
         enemy = other->data;
     }
-    func_80050DAC(object, data, &frames);
+    UpdateMover(object, data, &frames);
     if (data->unk3D2 != 0) {
         data->unk3D2--;
     }
@@ -816,7 +816,7 @@ void UpdateDyingWarrior(Object *object)
     }
     if (object->timer > 0) {
         object->timer--;
-        func_800521FC(object, object->timer, 0);
+        SetObjectFade(object, object->timer, 0);
         return;
     }
     if (enemy == NULL || enemy->unk3F8 == data->unk3F8 || enemy->unk3F8 == 8) {
@@ -865,7 +865,7 @@ void func_80054604(s32 amount)
 #define PLACE_CAMERA_NODE(object, anim_, node)                                            \
     do {                                                                                  \
         if ((node)->anim.indices[0] >= 0) {                                               \
-            func_8002D78C(0, &(anim_)->tracks[0][(node)->anim.indices[0]], &(node)->offset); \
+            GetTrackPosition(0, &(anim_)->tracks[0][(node)->anim.indices[0]], &(node)->offset); \
         }                                                                                 \
         ApplyRotMatrixLV((VECTOR *)&(node)->offset, (VECTOR *)&(node)->position);         \
         VEC_ADD(&(node)->position, &(node)->position, &(object)->position);               \
@@ -874,7 +874,7 @@ void func_80054604(s32 amount)
 #define READ_CAMERA_TRACK(anim, track, value)                                                      \
     do {                                                                                           \
         if ((s8)(track) >= 0) {                                                                    \
-            func_8002E79C(0, &(anim)->tracks[5][(s8)(track)], &(value));                           \
+            GetTrackValue(0, &(anim)->tracks[5][(s8)(track)], &(value));                           \
         }                                                                                          \
     } while (0)
 
@@ -948,7 +948,7 @@ s8 AimVictoryCamera(Object *object)
         view.screen = GetScreenDistanceForAngle(g_cameras, eye->unk54.half[1]);
         view.from = eye->position;
         view.to = target->position;
-        func_80031220(&view, -frames);
+        MoveCameraTo(&view, -frames);
         return 1;
     }
     if (data->unk3F8 == 4) {
@@ -959,7 +959,7 @@ s8 AimVictoryCamera(Object *object)
         view.to.y += 0x4000;
         view.heading = object->heading;
         view.from.x = 0x14000;
-        func_80031220(&view, 0);
+        MoveCameraTo(&view, 0);
     }
     return 0;
 }
@@ -997,11 +997,11 @@ void UpdateVictory(Object *object, WarriorData *data)
         AimVictoryCamera(object);
         data->unk3F8 = 5;
     } else if (data->unk3F8 == 5) {
-        if (func_800311E8() != 0) {
+        if (GetCameraWait() != 0) {
             return;
         }
         if (!AimVictoryCamera(object)) {
-            func_80031220(NULL, 60);
+            MoveCameraTo(NULL, 60);
         }
         g_characterHandlers[data->side->character](object, 5, 0);
         data->unk3F8 = 6;
@@ -1017,10 +1017,10 @@ void UpdateVictory(Object *object, WarriorData *data)
             }
         }
         QueueBankSfx(data->side->sounds, 4);
-        func_8002F238(object, -0x180, 9);
+        SetAnimFrame(object, -0x180, 9);
     }
-    if (data->unk3F8 == 6 && func_800311E8() == 0) {
-        func_80031210(-1);
+    if (data->unk3F8 == 6 && GetCameraWait() == 0) {
+        SetCameraWait(-1);
         data->unk3F8 = 8;
         g_flags = (g_flags | 0x2000) & ~0x10;
         RememberLastChoice(data->side->side);
@@ -1105,7 +1105,7 @@ s32 func_800550D8(Object *object, WarriorData *data, s8 held)
     clone = data->side->objects[1];
     if (clone != NULL) {
         clone->nodeFlags &= ~NODE_FREE;
-        clone = func_800518CC(clone);
+        clone = CloneObject(clone);
         if (clone != NULL) {
             *(MATRIX *)&clone->rotation = *(MATRIX *)&object->rotation;
             clone->lastPosition = clone->position;
@@ -1157,7 +1157,7 @@ void ApplyInput(Object *object, WarriorData *data)
         } else {
             ButtonsToDirection(&velocity, input);
         }
-        func_8004F680(object, &velocity, input);
+        UpdateVelocity(object, &velocity, input);
     }
     data->threat = 0;
     data->other = NULL;
@@ -1208,9 +1208,9 @@ void UpdateWarriorInput(Object *object, WarriorData *data)
 
     if (data->unk3F8 == 0 && object->timer != 0) {
         object->timer--;
-        func_800521FC(object, object->timer, 1);
+        SetObjectFade(object, object->timer, 1);
     }
-    func_8004E66C(&data->mover, data->health > 0 && data->unk3F8 < 4);
+    SumStatChanges(&data->mover, data->health > 0 && data->unk3F8 < 4);
     AnswerChange(object, data, 7);
     AnswerChange(object, data, 5);
     if (data->unk3D6 > 0) {
@@ -1220,7 +1220,7 @@ void UpdateWarriorInput(Object *object, WarriorData *data)
     }
     attacking = data->flags & 1;
     data->mover.input = g_characterHandlers[data->side->character](object, 11, 0);
-    func_8004E7C8(object, data);
+    BounceOffPushPart(object, data);
     if (g_flags & 0x400002) {
         if (data->side->flags & 1) {
             if (data->unk3D6 != 0 || (g_flags & 0xC00000)) {
@@ -1371,7 +1371,7 @@ void SteerEnteringWarrior(Object *object)
     Entry *entry;
     s32 grounded;
 
-    func_8004E66C(data, data->health > 0 && data->unk3F8 < 4);
+    SumStatChanges(data, data->health > 0 && data->unk3F8 < 4);
     holder = object->unk4C;
     entry = &data->entry;
     if (holder != NULL) {
@@ -1397,7 +1397,7 @@ void SteerEnteringWarrior(Object *object)
         object->unk91 = data->side->side + 1;
         object->kind = OBJECT_WARRIOR;
         object->velocity = entry->velocity;
-        func_80051598(object);
+        ResetTracks(object);
         grounded = (object->flags & 0x20) ^ 0x20;
         object->flags |= 0x20;
         object->position.y -= 0x800;
@@ -1433,7 +1433,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
     }
     if (object->flags & 0x40) {
         if (data->side->unkBE != 0) {
-            func_80032844(data->side->unkBE);
+            ShakeCamera(data->side->unkBE);
         }
         data->unk3D2 = 0;
         QueueBankSfx(data->side->sounds, 1);
@@ -1442,7 +1442,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
     } else if (data->unk3D2 != 0) {
         data->unk3D2--;
     }
-    state = func_80050DAC(object, mover, &change);
+    state = UpdateMover(object, mover, &change);
     if (state == 1) {
         if (!(data->flags & 0x100)) {
             mover->move = data->side->move;
@@ -1557,7 +1557,7 @@ void ChooseWarriorAnim(Object *object, WarriorData *data)
     s32 attack;
     s32 i;
 
-    anim = func_8002F134(object);
+    anim = GetAnimIndex(object);
     last = anim;
     if (object->flags & 4) {
         last = -1;
@@ -1565,7 +1565,7 @@ void ChooseWarriorAnim(Object *object, WarriorData *data)
         return;
     }
     if (IS_JUMP(last) || last == 9 || IS_ATTACK(last)) {
-        attack = func_8002F164(object);
+        attack = GetAnimProgress(object);
         if (attack >= 0x1000) {
             if (IS_ATTACK(last)) {
                 RESET_TURN_RATE(&data->mover);
@@ -2240,7 +2240,7 @@ void func_800583FC(s32 side, s16 event)
     object->velocity.y = object->position.y - from.y;
     object->velocity.z = object->position.z - from.z;
     object->position = from;
-    func_80031210(0);
+    SetCameraWait(0);
     object->ground = NULL;
     object->flags = (object->flags | 0x9100) & ~4;
 }
@@ -2335,7 +2335,7 @@ static __inline__ s32 HasAnimation(Object *object)
 {
     s8 found = 0;
 
-    if (func_8002F134(object) || func_8002F164(object) > 0) {
+    if (GetAnimIndex(object) || GetAnimProgress(object) > 0) {
         found = 1;
     }
     return found;
@@ -2376,7 +2376,7 @@ void ReadyFighter(s32 side, s32 kind)
         object->unk93 = 0;
         object->unk7C = fighter->anims;
         animated = HasAnimation(object);
-        func_800516C0(object);
+        ResetObject(object);
         object->ground = NULL;
         if (g_flags & 2) {
             do {
@@ -2392,7 +2392,7 @@ void ReadyFighter(s32 side, s32 kind)
                 SnapToGround(object);
             }
             if (animated) {
-                func_8002F238(object, -0x180, 0);
+                SetAnimFrame(object, -0x180, 0);
             }
         } else {
             data->mover.move = fighter->move;

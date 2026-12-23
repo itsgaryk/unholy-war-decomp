@@ -296,7 +296,7 @@ typedef struct {
     s8 cursorBase;
     s32 unk0C;
     ViewGoal goal;
-    s32 viewTime; /* how long the view takes to get there (func_80031220) */
+    s32 viewTime; /* how long the view takes to get there (MoveCameraTo) */
     u8 unk20[0x34]; /* g_highlight and g_fightIntro */
     s8 markSound;    /* also g_markSound: the sound that plays with the marks, -1 for none */
     MoveMarks marks; /* also g_moveMarks */

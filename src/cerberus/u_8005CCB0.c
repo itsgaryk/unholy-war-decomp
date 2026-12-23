@@ -255,7 +255,7 @@ void UpdateEventObject(Object *object)
         if (object->flags & 0x4000) {
             object->flags |= 0x400000;
         }
-        func_8003083C(object, (object->flags & 0x20000) ? -1 : 1);
+        StepObjectAnim(object, (object->flags & 0x20000) ? -1 : 1);
     }
 }
 
@@ -309,7 +309,7 @@ void UpdateCounterObject(Object *object)
         if (object->flags & 0x4000) {
             object->flags |= 0x400000;
         }
-        func_8003083C(object, (object->flags & 0x20000) ? -1 : 1);
+        StepObjectAnim(object, (object->flags & 0x20000) ? -1 : 1);
     }
 }
 
@@ -352,8 +352,8 @@ void func_8005D8DC(void)
     func_8004020C();
     D_800DE8BC = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile)));
     func_80059338();
-    func_80048250();
-    func_80046A1C();
+    InitSummonHandlers();
+    InitShotHandlers();
 }
 
 /* Name guessed. */
@@ -425,9 +425,9 @@ void func_8005DC6C(Object *object)
             object->flags = flags | 0x400000;
         }
         if (object->flags & 0x20000) {
-            func_8003083C(object, -1);
+            StepObjectAnim(object, -1);
         } else {
-            func_8003083C(object, 1);
+            StepObjectAnim(object, 1);
         }
     }
 }
@@ -449,7 +449,7 @@ void UpdateAttachedEffect(Object *object)
             object->flags |= 0x200;
         }
         object->flags |= 0x4000;
-        func_8003083C(object, (owner->flags & 0x20000) ? -1 : 1);
+        StepObjectAnim(object, (owner->flags & 0x20000) ? -1 : 1);
         if ((owner->flags & 0x404000) == 0x400000 && (object->flags & 0x4000)) {
             owner->flags |= 0x4000;
         }

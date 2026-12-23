@@ -32,7 +32,7 @@ void LoadPickups(void)
 /* Throws a pickup from where the camera looks to an object. */
 void ThrowPickup(Object *object)
 {
-    Object *pickup = func_800518CC(g_sceneData->pickups[0].source);
+    Object *pickup = CloneObject(g_sceneData->pickups[0].source);
     s32 speed; /* first the distance to go: the match needs one variable for both */
 
     if (pickup != NULL) {
@@ -148,7 +148,7 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
 
 s32 SpawnPickup(s32 slot)
 {
-    Object *object = func_800518CC(g_sceneData->pickups[slot].source);
+    Object *object = CloneObject(g_sceneData->pickups[slot].source);
 
     if (object == NULL) {
         return 0;
@@ -229,7 +229,7 @@ void CollectPickup(Object *object, s32 time, Object *by)
             }
         }
         object->kind = 0;
-        func_80051EFC(object, by, part, 0);
+        AttachObject(object, by, part, 0);
         if (object->unkC8 != NULL) {
             object->unkC8->flags |= NODE_HIDDEN;
         }
