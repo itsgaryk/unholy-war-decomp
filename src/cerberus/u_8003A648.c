@@ -8,6 +8,7 @@
 s32 D_800DE754;
 s32 D_800DE758;
 Map *D_800DE958;
+MapColumn *D_800DE97C;
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003A648);
 
@@ -71,7 +72,21 @@ void func_8003B1B4(void)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003B33C);
+void func_8003B33C(Team *team)
+{
+    TeamUnit *unit;
+    s32 i;
+
+    if (team->current == TEAM_UNITS || team->units[team->current].health <= 0) {
+        unit = team->units;
+        for (i = 0; i < TEAM_UNITS; i++, unit++) {
+            if (unit->health > 0) {
+                break;
+            }
+        }
+        team->current = i;
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003B394);
 
@@ -118,7 +133,13 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C4FC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C678);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C714);
+s32 *func_8003C714(s32 side)
+{
+    if (!(g_scratch.flags & (4 << side)) || g_scratch.flags & (8 >> side)) {
+        return D_8011C4F4[side];
+    }
+    return D_8011C4F4[1 - side];
+}
 
 s16 func_8003C768(void)
 {
@@ -130,11 +151,59 @@ void func_8003C778(s16 value)
     D_8011C1CC = value;
 }
 
+/* True if the side being played has no warrior, or one that is busy. */
+static __inline__ s32 IsSideBusy(void)
+{
+    Object *warrior = func_800572CC(D_8011C1C8.side);
+    s32 busy = 0;
+
+    if (warrior == NULL || ((WarriorData *)warrior->data)->unk3D6 != 0) {
+        busy = 1;
+    }
+    return busy;
+}
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C788);
+#else
+/* What is left: register allocation; the busy test is probably an inline function of a slightly different shape. */
+s32 func_8003C788(Vec3 *position)
+{
+    if (IsSideBusy()) {
+        Team *team = &D_8011C5B4[D_8011C1C8.side];
+
+        if (D_8011BEEC[D_8011C1C8.side].timer != 0) {
+            *position = team->units[D_8011BEEC[D_8011C1C8.side].unit].object->position;
+        } else if (g_scratch.flags & 0x2000 && team->current != TEAM_UNITS) {
+            *position = D_8011BF0C->position;
+        } else {
+            *position = D_80124780;
+        }
+        return 1;
+    }
+    return 0;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C8F4);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CBEC);
+#else
+/* What is left: the original keeps both bytes on the stack, in a way a local array does not reproduce. */
+s8 func_8003CBEC(s32 side, CellRef *cell)
+{
+    s8 *entry = D_8011C1D4[cell->x][cell->y + (cell->x >> 1) + (cell->x & 1)];
+    s32 found[2];
+
+    found[0] = entry[0];
+    found[1] = entry[1];
+    if (side != found[0]) {
+        return TEAM_UNITS;
+    }
+    return found[1];
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CC64);
 
@@ -150,7 +219,28 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CD50);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CE9C);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003D2F4);
+#else
+/* What is left: 9 words: where the shared return 0 sits. */
+__inline__ s8 func_8003D2F4(CellRef *cell)
+{
+    if (cell->x >= 0) {
+        if (cell->x < D_800DE958->width) {
+            s32 row = cell->y + (cell->x >> 1);
+
+            if (row < D_800DE958->height - 1) {
+                if (cell->x & 1 ? row >= -1 : row >= 0) {
+                    return D_800DE97C[cell->x][cell->y + (cell->x >> 1) + (cell->x & 1)].terrain
+                           != 0;
+                }
+            }
+        }
+        return 0;
+    }
+    return 0;
+}
+#endif
 
 void func_8003D3C8(s32 side, s32 index)
 {
@@ -288,7 +378,31 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003EAFC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003EBC8);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003F3FC);
+#else
+/* What is left: the original keeps the address of D_8011C1C8.side in a register across the loop setup. */
+void func_8003F3FC(void)
+{
+    s32 i;
+    TeamUnit *unit;
+
+    func_8003DA60();
+    unit = D_8011C5B4[D_8011C1C8.side].units;
+    for (i = 0; i < TEAM_UNITS; i++, unit++) {
+        if (unit->health > 0 && unit->object != NULL) {
+            if (D_8011C1C8.highlight != 0 && (D_8011C1C8.first >> i) & 1
+                && (D_8011C1C8.second >> i) & 1) {
+                unit->object->flags |= 0x100000;
+                unit->object->red = unit->object->green = unit->object->blue = 0x3F;
+            } else {
+                unit->object->nodeFlags |= 0x40;
+                unit->object->flags &= ~0x100000;
+            }
+        }
+    }
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003F524);
 
