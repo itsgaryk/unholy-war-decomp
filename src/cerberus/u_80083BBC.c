@@ -118,18 +118,14 @@ s32 func_800856C8(Object *object, s32 event, void *arg)
             own->log.unk03 = 0;
             func_800521F4(object);
             func_80098F48((u8 *)own, 0, 0x2C);
-            func_80098F48((u8 *)&own->otherCount, 0, 8);
+            func_80098F48((u8 *)&own->others, 0, sizeof(own->others));
         } else {
             LinkedNode *node = arg;
 
             if (node->unk5D == 0) {
-                node->next = own->nodes;
-                own->nodes = node;
-                own->nodeCount++;
+                AddNode(&own->nodes, node);
             } else {
-                node->next = own->others;
-                own->others = node;
-                own->otherCount++;
+                AddNode(&own->others, node);
             }
         }
         break;
@@ -256,9 +252,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
             LinkedNode *node = arg;
 
             if (node->unk5D == 0) {
-                node->next = burrow->nodes;
-                burrow->nodes = node;
-                burrow->nodeCount++;
+                AddNode(&burrow->nodes, node);
             }
         }
         break;
@@ -323,18 +317,14 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
         if (arg == NULL) {
             func_800539F8(object, 0, 0);
             func_80098F48((u8 *)burrow, 0, 0x2C);
-            func_80098F48((u8 *)&burrow->otherCount, 0, 8);
+            func_80098F48((u8 *)&burrow->others, 0, sizeof(burrow->others));
         } else {
             LinkedNode *node = arg;
 
             if (node->unk5D == 0) {
-                node->next = burrow->nodes;
-                burrow->nodes = node;
-                burrow->nodeCount++;
+                AddNode(&burrow->nodes, node);
             } else {
-                node->next = burrow->others;
-                burrow->others = node;
-                burrow->otherCount++;
+                AddNode(&burrow->others, node);
             }
         }
         break;

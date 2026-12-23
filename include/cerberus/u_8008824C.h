@@ -9,8 +9,7 @@
 typedef struct {
     u8 flags;
     u8 unk01[0x23];
-    s32 nodeCount;
-    LinkedNode *nodes;
+    NodeList nodes;
     u8 swapped; /* bit 0 */
     u8 timer;
     u8 unk2E[2];

@@ -87,7 +87,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082624);
 #else
 /* What is left: how the four input bits are combined (12 words). The original adds 0xF000 to the
  * last one first. */
-s32 func_80082624(s8 *timers, s32 side)
+s8 func_80082624(s8 *timers, s32 side)
 {
     s32 pressed;
     s32 react;

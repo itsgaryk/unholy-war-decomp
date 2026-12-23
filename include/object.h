@@ -383,7 +383,7 @@ struct WarriorData {
     s32 unk3FC; /* how far unk400 is, */
     Object *unk400; /* an opponent (func_8002BFA4) */
     u8 unk404[4];
-    s32 unk408;
+    Object *unk408;
     s32 unk40C; /* how far unk410 is, */
     Object *unk410; /* a projectile or creature that comes near */
     WeaponSlot weapons[3];
