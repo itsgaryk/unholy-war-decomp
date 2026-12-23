@@ -17,13 +17,13 @@ void func_8009D798(void)
         *tag = value | 0xFFFFFF;
     }
     func_80034AF0(tag);
-    func_80099664(D_800DE96C);
+    SwapAndDrawList(g_overlayFirst);
 }
 
 void func_8009D7E8(void)
 {
-    if (D_800DE934 == NULL) {
-        func_80098B2C(0xF00140, 0x10001, 0x1000, 0);
+    if (g_overlayLast == NULL) {
+        DrawRect(0xF00140, 0x10001, 0x1000, 0);
     }
-    D_800DE970 = (s32 *)D_800DE934;
+    D_800DE970 = (s32 *)g_overlayLast;
 }

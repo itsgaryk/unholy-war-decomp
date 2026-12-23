@@ -47,8 +47,8 @@ extern s16 D_800E07CC[16]; /* and what they cost */
 
 s32 func_8004045C(SheetRef *sheet, s32 index, Picture **picture);
 void func_80062078(s32 kind, s32 step, s32 offset);
-s8 func_8009CDA0(void);
-void func_8008E254(s32 index, s32 next);
+s8 IsReadDone(void);
+void StartPictureChoice(s32 index, s32 next);
 s32 func_800ABE70(s32 side, s32 current, s32 other, s32 step);
 void func_80060A7C(s32 side);
 s16 func_8003C768(void);

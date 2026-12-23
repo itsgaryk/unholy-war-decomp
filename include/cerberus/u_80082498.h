@@ -36,11 +36,11 @@ typedef struct {
 } LoadingScreen;
 
 /* The buttons that a player has just pressed. */
-#define PRESSED(player) (D_800DDD10[player] & ~D_800DDD18[player])
+#define PRESSED(player) (g_padButtons[player] & ~g_lastPadButtons[player])
 /* The same, from the buttons as read for the fight. */
-#define NEWLY_HELD(player) (D_800DDD00[player] & ~D_800DDD08[player])
+#define NEWLY_HELD(player) (g_playerButtons[player] & ~g_lastPlayerButtons[player])
 
-/* Opaque, for D_800DE994. */
+/* Opaque, for g_drawColor. */
 #define GREY(level) (((level) & 0xFF) << 16 | ((level) & 0xFF) << 8 | (level) | 0x80000000)
 #define PICTURE_WIDTH(picture) \
     (((picture)->flags & 0x1F400) ? (picture)->right - (picture)->left + 1 : (picture)->width)
@@ -53,7 +53,7 @@ typedef struct {
 extern char *D_800C9DF0[];
 extern LoadingScreen D_800C9F84;
 extern MusicHandle D_8011B7A4;
-extern s16 D_800DE9AC;
+extern s16 g_levelId;
 
 s32 func_80082498(s32 index);
 void func_80082510(s32 index, s32 kind, s8 *answer);
@@ -72,8 +72,8 @@ void func_8003517C(Object **objects, s32 count, s32 flags);
 void func_800351FC(Object **objects, s32 count);
 void func_8005AFEC(s32 colour);
 void func_8005B010(void);
-void func_8005D1B4(s32 a);
-void func_80098270(s32 xy, s32 a, s32 b, s32 c);
-void func_800993E4(void);
+void ReadControllers(s32 a);
+void DrawImage(s32 xy, s32 a, s32 b, s32 c);
+void EndFrame(void);
 
 #endif

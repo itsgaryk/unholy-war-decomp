@@ -14,7 +14,7 @@
     func_80040348((BankImage *)(image))
 
 /* Finds the image that a sheet draws with and the frames of its last part. The do-while is needed
- * to match func_800986F0; the original was probably a macro here. */
+ * to match DrawString; the original was probably a macro here. */
 static inline void GetFont(SheetRef *sheet, DrawnImage **image, BankFrame **frames)
 {
     s32 part;
@@ -22,7 +22,7 @@ static inline void GetFont(SheetRef *sheet, DrawnImage **image, BankFrame **fram
     do {
         *image = (DrawnImage *)sheet->id;
         part = sheet->parts[*(u8 *)&sheet->parts[-1] - 1];
-        *frames = D_8011DDB4[part & 7]->entries[(part >> 3) & 0x1FF].frames;
+        *frames = g_imageBanks[part & 7]->entries[(part >> 3) & 0x1FF].frames;
     } while (0);
 }
 

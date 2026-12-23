@@ -95,8 +95,8 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
                 back = object->velocity;
             }
         } else {
-            back.x = -(func_8005BC24(object->heading) >> 2);
-            back.z = -(func_8005BC24(0x400 - object->heading) >> 2);
+            back.x = -(Sine(object->heading) >> 2);
+            back.z = -(Sine(0x400 - object->heading) >> 2);
         }
         step = &D_800DF7F0[count];
         last = &D_800DF7F0[count - 1];
@@ -117,7 +117,7 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
         result |= 0x200;
     }
     if (sector >= 0) {
-        s32 flags = (D_800DE988->level->sectors + sector)->flags;
+        s32 flags = (g_world->level->sectors + sector)->flags;
 
         if (flags & 2) {
             result |= 0x400;
@@ -126,7 +126,7 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
         }
     }
     if (targetSector >= 0) {
-        s32 flags = (D_800DE988->level->sectors + targetSector)->flags;
+        s32 flags = (g_world->level->sectors + targetSector)->flags;
 
         if (flags & 2) {
             result |= 0x800;
@@ -144,7 +144,7 @@ s16 func_8002BB58(Vec3 *direction, s32 *buttons)
 
     if (x != 0 || direction->z != 0) {
         sector =
-            (((s16)func_8005BD64(direction->z, x) - D_80124764[0].view.heading + 0x100) & 0xFFF) >>
+            (((s16)VectorAngle(direction->z, x) - g_cameras[0].view.heading + 0x100) & 0xFFF) >>
             9;
         switch (sector) {
         case 0:
@@ -172,7 +172,7 @@ s16 func_8002BB58(Vec3 *direction, s32 *buttons)
             *buttons |= 0x3000;
             break;
         }
-        return (D_80124764[0].view.heading + (sector << 9)) & 0xFFF;
+        return (g_cameras[0].view.heading + (sector << 9)) & 0xFFF;
     }
     return 0x1000;
 }
@@ -208,13 +208,13 @@ s32 func_8002BC74(Vec3 *position)
             if (x == 0 && z == 0) {
                 return 0;
             }
-            sector = (((s16)func_8005BD64(z, x) - D_80124764[0].view.heading + 0x100) & 0xFFF) >> 9;
-            heading = (D_80124764[0].view.heading + (sector << 9)) & 0xFFF;
+            sector = (((s16)VectorAngle(z, x) - g_cameras[0].view.heading + 0x100) & 0xFFF) >> 9;
+            heading = (g_cameras[0].view.heading + (sector << 9)) & 0xFFF;
             result = sector;
             step++;
-            side.x = func_8005BC24(heading) >> 2;
+            side.x = Sine(heading) >> 2;
             side.y = 0;
-            side.z = func_8005BC24(0x400 - heading) >> 2;
+            side.z = Sine(0x400 - heading) >> 2;
             turn = CrossGround(&way, &side);
             if (turn != 0) {
                 side.x = step->position.x - position->x;
@@ -269,7 +269,7 @@ __inline__ s8 func_8002BF20(Object *from, Object *to, s32 scale)
 s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
 {
     if (data->mover.unk10 == 0
-        && (!sometimes || D_800C9FA4.unk00 == 2 || (D_800C9FA4.unk00 == 1 && (func_8005BAE0() & 0xF) == 0))) {
+        && (!sometimes || g_settings.unk00 == 2 || (g_settings.unk00 == 1 && (NextRandom() & 0xF) == 0))) {
         if (data->threat != NULL) {
             if (data->threat->kind == OBJECT_SUMMONED) {
                 if (data->threatDistance < 20 << 12) {
@@ -323,7 +323,7 @@ LinkedNode *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range
     if (left == 0) {
         return NULL;
     }
-    left = func_8005BAE0() % left;
+    left = NextRandom() % left;
     if (range > 60 << 12) {
         range = 60 << 12;
     }
@@ -342,7 +342,7 @@ LinkedNode *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range
         way.z = object->position.z + object->unk40.z * 4 - from.z;
     }
     least = 0x1000;
-    heading = func_8005BD64(way.z, way.x);
+    heading = VectorAngle(way.z, way.x);
     for (place = chase->nodes.first; place != NULL; place = place->next, left--) {
         if (!func_80024AB8(object, (Object *)place, (u8)(place->unk5E + 1) - 1)) {
             if (left == 0) {
@@ -353,7 +353,7 @@ LinkedNode *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range
         way.x = place->position.x - from.x;
         way.z = place->position.z - from.z;
         if ((u32)(FixedMul(way.x, way.x, 12) + FixedMul(way.z, way.z, 12)) > (u32)reach &&
-            (s16)(angle = func_8005BD64(way.z, way.x)) != 0x1000) {
+            (s16)(angle = VectorAngle(way.z, way.x)) != 0x1000) {
             turn = heading - angle;
             turn &= 0xFFF;
             angle = turn > 0x800 ? 0x1000 - turn : turn;
@@ -449,7 +449,7 @@ enemy:
             if (data->opponentDistance <= nearRange ||
                 (target == NULL && data->mover.unk10 == 0 && object->ground != NULL &&
                  OBJECT_SECTOR(object) >= 0 &&
-                 ((D_800DE988->level->sectors + OBJECT_SECTOR(object))->flags & 2))) {
+                 ((g_world->level->sectors + OBJECT_SECTOR(object))->flags & 2))) {
                 target = (Object *)func_8002C1C4(object, data->opponent, chase, range + 0xA000);
             }
         }
@@ -478,7 +478,7 @@ s32 func_8002C9FC(WarriorData *data, WarriorData **opponent)
             } else if (((*opponent)->side->flags & 0x10) && (*opponent)->energy < 250) {
                 if (data->mover.unk10 == 0 && data->opponent->ground != NULL
                     && (sector = OBJECT_SECTOR(data->opponent)) >= 0
-                    && ((D_800DE988->level->sectors + sector)->flags & 2)) {
+                    && ((g_world->level->sectors + sector)->flags & 2)) {
                     result = -1;
                 } else if (data->threat != NULL && data->threat->kind == OBJECT_PROJECTILE
                     && (*opponent)->side->character == 2
@@ -535,7 +535,7 @@ void func_8002CCB4(Object *object, Object *enemy)
         }
     } else if ((s8)chase->unk01 <= 0) {
         chase->unk01 = 0;
-        if (D_800C9FA4.unk00 != 2) {
+        if (g_settings.unk00 != 2) {
             s16 lost;
             u32 wait;
             u32 time;
@@ -545,9 +545,9 @@ void func_8002CCB4(Object *object, Object *enemy)
             } else {
                 lost = 10000;
             }
-            if ((D_800C9FA4.unk00 == 0 && lost >= 100) || (D_800C9FA4.unk00 == 1 && lost >= 250 && (func_8005BAE0() & 1))) {
+            if ((g_settings.unk00 == 0 && lost >= 100) || (g_settings.unk00 == 1 && lost >= 250 && (NextRandom() & 1))) {
                 chase->until = 0;
-                wait = func_8005BAE0();
+                wait = NextRandom();
                 time = g_time + 90;
                 chase->unk08 = time + wait % 90;
                 chase->target = NULL;
@@ -623,8 +623,8 @@ s32 func_8002CF00(s32 side)
                                     }
                                 }
                                 if (!(buttons & D_800DE6BC[3]) && !(held & D_800DE6BC[3]) &&
-                                    !(object->flags & 0x20) && D_800C9FA4.unk00 != 0 &&
-                                    (D_800C9FA4.unk00 != 1 || (func_8005BAE0() & 0xF) == 0)) {
+                                    !(object->flags & 0x20) && g_settings.unk00 != 0 &&
+                                    (g_settings.unk00 != 1 || (NextRandom() & 0xF) == 0)) {
                                     s32 kind;
 
                                     if ((data->threat != NULL && data->threatDistance < 20 << 12 &&
@@ -859,11 +859,11 @@ void func_8002DDE0(s32 time, KeyTrack *track, Quaternion *turn)
         s16 angle;
         s16 after;
 
-        angle = func_8005BED8(cosine < 0 ? -cosine : cosine, 0x4000);
+        angle = ArcCosine(cosine < 0 ? -cosine : cosine, 0x4000);
         after = (part * angle) >> 14;
-        part = 0x10000000 / func_8005BC24(angle);
-        left = FixedMul(func_8005BC24(angle - after), part, 14);
-        sign = FixedMul(func_8005BC24(after), part, 14);
+        part = 0x10000000 / Sine(angle);
+        left = FixedMul(Sine(angle - after), part, 14);
+        sign = FixedMul(Sine(after), part, 14);
         if (cosine < 0) {
             sign = -sign;
         }
@@ -927,9 +927,9 @@ void func_8002E170(s32 time, KeyTrack *track, Quaternion *turn)
         s16 after = (part * (angle + (s16)((key->spins - 1) << 11))) >> 14;
         s32 right;
 
-        part = 0x10000000 / func_8005BC24(angle);
-        left = FixedMul(func_8005BC24(angle - after), part, 14);
-        right = func_8005BC24(after);
+        part = 0x10000000 / Sine(angle);
+        left = FixedMul(Sine(angle - after), part, 14);
+        right = Sine(after);
         right = FixedMul(right, part, 14);
         turn->x = FixedMul(last->turn.x, left, 14) + FixedMul(key->turn.x, right, 14);
         turn->y = FixedMul(last->turn.y, left, 14) + FixedMul(key->turn.y, right, 14);
@@ -1235,7 +1235,7 @@ void func_8002F238(Object *object, u32 frame, s32 anim)
             count = place->counts[1];
         }
         if (frame == 0x7FFFF000 && (frame = place->frameCount) != 0) {
-            frame = (func_8005BAE0() % frame - 1) << 7;
+            frame = (NextRandom() % frame - 1) << 7;
         } else if (place->frameCount == 0) {
             frame = 0;
         }

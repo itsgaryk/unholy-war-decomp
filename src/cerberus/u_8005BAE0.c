@@ -2,29 +2,29 @@
 #include "u_8005C068.h"
 #include "u_8005BAE0.h"
 
-u32 D_800DDCFC; /* random number seed */
+u32 g_randomSeed; /* random number seed */
 
 /* Steps the random number generator: the "minimal standard" one, by Schrage's method. */
-u32 func_8005BAE0(void)
+u32 NextRandom(void)
 {
     u32 quotient;
     u32 next;
 
-    quotient = D_800DDCFC / 127773;
-    next = (D_800DDCFC - quotient * 127773) * 16807 - quotient * 2836;
-    D_800DDCFC = next;
+    quotient = g_randomSeed / 127773;
+    next = (g_randomSeed - quotient * 127773) * 16807 - quotient * 2836;
+    g_randomSeed = next;
     if (next > 0x7FFFFFFF) {
         next -= 0x7FFFFFFF;
-        D_800DDCFC = next;
+        g_randomSeed = next;
     } else if (next == 0) {
         next = 1;
-        D_800DDCFC = next;
+        g_randomSeed = next;
     }
     return next;
 }
 
 /* Sets the random number seed and returns the old one. */
-u32 func_8005BBA8(u32 seed)
+u32 SeedRandom(u32 seed)
 {
     u32 old;
     s32 steps;
@@ -34,18 +34,17 @@ u32 func_8005BBA8(u32 seed)
     } else if (seed > 0x7FFFFFFF) {
         seed -= 0x7FFFFFFF;
     }
-    old = D_800DDCFC;
-    D_800DDCFC = seed;
+    old = g_randomSeed;
+    g_randomSeed = seed;
     steps = seed & 7;
     while (--steps != -1) {
-        func_8005BAE0();
+        NextRandom();
     }
     return old;
 }
 
 /* Sine. */
-/* Sine. */
-s32 func_8005BC24(s16 angle)
+s32 Sine(s16 angle)
 {
     s32 index = angle;
 
@@ -57,7 +56,8 @@ s32 func_8005BC24(s16 angle)
 }
 
 /* The angle of a vector. */
-s32 func_8005BC74(s32 x, s32 y)
+/* Name guessed. */
+s32 FastVectorAngle(s32 x, s32 y)
 {
     s32 absX;
     s32 absY;
@@ -93,7 +93,7 @@ s32 func_8005BC74(s32 x, s32 y)
     return absX & 0xFFF;
 }
 
-s32 func_8005BD64(s32 x, s32 y)
+s32 VectorAngle(s32 x, s32 y)
 {
     s32 absX;
     s32 absY;
@@ -126,7 +126,7 @@ s32 func_8005BD64(s32 x, s32 y)
 }
 
 /* Arcsine. */
-inline s16 func_8005BE40(s32 opposite, s32 hypotenuse)
+inline s16 ArcSine(s32 opposite, s32 hypotenuse)
 {
     s32 size;
 
@@ -153,9 +153,9 @@ inline s16 func_8005BE40(s32 opposite, s32 hypotenuse)
 }
 
 /* Arccosine. */
-s16 func_8005BED8(s32 value, s32 hypotenuse)
+s16 ArcCosine(s32 value, s32 hypotenuse)
 {
-    value = 0x400 - func_8005BE40(value, hypotenuse);
+    value = 0x400 - ArcSine(value, hypotenuse);
     if (value < 0) {
         value += 0x1000;
     } else if (value > 0x1000) {
@@ -165,7 +165,7 @@ s16 func_8005BED8(s32 value, s32 hypotenuse)
 }
 
 /* Starts a sample on a voice. A pan of 0 means the middle. */
-void func_8005BFA4(SfxSample *sample, u16 voice, s32 arg2, s32 arg3, s32 frequency,
+void StartSample(SfxSample *sample, u16 voice, s32 arg2, s32 arg3, s32 frequency,
                    s32 level, u16 pan)
 {
     level >>= 4;
@@ -175,8 +175,8 @@ void func_8005BFA4(SfxSample *sample, u16 voice, s32 arg2, s32 arg3, s32 frequen
     if (pan-- == 0) {
         pan = 4;
     }
-    func_8009D278(voice, level);
-    func_8009D188(voice, pan);
-    func_8009D330(voice, frequency);
-    func_8009D384(voice, sample, sample->unk6, arg2, arg3);
+    SetVoiceLevel(voice, level);
+    SetVoicePan(voice, pan);
+    SetVoiceFrequency(voice, frequency);
+    KeyOnVoice(voice, sample, sample->unk6, arg2, arg3);
 }

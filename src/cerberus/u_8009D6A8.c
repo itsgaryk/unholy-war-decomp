@@ -4,31 +4,31 @@
 #include "sdk.h"
 #include "u_800991D4.h"
 
-s32 D_800DE88C;
+s32 g_timerEvent;
 
-void func_8009D6A8(void)
+void StartTimer(void)
 {
     EnterCriticalSection();
-    D_800DE88C = OpenEvent(RCntCNT2, EvSpINT, EvMdINTR, func_8009F800);
-    EnableEvent(D_800DE88C);
+    g_timerEvent = OpenEvent(RCntCNT2, EvSpINT, EvMdINTR, func_8009F800);
+    EnableEvent(g_timerEvent);
     SetRCnt(RCntCNT2, 0x8126, RCntMdINTR);
     StartRCnt(RCntCNT2);
     ExitCriticalSection();
     g_scratch.ticks = 0;
 }
 
-void func_8009D724(void)
+void StopTimer(void)
 {
     EnterCriticalSection();
     StopRCnt(RCntCNT2);
-    DisableEvent(D_800DE88C);
-    CloseEvent(D_800DE88C);
+    DisableEvent(g_timerEvent);
+    CloseEvent(g_timerEvent);
     ExitCriticalSection();
 }
 
-void func_8009D770(void)
+void ResetOverlayList(void)
 {
-    D_800DE96C = 0;
-    D_800DE95C = 0;
-    g_scratch.nextPrim = (u8 *)D_800DE908;
+    g_overlayFirst = 0;
+    g_overlayPage = 0;
+    g_scratch.nextPrim = (u8 *)g_primitiveBuffer;
 }

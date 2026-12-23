@@ -11,19 +11,19 @@
 
 extern u8 D_800DE9BD; /* steps left of the fade */
 extern s16 D_800DE9BE;
-extern s32 D_800DE9C0; /* colour faded to, 0 for none */
+extern s32 g_fadeColor; /* colour faded to, 0 for none */
 extern s32 D_800E03F4[];
 
 /* Functions of other areas that no header declares yet. */
 void func_8005DFAC(void);
-void func_8008E360(); /* gets a 2 that it does not read */
+void UpdatePictureChoice(); /* gets a 2 that it does not read */
 void func_8003EBC8(void);
 void func_8003E730(void);
 void func_8008310C(void);
 s8 func_8008DFC8(void);
 void func_80033848(void);
 void func_80021CC8(void);
-void func_80095D20(void);
+void UpdateLoadGameScreen(void);
 
 void func_8005A21C(Object *object);
 s32 func_8005A2F0(s32 unused, Object *object);
@@ -35,7 +35,7 @@ void func_8005B010(void);
 void func_8005BA58(void);
 void func_8005BAC0(void);
 
-extern SfxBank *D_800DE918;
+extern SfxBank *g_levelSounds;
 
 /* A place in the scene that a sound comes from. It starts like an ObjectNode. */
 typedef struct SoundEmitter {
@@ -64,7 +64,7 @@ typedef struct SoundEmitter {
 /* The sample of a sound id, the first one if the id is out of range. */
 static __inline__ SfxSample *SoundSample(SoundEmitter *emitter)
 {
-    SfxBank *table = D_800DE918;
+    SfxBank *table = g_levelSounds;
 
     if (table != NULL) {
         u32 id = emitter->sound & 0xFFF;
@@ -78,7 +78,7 @@ static __inline__ SfxSample *SoundSample(SoundEmitter *emitter)
 }
 
 extern u8 D_800DDCF4[];
-extern s16 D_800DE9AC;
+extern s16 g_levelId;
 extern SfxBank *D_800DE950;
 extern s8 D_800DE8C4;    /* entries in D_8011DCC4 */
 extern s32 D_8011DCC4[]; /* ids of sounds to play? (func_8005A098) */

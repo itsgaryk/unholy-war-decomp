@@ -4,28 +4,28 @@
 #include "sdk.h"
 #include "u_8009D6A8.h"
 
-void func_80099C40(void)
+void InitControllers(void)
 {
-    InitPAD((char *)&D_80117890[0], sizeof(PadBuffer), (char *)&D_80117890[1], sizeof(PadBuffer));
+    InitPAD((char *)&g_padBuffers[0], sizeof(PadBuffer), (char *)&g_padBuffers[1], sizeof(PadBuffer));
     StartPAD();
     ChangeClearPAD(0);
 }
 
-void func_80099C80(void)
+void StopControllers(void)
 {
     StopPAD();
 }
 
 /* Returns the buttons held on a controller, with analog stick directions in the top half. */
-s32 func_80099CA0(s32 port)
+s32 ReadPad(s32 port)
 {
     PadBuffer *pad;
     s32 leftX;
     s32 leftY;
 
-    pad = &D_80117890[port];
+    pad = &g_padBuffers[port];
     if (pad->status != 0xFF) {
-        D_800DDD20[port] = 0;
+        g_padUnplugged[port] = 0;
         switch (pad->type & 0xF0) {
         case 0x40:
             return ((pad->buttons.byte[0] << 8) | pad->buttons.byte[1]) ^ 0xFFFF;
@@ -55,18 +55,18 @@ s32 func_80099CA0(s32 port)
             return 0;
         }
     }
-    D_800DDD20[port] = 1;
+    g_padUnplugged[port] = 1;
     return 0;
 }
 
-s32 func_80099DEC(s32 port)
+s32 IsPadUnplugged(s32 port)
 {
-    return D_80117890[port].status == 0xFF;
+    return g_padBuffers[port].status == 0xFF;
 }
 
-s32 func_80099E18(s32 port)
+s32 GetPadButtons(s32 port)
 {
-    return func_80099CA0(port);
+    return ReadPad(port);
 }
 
 /* Waits for a time and returns the time it is then. */
@@ -78,7 +78,7 @@ static __inline__ u32 WaitUntil(u32 time)
 }
 
 /* Waits for the next step of a timed sequence. */
-u32 func_80099E38(u32 now, s32 *remaining)
+u32 WaitTimedStep(u32 now, s32 *remaining)
 {
     s32 step;
 

@@ -132,7 +132,7 @@ enum {
 /* The view as it is now, but from a distance instead of a place. */
 #define GET_VIEW(copy)                                                        \
     {                                                                         \
-        *(copy) = D_80124764[0].view;                                         \
+        *(copy) = g_cameras[0].view;                                         \
         VEC_SUBTRACT(&(copy)->from, &(copy)->to);                             \
         (copy)->from.x = VEC_LENGTH_LONG(&(copy)->from);                      \
     }

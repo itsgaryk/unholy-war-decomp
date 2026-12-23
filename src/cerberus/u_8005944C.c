@@ -21,8 +21,8 @@ void func_80059488(void)
     s32 i;
 
     for (i = 0; i < 6; i++) {
-        if (D_800DE904->pickups[i].source != NULL) {
-            D_800DE904->pickups[i].source = func_8009CBC0();
+        if (g_sceneData->pickups[i].source != NULL) {
+            g_sceneData->pickups[i].source = LoadNextObject();
         }
     }
     D_801246FC = func_8005A21C;
@@ -32,13 +32,13 @@ void func_80059488(void)
 /* Throws a pickup from where the camera looks to an object. */
 void func_80059524(Object *object)
 {
-    Object *pickup = func_800518CC(D_800DE904->pickups[0].source);
+    Object *pickup = func_800518CC(g_sceneData->pickups[0].source);
     s32 speed; /* first the distance to go: the match needs one variable for both */
 
     if (pickup != NULL) {
         pickup->unkC2 = -1;
         pickup->unk91 = 9;
-        pickup->position = D_80124764[0].view.to;
+        pickup->position = g_cameras[0].view.to;
         pickup->lastPosition = pickup->position;
         pickup->unk74 = pickup->unk76 = pickup->unk78 = pickup->unk7A = 0x180;
         pickup->velocity.x = object->position.x - pickup->position.x;
@@ -51,7 +51,7 @@ void func_80059524(Object *object)
         } else if (pickup->timer > 60) {
             pickup->timer = 60;
         }
-        pickup->heading = func_8005BD64(-pickup->velocity.z, -pickup->velocity.x);
+        pickup->heading = VectorAngle(-pickup->velocity.z, -pickup->velocity.x);
         func_8009EB70(&pickup->rotation, pickup->heading + 0x800);
         speed = 0x1000000 / (pickup->timer << 12);
         VEC_SCALE(&pickup->velocity, &pickup->velocity, speed, 12);
@@ -66,9 +66,9 @@ s32 func_80059800(SoundEmitter *emitter, Vec3 *position, s32 event)
         Vec3 offset;
         RotMatrix saved;
 
-        offset.x = func_8005BAE0() % (emitter->unk54 * 2) - emitter->unk54;
-        offset.y = func_8005BAE0() % (emitter->unk56 * 2) - emitter->unk56;
-        offset.z = func_8005BAE0() % (emitter->unk58 * 2) - emitter->unk58;
+        offset.x = NextRandom() % (emitter->unk54 * 2) - emitter->unk54;
+        offset.y = NextRandom() % (emitter->unk56 * 2) - emitter->unk56;
+        offset.z = NextRandom() % (emitter->unk58 * 2) - emitter->unk58;
         offset.x <<= 5;
         offset.y <<= 5;
         offset.z <<= 5;
@@ -86,7 +86,7 @@ s32 func_80059800(SoundEmitter *emitter, Vec3 *position, s32 event)
 
 s8 func_800599B8(Object *object, s32 kind, s32 slot)
 {
-    SoundEmitter *emitter = D_800DE988->unk68[object->kind];
+    SoundEmitter *emitter = g_world->unk68[object->kind];
     SoundEmitter *found[10];
     u32 count = 0;
     s32 walls = 0;
@@ -108,7 +108,7 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
     }
     if (count != 0) {
         if (free != 0) {
-            func_80036D84(object, found[func_8005BAE0() % count], func_80059800);
+            func_80036D84(object, found[NextRandom() % count], func_80059800);
             return 1;
         }
     } else {
@@ -119,7 +119,7 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
             if (walls == 0) {
                 return 1;
             }
-            emitter = D_800DE988->unk68[object->kind];
+            emitter = g_world->unk68[object->kind];
             for (; emitter != NULL; emitter = emitter->unk00) {
                 if (!(emitter->flags & 0x81) && emitter->unk53 == kind
                     && (slot < 0 || emitter->unk5C == slot) && (s32)emitter->sound < 0) {
@@ -148,7 +148,7 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
 
 s32 func_80059DAC(s32 slot)
 {
-    Object *object = func_800518CC(D_800DE904->pickups[slot].source);
+    Object *object = func_800518CC(g_sceneData->pickups[slot].source);
 
     if (object == NULL) {
         return 0;
@@ -158,7 +158,7 @@ s32 func_80059DAC(s32 slot)
     }
     object->unkC2 = slot;
     object->flags |= 0x520;
-    object->timer = D_800DE904->pickups[slot].lifetime * 30;
+    object->timer = g_sceneData->pickups[slot].lifetime * 30;
     object->unk91 = 9;
     object->kind = 5;
     if (!func_800599B8(object, 0x13, slot)) {
@@ -169,7 +169,7 @@ s32 func_80059DAC(s32 slot)
     object->lastPosition = object->position;
     object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x180;
     func_80059524(object);
-    func_8005CBDC(D_800DE950, 0);
+    QueueBankSfx(D_800DE950, 0);
     return 1;
 }
 
@@ -183,24 +183,24 @@ void func_80059F00(void)
     PickupSlot *slot;
     s32 i;
 
-    if (D_800DE904 != NULL) {
-        slot = &D_800DE904->pickups[1];
-        if (D_800DE904->pickups[0].lifetime != 0) {
+    if (g_sceneData != NULL) {
+        slot = &g_sceneData->pickups[1];
+        if (g_sceneData->pickups[0].lifetime != 0) {
             i = 5;
             if (g_unkBA == -1) {
                 do {
                     if (slot->lifetime != 0) {
-                        slot->timer = (slot->delay + func_8005BAE0() % slot->spread) * 30;
+                        slot->timer = (slot->delay + NextRandom() % slot->spread) * 30;
                     }
                     slot++;
                 } while (--i != 0);
             } else {
                 do {
                     if (slot->lifetime != 0 && --slot->timer == 0) {
-                        if (!(s8)func_80059DAC(slot - D_800DE904->pickups)) {
+                        if (!(s8)func_80059DAC(slot - g_sceneData->pickups)) {
                             slot->timer = 1;
                         } else {
-                            slot->timer = (slot->delay + func_8005BAE0() % slot->spread + slot->lifetime) * 30;
+                            slot->timer = (slot->delay + NextRandom() % slot->spread + slot->lifetime) * 30;
                         }
                     }
                     slot++;
@@ -212,11 +212,11 @@ void func_80059F00(void)
 
 void func_8005A098(Object *object, s32 time, Object *by)
 {
-    PickupSlot *slot = &D_800DE904->pickups[object->unkC2];
+    PickupSlot *slot = &g_sceneData->pickups[object->unkC2];
     ObjectNode *part;
 
     if (by->flags & 0x10) {
-        func_8005CBDC(D_800DE950, 1);
+        QueueBankSfx(D_800DE950, 1);
     }
     if ((object->timer = time) != 0) {
         if (by->kind == 1) {
@@ -234,7 +234,7 @@ void func_8005A098(Object *object, s32 time, Object *by)
             object->unkC8->flags |= NODE_HIDDEN;
         }
     }
-    slot->timer = (slot->delay + func_8005BAE0() % slot->spread) * 30;
+    slot->timer = (slot->delay + NextRandom() % slot->spread) * 30;
     D_8011DCC4[D_800DE8C4++] = func_8005A37C('0', object->unkC2 + '0') | 0x4000;
 }
 

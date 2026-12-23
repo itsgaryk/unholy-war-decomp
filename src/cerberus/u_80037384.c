@@ -7,7 +7,7 @@
 #include "u_8009CC78.h"
 #include "u_80037384.h"
 
-s32 D_800DE994;
+s32 g_drawColor;
 s32 D_800DE998;
 s32 D_800DE9A8;
 
@@ -17,40 +17,40 @@ static __inline__ void SetShadowColour(s32 colour)
     s32 opaque = 0x80000000; /* a local: needed to match */
 
     if (colour & opaque) {
-        D_800DE994 = ((((((colour >> 16) & 0xFF) * 0xCCC) >> 12) & 0xFF) << 16) |
+        g_drawColor = ((((((colour >> 16) & 0xFF) * 0xCCC) >> 12) & 0xFF) << 16) |
                      (((((colour >> 8) & 0xFF) * 0xCCC >> 12) & 0xFF) << 8) |
                      (((colour & 0xFF) * 0xCCC) >> 12) | opaque;
     } else {
-        D_800DE994 = 0x80404040;
+        g_drawColor = 0x80404040;
     }
 }
 
 /* Draws text with a shadow one pixel to the lower left. Returns the x where the text ends. */
 __inline__ s32 func_80037384(s32 xy, s32 text, s32 style, s32 sheet)
 {
-    s32 colour = D_800DE994;
+    s32 colour = g_drawColor;
 
     SetShadowColour(colour);
-    func_800986F0(SHADOW_POSITION(xy), text, (style & 3) | 0xC, sheet);
-    D_800DE994 = colour;
-    return func_800986F0(xy, text, style, sheet);
+    DrawString(SHADOW_POSITION(xy), text, (style & 3) | 0xC, sheet);
+    g_drawColor = colour;
+    return DrawString(xy, text, style, sheet);
 }
 
 /* The same for a picture. */
 __inline__ void func_800374C0(s32 xy, s32 size, s32 picture, s32 mode)
 {
-    s32 colour = D_800DE994;
+    s32 colour = g_drawColor;
 
     SetShadowColour(colour);
-    func_80098270(SHADOW_POSITION(xy), size, picture, (mode & ~7) | 3);
-    D_800DE994 = colour;
-    func_80098270(xy, size, picture, mode);
+    DrawImage(SHADOW_POSITION(xy), size, picture, (mode & ~7) | 3);
+    g_drawColor = colour;
+    DrawImage(xy, size, picture, mode);
 }
 
 void func_80037600(s32 a, s32 value)
 {
     D_800DE998 = value;
-    func_8009CC78(a, (void *)value, 0);
+    ReadPackageFile(a, (void *)value, 0);
 }
 
 void func_80037624(void)
@@ -71,18 +71,18 @@ void func_80037644(s32 a, s32 toWhite)
     s32 grey = 0xEEE;
 
 again:
-    func_800992E4();
-    func_8009978C(a);
+    BeginFrame();
+    LoadBackground(a);
     if (i != 0) {
         if (!toWhite) {
-            func_80098B2C(0, 0xF00140, grey | 0x30000, 0xFFFFFF);
+            DrawRect(0, 0xF00140, grey | 0x30000, 0xFFFFFF);
         } else {
-            func_80098B2C(0, 0xF00140, grey | 0x20000, 0xFFFFFF);
+            DrawRect(0, 0xF00140, grey | 0x20000, 0xFFFFFF);
         }
     }
-    func_800993E4();
+    EndFrame();
     grey -= 0x111;
-    now = func_80099E38(now, &remaining);
+    now = WaitTimedStep(now, &remaining);
     if (--i >= 0) {
         goto again;
     }
@@ -95,26 +95,26 @@ void func_80037710(s32 colour)
     s32 i = 15;
     s32 grey = 0x111;
 
-    func_8005CA00();
+    FlushSfxQueue();
     for (; i != 0; i--) {
-        func_800992E4();
+        BeginFrame();
         if (colour == 0 || colour == 0xFFFFFF) {
-            func_80099834(0x1000);
+            CopyShownFrame(0x1000);
             if (colour == 0) {
-                func_80098B2C(0, 0xF00140, grey | 0x30000, 0xFFFFFF);
+                DrawRect(0, 0xF00140, grey | 0x30000, 0xFFFFFF);
             } else {
-                func_80098B2C(0, 0xF00140, grey | 0x20000, 0xFFFFFF);
+                DrawRect(0, 0xF00140, grey | 0x20000, 0xFFFFFF);
             }
         } else {
-            func_80098B2C(0, 0xF00140, grey | 0x30000, ~colour | 0xFFFFFF);
-            func_80098B2C(0, 0xF00140, grey | 0x20000, colour);
+            DrawRect(0, 0xF00140, grey | 0x30000, ~colour | 0xFFFFFF);
+            DrawRect(0, 0xF00140, grey | 0x20000, colour);
         }
         grey += 0x111;
-        func_800993E4();
+        EndFrame();
         if (grey > 0x1000) {
             grey = 0x1000;
         }
-        now = func_80099E38(now, &remaining);
+        now = WaitTimedStep(now, &remaining);
     }
 }
 
@@ -125,7 +125,7 @@ void func_80037848(s32 x)
     func_8004045C(&D_8011BF60, 0, &button);
     func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
-    func_80037384(POSITION(x, 215), (s32)D_800DDCA8, 8, (s32)D_8011BF38);
+    func_80037384(POSITION(x, 215), (s32)D_800DDCA8, 8, (s32)g_fontSheets);
 }
 
 s32 func_80037AD8(s32 x)
@@ -135,7 +135,7 @@ s32 func_80037AD8(s32 x)
     func_8004045C(&D_8011BF70, 0, &button);
     func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
-    x = func_80037384(POSITION(x, 215), (s32)D_800DDCB0, 8, (s32)D_8011BF38) + 2;
+    x = func_80037384(POSITION(x, 215), (s32)D_800DDCB0, 8, (s32)g_fontSheets) + 2;
     func_8004045C(&D_8011BF78, 0, &button);
     func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
     return x + PICTURE_WIDTH(button);
@@ -148,7 +148,7 @@ s32 func_80037EBC(s32 x)
     func_8004045C(D_8011BF50, 0, &button);
     func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
-    return func_80037384(POSITION(x, 215), (s32)D_800DDCB8, 8, (s32)D_8011BF38);
+    return func_80037384(POSITION(x, 215), (s32)D_800DDCB8, 8, (s32)g_fontSheets);
 }
 
 void func_8003814C(s32 x)
@@ -157,7 +157,7 @@ void func_8003814C(s32 x)
 
     func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
-    func_80037384(POSITION(x, 215), (s32) "Continue", 8, (s32)D_8011BF38);
+    func_80037384(POSITION(x, 215), (s32) "Continue", 8, (s32)g_fontSheets);
 }
 
 /* The names of the battlefields. */

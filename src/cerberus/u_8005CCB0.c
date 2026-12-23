@@ -25,39 +25,39 @@ static inline s8 IsSfxPlaying(SfxSample *sample, u32 voice)
 
     playing = 0;
     if (voice < SFX_VOICES) {
-        if (D_800E0594[voice].sample == sample) {
-            playing = func_8009D420(voice) != 0;
+        if (g_sfxVoices[voice].sample == sample) {
+            playing = IsVoicePlaying(voice) != 0;
         }
     }
     return playing;
 }
 
-void func_8005CCB0(void)
+void StopAllSfx(void)
 {
     s32 voice;
 
     for (voice = 0; voice < SFX_VOICES; voice++) {
-        func_8009D450(voice);
+        KeyOffVoice(voice);
     }
 }
 
 /* Starts again whatever the voices were playing. */
-void func_8005CCEC(void)
+void ResumeSfx(void)
 {
     s32 voice;
     SfxSlot *slot;
 
     for (voice = 0; voice < SFX_VOICES; voice++) {
-        slot = &D_800E0494[voice];
+        slot = &g_sfxSlots[voice];
         if (slot->sample != NULL) {
-            func_8009D278(voice, slot->level);
-            func_8009D330(voice, slot->frequency);
-            func_8009D384(voice, slot->sample, slot->sample->unk6, 0, slot->sample->unk6);
+            SetVoiceLevel(voice, slot->level);
+            SetVoiceFrequency(voice, slot->frequency);
+            KeyOnVoice(voice, slot->sample, slot->sample->unk6, 0, slot->sample->unk6);
         }
     }
 }
 
-void func_8005CD84(SfxBank *bank, s32 program, u32 voice, s32 ratio)
+void SetSfxPitch(SfxBank *bank, s32 program, u32 voice, s32 ratio)
 {
     SfxSample *sample;
     s32 frequency;
@@ -66,13 +66,13 @@ void func_8005CD84(SfxBank *bank, s32 program, u32 voice, s32 ratio)
         sample = SfxBankSample(bank, program);
         if (IsSfxPlaying(sample, voice)) {
             frequency = (ratio * sample->frequency) >> 12;
-            func_8009D330(voice, frequency);
-            D_800E0494[voice].frequency = frequency;
+            SetVoiceFrequency(voice, frequency);
+            g_sfxSlots[voice].frequency = frequency;
         }
     }
 }
 
-void func_8005CE74(SfxBank *bank, s32 program, u32 voice, s32 volume)
+void SetSfxVolume(SfxBank *bank, s32 program, u32 voice, s32 volume)
 {
     SfxSample *sample;
     s32 level;
@@ -88,15 +88,15 @@ void func_8005CE74(SfxBank *bank, s32 program, u32 voice, s32 volume)
             sample = NULL;
         }
         if (IsSfxPlaying(sample, voice)) {
-            level = (D_800C9FB0 * volume) >> 16;
-            func_8009D278(voice, level);
-            D_800E0494[voice].level = level;
+            level = (g_sfxVolume * volume) >> 16;
+            SetVoiceLevel(voice, level);
+            g_sfxSlots[voice].level = level;
         }
     }
 }
 
 /* Starts a sound of a bank on any voice and returns the voice, or -1 if there is none. */
-s32 func_8005CF68(SfxBank *bank, s32 program, s32 volume, s32 frequency)
+s32 StartBankSfx(SfxBank *bank, s32 program, s32 volume, s32 frequency)
 {
     SfxSample *sample;
     s32 voice;
@@ -110,64 +110,64 @@ s32 func_8005CF68(SfxBank *bank, s32 program, s32 volume, s32 frequency)
     } else {
         sample = NULL;
     }
-    voice = func_8005C174(-1, sample, 3);
+    voice = ChooseSfxVoice(-1, sample, 3);
     if (voice != -1) {
         if (volume == -1) {
-            volume = D_800C9FB0;
+            volume = g_sfxVolume;
         }
         if (frequency == -1) {
             frequency = sample->frequency;
         }
         PlaySample(sample, voice, 0, sample->unk6, frequency, volume, 0);
-        D_800E0494[voice].frequency = frequency;
-        D_800E0494[voice].level = volume >> 4;
-        D_800E0494[voice].sample = sample;
+        g_sfxSlots[voice].frequency = frequency;
+        g_sfxSlots[voice].level = volume >> 4;
+        g_sfxSlots[voice].sample = sample;
     }
     return voice;
 }
 
 /* Forgets a sample on a voice, stopping the voice if it is still playing it. */
-void func_8005D0C8(SfxBank *bank, s32 program, u32 voice)
+void StopSfx(SfxBank *bank, s32 program, u32 voice)
 {
     SfxSample *sample;
 
     if (voice != -1) {
         sample = SfxBankSample(bank, program);
         if (IsSfxPlaying(sample, voice)) {
-            func_8009D450(voice);
+            KeyOffVoice(voice);
         }
-        if (D_800E0494[voice].sample == sample) {
-            D_800E0494[voice].sample = NULL;
+        if (g_sfxSlots[voice].sample == sample) {
+            g_sfxSlots[voice].sample = NULL;
         }
     }
 }
 
 /* Reads both controllers. */
-void func_8005D1B4(void)
+void ReadControllers(void)
 {
     s32 flags;
 
-    D_800DDD24[0] = D_800DDD20[0];
-    D_800DDD24[1] = D_800DDD20[1];
-    D_800DDD18[0] = D_800DDD10[0];
-    D_800DDD18[1] = D_800DDD10[1];
-    D_800DDD10[0] = func_80099E18(0);
-    D_800DDD10[1] = func_80099E18(1);
-    D_800DDD08[0] = D_800DDD00[0];
-    D_800DDD08[1] = D_800DDD00[1];
+    g_lastPadUnplugged[0] = g_padUnplugged[0];
+    g_lastPadUnplugged[1] = g_padUnplugged[1];
+    g_lastPadButtons[0] = g_padButtons[0];
+    g_lastPadButtons[1] = g_padButtons[1];
+    g_padButtons[0] = GetPadButtons(0);
+    g_padButtons[1] = GetPadButtons(1);
+    g_lastPlayerButtons[0] = g_playerButtons[0];
+    g_lastPlayerButtons[1] = g_playerButtons[1];
     flags = g_flags & 0xC;
     if (flags == 0) {
-        D_800DDD00[1] = D_800DDD10[1];
-        D_800DDD00[0] = D_800DDD10[0];
+        g_playerButtons[1] = g_padButtons[1];
+        g_playerButtons[0] = g_padButtons[0];
     } else if (flags == 0xC) {
-        D_800DDD00[0] = func_8002CF00(0);
-        D_800DDD00[1] = func_8002CF00(1);
+        g_playerButtons[0] = func_8002CF00(0);
+        g_playerButtons[1] = func_8002CF00(1);
     } else if (g_flags & 4) {
-        D_800DDD00[0] = func_8002CF00(0);
-        D_800DDD00[1] = D_800DDD10[0];
+        g_playerButtons[0] = func_8002CF00(0);
+        g_playerButtons[1] = g_padButtons[0];
     } else {
-        D_800DDD00[0] = D_800DDD10[0];
-        D_800DDD00[1] = func_8002CF00(1);
+        g_playerButtons[0] = g_padButtons[0];
+        g_playerButtons[1] = func_8002CF00(1);
     }
 }
 
@@ -186,7 +186,7 @@ s8 func_8005D2F0(Object *object, s32 arg1)
 #define EVENTS(object) ((EventTrigger *)&(object)->velocity.z)
 
 /* Shows, hides or animates an object once the conditions of its events are met. */
-void func_8005D34C(Object *object)
+void UpdateEventObject(Object *object)
 {
     s32 flags = object->flags;
     s32 i;
@@ -262,7 +262,7 @@ void func_8005D34C(Object *object)
 #define COUNTER(object) ((CounterTrigger *)&(object)->velocity.z)
 
 /* Changes one of the counters when its condition is met, or shows and hides itself by one. */
-void func_8005D5C8(Object *object)
+void UpdateCounterObject(Object *object)
 {
     s32 flags = object->flags;
     s32 met;
@@ -322,11 +322,11 @@ s32 func_8005D800(void)
     D_8011DCB0 = func_8005DB8C;
     D_8011B774[0] = func_8005DB8C;
     D_801246D8[0] = func_8005DB8C;
-    D_80124704 = func_8005DB94;
+    D_80124704 = FadeOutObject;
     D_801246E8 = func_8005DC6C;
-    D_801246EC = func_8005D34C;
-    D_801246F4 = func_8005DCCC;
-    D_801246F8 = func_8005D5C8;
+    D_801246EC = UpdateEventObject;
+    D_801246F4 = UpdateAttachedEffect;
+    D_801246F8 = UpdateCounterObject;
     return 1;
 }
 
@@ -339,39 +339,40 @@ void func_8005D8DC(void)
 {
     u8 *bank;
 
-    D_800DE944 = func_8009CC78(28, D_800DE9A4 + 0x8F000, 1);
-    func_8009CC78(29, D_800DE9A4, 1);
-    func_80098E9C(D_800DE9A4 + func_8009CED0(0), 0, 1);
-    func_8009D0BC(0);
-    bank = D_800DE9A4 + func_8009CED0(1);
-    func_8009D5CC(bank, func_8009CEB8(1));
-    while (!func_8009D5EC()) {
+    g_fileData = ReadPackageFile(28, g_loadBuffer + 0x8F000, 1);
+    ReadPackageFile(29, g_loadBuffer, 1);
+    LoadVramArea(g_loadBuffer + GetFileOffset(0), 0, 1);
+    SetSoundBankSlot(0);
+    bank = g_loadBuffer + GetFileOffset(1);
+    TransferSamples(bank, GetFileSize(1));
+    while (!IsSampleTransferDone()) {
     }
-    D_800DE91C = 0;
-    D_800DE8F8 = (PkgEntry *)(D_800DE9A4 + 0x8F000);
+    g_nextFile = 0;
+    g_fileTable = (PkgEntry *)(g_loadBuffer + 0x8F000);
     func_8004020C();
-    D_800DE8BC = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C)));
+    D_800DE8BC = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile)));
     func_80059338();
     func_80048250();
     func_80046A1C();
 }
 
-void func_8005DA04(void)
+/* Name guessed. */
+void LoadCommonFiles(void)
 {
     u8 *bank;
 
-    D_800DE944 = func_8009CC78(0, D_800DE9A4 + 0x90800, 1);
-    func_8009CC78(1, D_800DE9A4, 1);
-    func_80098E9C(D_800DE9A4 + func_8009CED0(0), 1, 1);
-    func_8009D0BC(1);
-    bank = D_800DE9A4 + func_8009CED0(1);
-    func_8009D5CC(bank, func_8009CEB8(1));
-    while (!func_8009D5EC()) {
+    g_fileData = ReadPackageFile(0, g_loadBuffer + 0x90800, 1);
+    ReadPackageFile(1, g_loadBuffer, 1);
+    LoadVramArea(g_loadBuffer + GetFileOffset(0), 1, 1);
+    SetSoundBankSlot(1);
+    bank = g_loadBuffer + GetFileOffset(1);
+    TransferSamples(bank, GetFileSize(1));
+    while (!IsSampleTransferDone()) {
     }
-    D_800DE91C = 0;
-    D_800DE8F8 = (PkgEntry *)(D_800DE9A4 + 0x90800);
+    g_nextFile = 0;
+    g_fileTable = (PkgEntry *)(g_loadBuffer + 0x90800);
     func_800402C4();
-    D_800DE8E4 = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C)));
+    g_menuSounds = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile)));
 }
 
 void func_8005DB14(void)
@@ -381,9 +382,10 @@ void func_8005DB14(void)
     func_8004029C();
 }
 
-void func_8005DB54(void)
+/* Name guessed. */
+void FreeCommonFiles(void)
 {
-    FREE_SOUNDS(D_800DE8E4);
+    FREE_SOUNDS(g_menuSounds);
     func_80040340();
 }
 
@@ -392,7 +394,7 @@ void func_8005DB8C(void)
 }
 
 /* Fades an object's colour towards black and removes it when its timer runs out. */
-void func_8005DB94(Object *object)
+void FadeOutObject(Object *object)
 {
     s32 level;
 
@@ -431,7 +433,7 @@ void func_8005DC6C(Object *object)
 }
 
 /* Keeps an effect's state in step with the object it belongs to. */
-void func_8005DCCC(Object *object)
+void UpdateAttachedEffect(Object *object)
 {
     Object *owner = *(Object **)&object->velocity.z;
 
@@ -454,22 +456,24 @@ void func_8005DCCC(Object *object)
     }
 }
 
-void func_8005DDEC(void)
+/* Name guessed. */
+void LoadSurfaceEffects(void)
 {
     s32 i;
     Object *object;
 
     for (i = 0; i < 3; i++) {
-        if (D_800DE904->slots[i].source != NULL) {
-            object = func_8009CBC0();
-            D_800DE904->slots[i].source = object;
+        if (g_sceneData->slots[i].source != NULL) {
+            object = LoadNextObject();
+            g_sceneData->slots[i].source = object;
             object->flags |= 0x2000000;
         }
     }
 }
 
 /* Now and then drops a new object where this one is, facing backwards. */
-void func_8005DE80(Object *object)
+/* Name guessed. */
+void DropSurfaceEffect(Object *object)
 {
     s32 surface;
     Object *drop;
@@ -478,8 +482,8 @@ void func_8005DE80(Object *object)
         surface = func_800363F8(object->ground, object->groundIndex) - 1;
         if (surface >= 0
             && ((object->flags & 0x40)
-                || g_time % (D_800DE904->slots[surface].period + 1) == 0)) {
-            drop = func_80035204(D_800DE904->slots[surface].source);
+                || g_time % (g_sceneData->slots[surface].period + 1) == 0)) {
+            drop = func_80035204(g_sceneData->slots[surface].source);
             if (drop != NULL) {
                 drop->position = object->position;
                 func_8009EB70(&drop->rotation, object->heading + 0x800);

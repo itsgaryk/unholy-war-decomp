@@ -12,18 +12,18 @@ typedef struct {
 
 #define PKG_ENTRIES 228
 
-extern s32 D_800DE880;
-extern s32 D_800DE884;
-extern void *D_800DE888;
-extern PkgEntry *D_800DE8F8;
-extern u8 *D_800DE9A4;
-extern PkgEntry D_80117C60[PKG_ENTRIES];
+extern s32 g_packageSector;
+extern s32 g_readFileIndex;
+extern void *g_readDest;
+extern PkgEntry *g_fileTable;
+extern u8 *g_loadBuffer;
+extern PkgEntry g_packageTable[PKG_ENTRIES];
 
-void *func_8009CC78(s32 index, void *dest, s8 wait);
-s8 func_8009CDA0(void);
-s32 func_8009CEB8(s32 index);
-s32 func_8009CED0(s32 index);
-s8 func_8009CEE8(CdlFILE *file, char *name);
-s32 func_8009CF4C(void);
+void *ReadPackageFile(s32 index, void *dest, s8 wait);
+s8 IsReadDone(void);
+s32 GetFileSize(s32 index);
+s32 GetFileOffset(s32 index);
+s8 FindDiscFile(CdlFILE *file, char *name);
+s32 OpenPackage(void);
 
 #endif

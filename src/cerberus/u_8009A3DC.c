@@ -9,7 +9,7 @@
 
 /* Readies a piece of music: with no sound bank header it is channel `channel` of XA file number
  * `data`, otherwise `data` is the address of a sequence. */
-void func_8009A3DC(s32 header, s32 data, s32 channel, MusicHandle *music)
+void OpenMusic(s32 header, s32 data, s32 channel, MusicHandle *music)
 {
     CdlFILE file;
     char name[24];
@@ -17,7 +17,7 @@ void func_8009A3DC(s32 header, s32 data, s32 channel, MusicHandle *music)
 
     if (header == 0) {
         sprintf(name, "\\TRACK%02d.XA;1", data);
-        if (func_8009CEE8(&file, name)) {
+        if (FindDiscFile(&file, name)) {
             *(u8 *)&music->track.seq = channel;
             sector = CdPosToInt(&file.pos);
             music->track.start = sector;
@@ -25,41 +25,41 @@ void func_8009A3DC(s32 header, s32 data, s32 channel, MusicHandle *music)
             music->type = 0;
         }
     } else {
-        music->track.vab = SsVabFakeBody(SsVabFakeHead((u8 *)header, -1, D_800DE92C + channel));
+        music->track.vab = SsVabFakeBody(SsVabFakeHead((u8 *)header, -1, g_soundMemoryNext + channel));
         music->track.seq = SsSeqOpen((u32 *)data, music->track.vab);
         music->type = 1;
     }
 }
 
-void func_8009A4CC(void)
+void PauseMusic(void)
 {
-    if (!(D_80117C44.flags & 0x118)) {
-        D_80117C44.volume = 0;
-        D_80117C44.flags |= 4;
+    if (!(g_music.flags & 0x118)) {
+        g_music.volume = 0;
+        g_music.flags |= 4;
     }
 }
 
-void func_8009A4FC(void)
+void ResumeMusic(void)
 {
     CdlLOC loc;
 
-    if (!(D_80117C44.flags & 0x108)) {
-        D_80117C44.flags &= 0xFFEB;
-        D_80117C44.volume = D_80117C44.fullVolume;
-        if (D_80117C44.flags & 1) {
-            CdIntToPos(D_80117C44.track.position, &loc);
+    if (!(g_music.flags & 0x108)) {
+        g_music.flags &= 0xFFEB;
+        g_music.volume = g_music.fullVolume;
+        if (g_music.flags & 1) {
+            CdIntToPos(g_music.track.position, &loc);
             CdControlF(0x1B, (u8 *)&loc);
-        } else if (D_80117C44.flags & 2) {
-            SsSeqReplay(D_80117C44.track.seq);
+        } else if (g_music.flags & 2) {
+            SsSeqReplay(g_music.track.seq);
         }
     }
 }
 
-void func_8009A58C(void)
+void FadeOutMusic(void)
 {
-    D_80117C44.volume = 0;
-    if (D_80117C44.flags & 1) {
-        D_80117C44.flags |= 0x100;
+    g_music.volume = 0;
+    if (g_music.flags & 1) {
+        g_music.flags |= 0x100;
     }
 }
 
@@ -74,47 +74,47 @@ static inline void StartTrack(void)
 {
     CdlLOC loc;
 
-    CdIntToPos(D_80117C44.track.start, &loc);
+    CdIntToPos(g_music.track.start, &loc);
     CdControlF(0x1B, (u8 *)&loc);
-    D_80117C44.track.position = D_80117C44.track.start;
+    g_music.track.position = g_music.track.start;
 }
 
-/* Starts a piece of music at volume 0; func_8009A9D4 then fades it in. */
-void func_8009A5B8(MusicHandle *music)
+/* Starts a piece of music at volume 0; UpdateMusic then fades it in. */
+void StartMusic(MusicHandle *music)
 {
     s32 volume;
 
-    if (!(D_80117C44.flags & 0x20)) {
-        D_80117C44.flags |= 0x20;
-        volume = (D_800C9FA4.musicVolume * 0x7F) >> 12;
+    if (!(g_music.flags & 0x20)) {
+        g_music.flags |= 0x20;
+        volume = (g_settings.musicVolume * 0x7F) >> 12;
         if (volume < 0) {
             volume = 0;
         } else if (volume > 0x7F) {
             volume = 0x7F;
         }
-        D_80117C44.fullVolume = volume;
+        g_music.fullVolume = volume;
     }
-    D_80117C44.track = music->track;
-    D_80117C44.fadeVolume = 0;
-    D_80117C44.volume = D_80117C44.fullVolume;
-    D_80117C44.flags |= 0x40;
+    g_music.track = music->track;
+    g_music.fadeVolume = 0;
+    g_music.volume = g_music.fullVolume;
+    g_music.flags |= 0x40;
     if (music->flags & 1) {
-        D_80117C44.flags |= 0x80;
+        g_music.flags |= 0x80;
     } else {
-        D_80117C44.flags &= 0xFF7F;
+        g_music.flags &= 0xFF7F;
     }
     if (music->type == 0) {
         u8 filter[4];
         u8 param[4];
 
-        D_80117C44.flags |= 1;
+        g_music.flags |= 1;
         param[0] = 0x48;
         CdControlB(0xE, param, NULL);
-        D_80117C44.track.position = D_80117C44.track.start;
+        g_music.track.position = g_music.track.start;
         filter[0] = 1;
-        filter[1] = *(u8 *)&D_80117C44.track.seq;
+        filter[1] = *(u8 *)&g_music.track.seq;
         CdControlF(0xD, filter);
-        if (D_80117C44.flags & 0x40) {
+        if (g_music.flags & 0x40) {
             CdlATV mix;
 
             SET_ATTENUATOR(mix, 0, 0);
@@ -122,46 +122,46 @@ void func_8009A5B8(MusicHandle *music)
         }
         StartTrack();
     } else if (music->type == 1) {
-        D_80117C44.flags |= 2;
+        g_music.flags |= 2;
         SpuInit();
         SpuClearReverbWorkArea(1);
         SsUtSetReverbType(1);
         SsUtSetReverbDepth(0x24, 0x24);
         SpuInitHot();
-        if (D_80117C44.flags & 0x40) {
-            SsSeqSetVol(D_80117C44.track.seq, 0, 0);
+        if (g_music.flags & 0x40) {
+            SsSeqSetVol(g_music.track.seq, 0, 0);
         }
-        SsSeqPlay(D_80117C44.track.seq, 1, 0);
+        SsSeqPlay(g_music.track.seq, 1, 0);
     }
-    D_80117C44.flags &= 0xFEA3;
+    g_music.flags &= 0xFEA3;
 }
 
-void func_8009A814(s32 seq)
+void SwitchMusicSequence(s32 seq)
 {
-    SsSeqSetVol(seq, D_80117C44.fadeVolume, D_80117C44.fadeVolume);
-    SsSeqStop(D_80117C44.track.seq);
-    D_80117C44.track.seq = seq;
+    SsSeqSetVol(seq, g_music.fadeVolume, g_music.fadeVolume);
+    SsSeqStop(g_music.track.seq);
+    g_music.track.seq = seq;
     SsSeqPlay(seq, 1, 0);
 }
 
-inline void func_8009A884(void)
+inline void StopMusic(void)
 {
-    if (!(D_80117C44.flags & 8)) {
-        D_80117C44.flags |= 8;
-        if (D_80117C44.flags & 1) {
+    if (!(g_music.flags & 8)) {
+        g_music.flags |= 8;
+        if (g_music.flags & 1) {
             CdControlF(9, 0);
-        } else if (D_80117C44.flags & 2) {
-            SsSeqStop(D_80117C44.track.seq);
+        } else if (g_music.flags & 2) {
+            SsSeqStop(g_music.track.seq);
             SpuInit();
             SpuClearReverbWorkArea(1);
             SsUtSetReverbType(0);
             SsUtSetReverbDepth(0, 0);
         }
     }
-    D_80117C44.flags &= 0xFEE8;
+    g_music.flags &= 0xFEE8;
 }
 
-void func_8009A92C(MusicHandle *music)
+void CloseMusic(MusicHandle *music)
 {
     if (music->type == 1) {
         SsSeqClose(music->track.seq);
@@ -169,7 +169,7 @@ void func_8009A92C(MusicHandle *music)
     }
 }
 
-void func_8009A978(s16 volume)
+void SetMusicVolume(s16 volume)
 {
     s16 level;
     s32 scaled;
@@ -181,64 +181,64 @@ void func_8009A978(s16 volume)
     } else if (scaled > 0x7F) {
         level = 0x7F;
     }
-    D_80117C44.fullVolume = level;
-    D_80117C44.volume = level;
+    g_music.fullVolume = level;
+    g_music.volume = level;
 }
 
-s32 func_8009A9C4(void)
+s32 IsMusicStopped(void)
 {
-    return D_80117C44.flags & 8;
+    return g_music.flags & 8;
 }
 
 /* Called every frame: fades the music, and starts a streamed track again at its end. */
-void func_8009A9D4(void)
+void UpdateMusic(void)
 {
     u8 result[8];
     s32 status;
 
-    if ((D_80117C44.flags & 0x18) || !(D_80117C44.flags & 3)) {
+    if ((g_music.flags & 0x18) || !(g_music.flags & 3)) {
         return;
     }
-    if (D_80117C44.fadeVolume != D_80117C44.volume) {
-        if (D_80117C44.volume - D_80117C44.fadeVolume > 0) {
-            D_80117C44.fadeVolume++;
+    if (g_music.fadeVolume != g_music.volume) {
+        if (g_music.volume - g_music.fadeVolume > 0) {
+            g_music.fadeVolume++;
         } else {
-            D_80117C44.fadeVolume -= 2;
-            if (D_80117C44.fadeVolume < D_80117C44.volume) {
-                D_80117C44.fadeVolume = D_80117C44.volume;
+            g_music.fadeVolume -= 2;
+            if (g_music.fadeVolume < g_music.volume) {
+                g_music.fadeVolume = g_music.volume;
             }
         }
     }
-    if (D_80117C44.fadeVolume == 0) {
-        if (D_80117C44.flags & 0x100) {
-            func_8009A884();
+    if (g_music.fadeVolume == 0) {
+        if (g_music.flags & 0x100) {
+            StopMusic();
             return;
         }
-        if (D_80117C44.flags & 4) {
-            D_80117C44.flags &= 0xFFFB;
-            D_80117C44.flags |= 0x10;
-            if (D_80117C44.flags & 1) {
+        if (g_music.flags & 4) {
+            g_music.flags &= 0xFFFB;
+            g_music.flags |= 0x10;
+            if (g_music.flags & 1) {
                 CdControlF(9, NULL);
-            } else if (D_80117C44.flags & 2) {
-                SsSeqPause(D_80117C44.track.seq);
+            } else if (g_music.flags & 2) {
+                SsSeqPause(g_music.track.seq);
             }
             return;
         }
     }
-    if (D_80117C44.fadeVolume != D_80117C44.lastVolume) {
-        D_80117C44.lastVolume = D_80117C44.fadeVolume;
-        D_80117C44.flags |= 0x40;
+    if (g_music.fadeVolume != g_music.lastVolume) {
+        g_music.lastVolume = g_music.fadeVolume;
+        g_music.flags |= 0x40;
     }
-    if (D_80117C44.flags & 1) {
+    if (g_music.flags & 1) {
         status = CdSync(1, result);
             if (status == 5) {
                 StartTrack();
             } else if (status == 2) {
-                if (D_80117C44.track.position < D_80117C44.track.start) {
+                if (g_music.track.position < g_music.track.start) {
                     StartTrack();
-                } else if (D_80117C44.track.position >= D_80117C44.track.end) {
-                    if (D_80117C44.flags & 0x80) {
-                        func_8009A884();
+                } else if (g_music.track.position >= g_music.track.end) {
+                    if (g_music.flags & 0x80) {
+                        StopMusic();
                     } else {
                         StartTrack();
                     }
@@ -246,42 +246,43 @@ void func_8009A9D4(void)
                     if (CdLastCom() == 0x11) {
                         status = CdPosToInt((CdlLOC *)&result[5]);
                         if (status != 0) {
-                            D_80117C44.track.position = status;
+                            g_music.track.position = status;
                         }
                     }
                     CdControlF(0x11, NULL);
                 }
             }
-        if (D_80117C44.flags & 0x40) {
+        if (g_music.flags & 0x40) {
             CdlATV mix;
 
-            mix.val0 = mix.val2 = D_80117C44.fadeVolume;
-            if (D_800C9FA4.mono == 0) {
+            mix.val0 = mix.val2 = g_music.fadeVolume;
+            if (g_settings.mono == 0) {
                 mix.val1 = mix.val3 = 0;
             } else {
-                mix.val1 = mix.val3 = D_80117C44.fadeVolume;
+                mix.val1 = mix.val3 = g_music.fadeVolume;
             }
             CdMix(&mix);
         }
-    } else if (D_80117C44.flags & 2) {
-        if (D_80117C44.flags & 0x40) {
-            SsSeqSetVol(D_80117C44.track.seq, D_80117C44.fadeVolume, D_80117C44.fadeVolume);
+    } else if (g_music.flags & 2) {
+        if (g_music.flags & 0x40) {
+            SsSeqSetVol(g_music.track.seq, g_music.fadeVolume, g_music.fadeVolume);
         }
     }
-    D_80117C44.flags &= 0xFFBF;
+    g_music.flags &= 0xFFBF;
 }
 
-void func_8009ADD4(s32 stereo)
+void SetStereo(s32 stereo)
 {
     if (stereo) {
         SsSetStereo();
     } else {
         SsSetMono();
     }
-    D_80117C44.flags |= 0x40;
+    g_music.flags |= 0x40;
 }
 
-void func_8009AE1C(u8 voices)
+/* Name guessed. */
+void InitSequencer(u8 voices)
 {
     SsInit();
     SsSetTableSize(D_801178D4, 5, 1);
@@ -290,7 +291,7 @@ void func_8009AE1C(u8 voices)
     SsStart();
 }
 
-void func_8009AE70(void)
+void ShutdownSequencer(void)
 {
     SsEnd();
     SsQuit();
@@ -311,7 +312,7 @@ static inline void PointFrames(s32 *frame, ImageBank *bank)
             part = ((u32)*frame >> 3) & 0x1FF;
             entry = &bank->entries[part];
             for (slot = 0; slot < 5; slot++) {
-                if (D_800DE920 == D_8011DDB4[slot]) {
+                if (g_imageBank == g_imageBanks[slot]) {
                     break;
                 }
             }
@@ -333,7 +334,7 @@ static inline void PointFrames(s32 *frame, ImageBank *bank)
 
 /* Turns the offsets in an animation file into addresses and points its frames at the current
  * image bank. */
-void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
+void RelocateAnimFile(AnimFile *file, s32 base, ImageBank *bank)
 {
     AnimSequence *sequence;
     s32 count;
@@ -355,7 +356,7 @@ void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
 }
 
 /* Does the same for a part of an object, and for the tree of parts below it. */
-void func_8009AFD4(PackedNode *node, s32 base, ImageBank *bank)
+void RelocateNode(PackedNode *node, s32 base, ImageBank *bank)
 {
     s32 offset;
 
@@ -375,13 +376,13 @@ void func_8009AFD4(PackedNode *node, s32 base, ImageBank *bank)
     }
     node = (PackedNode *)node->child;
     while (node != NULL) {
-        func_8009AFD4(node, base, bank);
+        RelocateNode(node, base, bank);
         node = (PackedNode *)node->next;
     }
 }
 
 /* Turns the offsets in an object of a file into addresses, with everything it owns. */
-void func_8009B180(PackedObject *object, ImageBank *bank)
+void RelocateObject(PackedObject *object, ImageBank *bank)
 {
     PackedNode *node;
     PackedSprite *sprite;
@@ -420,7 +421,7 @@ void func_8009B180(PackedObject *object, ImageBank *bank)
     }
     node = (PackedNode *)object->children;
     while (node != NULL) {
-        func_8009AFD4(node, (s32)object, bank);
+        RelocateNode(node, (s32)object, bank);
         node = (PackedNode *)node->next;
     }
     offset = object->frames;
@@ -432,7 +433,7 @@ void func_8009B180(PackedObject *object, ImageBank *bank)
         object->unkA4 = (s32)object + object->unkA4;
     }
     if (object->sequences != 0) {
-        func_8009AE98((AnimFile *)object, (s32)object, bank);
+        RelocateAnimFile((AnimFile *)object, (s32)object, bank);
     }
     if (object->channels != 0) {
         object->channels = (s32)object + object->channels;
@@ -499,7 +500,7 @@ void func_8009B180(PackedObject *object, ImageBank *bank)
 
 /* Turns the offsets in an image bank into addresses. Images that share a page or a palette with
  * another get a copy of its place, and a bank of kind 3 is moved down to its own rows of memory. */
-void func_8009B4E0(LoadedBank *bank, s32 base, s32 kind)
+void RelocateImageBank(LoadedBank *bank, s32 base, s32 kind)
 {
     BankImage *image;
     BankImage *source;
@@ -666,7 +667,7 @@ void func_8009B4E0(LoadedBank *bank, s32 base, s32 kind)
     } while (0)
 
 /* Turns the offsets of an object in a package into addresses. */
-void func_8009BA04(PackedObject *object, Package *package, ImageBank *bank)
+void RelocatePackageObject(PackedObject *object, Package *package, ImageBank *bank)
 {
     PackedSprite *sprite;
     PackedChannel *channel;
@@ -713,7 +714,7 @@ void func_8009BA04(PackedObject *object, Package *package, ImageBank *bank)
         }
     }
     if (object->sequences != 0) {
-        func_8009AE98((AnimFile *)object, package->base, bank);
+        RelocateAnimFile((AnimFile *)object, package->base, bank);
     }
     if (object->channels != 0) {
         s32 channelBase = package->base; /* read once for the whole loop, unlike elsewhere */
@@ -748,7 +749,7 @@ void func_8009BA04(PackedObject *object, Package *package, ImageBank *bank)
 }
 
 /* Turns the offsets of a loaded level into addresses, those of its objects included. */
-void func_8009BCDC(Package *package, ImageBank *bank)
+void RelocatePackage(Package *package, ImageBank *bank)
 {
     PackedLevel *level;
     PackedSector *sector;
@@ -819,7 +820,7 @@ void func_8009BCDC(Package *package, ImageBank *bank)
     package->unk9C = 0;
     object = (PackedObject *)package->objects;
     while (object != NULL) {
-        func_8009BA04(object, package, bank);
+        RelocatePackageObject(object, package, bank);
         object = (PackedObject *)object->unk00;
     }
     ground = (PackedGround *)package->ground;

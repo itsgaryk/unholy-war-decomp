@@ -14,8 +14,8 @@ typedef struct {
 extern Question D_800C9FB4;
 extern char D_800DE6C0[];
 extern char D_800DE6C4[];
-extern s32 D_800DE9C0;
-extern s16 D_800DE9AC;
+extern s32 g_fadeColor;
+extern s16 g_levelId;
 
 s8 func_80087CCC(char *question, s32 player);
 void func_80088050(void);
@@ -25,6 +25,6 @@ void func_80088104(void);
 void func_800342E8(void);
 s32 func_80037EBC(s32 a);
 void func_80095CDC(s32 a);
-void func_8009646C(void);
+void UpdateSaveGameScreen(void);
 
 #endif

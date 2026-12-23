@@ -13,12 +13,13 @@ s8 D_800DE816;
 u8 *D_800DE818;
 
 /* One of the two pictures that can be loaded while the menu runs. */
-#define PICTURE(index) (D_800DE9A4 + 0x42000 + (index) * 0x26800)
+#define PICTURE(index) (g_loadBuffer + 0x42000 + (index) * 0x26800)
 
 /* Starts choosing for a controller port. With no choice given, both kinds are open to choose from. */
-void func_8008E254(s32 index, s32 next)
+/* Name guessed. */
+void StartPictureChoice(s32 index, s32 next)
 {
-    func_8005CBDC(D_800DE8BC, 3);
+    QueueBankSfx(D_800DE8BC, 3);
     D_800DE815 = index;
     if (next >= 0) {
         D_800DE814 = 0;
@@ -37,26 +38,27 @@ void func_8008E254(s32 index, s32 next)
 }
 
 /* One frame of choosing with the left and right buttons, which shows and reads out the choice. */
-void func_8008E360(void)
+/* Name guessed. */
+void UpdatePictureChoice(void)
 {
     s32 pressed;
     s32 previous;
 
     if (!(g_flags2 & 0x800)) {
-        while (!func_8009CDA0()) {
+        while (!IsReadDone()) {
         }
         func_80037600(D_800DE816 + 9, (s32)D_800DE818);
         g_flags2 |= 0x800;
         func_80037710(0);
-        while (!func_8009CDA0()) {
+        while (!IsReadDone()) {
         }
-        D_800DE9A8 = D_800DE998 + func_8009CED0(0);
+        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
         func_8005AFEC(0);
     }
-    func_8005D1B4(1);
-    pressed = D_800DDD00[D_800DE815] & ~D_800DDD08[D_800DE815];
+    ReadControllers(1);
+    pressed = g_playerButtons[D_800DE815] & ~g_lastPlayerButtons[D_800DE815];
     if (pressed & 0x10) {
-        func_8005CBDC(D_800DE8E4, 1);
+        QueueBankSfx(g_menuSounds, 1);
         g_flags2 &= ~0x800;
         func_80037624();
         func_80037710(0);
@@ -65,7 +67,7 @@ void func_8008E360(void)
     }
     previous = D_800DE816;
     if (pressed & 0x8000) {
-        func_8005CBDC(D_800DE8E4, 0);
+        QueueBankSfx(g_menuSounds, 0);
         D_800DE816--;
         if (D_800DE814) {
             if (D_800DE816 < 0) {
@@ -75,7 +77,7 @@ void func_8008E360(void)
             D_800DE816 = 0xD;
         }
     } else if (pressed & 0x2000) {
-        func_8005CBDC(D_800DE8E4, 0);
+        QueueBankSfx(g_menuSounds, 0);
         D_800DE816++;
         if (D_800DE814) {
             if (D_800DE816 >= 0x13) {
@@ -85,22 +87,22 @@ void func_8008E360(void)
             D_800DE816 = 0;
         }
     }
-    func_8005CA00();
+    FlushSfxQueue();
     if (previous != D_800DE816) {
         func_80037624();
         func_80037600(D_800DE816 + 9, (s32)D_800DE818);
         func_80037710(0);
-        while (!func_8009CDA0()) {
+        while (!IsReadDone()) {
         }
-        D_800DE9A8 = D_800DE998 + func_8009CED0(0);
+        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
         func_8005AFEC(0);
     }
-    func_800992E4();
-    func_8009978C((u32 *)D_800DE9A8);
+    BeginFrame();
+    LoadBackground((u32 *)D_800DE9A8);
     func_80037AD8(0x14);
     func_80037848(0xFA);
     if (D_800DE9BD != 0) {
         func_8005B010();
     }
-    func_800993E4();
+    EndFrame();
 }

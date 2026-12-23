@@ -8,7 +8,7 @@ void __main(void)
 
 /* Marks the cameras that see something at the position, and returns whether one does. The reach is
  * how far it extends from there, or negative for something that is always in view. */
-s32 func_8001D090(Vec3 *position, s32 reach)
+s32 IsInView(Vec3 *position, s32 reach)
 {
     SVECTOR point;
     Camera *camera;
@@ -16,7 +16,7 @@ s32 func_8001D090(Vec3 *position, s32 reach)
     s32 i;
 
     if (reach < 0) {
-        for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+        for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
             camera->unkB8 = 0;
             camera->flags |= 2;
         }
@@ -27,7 +27,7 @@ s32 func_8001D090(Vec3 *position, s32 reach)
     point.vz = position->z >> 8;
     reach = -(reach << 9);
     visible = 0;
-    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+    for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         camera->unkB8 = 0;
         if ((u32)((PLANE_SIDE(camera->planes[PLANE_FRONT], point) - reach) >> 4) < camera->range &&
             reach < PLANE_SIDE(camera->planes[PLANE_LEFT], point) &&
@@ -45,7 +45,8 @@ s32 func_8001D090(Vec3 *position, s32 reach)
 
 /* Moves a trail on by a step, taken from the matrix in the scratchpad while active. Returns 0 when
  * the last step has gone. */
-s32 func_8001D2BC(Trail *trail, ModelVertex *vertices, ModelFace *face, s8 active)
+/* Name guessed. */
+s32 UpdateTrail(Trail *trail, ModelVertex *vertices, ModelFace *face, s8 active)
 {
     trail->unk09 = 1;
     trail->current = trail->next;

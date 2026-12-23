@@ -55,8 +55,8 @@ void func_8009D838(s32 x, s32 y, s32 z)
 /* Multiplies the matrix by a turn around the x axis. It ends up in the coprocessor. */
 void func_8009D924(MATRIX *m, s16 angle)
 {
-    s32 cosine = func_8005BC24(0x400 - angle) >> 2;
-    s32 sine = func_8005BC24(angle) >> 2;
+    s32 cosine = Sine(0x400 - angle) >> 2;
+    s32 sine = Sine(angle) >> 2;
 
     SET_ROTATION_X(&g_rotationX, cosine, sine);
     MUL_MATRIX0(&g_rotationX, m);
@@ -65,8 +65,8 @@ void func_8009D924(MATRIX *m, s16 angle)
 /* The same around the y axis, */
 void func_8009D9D8(MATRIX *m, s16 angle)
 {
-    s32 cosine = func_8005BC24(0x400 - angle) >> 2;
-    s32 sine = func_8005BC24(angle) >> 2;
+    s32 cosine = Sine(0x400 - angle) >> 2;
+    s32 sine = Sine(angle) >> 2;
 
     SET_ROTATION_Y(&g_rotationY, cosine, sine);
     MUL_MATRIX0(&g_rotationY, m);
@@ -75,8 +75,8 @@ void func_8009D9D8(MATRIX *m, s16 angle)
 /* and around the z axis. */
 void func_8009DA88(MATRIX *m, s16 angle)
 {
-    s32 cosine = func_8005BC24(0x400 - angle) >> 2;
-    s32 sine = func_8005BC24(angle) >> 2;
+    s32 cosine = Sine(0x400 - angle) >> 2;
+    s32 sine = Sine(angle) >> 2;
 
     SET_ROTATION_Z(&g_rotationZ, cosine, sine);
     MUL_MATRIX0(&g_rotationZ, m);
@@ -87,11 +87,11 @@ void func_8009DB38(MATRIX *m, s16 angleX, s16 angleY)
     s32 cosine;
     s32 sine;
 
-    cosine = func_8005BC24(0x400 - angleY) >> 2;
-    sine = func_8005BC24(angleY) >> 2;
+    cosine = Sine(0x400 - angleY) >> 2;
+    sine = Sine(angleY) >> 2;
     SET_ROTATION_Y(&g_rotationY, cosine, sine);
-    cosine = func_8005BC24(0x400 - angleX) >> 2;
-    sine = func_8005BC24(angleX) >> 2;
+    cosine = Sine(0x400 - angleX) >> 2;
+    sine = Sine(angleX) >> 2;
     SET_ROTATION_X(&g_rotationX, cosine, sine);
     MUL_MATRIX(&g_rotationY);
     MUL_MATRIX0(&g_rotationX, m);
@@ -103,11 +103,11 @@ void func_8009DC84(RotMatrix *rotation, s16 angleX, s16 angleY)
     s32 cosine;
     s32 sine;
 
-    cosine = func_8005BC24(0x400 - angleX) >> 2;
-    sine = func_8005BC24(angleX) >> 2;
+    cosine = Sine(0x400 - angleX) >> 2;
+    sine = Sine(angleX) >> 2;
     SET_ROTATION_X(&g_rotationX, cosine, sine);
-    cosine = func_8005BC24(0x400 - angleY) >> 2;
-    sine = func_8005BC24(angleY) >> 2;
+    cosine = Sine(0x400 - angleY) >> 2;
+    sine = Sine(angleY) >> 2;
     SET_ROTATION_Y(&g_rotationY, cosine, sine);
     MulRotMatrix0((MATRIX *)&g_rotationY, (MATRIX *)&product);
     gte_MulMatrix0(&product, &g_rotationX, rotation);
@@ -121,12 +121,12 @@ void func_8009DE98(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
     s32 cosine;
     s32 sine;
 
-    cosine = func_8005BC24(0x400 - angleX) >> 2;
-    sine = func_8005BC24(angleX) >> 2;
+    cosine = Sine(0x400 - angleX) >> 2;
+    sine = Sine(angleX) >> 2;
     SET_ROTATION_X(&g_rotationX, cosine, sine);
     MulRotMatrix0((MATRIX *)&g_rotationX, (MATRIX *)&product);
-    cosine = func_8005BC24(0x400 - angleY) >> 2;
-    sine = func_8005BC24(angleY) >> 2;
+    cosine = Sine(0x400 - angleY) >> 2;
+    sine = Sine(angleY) >> 2;
     SET_ROTATION_Y(&g_rotationY, cosine, sine);
     if (angleZ == 0) {
         gte_MulMatrix0(&product, &g_rotationY, rotation);
@@ -135,8 +135,8 @@ void func_8009DE98(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
         RotMatrix both;
 
         gte_MulMatrix0(&product, &g_rotationY, &both);
-        cosine = func_8005BC24(0x400 - angleZ) >> 2;
-        sine = func_8005BC24(angleZ) >> 2;
+        cosine = Sine(0x400 - angleZ) >> 2;
+        sine = Sine(angleZ) >> 2;
         SET_ROTATION_Z(&g_rotationZ, cosine, sine);
         gte_MulMatrix0(&g_rotationZ, &both, rotation);
         gte_SetRotMatrix(rotation);
@@ -193,8 +193,8 @@ void func_8009E338(MATRIX *m, Turn *turn)
 
 void func_8009E4B4(RotMatrix *to, RotMatrix *from, s16 angle)
 {
-    s32 cosine = func_8005BC24(0x400 - angle) >> 2;
-    s32 sine = func_8005BC24(angle) >> 2;
+    s32 cosine = Sine(0x400 - angle) >> 2;
+    s32 sine = Sine(angle) >> 2;
 
     SET_ROTATION_Z(&g_rotationZ, cosine, sine);
     gte_MulMatrix0(from, &g_rotationZ, to);
@@ -202,8 +202,8 @@ void func_8009E4B4(RotMatrix *to, RotMatrix *from, s16 angle)
 
 void func_8009E638(RotMatrix *to, RotMatrix *from, s16 angle)
 {
-    s32 cosine = func_8005BC24(0x400 - angle) >> 2;
-    s32 sine = func_8005BC24(angle) >> 2;
+    s32 cosine = Sine(0x400 - angle) >> 2;
+    s32 sine = Sine(angle) >> 2;
 
     SET_ROTATION_X(&g_rotationX, cosine, sine);
     gte_MulMatrix0(from, &g_rotationX, to);
@@ -215,11 +215,11 @@ void func_8009E7BC(RotMatrix *to, RotMatrix *from, s16 angleX, s16 angleY)
     s32 cosine;
     s32 sine;
 
-    cosine = func_8005BC24(0x400 - angleY) >> 2;
-    sine = func_8005BC24(angleY) >> 2;
+    cosine = Sine(0x400 - angleY) >> 2;
+    sine = Sine(angleY) >> 2;
     SET_ROTATION_Y(&g_rotationY, cosine, sine);
-    cosine = func_8005BC24(0x400 - angleX) >> 2;
-    sine = func_8005BC24(angleX) >> 2;
+    cosine = Sine(0x400 - angleX) >> 2;
+    sine = Sine(angleX) >> 2;
     SET_ROTATION_X(&g_rotationX, cosine, sine);
     gte_MulMatrix0(from, &g_rotationY, &product);
     gte_MulMatrix0(&product, &g_rotationX, to);
@@ -227,8 +227,8 @@ void func_8009E7BC(RotMatrix *to, RotMatrix *from, s16 angleX, s16 angleY)
 
 void func_8009EAA4(RotMatrix *rotation, s16 angle)
 {
-    s32 cosine = func_8005BC24(0x400 - angle) >> 2;
-    s32 sine = func_8005BC24(angle) >> 2;
+    s32 cosine = Sine(0x400 - angle) >> 2;
+    s32 sine = Sine(angle) >> 2;
 
     SET_ROTATION_X(&g_rotationX, cosine, sine);
     *rotation = g_rotationX;
@@ -236,8 +236,8 @@ void func_8009EAA4(RotMatrix *rotation, s16 angle)
 
 void func_8009EB70(RotMatrix *rotation, s16 angle)
 {
-    s32 cosine = func_8005BC24(0x400 - angle) >> 2;
-    s32 sine = func_8005BC24(angle) >> 2;
+    s32 cosine = Sine(0x400 - angle) >> 2;
+    s32 sine = Sine(angle) >> 2;
 
     SET_ROTATION_Y(&g_rotationY, cosine, sine);
     *rotation = g_rotationY;
@@ -245,8 +245,8 @@ void func_8009EB70(RotMatrix *rotation, s16 angle)
 
 void func_8009EC3C(RotMatrix *rotation, s32 angle)
 {
-    s32 cosine = func_8005BC24(0x400 - angle) >> 2;
-    s32 sine = func_8005BC24(angle) >> 2;
+    s32 cosine = Sine(0x400 - angle) >> 2;
+    s32 sine = Sine(angle) >> 2;
 
     SET_ROTATION_Z(&g_rotationZ, cosine, sine);
     *rotation = g_rotationZ;
@@ -257,11 +257,11 @@ void func_8009ED08(RotMatrix *rotation, s16 angleX, s16 angleY)
     s32 cosine;
     s32 sine;
 
-    cosine = func_8005BC24(0x400 - angleY) >> 2;
-    sine = func_8005BC24(angleY) >> 2;
+    cosine = Sine(0x400 - angleY) >> 2;
+    sine = Sine(angleY) >> 2;
     SET_ROTATION_Y(&g_rotationY, cosine, sine);
-    cosine = func_8005BC24(0x400 - angleX) >> 2;
-    sine = func_8005BC24(angleX) >> 2;
+    cosine = Sine(0x400 - angleX) >> 2;
+    sine = Sine(angleX) >> 2;
     SET_ROTATION_X(&g_rotationX, cosine, sine);
     gte_MulMatrix0(&g_rotationY, &g_rotationX, rotation);
 }
@@ -271,11 +271,11 @@ void func_8009EEEC(RotMatrix *rotation, s16 angleX, s16 angleY)
     s32 cosine;
     s32 sine;
 
-    cosine = func_8005BC24(0x400 - angleX) >> 2;
-    sine = func_8005BC24(angleX) >> 2;
+    cosine = Sine(0x400 - angleX) >> 2;
+    sine = Sine(angleX) >> 2;
     SET_ROTATION_X(&g_rotationX, cosine, sine);
-    cosine = func_8005BC24(0x400 - angleY) >> 2;
-    sine = func_8005BC24(angleY) >> 2;
+    cosine = Sine(0x400 - angleY) >> 2;
+    sine = Sine(angleY) >> 2;
     SET_ROTATION_Y(&g_rotationY, cosine, sine);
     gte_MulMatrix0(&g_rotationX, &g_rotationY, rotation);
 }
@@ -285,11 +285,11 @@ void func_8009F0D0(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
     s32 cosine;
     s32 sine;
 
-    cosine = func_8005BC24(0x400 - angleX) >> 2;
-    sine = func_8005BC24(angleX) >> 2;
+    cosine = Sine(0x400 - angleX) >> 2;
+    sine = Sine(angleX) >> 2;
     SET_ROTATION_X(&g_rotationX, cosine, sine);
-    cosine = func_8005BC24(0x400 - angleY) >> 2;
-    sine = func_8005BC24(angleY) >> 2;
+    cosine = Sine(0x400 - angleY) >> 2;
+    sine = Sine(angleY) >> 2;
     SET_ROTATION_Y(&g_rotationY, cosine, sine);
     if (angleZ == 0) {
         gte_MulMatrix0(&g_rotationX, &g_rotationY, rotation);
@@ -297,8 +297,8 @@ void func_8009F0D0(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
         RotMatrix both;
 
         gte_MulMatrix0(&g_rotationX, &g_rotationY, &both);
-        cosine = func_8005BC24(0x400 - angleZ) >> 2;
-        sine = func_8005BC24(angleZ) >> 2;
+        cosine = Sine(0x400 - angleZ) >> 2;
+        sine = Sine(angleZ) >> 2;
         SET_ROTATION_Z(&g_rotationZ, cosine, sine);
         gte_MulMatrix0(&g_rotationZ, &both, rotation);
     }
@@ -1230,7 +1230,7 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
                                    time) {
                             entry++;
                         }
-                        func_80098EF0((u8 *)(entry + 1), (u8 *)entry,
+                        MoveData((u8 *)(entry + 1), (u8 *)entry,
                                       (11 - (entry - D_8011DCF4[side])) * sizeof(PieceEntry));
                         entry->unit = i;
                     }

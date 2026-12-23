@@ -9,7 +9,7 @@
 
 /* Draws an image. A size of 0 stands for that of the image; the bits of style are: 7 the blending mode
  * plus one, 8 mirrored, 0x20 and 0x40 the given width or height without stretching. */
-void func_80098270(s32 position, s32 size, DrawnImage *image, s32 style)
+void DrawImage(s32 position, s32 size, DrawnImage *image, s32 style)
 {
     s32 width;
     s32 height;
@@ -29,8 +29,8 @@ void func_80098270(s32 position, s32 size, DrawnImage *image, s32 style)
     s32 right;
     s32 bottom;
 
-    if (D_800DE96C == 0) {
-        D_800DE96C = (s32)SCRATCHPAD->nextPrim;
+    if (g_overlayFirst == 0) {
+        g_overlayFirst = (s32)SCRATCHPAD->nextPrim;
     }
     width = (s16)size;
     height = size >> 16;
@@ -44,16 +44,16 @@ void func_80098270(s32 position, s32 size, DrawnImage *image, s32 style)
         } else {
             color = (image->color & 0x2000000) | 0x64000000;
         }
-        if (page != (u16)D_800DE95C) {
+        if (page != (u16)g_overlayPage) {
             mode = SCRATCHPAD->nextPrim;
-            D_800DE95C = page;
+            g_overlayPage = page;
             packet = mode + 2;
             SET_DRAW_MODE(mode, packet, page);
         } else {
             packet = SCRATCHPAD->nextPrim;
         }
         ((SPRT *)packet)->tag = PACKET_TAG(packet + 5, 4);
-        packet[1] = color | (D_800DE994 < 0 ? D_800DE994 & 0xFFFFFF : 0x1000000);
+        packet[1] = color | (g_drawColor < 0 ? g_drawColor & 0xFFFFFF : 0x1000000);
         packet[2] = position;
         packet[3] = *corner;
         if (!(style & 0x20)) {
@@ -69,7 +69,7 @@ void func_80098270(s32 position, s32 size, DrawnImage *image, s32 style)
             }
         }
         *(s32 *)&((SPRT *)packet)->w = (width & 0xFFFF) | (height << 16);
-        D_800DE934 = packet;
+        g_overlayLast = packet;
         SCRATCHPAD->nextPrim = packet + 5;
     } else {
         uv0 = corner[0];
@@ -111,7 +111,7 @@ void func_80098270(s32 position, s32 size, DrawnImage *image, s32 style)
         }
         packet = SCRATCHPAD->nextPrim;
         page = uv1 >> 16;
-        D_800DE95C = page;
+        g_overlayPage = page;
         packet[0] = PACKET_TAG(packet + 10, 9);
         if ((style & 7) != 0) {
             uv1 &= 0xFFFF;
@@ -120,8 +120,8 @@ void func_80098270(s32 position, s32 size, DrawnImage *image, s32 style)
         } else {
             style = image->color & 0x2000000;
         }
-        if (D_800DE994 < 0) {
-            shade = (D_800DE994 & 0xFFFFFF) | 0x2C000000;
+        if (g_drawColor < 0) {
+            shade = (g_drawColor & 0xFFFFFF) | 0x2C000000;
             packet[1] = style | shade;
         } else {
             shade = 0x2D000000;
@@ -139,14 +139,14 @@ void func_80098270(s32 position, s32 size, DrawnImage *image, s32 style)
         packet[7] = uv2;
         packet[8] = (right & 0xFFFF) | (bottom << 16);
         packet[9] = uv3;
-        D_800DE934 = packet;
+        g_overlayLast = packet;
         SCRATCHPAD->nextPrim = packet + 10;
     }
 }
 
 /* Writes a line of text and returns where it ends. The bits of style are: 1 centred on the position,
  * 2 ending there, 0x1C the blending mode plus one. */
-s32 func_800986F0(s32 position, char *text, u32 style, SheetRef *sheet)
+s32 DrawString(s32 position, char *text, u32 style, SheetRef *sheet)
 {
     DrawnImage *font;
     BankFrame *characters;
@@ -179,12 +179,12 @@ s32 func_800986F0(s32 position, char *text, u32 style, SheetRef *sheet)
     if (blend == 0) {
         color = (font->color & 0x2000000) | 0x64000000;
     }
-    color |= D_800DE994 < 0 ? D_800DE994 & 0xFFFFFF : 0x1000000;
+    color |= g_drawColor < 0 ? g_drawColor & 0xFFFFFF : 0x1000000;
     while ((c = (u8)*text++) != 0) {
         SET_CHARACTER(font, characters, c);
         image = font;
-        if (D_800DE96C == 0) {
-            D_800DE96C = (s32)SCRATCHPAD->nextPrim;
+        if (g_overlayFirst == 0) {
+            g_overlayFirst = (s32)SCRATCHPAD->nextPrim;
         }
         page = image->at.sprite.page;
         corner = (s32 *)&image->at.sprite;
@@ -192,9 +192,9 @@ s32 func_800986F0(s32 position, char *text, u32 style, SheetRef *sheet)
             page &= 0xFF9F;
             page |= (blend - 1) << 5;
         }
-        if (page != (u16)D_800DE95C) {
+        if (page != (u16)g_overlayPage) {
             mode = SCRATCHPAD->nextPrim;
-            D_800DE95C = page;
+            g_overlayPage = page;
             sprite = (SPRT *)(mode + 2);
             SET_DRAW_MODE(mode, sprite, page);
         } else {
@@ -205,7 +205,7 @@ s32 func_800986F0(s32 position, char *text, u32 style, SheetRef *sheet)
         *(s32 *)&sprite->x0 = position;
         *(s32 *)&sprite->u0 = *corner;
         *(s32 *)&sprite->w = (IMAGE_WIDTH(image) & 0xFFFF) | (IMAGE_HEIGHT(image) << 16);
-        D_800DE934 = (u32 *)sprite;
+        g_overlayLast = (u32 *)sprite;
         *(SPRT **)&SCRATCHPAD->nextPrim = sprite + 1;
         position += 1 + IMAGE_WIDTH(font);
     }
@@ -228,22 +228,22 @@ s32 func_800986F0(s32 position, char *text, u32 style, SheetRef *sheet)
 
 /* Adds a rectangle to the list being built. The low half of level is the brightness; a high half that
  * isn't 0 makes it half-transparent, in the blending mode one below it. */
-void func_80098B2C(s32 position, s32 size, u32 level, u32 color)
+void DrawRect(s32 position, s32 size, u32 level, u32 color)
 {
     u32 *mode;
     u32 *rect;
     u32 *next;
 
     SCALE_COLOR(level & 0xFFFF, color);
-    if (D_800DE96C == 0) {
-        D_800DE96C = (s32)SCRATCHPAD->nextPrim;
+    if (g_overlayFirst == 0) {
+        g_overlayFirst = (s32)SCRATCHPAD->nextPrim;
     }
     level = (level >> 16) & 7;
     if (level != 0) {
         mode = SCRATCHPAD->nextPrim;
         rect = mode + 2;
         SET_DRAW_MODE(mode, rect, (level - 1) << 5);
-        D_800DE95C = 0;
+        g_overlayPage = 0;
         rect[1] = color | 0x62000000;
     } else {
         rect = SCRATCHPAD->nextPrim;
@@ -257,7 +257,7 @@ void func_80098B2C(s32 position, s32 size, u32 level, u32 color)
 }
 
 /* Adds the outline of a rectangle to the list being built. */
-void func_80098C78(s32 position, s32 size, s32 color)
+void DrawRectOutline(s32 position, s32 size, s32 color)
 {
     u32 *line;
     u32 *last;
@@ -265,8 +265,8 @@ void func_80098C78(s32 position, s32 size, s32 color)
     s32 x;
     s32 y;
 
-    if (D_800DE96C == 0) {
-        D_800DE96C = (s32)SCRATCHPAD->nextPrim;
+    if (g_overlayFirst == 0) {
+        g_overlayFirst = (s32)SCRATCHPAD->nextPrim;
     }
     line = SCRATCHPAD->nextPrim;
     x = (s16)position;
@@ -287,33 +287,33 @@ void func_80098C78(s32 position, s32 size, s32 color)
     END_PACKETS(last, next);
 }
 
-void func_80098D6C(s32 color)
+void FillScreen(s32 color)
 {
-    func_80099994(0, 0xF00140, color);
+    AddBackdropRect(0, 0xF00140, color);
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80098270", func_80098D98);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80098270", ShadeViewport);
 #else
-/* What is left: only one register: the third product is taken from $lo into $t0, not $v0. SCALE_COLOR itself is exact in func_80098B2C. */
+/* What is left: only one register: the third product is taken from $lo into $t0, not $v0. SCALE_COLOR itself is exact in DrawRect. */
 /* Adds a rectangle, darkened by a level, to the list being drawn, over the text window. */
-void func_80098D98(s32 level, u32 color)
+void ShadeViewport(s32 level, u32 color)
 {
     SCALE_COLOR(level, color);
-    func_800999E0(D_800DDD58->x | (D_800DDD58->y << 16),
-                  D_800DDD58->width | (D_800DDD58->height << 16), color);
+    AddBackdropBlendRect(g_drawCamera->x | (g_drawCamera->y << 16),
+                  g_drawCamera->width | (g_drawCamera->height << 16), color);
 }
 #endif
 
-void func_80098E50(s32 arg0, s32 arg1)
+void DrawViewportGradient(s32 arg0, s32 arg1)
 {
-    func_80099A84(D_800DDD58->x | (D_800DDD58->y << 16),
-                  D_800DDD58->width | (D_800DDD58->height << 16), arg0, arg1);
+    AddBackdropGradient(g_drawCamera->x | (g_drawCamera->y << 16),
+                  g_drawCamera->width | (g_drawCamera->height << 16), arg0, arg1);
 }
 
-void func_80098E9C(u8 *pixels, s32 index, s8 wait)
+void LoadVramArea(u8 *pixels, s32 index, s8 wait)
 {
-    LoadImage(&D_800C90E4[index], (u32 *)pixels);
+    LoadImage(&g_vramAreas[index], (u32 *)pixels);
     if (wait) {
         DrawSync(0);
     }
@@ -321,11 +321,11 @@ void func_80098E9C(u8 *pixels, s32 index, s8 wait)
 
 /* Copies bytes, coping with a destination that overlaps the source from above. */
 /* BUG: like the two functions below, it can end without a return value. */
-s32 func_80098EF0(u8 *dst, u8 *src, s32 size)
+s32 MoveData(u8 *dst, u8 *src, s32 size)
 {
     if (size != 0) {
         if (src >= dst) {
-            return func_80098FE8(dst, src, size);
+            return CopyData(dst, src, size);
         }
         src += size - 1;
         dst += size - 1;
@@ -336,7 +336,7 @@ s32 func_80098EF0(u8 *dst, u8 *src, s32 size)
 }
 
 /* Fills memory with a byte, a word or a half at a time when it can. */
-s32 func_80098F48(u8 *dst, s32 value, s32 size)
+s32 FillData(u8 *dst, s32 value, s32 size)
 {
     s32 *words;
     s16 *halves;
@@ -366,7 +366,7 @@ s32 func_80098F48(u8 *dst, s32 value, s32 size)
     }
 }
 
-s32 func_80098FE8(u8 *dst, u8 *src, s32 size)
+s32 CopyData(u8 *dst, u8 *src, s32 size)
 {
     s32 *dstWords;
     s32 *srcWords;
@@ -397,7 +397,7 @@ s32 func_80098FE8(u8 *dst, u8 *src, s32 size)
     }
 }
 
-void func_80099098(u8 *src, u8 *dst, s32 size)
+void CopyDataFrom(u8 *src, u8 *dst, s32 size)
 {
     s32 *dstWords;
     s32 *srcWords;
@@ -444,12 +444,12 @@ void func_80099098(u8 *src, u8 *dst, s32 size)
         (frame)->disp.disp.h = 240;      \
     } while (0)
 
-void func_80099140(s32 mode)
+void InitFrameBuffers(s32 mode)
 {
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        SET_FRAME(&D_800E0B28[i], i * 240);
+        SET_FRAME(&g_frameBuffers[i], i * 240);
     }
     ResetGraph(mode != 1 ? 3 : 0);
 }

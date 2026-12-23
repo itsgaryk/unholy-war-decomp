@@ -29,14 +29,14 @@ typedef struct {
     s32 *parts;
 } SheetRef;
 
-extern ImageBank *D_800DE920; /* current bank */
-extern s32 *D_800DE760;       /* next free word after the bank header */
-extern ImageBank *D_8011DDB4[5];
+extern ImageBank *g_imageBank; /* current bank */
+extern s32 *g_sheetPartsNext;       /* next free word after the bank header */
+extern ImageBank *g_imageBanks[5];
 
 /* Sheet tables, one for each bank that has its own. */
 extern SheetRef D_8011D62C[];
 extern SheetRef D_8011D644[];
-extern SheetRef D_8011BF38[]; /* fonts */
+extern SheetRef g_fontSheets[]; /* fonts */
 extern SheetRef D_8011BF48[];
 extern SheetRef D_8011BF50[]; /* the pictures of buttons */
 
@@ -44,9 +44,9 @@ extern SheetRef D_8011BF50[]; /* the pictures of buttons */
 void func_80034A40(SheetRef *sheets);
 void func_80034AA4(SheetRef *sheets);
 
-void func_80040028(SheetRef *sheets, s32 count, s32 first);
+void BuildSheets(SheetRef *sheets, s32 count, s32 first);
 void func_800401DC(); /* empty, but it is called with a sheet and an index */
-void func_800401E4(s32 slot, ImageBank *bank);
+void SetImageBank(s32 slot, ImageBank *bank);
 void func_8004020C(void);
 void func_8004029C(void);
 void func_800402C4(void);

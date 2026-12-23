@@ -103,7 +103,7 @@ void func_8008824C(Object *object)
             own->effect->unk74 = own->effect->unk76 = own->effect->unk78 =
                 own->effect->unk7A = 0x180;
         }
-        func_8005CBDC(data->side->sounds, 5);
+        QueueBankSfx(data->side->sounds, 5);
     }
     if (object->unk91 != 3 && data->unk3F8 == 0 && pressed) {
         if (data->energy < func_80043548(weapon)) {
@@ -166,15 +166,15 @@ s32 func_800887C4(Object *object, WarriorData *data)
                 use = data->health == data->maxHealth;
                 break;
             case 2:
-                chance = func_8005BAE0();
-                use = D_800C9FA4.unk00 == 1 ? !(chance & 63) : !(chance & 3);
+                chance = NextRandom();
+                use = g_settings.unk00 == 1 ? !(chance & 63) : !(chance & 3);
                 break;
             case 3:
             case 4:
                 break;
             case 5:
-                chance = func_8005BAE0();
-                use = D_800C9FA4.unk00 == 1 ? !(chance & 63) : !(chance & 3);
+                chance = NextRandom();
+                use = g_settings.unk00 == 1 ? !(chance & 63) : !(chance & 3);
                 break;
             }
         }
@@ -182,7 +182,7 @@ s32 func_800887C4(Object *object, WarriorData *data)
             buttons |= D_800DE6BC[1];
         }
     }
-    if (D_800C9FA4.unk00 != 0 && data->energy >= func_80043548(data->weapons[2].weapon) &&
+    if (g_settings.unk00 != 0 && data->energy >= func_80043548(data->weapons[2].weapon) &&
         ((data->opponent != NULL && enemy->other != NULL && enemy->otherDistance <= 0x1E000) ||
          ((use = func_8002BFA4(object, data, 7, 1)) != 0 && use != 1) ||
          IS_CREATURE_NEAR(object, data, 0xC00))) {
@@ -198,7 +198,7 @@ s32 func_800887C4(Object *object, WarriorData *data)
     } else {
         switch (own->chase.unk01) {
         case 0:
-            SET_CHASE_STATE(&own->chase, 1, 90 + func_8005BAE0() % 210);
+            SET_CHASE_STATE(&own->chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
             target =
@@ -224,7 +224,7 @@ search:
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
-                if (D_800C9FA4.unk00 != 0 && !(object->flags & 0x20) &&
+                if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
                     !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
                     buttons |= D_800DE6BC[3];
                 }
@@ -284,7 +284,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
             own->swapped = 0;
             own->effect = NULL;
             own->timer = 0;
-            func_80098F48((u8 *)own, 0, sizeof(Chase));
+            FillData((u8 *)own, 0, sizeof(Chase));
         } else {
             LinkedNode *node = arg;
 
@@ -433,13 +433,13 @@ s32 func_80089A48(Object *object, WarriorData *data)
     busy = func_8002C9FC(data, &enemy);
     if (data->energy >= func_80043548(data->weapons[1].weapon) &&
         ((func_8002BFA4(object, data, 7, 0) &&
-          (D_800C9FA4.unk00 == 2 || (D_800C9FA4.unk00 == 0 && !(func_8005BAE0() & 31)) ||
-           (D_800C9FA4.unk00 == 1 && !(func_8005BAE0() & 3)))) ||
+          (g_settings.unk00 == 2 || (g_settings.unk00 == 0 && !(NextRandom() & 31)) ||
+           (g_settings.unk00 == 1 && !(NextRandom() & 3)))) ||
          (data->opponent != NULL && (enemy->side->character == 11 || enemy->side->character == 14) &&
           data->opponentDistance <= 0x28000 && busy < 0 && enemy->unk3D6 > 0 &&
-          (D_800C9FA4.unk00 == 2 || (D_800C9FA4.unk00 == 1 && !(func_8005BAE0() & 31)))) ||
+          (g_settings.unk00 == 2 || (g_settings.unk00 == 1 && !(NextRandom() & 31)))) ||
          (IS_CREATURE_NEAR(object, data, 0xA00) &&
-          (D_800C9FA4.unk00 == 2 || (D_800C9FA4.unk00 == 1 && !(func_8005BAE0() & 127)))))) {
+          (g_settings.unk00 == 2 || (g_settings.unk00 == 1 && !(NextRandom() & 127)))))) {
         own->chase.target = NULL;
         own->chase.unk02 = 0;
         return D_800DE6BC[1];
@@ -448,9 +448,9 @@ s32 func_80089A48(Object *object, WarriorData *data)
     if (ready && func_8002A2D0(object, data->weapons[0].target)) {
         buttons |= D_800DE6BC[0];
     }
-    if (D_800C9FA4.unk00 != 0 && !(object->flags & 0x20) &&
+    if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
         data->energy >= func_80043548(data->weapons[2].weapon) &&
-        ((data->fullEnergyFrames != 0 && D_800C9FA4.unk00 == 2) ||
+        ((data->fullEnergyFrames != 0 && g_settings.unk00 == 2) ||
          (buttons == 0 && data->opponent != NULL && enemy->mover.unk0A == 0 &&
           (data->opponentDistance > 0x64000 ||
            (data->opponentDistance > 0x46000 && !func_8002A2D0(object, data->opponent)))))) {
@@ -469,7 +469,7 @@ s32 func_80089A48(Object *object, WarriorData *data)
     } else {
         switch (own->chase.unk01) {
         case 0:
-            SET_CHASE_STATE(&own->chase, 1, 90 + func_8005BAE0() % 210);
+            SET_CHASE_STATE(&own->chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
             target =
@@ -477,8 +477,8 @@ s32 func_80089A48(Object *object, WarriorData *data)
             if (own->chase.unk08 >= g_time) {
                 break;
             }
-            if (D_800C9FA4.unk00 == 0 || own->chase.nodes.first == NULL ||
-                func_80043548(data->weapons[2].weapon) == 0x1400 || (func_8005BAE0() & 1)) {
+            if (g_settings.unk00 == 0 || own->chase.nodes.first == NULL ||
+                func_80043548(data->weapons[2].weapon) == 0x1400 || (NextRandom() & 1)) {
                 SET_CHASE_STATE(&own->chase, 0, 0);
                 break;
             }
@@ -538,7 +538,7 @@ search:
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
-                if (D_800C9FA4.unk00 != 0 && !(object->flags & 0x20) &&
+                if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
                     !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
                     buttons |= D_800DE6BC[3];
                 }
@@ -579,7 +579,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
             burrow->timer = burrow->hidden = 0;
             burrow->unkC2 = 1;
             burrow->unk94 = 0;
-            func_80098F48((u8 *)burrow, 0, sizeof(Chase));
+            FillData((u8 *)burrow, 0, sizeof(Chase));
         } else {
             LinkedNode *node = arg;
 

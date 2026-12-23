@@ -110,7 +110,7 @@ void func_8004CFD8(void)
             if (kind == OBJECT_SUMMONED) {
                 kind = OBJECT_WARRIOR;
             }
-            for (emitter = D_800DE988->unk68[kind]; emitter != NULL; emitter = emitter->unk00) {
+            for (emitter = g_world->unk68[kind]; emitter != NULL; emitter = emitter->unk00) {
                 if (!(emitter->flags & 0x81) && !(emitter->unk52 & 1)) {
                     s32 distance = (emitter->unk5A << 5) + 0xF000;
 

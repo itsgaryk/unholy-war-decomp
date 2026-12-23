@@ -6,7 +6,7 @@
 
 /* What a button does at the moment. */
 typedef struct {
-    s16 icon; /* index into D_8011BF38, NO_ICON or END_OF_HINTS */
+    s16 icon; /* index into g_fontSheets, NO_ICON or END_OF_HINTS */
     s16 enabled;
     char *text;
 } ButtonHint;

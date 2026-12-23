@@ -5,25 +5,25 @@
 #include "u_8005CCB0.h"
 #include "u_8009CC78.h"
 
-s32 D_800DE870;
+s32 g_imageBankKind;
 
-void func_8009CAB8(s32 arg0, s32 arg1)
+void RelocateImageBankAs(s32 arg0, s32 arg1)
 {
     if (arg1 == -1) {
-        arg1 = D_800DE870;
+        arg1 = g_imageBankKind;
     } else {
-        D_800DE870 = arg1;
+        g_imageBankKind = arg1;
     }
-    func_8009B4E0(arg0, arg0, arg1);
+    RelocateImageBank(arg0, arg0, arg1);
 }
 
-void func_8009CAF4(Object *object, ImageBank *bank)
+void RelocateObjectFile(Object *object, ImageBank *bank)
 {
-    func_8009B180(object, bank);
+    RelocateObject(object, bank);
 }
 
 /* Turns the offsets in a file of models into addresses. */
-void func_8009CB14(s32 *offsets, Model **models, s32 count)
+void RelocateModels(s32 *offsets, Model **models, s32 count)
 {
     s32 *offset = offsets;
     Model *model;
@@ -59,21 +59,21 @@ void func_8009CB14(s32 *offsets, Model **models, s32 count)
 }
 
 /* Loads the next object of the package, if it has one. */
-Object *func_8009CBC0(void)
+Object *LoadNextObject(void)
 {
     Object *object;
 
-    if (func_8009CEB8(D_800DE91C) > 0) {
-        object = (Object *)(D_800DE944 + func_8009CED0(D_800DE91C));
+    if (GetFileSize(g_nextFile) > 0) {
+        object = (Object *)(g_fileData + GetFileOffset(g_nextFile));
         object->nodeFlags |= 0x88;
         object->flags |= 6;
-        func_8009B180(object, D_800DE920);
+        RelocateObject(object, g_imageBank);
         if (object->unkC8 != NULL) {
             object->unkC8->unk54.word = D_8011D62C[0].id;
         }
     } else {
         object = NULL;
     }
-    D_800DE91C++;
+    g_nextFile++;
     return object;
 }

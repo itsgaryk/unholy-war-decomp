@@ -19,7 +19,7 @@ void func_8005DFAC(void)
         func_80081C60();
         return;
     }
-    if (!(g_flags & 0x8200) && D_800DE9AC < 200) {
+    if (!(g_flags & 0x8200) && g_levelId < 200) {
         for (side = 0; side < D_800DDD30; side++) {
             if (!(g_flags & (0x400 << side))) {
                 func_80057010(side, (FighterInfo *)&info);
@@ -27,7 +27,7 @@ void func_8005DFAC(void)
             }
         }
         if (g_flags & 0x8000000) {
-            func_80037384(XY(300, 210), D_800DDD38, 10, D_8011BF38);
+            func_80037384(XY(300, 210), D_800DDD38, 10, g_fontSheets);
         }
     }
     func_8009D7E8();
@@ -48,7 +48,7 @@ void func_8005DFAC(void)
                 }
             } else {
                 if (D_800DDD34 == -1) {
-                    D_800DDD34 = func_8005CF68(D_800DE950, 2, -1, -1);
+                    D_800DDD34 = StartBankSfx(D_800DE950, 2, -1, -1);
                 }
                 if (func_800616A0(1)) {
                     g_flags |= 0x1000000;
@@ -65,7 +65,7 @@ void func_8005DFAC(void)
             }
         }
         if (!(g_flags & 0x1000000) && D_800DDD34 != -1) {
-            func_8005D0C8(D_800DE950, 2, D_800DDD34);
+            StopSfx(D_800DE950, 2, D_800DDD34);
             D_800DDD34 = -1;
         }
         func_800616A0(0);

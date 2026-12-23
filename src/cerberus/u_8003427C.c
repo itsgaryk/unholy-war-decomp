@@ -9,12 +9,12 @@
 #include "u_8005CCB0.h"
 #include "u_80098270.h"
 
-World *D_800DE988;
+World *g_world;
 
 void func_8003427C(void)
 {
-    func_80098F48((u8 *)&D_800DFEAC, 0, sizeof(World));
-    D_800DE988 = &D_800DFEAC;
+    FillData((u8 *)&D_800DFEAC, 0, sizeof(World));
+    g_world = &D_800DFEAC;
     SET_IDENTITY(&D_800DFEAC.rotation);
 }
 
@@ -57,7 +57,7 @@ void func_800342E8(void)
     }
     UNLINK_AND_FREE_OBJECTS(D_800DE930, object, next)
     UNLINK_AND_FREE_OBJECTS(D_800DE928, object, next)
-    object = D_800DE988->objects;
+    object = g_world->objects;
     if (object != NULL) {
         do {
             next = object->next;
@@ -65,7 +65,7 @@ void func_800342E8(void)
                 func_80051C98(object);
             }
         } while ((object = next) != NULL);
-        D_800DE988->objects = NULL;
+        g_world->objects = NULL;
     }
     FREE_OBJECTS(D_800DE9C8, object, next)
     FREE_OBJECTS(D_800DE9CC, object, next)
@@ -75,16 +75,16 @@ void func_800342E8(void)
 void func_80034480(void)
 {
     func_800342E8();
-    if (D_800DE988 != NULL && D_800DE988->unk52 & 1) {
+    if (g_world != NULL && g_world->unk52 & 1) {
         func_8005A640();
-        D_800DE988->unk52 &= ~1;
+        g_world->unk52 &= ~1;
     }
     if (!(g_flags2 & 0x4000000)) {
-        func_8009A884();
-        func_8009A92C(&D_8011B7A4);
+        StopMusic();
+        CloseMusic(&D_8011B7A4);
     }
-    func_8009D514(D_800DE918);
-    D_800DE918 = NULL;
+    StopBankSfx(g_levelSounds);
+    g_levelSounds = NULL;
     func_80038610();
     D_80124834 = NULL;
     D_80124830 = NULL;
@@ -97,25 +97,25 @@ void func_80034544(void)
     Prop *prop;
     s32 i;
 
-    if (!(D_800DE988->unk52 & 1)) {
+    if (!(g_world->unk52 & 1)) {
         g_time = 0;
-        func_80098F48(D_80123DD8, 0, 0x19);
+        FillData(D_80123DD8, 0, 0x19);
         D_80123E3B = 0;
         func_80038E54();
-        D_800DE988->unk52 |= 1;
+        g_world->unk52 |= 1;
         for (i = 0; i < 7; i++) {
-            for (emitter = D_800DE988->unk68[i]; emitter != NULL; emitter = (SoundEmitter *)((ObjectNode *)emitter)->unk00) {
+            for (emitter = g_world->unk68[i]; emitter != NULL; emitter = (SoundEmitter *)((ObjectNode *)emitter)->unk00) {
                 if ((emitter->unk52 & 0x80) && (u8)emitter->unk53 < 12) {
                     func_8005A74C(emitter, -1);
                 }
             }
         }
-        for (prop = D_800DE988->props; prop != NULL; prop = prop->next) {
+        for (prop = g_world->props; prop != NULL; prop = prop->next) {
             func_800350C4(prop->unk60, 0);
         }
-        func_8002130C((ObjectNode *)D_800DE988, NULL, 0x84);
-        D_80124764[0].range = 0x7FFFF000;
-        func_8005F01C(&D_80124764[0], func_8005F124(&D_80124764[0]));
+        func_8002130C((ObjectNode *)g_world, NULL, 0x84);
+        g_cameras[0].range = 0x7FFFF000;
+        func_8005F01C(&g_cameras[0], func_8005F124(&g_cameras[0]));
     } else {
         func_80038E54();
     }
@@ -131,6 +131,6 @@ void func_80034544(void)
         }
         D_80123E3B = 1;
         g_flags &= ~0x100080;
-        func_8009A5B8(&D_8011B7A4);
+        StartMusic(&D_8011B7A4);
     }
 }

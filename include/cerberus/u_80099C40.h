@@ -18,16 +18,16 @@ typedef struct {
     u8 unk8[26];
 } PadBuffer;
 
-extern PadBuffer D_80117890[2];
-extern s8 D_800DDD20[2]; /* no controller there */
+extern PadBuffer g_padBuffers[2];
+extern s8 g_padUnplugged[2]; /* no controller there */
 
-void func_80099C40(void);
-void func_80099C80(void);
-s32 func_80099CA0(s32 port);
-s32 func_80099DEC(s32 port);
-s32 func_80099E18(s32 port);
+void InitControllers(void);
+void StopControllers(void);
+s32 ReadPad(s32 port);
+s32 IsPadUnplugged(s32 port);
+s32 GetPadButtons(s32 port);
 
-/* Bits of the buttons that func_80099E18 returns. */
+/* Bits of the buttons that GetPadButtons returns. */
 #define PAD_TRIANGLE 0x10
 #define PAD_CIRCLE 0x20
 #define PAD_CROSS 0x40
@@ -36,6 +36,6 @@ s32 func_80099E18(s32 port);
 #define PAD_RIGHT 0x2000
 #define PAD_DOWN 0x4000
 #define PAD_LEFT 0x8000
-u32 func_80099E38(u32 now, s32 *remaining);
+u32 WaitTimedStep(u32 now, s32 *remaining);
 
 #endif

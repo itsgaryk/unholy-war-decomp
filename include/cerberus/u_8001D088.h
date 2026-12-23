@@ -111,11 +111,11 @@ typedef struct {
     SVECTOR normal;
 } ModelVertex;
 
-extern Camera D_80124764[1];
+extern Camera g_cameras[1];
 extern ShownView D_8011DFC0;
-extern Camera *D_800DDD58; /* the one that is drawn for */
+extern Camera *g_drawCamera; /* the one that is drawn for */
 
-s32 func_8001D090(Vec3 *position, s32 reach);
-s32 func_8001D2BC(Trail *trail, ModelVertex *vertices, ModelFace *face, s8 active);
+s32 IsInView(Vec3 *position, s32 reach);
+s32 UpdateTrail(Trail *trail, ModelVertex *vertices, ModelFace *face, s8 active);
 
 #endif

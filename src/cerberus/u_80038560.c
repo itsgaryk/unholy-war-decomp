@@ -3,13 +3,14 @@
 
 s8 D_800DE728;
 
-void func_80038560(void)
+void ResetSceneLoad(void)
 {
     D_800DE728 = 0;
 }
 
 /* Loads the data for a scene, then reports whether it is still loading. */
-s32 func_8003856C(s32 id)
+/* Name guessed. */
+s32 LoadScene(s32 id)
 {
     s32 file;
     u32 i;
@@ -23,8 +24,8 @@ s32 func_8003856C(s32 id)
                 break;
             }
         }
-        func_8009CA70(file);
-    } else if (!func_8009C568()) {
+        StartLevelLoad(file);
+    } else if (!UpdateLevelLoad()) {
         return 1;
     }
     return 0;

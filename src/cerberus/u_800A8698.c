@@ -33,7 +33,7 @@ Plan *D_800DE8B4;     /* and what to do with it */
 #define CHECK_TIME()                                                          \
     do {                                                                      \
         if (SCRATCHPAD->ticks - D_800DE89C >= 2) {                            \
-            if (!func_8009A070() || !(g_flags & 2)) {               \
+            if (!RunFrame() || !(g_flags & 2)) {               \
                 longjmp(D_80118464, -1);                                      \
             }                                                                 \
             D_800DE89C = SCRATCHPAD->ticks;                                   \
@@ -195,7 +195,7 @@ s32 func_800A8B70(MapPos *from, MapPos *to, u32 piece)
 
 s32 func_800A8E20(void)
 {
-    return (s16)((u32)func_8005BAE0() % 0x1400 - 0xA00);
+    return (s16)((u32)NextRandom() % 0x1400 - 0xA00);
 }
 
 void func_800A8E6C(void)
@@ -474,7 +474,7 @@ void func_800A9C98(void)
         }
     }
     g_flags &= ~0x2000;
-    func_8003C8F4(&D_80124764[0].view.to, &pos);
+    func_8003C8F4(&g_cameras[0].view.to, &pos);
     func_8003C8F4(&view.to, &other);
     if (pos.x != other.x || pos.y != other.y) {
         func_8003CD1C();
@@ -534,6 +534,7 @@ void func_800AA13C(Mover *mover, MapPos *to, s32 flags)
 }
 
 #ifndef NON_MATCHING
+/* Name guessed. */
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800A8698", func_800AA370);
 #else
 /* What is left: the address of the owners is in a register before the last loop (1 word more). The
@@ -700,7 +701,7 @@ __inline__ void func_800AAC14(void)
     D_800DE8A0 = 0;
     D_800DE8A4 = 0;
     func_8003F760();
-    func_80098F48((u8 *)D_800DE8AC, 0, 8);
+    FillData((u8 *)D_800DE8AC, 0, 8);
     D_800DE8B4 = NULL;
 }
 
@@ -777,14 +778,14 @@ void func_800AAC54(s32 player, s32 *flags)
             func_80078F34();
             func_8003CD1C();
             func_8003CCF0();
-            func_8005CBDC(D_800DE9B0, 17);
+            QueueBankSfx(D_800DE9B0, 17);
             D_800DE8A8->object->nodeFlags &= ~NODE_HIDDEN;
             if (D_800DE8A8->object->unkC8 != NULL) {
                 D_800DE8A8->object->unkC8->flags &= ~1;
             }
             D_8011C1C8.teams[D_8011C1C8.state.side].unk04 -=
                 D_800DE8EC[D_800DE8A8->character].unk3E;
-            func_8003C8F4(&D_80124764[0].view.to, &pos);
+            func_8003C8F4(&g_cameras[0].view.to, &pos);
             func_8003C8F4(&D_800DE8A8->position, &other);
             if (!SAME_CELL(&pos, &other)) {
                 GET_VIEW(&view)
@@ -808,7 +809,7 @@ void func_800AAC54(s32 player, s32 *flags)
                           : D_8011C1C8.teams[D_8011C1C8.state.side]
                                 .units[D_8011C1C8.teams[D_8011C1C8.state.side].current]
                                 .position;
-            func_8003C8F4(&D_80124764[0].view.to, &pos);
+            func_8003C8F4(&g_cameras[0].view.to, &pos);
             func_8003C8F4(&view.to, &other);
             if (!SAME_CELL(&pos, &other)) {
                 func_80031220(&view, 0);
@@ -835,7 +836,7 @@ void func_800AAC54(s32 player, s32 *flags)
             D_800DE8A0 = 6;
             D_800DE8A4 = SCRATCHPAD->time + 30;
         } else if (D_8011BE5C.state == 1 && (D_8011BE5C.unk01 & 1)) {
-            func_8003C8F4(&D_80124764[0].view.to, &pos);
+            func_8003C8F4(&g_cameras[0].view.to, &pos);
             if (!SAME_CELL(&pos, &D_800DE8B4->to)) {
                 GET_VIEW(&view)
                 func_8003A700(&D_800DE8B4->to, &view.to);
@@ -874,7 +875,7 @@ void func_800AAC54(s32 player, s32 *flags)
         if (func_800311E8() != 0) {
             break;
         }
-        func_8003C8F4(&D_80124764[0].view.to, &pos);
+        func_8003C8F4(&g_cameras[0].view.to, &pos);
         if (!SAME_CELL(&pos, &D_800DE8B4->unk14)) {
             GET_VIEW(&view)
             func_8003A700(&D_800DE8B4->unk14, &view.to);
@@ -906,11 +907,11 @@ void func_800ABEAC(Object *object, s32 side)
 {
     if (side == D_8011C1C8.state.side && D_8011BE5C.state == 3 && D_8011BE5C.unk01 == -1) {
         if (g_time < D_800DE8A4) {
-            D_800DDD00[side] = 0;
+            g_playerButtons[side] = 0;
         } else {
             Vec3 to;
 
-            D_800DDD00[side] &= 0x40;
+            g_playerButtons[side] &= 0x40;
             D_800DE90C = 0;
             func_8003C8F4(&object->position, D_8011D670);
             func_8003A700(D_8011D670, &to);
@@ -928,7 +929,7 @@ void func_800ABEAC(Object *object, s32 side)
                     D_800DE90C = 0;
                     func_8003C8F4(&D_8011BF0C[0]->position, D_8011D670);
                     func_8003C1AC(&object->position);
-                    D_800DDD00[side] = 0x40;
+                    g_playerButtons[side] = 0x40;
                     return;
                 }
                 func_8003A700(&D_8011D670[1], &to);
@@ -936,7 +937,7 @@ void func_800ABEAC(Object *object, s32 side)
                 object->unk40.y = to.y - object->position.y;
                 object->unk40.z = to.z - object->position.z;
             }
-            D_800DDD00[side] |= PAD_LEFT | PAD_RIGHT;
+            g_playerButtons[side] |= PAD_LEFT | PAD_RIGHT;
         }
     }
 }

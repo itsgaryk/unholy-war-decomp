@@ -84,8 +84,8 @@ s32 func_80038CA0(CVECTOR *color)
 
 void func_80038E54(void)
 {
-    func_80098F48((u8 *)&g_scratch.unk18, 0, 0x12);
-    g_scratch.unk54 = D_800DE988->unkA0;
+    FillData((u8 *)&g_scratch.unk18, 0, 0x12);
+    g_scratch.unk54 = g_world->unkA0;
 }
 
 void func_80038EB0(s32 x, s32 y)
@@ -142,7 +142,7 @@ void func_80038F14(void)
     D_800DE748.vx = D_800DE748.vy = D_800DE748.vz = 0;
     *(s32 *)&D_800DE738 = 0x808080;
     D_800DE73C = 0;
-    light = D_800DE988->lights;
+    light = g_world->lights;
     SCRATCHPAD->unkB8 = 0;
     D_800DE730 = D_800DDCE0;
     D_800DE734 = D_800DDCE4;
@@ -153,7 +153,7 @@ void func_80038F14(void)
             previous = light;
         } else {
             if (previous == NULL) {
-                D_800DE988->lights = light->next;
+                g_world->lights = light->next;
             } else {
                 previous->next = light->next;
             }
@@ -221,7 +221,7 @@ void func_80038F14(void)
     gte_SetColorMatrix(&g_lightColors);
     g_activeLights[SCRATCHPAD->unkB8] = NULL;
     if (!none) {
-        func_80098F48((u8 *)&g_lightDirections, 0, sizeof(g_lightDirections));
+        FillData((u8 *)&g_lightDirections, 0, sizeof(g_lightDirections));
         SCRATCHPAD->unkB8 = 3;
     }
     SCRATCHPAD->unk14 = 0x7FFFFFFF;
@@ -234,7 +234,7 @@ void func_80039448(Object *object, Light *light)
 
     light->unk52 &= ~2;
     light->object = object;
-    next = D_800DE988->lights;
+    next = g_world->lights;
     if (light->unk53 != 2) {
         while (next != NULL && next->unk53 == 2) {
             previous = next;
@@ -243,7 +243,7 @@ void func_80039448(Object *object, Light *light)
     }
     light->next = next;
     if (previous == NULL) {
-        D_800DE988->lights = light;
+        g_world->lights = light;
     } else {
         previous->next = light;
     }
@@ -307,7 +307,7 @@ void func_80039794(void)
     s16 *column = &g_lightColors.m[0][SCRATCHPAD->unkB8];
     s32 range;
 
-    for (light = D_800DE988->lights; light != NULL && light->unk53 == 2; light = light->next) {
+    for (light = g_world->lights; light != NULL && light->unk53 == 2; light = light->next) {
         if (light->unk52 & 2) {
             range = light->range + D_800DE72C;
             distance.x = light->position.x - light->unk40.x - D_800E01B8.x;
@@ -342,7 +342,7 @@ void func_80039794(void)
         gte_SetColorMatrix(&g_lightColors);
     }
     *used = NULL;
-    func_80098F48((u8 *)g_lightDirections.m[SCRATCHPAD->unkB9], 0,
+    FillData((u8 *)g_lightDirections.m[SCRATCHPAD->unkB9], 0,
                   (u8 *)(&g_lightDirections + 1) - (u8 *)g_lightDirections.m[SCRATCHPAD->unkB9]);
 }
 
@@ -369,10 +369,10 @@ s32 func_80039ACC(s32 count)
     }
     if (count != 0) {
         count = SCRATCHPAD->unkB9 - SCRATCHPAD->unkB8 - count;
-        if (count < 0 && (D_800DDD58->flags & 4)) {
+        if (count < 0 && (g_drawCamera->flags & 4)) {
             return -1;
         }
-        func_8009EEEC(&g_viewRotation, -D_800DDD58->view.unk00, -D_800DDD58->view.heading);
+        func_8009EEEC(&g_viewRotation, -g_drawCamera->view.unk00, -g_drawCamera->view.heading);
         gte_SetRotMatrix(&g_viewRotation);
     }
     if (SCRATCHPAD->unkB9 != 0) {

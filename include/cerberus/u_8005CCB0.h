@@ -19,22 +19,22 @@ typedef struct {
     s32 frequency;
 } SfxSlot;
 
-extern SfxSlot D_800E0494[SFX_VOICES];
-extern SfxOwner D_800E0594[SFX_VOICES];
-extern s16 D_800C9FB0; /* sound effect volume */
+extern SfxSlot g_sfxSlots[SFX_VOICES];
+extern SfxOwner g_sfxVoices[SFX_VOICES];
+extern s16 g_sfxVolume; /* sound effect volume */
 
 extern SfxBank *D_800DE8BC;
-extern SfxBank *D_800DE8E4;
-extern s32 D_800DE91C;
-extern u8 *D_800DE944;
+extern SfxBank *g_menuSounds;
+extern s32 g_nextFile;
+extern u8 *g_fileData;
 
 /* Controller state, one entry for each port. */
-extern s32 D_800DDD00[2];
-extern s32 D_800DDD08[2];
-extern s32 D_800DDD10[2];
-extern s32 D_800DDD18[2];
-extern s8 D_800DDD20[2]; /* no controller there, */
-extern s8 D_800DDD24[2]; /* and in the last frame */
+extern s32 g_playerButtons[2];
+extern s32 g_lastPlayerButtons[2];
+extern s32 g_padButtons[2];
+extern s32 g_lastPadButtons[2];
+extern s8 g_padUnplugged[2]; /* no controller there, */
+extern s8 g_lastPadUnplugged[2]; /* and in the last frame */
 
 /* Callbacks filled in by func_8005D800. */
 extern void (*D_8011B774[])(); /* the same, by Object.unk93 */
@@ -104,7 +104,7 @@ typedef struct {
     void *unkB0;
 } SceneData;
 
-extern SceneData *D_800DE904;
+extern SceneData *g_sceneData;
 
 /* Functions of other areas. */
 void func_8003083C(Object *object, s32 direction);
@@ -125,23 +125,23 @@ void func_80059338(void);
 void func_8005944C(void);
 void func_8005F1D0(s32 x, s32 y, s32 width, s32 height);
 
-void func_8005CCB0(void);
-void func_8005CCEC(void);
-void func_8005CD84(SfxBank *bank, s32 program, u32 voice, s32 ratio);
-s32 func_8005CF68(SfxBank *bank, s32 program, s32 volume, s32 frequency);
-void func_8005D0C8(SfxBank *bank, s32 program, u32 voice);
+void StopAllSfx(void);
+void ResumeSfx(void);
+void SetSfxPitch(SfxBank *bank, s32 program, u32 voice, s32 ratio);
+s32 StartBankSfx(SfxBank *bank, s32 program, s32 volume, s32 frequency);
+void StopSfx(SfxBank *bank, s32 program, u32 voice);
 s8 func_8005D2F0(Object *object, s32 arg1);
-void func_8005D34C();
-void func_8005D5C8();
+void UpdateEventObject();
+void UpdateCounterObject();
 void func_8005D8BC(void);
 void func_8005DB14(void);
-void func_8005DB54(void);
+void FreeCommonFiles(void);
 void func_8005DB8C(void);
-void func_8005DB94(Object *object);
+void FadeOutObject(Object *object);
 void func_8005DC6C();
-void func_8005DDEC(void);
-void func_8005DCCC(Object *object);
-void func_8005DE80(Object *object);
+void LoadSurfaceEffects(void);
+void UpdateAttachedEffect(Object *object);
+void DropSurfaceEffect(Object *object);
 s32 func_8005DC64(void);
 
 #endif

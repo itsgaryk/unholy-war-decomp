@@ -27,7 +27,7 @@ extern SheetRef D_8011BF78;
 extern char D_800DDCA8[]; /* "Exit" */
 extern char D_800DDCB0[]; /* "Select" */
 extern char D_800DDCB8[]; /* "Accept" */
-extern s32 D_800DE994;
+extern s32 g_drawColor;
 extern s32 D_800DE998;
 extern s32 D_800DE9A8;
 

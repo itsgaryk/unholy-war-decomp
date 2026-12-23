@@ -159,7 +159,7 @@ placed:
 
         if ((object->flags & 0x430) == 0x10 &&
             (object->velocity.x != 0 || object->velocity.y != 0 || object->velocity.z != 0)) {
-            func_8005DE80(object);
+            DropSurfaceEffect(object);
         }
     }
     if (object->unk93 > 0) {
@@ -287,24 +287,24 @@ s32 func_8004E0F0(Object *object, Object *other)
             data = object->data;
             switch ((other->unk52 >> 2) & 0xF) {
             case 7:
-                return -((D_800DDD00[data->side->side] & 0x8000) != 0);
+                return -((g_playerButtons[data->side->side] & 0x8000) != 0);
             case 8:
-                return -((D_800DDD00[data->side->side] & 0x2000) != 0);
+                return -((g_playerButtons[data->side->side] & 0x2000) != 0);
             case 6: {
                 s32 pressed = 0;
 
-                if ((D_800DDD00[data->side->side] & D_800DE6BC[3]) &&
-                    !(D_800DDD08[data->side->side] & D_800DE6BC[3])) {
+                if ((g_playerButtons[data->side->side] & D_800DE6BC[3]) &&
+                    !(g_lastPlayerButtons[data->side->side] & D_800DE6BC[3])) {
                     pressed = -!(data->flags & 0x40000);
                 }
                 return pressed;
             }
             case 9:
-                return -((D_800DDD00[data->side->side] & 0x4000) != 0);
+                return -((g_playerButtons[data->side->side] & 0x4000) != 0);
             case 10:
-                return -((D_800DDD00[data->side->side] & 0x1000) != 0);
+                return -((g_playerButtons[data->side->side] & 0x1000) != 0);
             case 5:
-                return -((D_800DDD00[data->side->side] &
+                return -((g_playerButtons[data->side->side] &
                           (D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2])) != 0);
             }
         }
@@ -364,7 +364,7 @@ void func_8004E66C(MoverData *data, s8 active)
     MoverChange *change;
     s32 i;
 
-    func_80098F48((u8 *)totals, 0, sizeof(data->totals));
+    FillData((u8 *)totals, 0, sizeof(data->totals));
     if (!active) {
         data->totals[2] = 0x1000;
         return;
@@ -930,9 +930,9 @@ void func_80050B24(Object *object, Contact *contact, s32 damage, s32 speed)
         } else {
             effect->position = object->lastPosition;
         }
-        effect->position.x += (func_8005BAE0() & 0x1FFF) - 0x1000;
-        effect->position.y += (func_8005BAE0() & 0x1FFF) - 0x1000;
-        effect->position.z += (func_8005BAE0() & 0x1FFF) - 0x1000;
+        effect->position.x += (NextRandom() & 0x1FFF) - 0x1000;
+        effect->position.y += (NextRandom() & 0x1FFF) - 0x1000;
+        effect->position.z += (NextRandom() & 0x1FFF) - 0x1000;
         effect->lastPosition = effect->position;
         effect->unk74 = effect->unk76 = effect->unk78 = effect->unk7A = 0x180;
         effect->velocity.x = effect->position.x - from.x;
@@ -1231,7 +1231,7 @@ Object *func_800518CC(Object *object)
         if (object == NULL) {
             return NULL;
         }
-        func_80098FE8((u8 *)object, (u8 *)old, old->size);
+        CopyData((u8 *)object, (u8 *)old, old->size);
         object->flags &= ~2;
         if (object->unk60 != NULL) {
             object->unk60 = MOVED(void *, old->unk60);
@@ -1337,8 +1337,8 @@ Object *func_800518CC(Object *object)
     if (object->flags & 0x2000000) {
         return PushObject(&D_800DE9C8, object);
     }
-    object->next = D_800DE988->objects;
-    D_800DE988->objects = object;
+    object->next = g_world->objects;
+    g_world->objects = object;
     return object;
 }
 

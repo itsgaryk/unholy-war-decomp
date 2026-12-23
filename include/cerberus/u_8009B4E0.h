@@ -102,6 +102,6 @@ extern Tint *D_800DE8DC;  /* added to the colour of every image, unless NULL */
 extern s16 D_800C90FE;    /* first row of the banks of kind 3 */
 
 void func_80040348(BankImage *image);
-void func_8009B4E0(LoadedBank *bank, s32 base, s32 kind);
+void RelocateImageBank(LoadedBank *bank, s32 base, s32 kind);
 
 #endif

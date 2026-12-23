@@ -61,7 +61,7 @@ void func_80047E24(Object *object, Object *source);
 Summon *func_80048090(s32 side, s32 kind);
 void func_8004822C(Summon *summon);
 void func_80048330(Object *object);
-/* func_8009D514 is in u_8009D0BC.h. */
+/* StopBankSfx is in u_8009D0BC.h. */
 
 void func_8004C084(Object *object);
 extern u8 D_800C5F7C[6][4]; /* the corners of each side of a box (func_80049C44) */

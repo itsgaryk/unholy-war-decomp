@@ -4,12 +4,12 @@
 #include "types.h"
 
 
-extern s32 D_800DE88C;
+extern s32 g_timerEvent;
 
 
 s32 func_8009F800(void);
-void func_8009D6A8(void);
-void func_8009D724(void);
-void func_8009D770(void);
+void StartTimer(void);
+void StopTimer(void);
+void ResetOverlayList(void);
 
 #endif

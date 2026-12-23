@@ -18,11 +18,11 @@ typedef struct {
     s32 groups[6];
 } Model;
 
-extern s32 D_800DE870;
+extern s32 g_imageBankKind;
 
-void func_8009CAB8(s32 arg0, s32 arg1);
-void func_8009CAF4(Object *object, ImageBank *bank);
-void func_8009CB14(s32 *offsets, Model **models, s32 count);
-Object *func_8009CBC0(void);
+void RelocateImageBankAs(s32 arg0, s32 arg1);
+void RelocateObjectFile(Object *object, ImageBank *bank);
+void RelocateModels(s32 *offsets, Model **models, s32 count);
+Object *LoadNextObject(void);
 
 #endif

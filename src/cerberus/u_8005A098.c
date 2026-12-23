@@ -99,7 +99,7 @@ __inline__ void func_8005A4E4(SoundEmitter *emitter)
     s32 voice = emitter->voice;
     s32 channel;
 
-    channel = func_8005C72C(sample, (voice >> 16) & 0x3FFF, (voice >> 8) & 0xFF, sample->frequency,
+    channel = PlaySfxAt(sample, (voice >> 16) & 0x3FFF, (voice >> 8) & 0xFF, sample->frequency,
                             &emitter->position, emitter->unk5A << 5, voice & 0xFF, 1, 1) &
               0xFF;
     emitter->voice = (emitter->voice & ~0xFF) | channel;
@@ -109,8 +109,8 @@ __inline__ void func_8005A5A4(SoundEmitter *emitter)
 {
     u32 voice = (u8)emitter->voice;
 
-    if ((s8)func_8005C32C(SoundSample(emitter), voice)) {
-        func_8009D450(voice);
+    if ((s8)IsSamplePlaying(SoundSample(emitter), voice)) {
+        KeyOffVoice(voice);
     }
     emitter->voice |= 0xFF;
 }
@@ -152,7 +152,7 @@ void func_8005A74C(SoundEmitter *emitter, s32 time)
         }
         if (((emitter->sound >> 12) & 0xF) != 1 || (emitter->flags & 0x81) || (emitter->unk52 & 1)) {
             emitter->unk5C = 0xFFFF0000;
-        } else if (D_800DE988->unk52 & 1) {
+        } else if (g_world->unk52 & 1) {
             emitter->unk5C = 0;
             if (emitter->next == NOT_LISTED) {
                 emitter->next = D_800DE780;
@@ -180,7 +180,7 @@ void func_8005A864(void)
         } while (--count != 0);
         D_800DE8C4 = 0;
     }
-    for (emitter = (SoundEmitter *)D_800DE988->unk84; emitter != NULL; emitter = next) {
+    for (emitter = (SoundEmitter *)g_world->unk84; emitter != NULL; emitter = next) {
         HitSphere sphere;
         SoundEmitter *other;
         s8 changed;
@@ -196,7 +196,7 @@ void func_8005A864(void)
         emitter->unk52 &= ~0x40;
         sphere.position = emitter->position;
         sphere.radius = emitter->unk5A << 5;
-        for (other = D_800DE988->unk68[4]; other != NULL; other = other->unk00) {
+        for (other = g_world->unk68[4]; other != NULL; other = other->unk00) {
             if (other->flags & 0x81) {
                 continue;
             }
@@ -267,7 +267,7 @@ finish:
                 if (!(emitter->unk52 & 1)) {
                     wait = (emitter->sound >> 16) & 0xFF;
                     if ((emitter->unk52 & 2) && wait != 0) {
-                        wait = func_8005BAE0() % (wait * 15);
+                        wait = NextRandom() % (wait * 15);
                         if (wait != 0) {
                             repeats = 0;
                             goto finish;
@@ -296,14 +296,14 @@ finish:
                                 s32 half = ((volume - 1) & 0xFFF) >> 1;
 
                                 if (half != 0) {
-                                    volume -= func_8005BAE0() % half;
+                                    volume -= NextRandom() % half;
                                 }
                             }
                             pan = (emitter->voice >> 8) & 0xFF;
                             if (pan == 0) {
                                 /* The loop, probably a macro, is needed for the match. */
                                 do {
-                                    func_8005C384(&emitter->position, emitter->unk5A << 5,
+                                    GetSfxVolumeAndPan(&emitter->position, emitter->unk5A << 5,
                                                   volume > 0x1000 ? &level : NULL, &pan);
                                 } while (0);
                                 if (volume > 0x1000) {
@@ -314,7 +314,7 @@ finish:
                                     volume = (level * (volume - 0x1000)) >> 12;
                                 }
                             }
-                            volume = (volume * D_800C9FB0) >> 12;
+                            volume = (volume * g_sfxVolume) >> 12;
                             if (volume != 0) {
                                 SfxSample *sample = SoundSample(emitter);
                                 u32 frequency = 0;
@@ -325,10 +325,10 @@ finish:
                                     frequency = sample->frequency;
                                     quarter = frequency >> 2;
                                     if (quarter != 0) {
-                                        frequency += func_8005BAE0() % quarter - (frequency >> 3);
+                                        frequency += NextRandom() % quarter - (frequency >> 3);
                                     }
                                 }
-                                func_8005C068(sample, NULL, frequency, volume, pan, 1);
+                                QueueSfx(sample, NULL, frequency, volume, pan, 1);
                             }
                         }
                     }
@@ -343,7 +343,7 @@ finish:
 void func_8005AFEC(s32 colour)
 {
     D_800DE9BD = FADE_STEPS;
-    D_800DE9C0 = colour;
+    g_fadeColor = colour;
     D_800DE9BC = 2;
 }
 
@@ -352,10 +352,10 @@ void func_8005B010(void)
     if (D_800DE9BD != 0) {
         D_800DE9BD--;
         D_800DE9BE = (D_800DE9BD << 12) / FADE_STEPS;
-        if (D_800DE9C0 == 0) {
-            func_80098B2C(0, 0xF00140, D_800DE9BE | 0x30000, 0xFFFFFF);
+        if (g_fadeColor == 0) {
+            DrawRect(0, 0xF00140, D_800DE9BE | 0x30000, 0xFFFFFF);
         } else {
-            func_80098B2C(0, 0xF00140, D_800DE9BE | 0x20000, D_800DE9C0);
+            DrawRect(0, 0xF00140, D_800DE9BE | 0x20000, g_fadeColor);
         }
     } else {
         D_800DE9BC = 0;
@@ -366,7 +366,7 @@ void func_8005B010(void)
 void func_8005B0D4(void)
 {
     if ((s8)func_8005E2E4()) {
-        func_8005CA00();
+        FlushSfxQueue();
         return;
     }
     D_800DE77C = 0;
@@ -380,23 +380,23 @@ void func_8005B0D4(void)
     }
     if (g_flags2 & 0x180000C) {
         if (g_flags2 & 0x800004) {
-            func_8009646C();
+            UpdateSaveGameScreen();
         } else if (g_flags2 & 0x1000008) {
-            func_80095D20();
+            UpdateLoadGameScreen();
         }
         g_flags2 &= ~0x1800000;
         return;
     }
     if (g_flags2 & 0x1800) {
-        func_8008E360(2);
+        UpdatePictureChoice(2);
         g_flags2 &= ~0x1000;
         return;
     }
     if (g_flags & 0x10000000) {
-        func_8009A58C();
+        FadeOutMusic();
         func_80037710(0);
         g_flags &= ~0x10000000;
-        func_80038560();
+        ResetSceneLoad();
         g_flags |= 0x10040;
     }
     if (g_flags & 0x400000) {
@@ -405,14 +405,14 @@ void func_8005B0D4(void)
         func_8003E730();
     }
     if (D_800DE9BC == 1) {
-        func_800992E4();
-        func_80099834(0x1000);
-        if (D_800DE9C0 == 0) {
-            func_80098B2C(0, 0xF00140, D_800DE9BE | 0x30000, 0xFFFFFF);
+        BeginFrame();
+        CopyShownFrame(0x1000);
+        if (g_fadeColor == 0) {
+            DrawRect(0, 0xF00140, D_800DE9BE | 0x30000, 0xFFFFFF);
         } else {
-            func_80098B2C(0, 0xF00140, D_800DE9BE | 0x20000, D_800DE9C0);
+            DrawRect(0, 0xF00140, D_800DE9BE | 0x20000, g_fadeColor);
         }
-        func_800993E4();
+        EndFrame();
         return;
     }
     if (g_flags & 0x40) {
@@ -438,18 +438,18 @@ void func_8005B0D4(void)
     }
     if (g_flags & 0x10000) {
         func_8003427C();
-        if ((s8)func_8003856C(D_800DE9AC) && !(g_flags & 0x400000)) {
-            if (D_800DE9AC >= 200) {
+        if ((s8)LoadScene(g_levelId) && !(g_flags & 0x400000)) {
+            if (g_levelId >= 200) {
                 g_flags = (g_flags | 2) & ~0x40000;
-            } else if (D_800DE9AC >= 100 && D_800DE9AC < 200) {
+            } else if (g_levelId >= 100 && g_levelId < 200) {
                 g_flags |= 0x2000000;
             }
             g_flags = (g_flags | 0x1020) & 0xFFFEDFFF;
-            D_800DE9B4->unk52 &= ~1;
+            g_levelPackage->unk52 &= ~1;
             if (D_800DDD30 != 0 && !(g_flags & 0x40002)) {
                 func_80031210(0);
                 D_800DE9BD = FADE_STEPS;
-                D_800DE9C0 = 0;
+                g_fadeColor = 0;
                 D_800DE9BC = 2;
             }
             if (g_flags & 0x8000000) {
@@ -461,7 +461,7 @@ void func_8005B0D4(void)
         g_flags = (g_flags & ~0x1000000) | 0x20;
     }
     if (g_flags & 0x20) {
-        D_800DE988 = D_800DE9B4;
+        g_world = g_levelPackage;
         func_80034544();
         D_80124830 = func_8005BAC0;
         D_80124834 = func_8005BA58;
@@ -472,7 +472,7 @@ void func_8005B0D4(void)
     STACK_FROM_SCRATCHPAD();
     func_8005A864();
     func_80038F14();
-    func_8005CA00();
+    FlushSfxQueue();
     func_80021CC8();
     g_time++;
     if (!(g_flags & 0x49C1BEE0) && !(g_flags2 & 0x7C0000)) {
@@ -491,9 +491,9 @@ void func_8005B718(void)
 {
     s32 x;
 
-    func_80098D6C(0);
+    FillScreen(0);
     if (D_800DE784 == 0) {
-        D_800DE786 = func_8005CF68(D_800DE8BC, 2, -1, -1);
+        D_800DE786 = StartBankSfx(D_800DE8BC, 2, -1, -1);
     }
     if (++D_800DE784 < 30) {
         x = D_800DE784 * 260 / 30 - 100;
@@ -501,14 +501,14 @@ void func_8005B718(void)
         x = 160;
     }
     func_8009D7E8();
-    func_800986F0((x & 0xFFFF) | 0x780000, (s32)D_800DDCF4, 1, (s32)D_8011BF38);
+    DrawString((x & 0xFFFF) | 0x780000, (s32)D_800DDCF4, 1, (s32)g_fontSheets);
     if (D_800DE784 >= 31) {
         if (D_800DE784 < 60) {
             x = -((D_800DE784 - 30) * 260) / 30 + 420;
         } else {
             x = 160;
         }
-        func_800986F0((x & 0xFFFF) | 0x840000, func_80038504(D_800DE9AC), 1, (s32)D_8011BF38);
+        DrawString((x & 0xFFFF) | 0x840000, func_80038504(g_levelId), 1, (s32)g_fontSheets);
     }
 }
 
@@ -517,10 +517,10 @@ void func_8005B874(void)
     s32 i;
     Camera *window;
 
-    for (i = 0, window = D_80124764; i < 1; i++, window++) {
-        D_800DDD58 = window;
+    for (i = 0, window = g_cameras; i < 1; i++, window++) {
+        g_drawCamera = window;
         if (D_800DE9BC == 3) {
-            func_80099834(D_800DE9BE);
+            CopyShownFrame(D_800DE9BE);
         } else if (window->unkD0 != NULL) {
             window->unkD0(window);
         }
@@ -532,7 +532,7 @@ void func_8005B874(void)
             if (!(g_flags & 0x40000)) {
                 D_800DE784 = 0;
                 if (D_800DE786 != -1) {
-                    func_8005D0C8(D_800DE8BC, 2, D_800DE786);
+                    StopSfx(D_800DE8BC, 2, D_800DE786);
                     D_800DE786 = -1;
                 }
             }
@@ -544,10 +544,10 @@ void func_8005B874(void)
             if (D_800DE9BD != 0) {
                 D_800DE9BD--;
                 D_800DE9BE = (D_800DE9BD << 12) / FADE_STEPS;
-                if (D_800DE9C0 == 0) {
-                    func_80098B2C(0, 240 << 16 | 320, D_800DE9BE | 0x30000, 0xFFFFFF);
+                if (g_fadeColor == 0) {
+                    DrawRect(0, 240 << 16 | 320, D_800DE9BE | 0x30000, 0xFFFFFF);
                 } else {
-                    func_80098B2C(0, 240 << 16 | 320, D_800DE9BE | 0x20000, D_800DE9C0);
+                    DrawRect(0, 240 << 16 | 320, D_800DE9BE | 0x20000, g_fadeColor);
                 }
             } else {
                 D_800DE9BC = 0;
@@ -561,8 +561,8 @@ void func_8005BA58(void)
     s32 first;
 
     func_800394C8(NULL, 0, -1, -1, NULL);
-    first = func_80038CA0(&D_800DE988->unkA8);
-    func_80098E50(first, func_80038CA0(&D_800DE988->unkB0));
+    first = func_80038CA0(&g_world->unkA8);
+    DrawViewportGradient(first, func_80038CA0(&g_world->unkB0));
 }
 
 void func_8005BAC0(void)

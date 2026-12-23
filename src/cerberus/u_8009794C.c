@@ -6,17 +6,17 @@
 #include "u_8009CC78.h"
 #include "u_80099EA8.h"
 
-volatile s32 D_800DE700; /* HW: set by the interrupt of the movie decoder */
-static ScreenPoint D_800DE704[2]; /* where each of the two frame buffers starts */
-u16 D_800DE81C;
-u16 D_800DE820;
-u16 D_800DE824;
-u16 D_800DE828;
-u8 D_800DE82C;
-u8 D_800DE830;
-u32 *D_800DE834;
-u32 *D_800DE838;
-static RECT D_800DE83C; /* the slice of the picture that is being decoded */
+volatile s32 g_movieFrameDone; /* HW: set by the interrupt of the movie decoder */
+static ScreenPoint g_movieOrigins[2]; /* where each of the two frame buffers starts */
+u16 g_movieWidth;
+u16 g_movieHeight;
+u16 g_movieX;
+u16 g_movieY;
+u8 g_movieBuffer;
+u8 g_movieCodeBuffer;
+u32 *g_movieSlice;
+u32 *g_movieFrameData;
+static RECT g_movieSliceRect; /* the slice of the picture that is being decoded */
 
 INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_8009794C", D_8001C150);
 
@@ -27,35 +27,35 @@ void func_8009794C(void)
 }
 
 /* The memory card library calls this when a command ends. */
-void func_80097974(u8 arg0, u8 arg1)
+void OnCardCommandDone(u8 arg0, u8 arg1)
 {
-    D_800E0AF8.flags |= CARD_ANSWERED;
-    D_800E0AF8.event = arg0;
-    D_800E0AF8.result = arg1;
+    g_cardMenu.flags |= CARD_ANSWERED;
+    g_cardMenu.event = arg0;
+    g_cardMenu.result = arg1;
 }
 
 /* Called when the decoder has finished a slice: draws it and starts the next one, until the frame
  * is complete. */
-void func_8009799C(void)
+void OnMovieSliceDecoded(void)
 {
     if (D_8011BFC8 != 0) {
         StCdInterrupt();
         D_8011BFC8 = 0;
     }
-    if (D_800DE700 == 0) {
+    if (g_movieFrameDone == 0) {
         DrawSync(0);
-        LoadImage(&D_800DE83C, D_800DE834);
-        D_800DE83C.y += D_800DE820;
-        if (D_800DE83C.y == D_800DE820 + (D_800DE704[D_800DE82C].y + D_800DE828)) {
-            D_800DE83C.y = D_800DE704[D_800DE82C].y;
-            D_800DE83C.x += 0x18;
-            if (D_800DE83C.x == D_800DE704[D_800DE82C].x + ((D_800DE81C * 3) >> 1) + D_800DE824) {
-                D_800DE700 = 1;
-                D_800DE83C.x = D_800DE704[(D_800DE82C + 1) & 1].x + D_800DE824;
+        LoadImage(&g_movieSliceRect, g_movieSlice);
+        g_movieSliceRect.y += g_movieHeight;
+        if (g_movieSliceRect.y == g_movieHeight + (g_movieOrigins[g_movieBuffer].y + g_movieY)) {
+            g_movieSliceRect.y = g_movieOrigins[g_movieBuffer].y;
+            g_movieSliceRect.x += 0x18;
+            if (g_movieSliceRect.x == g_movieOrigins[g_movieBuffer].x + ((g_movieWidth * 3) >> 1) + g_movieX) {
+                g_movieFrameDone = 1;
+                g_movieSliceRect.x = g_movieOrigins[(g_movieBuffer + 1) & 1].x + g_movieX;
                 return;
             }
         }
-        DecDCTout(D_800DE834, D_800DE820 * 0xC);
+        DecDCTout(g_movieSlice, g_movieHeight * 0xC);
     }
 }
 
@@ -93,7 +93,7 @@ static __inline__ void ClearScreen(u8 red, u8 green, u8 blue)
 
 /* Plays a movie, then clears the screen to the colour. Start or the cross button ends it
  * early: at once with skip set, or else only after five seconds. skip is 2 once a button has. */
-void func_80097AD8(s32 index, s32 color, s8 skip)
+void PlayMovie(s32 index, s32 color, s8 skip)
 {
     u8 param[4];
     CdlFILE file;
@@ -111,7 +111,7 @@ void func_80097AD8(s32 index, s32 color, s8 skip)
     s32 y;
     s32 i;
 
-    if (func_8009CEE8(&file, D_800CA0C0[index].name)) {
+    if (FindDiscFile(&file, g_movies[index].name)) {
         ResetGraph(3);
         SetDefDispEnv(&disp[0], 0, 0, 0x140, 0xF0);
         SetDefDispEnv(&disp[1], 0, 0xF0, 0x140, 0xF0);
@@ -120,45 +120,45 @@ void func_80097AD8(s32 index, s32 color, s8 skip)
         disp[0].isinter = 0;
         disp[1].isinter = 0;
         ClearScreen(0, 0, 0);
-        PutDispEnv(&disp[D_800DE82C]);
+        PutDispEnv(&disp[g_movieBuffer]);
         SET_CD_VOLUME(CD_VOLUME);
-        ring = (u32 *)D_800DE9A4;
+        ring = (u32 *)g_loadBuffer;
         vlc[0] = ring + RING_WORDS;
         vlc[1] = vlc[0] + CODE_WORDS;
         frame = 0;
-        D_800DE834 = vlc[1] + CODE_WORDS;
+        g_movieSlice = vlc[1] + CODE_WORDS;
         DecDCTReset(0);
-        DecDCToutCallback(func_8009799C);
+        DecDCToutCallback(OnMovieSliceDecoded);
         StSetRing(ring, RING_WORDS / 0x200);
         StSetStream(1, 1, 0xFFFFFFF, 0, 0);
         while (CdControl(0x15, (u8 *)&file.pos, NULL) == 0) {
         }
         while (CdRead2(0x1C0) == 0) {
         }
-        while (StGetNext(&D_800DE838, (u32 **)&header) != 0) {
+        while (StGetNext(&g_movieFrameData, (u32 **)&header) != 0) {
         }
         width = header->width;
         height = header->height;
         x = (0x140 - width) / 2 * 3 / 2;
         y = (0xF0 - height) / 2;
-        D_800DE83C.w = 0x18;
-        D_800DE704[1].y = y + 0xF0;
-        D_800DE704[0].y = y;
-        D_800DE83C.h = height;
-        D_800DE83C.x = D_800DE704[D_800DE82C].x + x;
-        D_800DE81C = width;
-        D_800DE824 = x;
-        D_800DE820 = height;
-        D_800DE828 = y;
-        DecDCTvlc(D_800DE838, vlc[D_800DE830]);
-        StFreeRing(D_800DE838);
+        g_movieSliceRect.w = 0x18;
+        g_movieOrigins[1].y = y + 0xF0;
+        g_movieOrigins[0].y = y;
+        g_movieSliceRect.h = height;
+        g_movieSliceRect.x = g_movieOrigins[g_movieBuffer].x + x;
+        g_movieWidth = width;
+        g_movieX = x;
+        g_movieHeight = height;
+        g_movieY = y;
+        DecDCTvlc(g_movieFrameData, vlc[g_movieCodeBuffer]);
+        StFreeRing(g_movieFrameData);
         end = VSync(-1) + 300;
         do {
-            D_800DE83C.y = D_800DE704[D_800DE82C].y;
-            D_800DE700 = 0;
-            DecDCTin(vlc[D_800DE830], 3);
-            DecDCTout(D_800DE834, D_800DE820 * 0xC);
-            while (StGetNext(&D_800DE838, (u32 **)&header) != 0) {
+            g_movieSliceRect.y = g_movieOrigins[g_movieBuffer].y;
+            g_movieFrameDone = 0;
+            DecDCTin(vlc[g_movieCodeBuffer], 3);
+            DecDCTout(g_movieSlice, g_movieHeight * 0xC);
+            while (StGetNext(&g_movieFrameData, (u32 **)&header) != 0) {
             }
             jump = header->frameCount - frame;
             if (jump < 0) {
@@ -169,39 +169,39 @@ void func_80097AD8(s32 index, s32 color, s8 skip)
                 break;
             }
             frame = header->frameCount;
-            DecDCTvlc(D_800DE838, vlc[1 - D_800DE830]);
-            StFreeRing(D_800DE838);
+            DecDCTvlc(g_movieFrameData, vlc[1 - g_movieCodeBuffer]);
+            StFreeRing(g_movieFrameData);
             /* BUG: the loop leaves timeout at -1 when it gives up, so the reset below is skipped */
             timeout = 2000000;
-            while (D_800DE700 == 0) {
+            while (g_movieFrameDone == 0) {
                 if (--timeout == -1) {
                     break;
                 }
             }
             if (timeout == 0) {
                 DecDCTReset(1);
-                D_800DE700 = 1;
-                D_800DE83C.x = D_800DE824;
+                g_movieFrameDone = 1;
+                g_movieSliceRect.x = g_movieX;
             }
-            D_800DE830 = 1 - D_800DE830;
+            g_movieCodeBuffer = 1 - g_movieCodeBuffer;
             VSync(0);
-            PutDispEnv(&disp[D_800DE82C]);
-            D_800DE82C = (D_800DE82C + 1) & 1;
+            PutDispEnv(&disp[g_movieBuffer]);
+            g_movieBuffer = (g_movieBuffer + 1) & 1;
             if (skip) {
-                func_8005D1B4(1);
-                if (((D_800DDD10[0] & 0x40) && !(D_800DDD18[0] & 0x40)) ||
-                    ((D_800DDD10[1] & 0x40) && !(D_800DDD18[1] & 0x40)) ||
-                    ((D_800DDD10[0] & 0x800) && !(D_800DDD18[0] & 0x800)) ||
-                    ((D_800DDD10[1] & 0x800) && !(D_800DDD18[1] & 0x800))) {
+                ReadControllers(1);
+                if (((g_padButtons[0] & 0x40) && !(g_lastPadButtons[0] & 0x40)) ||
+                    ((g_padButtons[1] & 0x40) && !(g_lastPadButtons[1] & 0x40)) ||
+                    ((g_padButtons[0] & 0x800) && !(g_lastPadButtons[0] & 0x800)) ||
+                    ((g_padButtons[1] & 0x800) && !(g_lastPadButtons[1] & 0x800))) {
                     skip = 2;
-                    D_800DE9C0 = 0;
+                    g_fadeColor = 0;
                     color = 0;
                     break;
                 }
             } else if (VSync(-1) >= end) {
                 skip = 1;
             }
-        } while (D_800CA0C0[index].lastFrame == -1 || frame < D_800CA0C0[index].lastFrame);
+        } while (g_movies[index].lastFrame == -1 || frame < g_movies[index].lastFrame);
         StUnSetRing();
         DecDCToutCallback(NULL);
         param[0] = 0x80;
@@ -226,6 +226,6 @@ void func_80097AD8(s32 index, s32 color, s8 skip)
         }
         param[0] = 0x80;
         CdControlB(0xE, param, NULL);
-        func_800991D4(0);
+        StartDisplay(0);
     }
 }

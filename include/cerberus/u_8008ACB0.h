@@ -20,7 +20,7 @@ extern s32 D_800DE650;
 extern s32 D_800DE684;
 extern s32 D_800DE8E8;
 
-s32 func_8009CED0(s32 index);
+s32 GetFileOffset(s32 index);
 
 extern s8 D_800DE808;
 extern s8 D_800DE800[4];

@@ -6,18 +6,18 @@
 #include "u_800634F0.h"
 #include "u_80071BFC.h"
 
-SceneData *D_800DE904;
+SceneData *g_sceneData;
 
 void func_80038610(void)
 {
-    if (D_800DE904 != NULL) {
+    if (g_sceneData != NULL) {
         if (g_flags & 2) {
             func_80078AB0();
         } else {
             func_80064870();
             func_80059208();
         }
-        D_800DE904 = NULL;
+        g_sceneData = NULL;
     }
 }
 
