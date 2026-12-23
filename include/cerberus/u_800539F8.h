@@ -48,7 +48,6 @@ typedef struct {
     s16 unk10;
 } FighterInfo;
 
-s8 func_8003A414(s32 side, s16 *health);
 void func_80057010(s32 side, FighterInfo *info);
 
 s32 func_80024AB8(Object *object, Object *other, s32 arg2);
@@ -71,7 +70,6 @@ void func_80055C3C(Object *object, WarriorData *data);
 void func_80055D54(Object *object);
 void func_800552C4(Object *object, WarriorData *data);
 void func_80055474(Object *object, WarriorData *data);
-void func_8003A538(s32 side, s16 *health);
 /* The handler of each character, called with an event number. */
 extern s32 (*D_800C9170[])(Object *object, s32 event, s32 arg);
 void func_8003E488(Object *object, s32 event);

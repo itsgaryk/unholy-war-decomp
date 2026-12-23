@@ -30,7 +30,7 @@ typedef struct {
     u8 unk84[0x2C];
     u8 unkB0[8]; /* g_flags and g_flags2 */
     u8 unkB8;
-    s8 unkB9;
+    u8 unkB9;
     s16 unkBA; /* g_unkBA */
     u8 unkBC[0xC];
     void *unkC8; /* $sp, while the stack is in this memory (func_8001FA94) */

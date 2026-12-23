@@ -15,10 +15,21 @@ typedef struct {
 
 typedef struct {
     TextureInfo *info;
-    s32 unk4;
+    u8 unk4;
+    u8 flags;      /* 2: play the palettes forwards and backwards */
+    u16 lastFrame; /* there are this many palettes behind the first */
     s32 unk8;
     u32 *colors;
 } Texture;
+
+/* Colours of a palette that move round, from `first` to `last` or the other way. */
+typedef struct {
+    s32 speed;
+    u8 first;
+    u8 last;
+    u8 position;
+    u8 unk07;
+} ColorCycle;
 
 extern s16 D_800C910C; /* first column of the palettes in video memory */
 extern s16 D_800C910E;

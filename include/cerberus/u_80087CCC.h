@@ -23,8 +23,6 @@ void func_80088104(void);
 
 /* Functions of other areas that no header declares yet. */
 void func_800342E8(void);
-void func_800386AC(s32 a);
-s16 func_800387F8(void);
 void func_80037EBC(s32 a);
 void func_80095CDC(s32 a);
 void func_8009646C(void);

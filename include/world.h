@@ -47,7 +47,7 @@ typedef struct {
 
 /* The piece of ground that Object.ground points to. It starts like any other ObjectNode. */
 typedef struct Ground {
-    ObjectNode *unk00;
+    struct Ground *unk00; /* the next one in World.grounds */
     ObjectNode *next;
     ObjectNode *child;
     u8 unk0C[0x14];
@@ -64,6 +64,9 @@ typedef struct Ground {
     GroundVertex *vertices;
     s32 unk60;
     s32 flags; /* with 0x12 set the vertices have to be rotated first */
+    Vec3 center;
+    u8 unk74[6];
+    s16 radius;
 } Ground;
 
 #define GROUND_LINKS(ground) ((FaceLink *)&(ground)->faces[(ground)->faceCount])
@@ -101,20 +104,37 @@ typedef struct Light {
     u8 unk0C[0x14];
     RotMatrix rotation;
     Vec3 position;
-    u8 unk40[0x10];
+    Vec3 unk40; /* taken off position */
+    u8 unk4C[4];
     u8 unk50;
     u8 nodeFlags;
     u8 unk52;
-    u8 unk53; /* kind */
-    s16 red;
-    s16 green;
-    s16 blue;
-    s16 directionX;
-    s16 directionY;
-    s16 directionZ;
-    u8 unk60[0x10];
+    u8 unk53; /* kind: 1 shines everywhere, 2 from its position */
+    u16 red;
+    u16 green;
+    u16 blue;
+    u16 shownRed; /* the same, as last taken over by func_80038F14 */
+    u16 shownGreen;
+    u16 shownBlue;
+    SVECTOR direction; /* as the camera sees it, but as loaded for kind 1 (func_80039ACC) */
+    s32 range;
+    s32 unk6C; /* closer to the end of the range than this, it fades out */
     Object *object; /* what it belongs to */
 } Light;
+
+/* Something with a model that stands in the level. It starts like an ObjectNode. */
+typedef struct Prop {
+    struct Prop *next;
+    u8 unk04[0x1C];
+    RotMatrix rotation;
+    Vec3 position;
+    u8 unk40[0x11];
+    u8 nodeFlags;
+    u8 unk52[0xE];
+    void *unk60;
+    s32 flags;
+    u16 radius;
+} Prop;
 
 /* What is drawn and updated each frame. It starts like an ObjectNode, for the camera. */
 typedef struct {
@@ -130,8 +150,8 @@ typedef struct {
     u8 unk52; /* 1: the scene has been started (func_80034544) */
     u8 unk53;
     u8 unk54[0xC];
-    ObjectNode *unk60;
-    Object *unk64;
+    Ground *grounds;
+    Prop *props;
     void *unk68[7]; /* lists of sound emitters, by kind? (func_80034544) */
     Object *unk84;
     u8 unk88[8];

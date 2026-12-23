@@ -4,16 +4,6 @@
 #include "sdk.h"
 #include "types.h"
 
-/* The rectangle that text is being written into. */
-typedef struct {
-    u8 unk0[0x28];
-    u16 x;
-    s16 y;
-    u16 width;
-    s16 height;
-} TextWindow;
-
-extern TextWindow *D_800DDD58;
 extern RECT D_800C90E4[];
 
 void func_80098B2C(s32 position, s32 size, u32 level, u32 color);

@@ -3,6 +3,7 @@
 
 #include "fixed.h"
 #include "sdk.h"
+#include "strategy.h"
 #include "types.h"
 
 /* A side of the space that a camera sees. The normal points inwards. */
@@ -30,7 +31,11 @@ typedef struct {
     u8 flags; /* 2: the thing tested last is in view */
     u8 unk01[3];
     View view;
-    u8 unk28[0x30];
+    u16 x; /* what it covers of the screen */
+    s16 y;
+    u16 width;
+    s16 height;
+    u8 unk30[0x28];
     Plane front;
     Plane left;
     Plane top;
@@ -77,6 +82,7 @@ typedef struct {
 } TrailEnds;
 
 extern Camera D_80124764[1];
+extern Camera *D_800DDD58; /* the one that is drawn for */
 extern MATRIX D_1F800084; /* in the scratchpad */
 
 s32 func_8001D090(Vec3 *position, s32 reach);

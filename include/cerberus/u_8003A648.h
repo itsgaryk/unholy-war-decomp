@@ -46,7 +46,6 @@ extern s32 D_800DE8D0; /* colour of the marked cell */
 extern s32 D_800DE758;
 
 /* Functions of other areas that no header declares yet. */
-void func_80038EB0(s32 a, s32 b);
 s32 func_80057E64(s32 side, s32 second);
 void func_80077E70(TeamUnit *unit, s32 side, s32 index);
 void func_800781D4(Object *object, s32 side, s32 index);
@@ -62,10 +61,8 @@ extern TeamUnit *D_8011BF0C[];
 extern Object *D_8011B724;
 extern void *D_800DE9B0; /* also in u_800821EC.h */
 s8 func_8003C8F4(Vec3 *position, MapPos *cell);
-s8 func_80035F58(Ground *ground, GroundFace *face, Vec3 *position);
 s8 func_8003BD90(MapPos *from, CellRef *to);
 void func_8003697C();
-void func_8003A264(Ground *ground, s16 face, GroundFace **faces);
 void func_8003B1B4(void);
 s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading);
 void func_8003BF1C(void);

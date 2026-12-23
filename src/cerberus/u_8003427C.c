@@ -2,6 +2,7 @@
 #include "u_8003427C.h"
 #include "u_8001D088.h"
 #include "u_80034748.h"
+#include "u_80038610.h"
 #include "u_80038CA0.h"
 #include "u_8004D55C.h"
 #include "u_8005242C.h"
@@ -94,6 +95,7 @@ void func_80034544(void)
 {
     SoundEmitter *emitter;
     Object *object;
+    Prop *prop;
     s32 i;
 
     if (!(D_800DE988->unk52 & 1)) {
@@ -109,8 +111,8 @@ void func_80034544(void)
                 }
             }
         }
-        for (object = D_800DE988->unk64; object != NULL; object = object->next) {
-            func_800350C4(object->unk60, 0);
+        for (prop = D_800DE988->props; prop != NULL; prop = prop->next) {
+            func_800350C4(prop->unk60, 0);
         }
         func_8002130C(D_800DE988, 0, 0x84);
         D_80124764[0].range = 0x7FFFF000;
