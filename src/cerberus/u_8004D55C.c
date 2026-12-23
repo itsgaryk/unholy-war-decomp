@@ -509,6 +509,7 @@ void func_8004ECD0(Object *object, MoverData *data, PushPart *part, Vec3 *step, 
             push.y = FixedMul(SCRATCHPAD->normal.vy, distance, 12);
             push.z = FixedMul(SCRATCHPAD->normal.vz, distance, 12);
         } else {
+            /* The match needs this loop: perhaps a macro. */
             do {
                 push.x = part->position.x - object->position.x;
                 push.y = part->position.y - object->position.y;
@@ -626,6 +627,7 @@ void func_8004F45C(Object *object, MoverData *data, Vec3 *step)
         if (change->kind == 6) {
             strength = Pull(object, change->source, &delta);
             if (strength != 0) {
+                /* The match needs this loop: perhaps a macro. */
                 do {
                     strength = FixedMul(strength, change->amount, 12);
                 } while (0);
@@ -734,6 +736,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
             friction = data->move.unk24;
             grip = data->move.unk28;
         }
+        /* The match needs this loop: perhaps a macro. */
         do {
             part = data->effects[4].unk00;
             if (part != NULL && IS_PART_ACTIVE(object, part)) {
@@ -744,6 +747,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
             }
         } while (0);
         maxSpeed = FixedMul(maxSpeed, slowed, 12);
+        /* The match needs this loop: perhaps a macro. */
         do {
             part = data->effects[3].unk00;
             if (part != NULL && IS_PART_ACTIVE(object, part)) {

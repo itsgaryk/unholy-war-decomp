@@ -404,7 +404,7 @@ Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range)
     Vec3 toItem;
     Vec3 toEnemy;
     Object *target;
-    s32 near;
+    s32 nearRange;
 
     if (chase->unk02 == 1 && chase->until > g_time && chase->target != NULL &&
         (chase->target->unk50 != 0 || !(chase->target->flags & 0x10) || data->unk400 != NULL)) {
@@ -412,9 +412,9 @@ Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range)
     } else {
         target = data->unk408;
         if (data->unk400 != NULL) {
-            near = range >> 1;
+            nearRange = range >> 1;
             if (target != NULL) {
-                if (data->unk3FC >= data->unk404 + near) {
+                if (data->unk3FC >= data->unk404 + nearRange) {
                     goto keep;
                 }
                 toItem.x = data->unk408->position.x - object->position.x;
@@ -437,16 +437,16 @@ Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range)
                     }
                 }
 keep:
-                near >>= 1;
+                nearRange >>= 1;
             } else {
 enemy:
-                if (data->unk3FC >= range || data->unk3FC >= (range + near) >> 1) {
+                if (data->unk3FC >= range || data->unk3FC >= (range + nearRange) >> 1) {
                     target = data->unk400;
                 } else {
                     target = NULL;
                 }
             }
-            if (data->unk3FC <= near ||
+            if (data->unk3FC <= nearRange ||
                 (target == NULL && data->mover.unk10 == 0 && object->ground != NULL &&
                  OBJECT_SECTOR(object) >= 0 &&
                  ((D_800DE988->level->sectors + OBJECT_SECTOR(object))->flags & 2))) {
@@ -796,6 +796,7 @@ void func_8002D78C(s32 time, KeyTrack *track, Vec3 *value)
         } while (time >= when);
         last = key - 1;
     }
+    /* The match needs this loop: perhaps a macro. */
     do {
         s32 t = func_8002D3B8(time, when, last->time, key->time, track->keys);
         u32 square = (u32)FixedMul(t, t, 12) >> 8;
@@ -1025,6 +1026,7 @@ void func_8002E79C(s32 time, KeyTrack *track, s16 *value)
         } while (time >= when);
         last = key - 1;
     }
+    /* The match needs this loop: perhaps a macro. */
     do {
         s32 t = func_8002D3B8(time, when, last->time, key->time, track->keys);
         u32 square = (u32)FixedMul(t, t, 12) >> 8;

@@ -398,17 +398,9 @@ void func_8003B394(void)
             D_800DE94C = D_8011C1C8.state.side;
             view = (MapView *)func_8003C714(D_8011C1C8.state.side);
             view->pitch = D_800C5DA4[view->pitchStep];
-            if (g_flags & 2) {
-                goal = view->distanceStep * (20 << 12) + (40 << 12);
-            } else {
-                goal = view->distanceStep * (20 << 12) + (20 << 12);
-            }
+            goal = DistanceGoal(view);
             view->distance = goal;
-            if (view->heightStep != 2) {
-                goal = view->heightStep == 1 ? 0x200 : 0x155;
-            } else {
-                goal = 0x400;
-            }
+            goal = HeightGoal(view);
             view->height = goal;
             D_80124764[0].view.heading = view->pitch;
             D_80124764[0].view.unk00 = view->height;
@@ -1121,6 +1113,7 @@ void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken)
     }
     func_8003C8F4(&unit->position, &pos);
     unit->health = 0;
+    /* The match needs this loop: perhaps a macro. */
     do {
         CellOwner *owner = &D_8011C1C8.state.owners[pos.x][MAP_ROW(&pos)];
 
@@ -1297,6 +1290,7 @@ void func_8003EAFC(MapPos *pos, s32 side, s32 index)
 /* The picture fades to a colour. The loop is needed for the match. */
 static __inline__ void StartFade(s32 colour)
 {
+    /* The match needs this loop: perhaps a macro. */
     do {
         D_800DE9BC = 1;
         D_800DE9C0 = colour;
@@ -1377,6 +1371,7 @@ void func_8003EBC8(void)
                     i += turn;
                     i &= 0xFFF;
                 }
+                /* The match needs this loop: perhaps a macro. */
                 do {
                     view.to.x =
                         (model->position.x + func_800572CC(D_8011C1C8.state.side)->position.x) >> 1;
@@ -1434,12 +1429,11 @@ void func_8003EBC8(void)
                 LevelFighters(model, other);
                 if ((g_flags & 2) && (model->nodeFlags & NODE_VISIBLE)) {
                     object = func_800572CC(other);
-                    do {
-                        ((WarriorData *)object->data)->flags |= 0x200000;
-                        object->ground = NULL;
-                        object->flags |= 0x100;
-                    } while (0);
+                    ((WarriorData *)object->data)->flags |= 0x200000;
+                    object->ground = NULL;
+                    object->flags |= 0x100;
                     object = func_800572CC(D_8011C1C8.state.side);
+                    /* The match needs this loop: perhaps a macro. */
                     do {
                         ((WarriorData *)object->data)->flags |= 0x200000;
                         object->ground = NULL;

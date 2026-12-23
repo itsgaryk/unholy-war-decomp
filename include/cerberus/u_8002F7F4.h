@@ -56,6 +56,23 @@ typedef struct {
     s16 height;
 } MapView;
 
+/* How far off and how high a view wants to be, by the steps that its player chose. */
+static __inline__ s32 DistanceGoal(MapView *view)
+{
+    if (g_flags & 2) {
+        return view->distanceStep * (20 << 12) + (40 << 12);
+    }
+    return view->distanceStep * (20 << 12) + (20 << 12);
+}
+
+static __inline__ s32 HeightGoal(MapView *view)
+{
+    if (view->heightStep != 2) {
+        return view->heightStep == 1 ? 0x200 : 0x155;
+    }
+    return 0x400;
+}
+
 extern s16 D_800C5DA4[6];
 
 void func_80030EF0(s32 side, MapView *view);
