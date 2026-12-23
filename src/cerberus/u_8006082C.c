@@ -1,4 +1,5 @@
 #include "common.h"
+#include "scratch.h"
 #include "frontend_imports.h"
 #include "u_80037384.h"
 #include "u_8005E2E4.h"
@@ -187,7 +188,7 @@ void func_800632F4(s32 player, s8 *list, s32 *values)
         state->characters[n++] = first++;
         state->count++;
     }
-    if (SCRATCH_FLAGS & 0x2000) {
+    if (g_scratch.flags2 & 0x2000) {
         if ((s32)list != 1) {
             state->flags |= 1 << n;
             state->characters[n] = 14;
@@ -195,7 +196,7 @@ void func_800632F4(s32 player, s8 *list, s32 *values)
             state->count++;
         }
     }
-    if (SCRATCH_FLAGS & 0x4000) {
+    if (g_scratch.flags2 & 0x4000) {
         if ((s32)list != 0) {
             state->flags |= 1 << n;
             state->characters[n] = 15;

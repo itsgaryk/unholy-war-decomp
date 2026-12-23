@@ -53,15 +53,17 @@ void func_8007EC44(s32 id)
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007ECE4);
 #else
-/* What is left: the scratchpad flags at 0x1F8000B0 need a named member in scratch.h; the
- * original loads and stores them by symbol, not through an address register. */
+/* What is left: the original loads and stores g_scratch.flags by symbol; this puts its address
+ * in a register. */
 void func_8007ECE4(void)
 {
     s32 sound;
+    s32 flags;
     s32 id;
 
     D_800DE634 = 0;
-    *(s32 *)&g_scratch.unk84[0xB0 - 0x84] = *(s32 *)&g_scratch.unk84[0xB0 - 0x84] & ~0x10;
+    flags = g_scratch.flags;
+    g_scratch.flags = flags & ~0x10;
     func_80034480();
     sound = 0;
     id = D_800DE648;

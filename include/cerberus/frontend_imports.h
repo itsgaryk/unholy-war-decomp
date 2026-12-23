@@ -27,8 +27,6 @@ typedef struct {
     u16 buttons;
 } PadState;
 
-/* In the scratchpad (1F800000). */
-#define SCRATCH_FLAGS (*(s32 *)0x1F8000B4)
 
 extern PadState *D_800E092C;
 extern u32 D_800DDD10; /* Guess: buttons held now */

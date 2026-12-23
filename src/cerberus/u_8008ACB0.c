@@ -1,4 +1,5 @@
 #include "common.h"
+#include "scratch.h"
 #include "frontend_imports.h"
 #include "u_8007EC44.h"
 #include "sdk.h"
@@ -65,7 +66,7 @@ u32 func_8008B52C(u32 previous)
             continue;
         }
         if (count != 14 && count != 16 && pick == 14) {
-            if (!(SCRATCH_FLAGS & 0x10000) || previous == 15) {
+            if (!(g_scratch.flags2 & 0x10000) || previous == 15) {
                 continue;
             }
             return 15;
@@ -145,17 +146,12 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008ACB0", func_8008B888);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008ACB0", func_8008BBB8);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008ACB0", func_8008DDAC);
-#else
-/* What is left: needs a named member at 0x1F8000B4 in scratch.h so the flags are loaded and
- * stored by symbol, not through an address register. */
 s32 func_8008DDAC(void)
 {
     s32 flags;
 
     func_8008BBB8();
-    if (*(s32 *)0x1F8000B0 & 0x40000000) {
+    if (g_scratch.flags & 0x40000000) {
         D_800DE808 = 0;
         return 1;
     }
@@ -170,9 +166,9 @@ s32 func_8008DDAC(void)
         }
         return 0;
     case 3:
-        flags = SCRATCH_FLAGS;
+        flags = g_scratch.flags2;
         if (flags & 0x20000) {
-            SCRATCH_FLAGS = flags | 0x0C000000;
+            g_scratch.flags2 = flags | 0x0C000000;
             func_8007ECE4();
         } else {
             func_8007ECE4();
@@ -196,6 +192,5 @@ s32 func_8008DDAC(void)
     D_800DE80C = 0;
     return 1;
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008ACB0", func_8008DFC8);
