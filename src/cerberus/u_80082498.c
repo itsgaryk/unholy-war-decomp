@@ -1,21 +1,77 @@
 #include "common.h"
+#include "u_80037384.h"
+#include "u_800539F8.h"
+#include "u_8005BAE0.h"
+#include "u_8005CCB0.h"
+#include "u_800821EC.h"
 #include "u_80082498.h"
+#include "u_80098270.h"
+#include "u_800991D4.h"
+#include "u_8009A3DC.h"
+#include "u_8009CAB8.h"
+#include "u_8009CC78.h"
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082498);
+/* Counts down the time of each button, and starts it for the ones that have just been pressed. */
+static __inline__ s8 UpdateTimers(s8 *timers, s32 now, s32 before)
+{
+    s32 pressed = 0;
+    u32 bit = 0x8000;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082510);
+    do {
+        if (*timers != 0) {
+            (*timers)--;
+        } else if ((now & bit) && !(before & bit)) {
+            *timers = 15;
+            pressed = 1;
+        }
+        bit >>= 1;
+        timers++;
+    } while (bit != 0);
+    return pressed;
+}
+
+s32 func_80082498(s32 index)
+{
+    s32 shown;
+
+    if (!(SCRATCHPAD->flags & 0x20000000)) {
+        s32 flags = SCRATCHPAD->flags2;
+        char *text;
+
+        D_800E09A8.kind = 0;
+        D_800E09A8.unk14 = 0;
+        text = D_800C9DF0[index];
+        SCRATCHPAD->flags2 = flags | 2;
+        func_800821EC(text);
+        shown = 1;
+    } else {
+        shown = 0;
+    }
+    return shown;
+}
+
+void func_80082510(s32 index, s32 kind, s8 *answer)
+{
+    D_800E09A8.kind = 2;
+    D_800E09A8.unk0A = kind;
+    D_800E09A8.unk14 = (s32)answer;
+    SCRATCHPAD->flags |= 0x20000000;
+    SCRATCHPAD->flags2 &= ~2;
+    *answer = -1;
+    func_800821EC(D_800C9DF0[index]);
+}
 
 s32 func_80082598(void)
 {
     s32 result = 0;
 
     if (SCRATCHPAD->flags & 0x20000000) {
-        result = D_800E09B1 == 2;
+        result = D_800E09A8.kind == 2;
     }
     return result;
 }
 
-s32 func_800825CC(s32 index)
+char *func_800825CC(s32 index)
 {
     return D_800C9DF0[index];
 }
@@ -26,81 +82,162 @@ void func_800825E8(void)
     SCRATCHPAD->flags2 &= ~2;
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082624);
+#else
+/* What is left: how the four input bits are combined (12 words). The original adds 0xF000 to the
+ * last one first. */
+s32 func_80082624(s8 *timers, s32 side)
+{
+    s32 pressed;
+    s32 react;
+    s32 mask = 0xF000 | D_800DE6BC[3];
+
+    mask |= D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2];
+    pressed = UpdateTimers(timers, D_800DDD00[side] & mask, D_800DDD08[side] & mask);
+    if (pressed) {
+        react = (u32)func_8005BAE0() % 5 == 0;
+    } else {
+        react = 0;
+    }
+    return react;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082724);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800829D8);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082A88);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082D90);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_8008310C);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80083788);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800837B0);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80083840);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800838E8);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80083920);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80083ADC);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80083B68);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80083BBC);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80084418);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800847C8);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800856C8);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80085B4C);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_8008675C);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800869F4);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800879C0);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80087CCC);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80088050);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80088104);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_8008824C);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800887C4);
-
-void func_80089398(Object *object)
+void func_800829D8(HitLog *log, s32 side, s32 x)
 {
-    if (object != NULL) {
-        HeldObject *held = ((WarriorData *)object->data)->unk4C0;
-        Object *other = held->object;
+    log->used |= 1 << log->next;
+    log->marks[log->next].side = side;
+    if (side == 0) {
+        x -= 2;
+    } else {
+        x += 2;
+    }
+    log->marks[log->next].x = x * 5;
+    log->marks[log->next].frame = 0;
+    log->next++;
+    if (log->next == 8) {
+        log->next = 0;
+    }
+}
 
-        if (other != NULL) {
-            other->nodeFlags |= NODE_DELETE;
-            held->object = NULL;
+void func_80082A88(Widget *unused)
+{
+    Picture *picture;
+
+    if (D_800C9F84.time > 60) {
+        func_8004045C(&D_800C9F84.sheets[D_800C9F84.current], 0, &picture);
+        if (D_800C9F84.time < 75) {
+            s32 level = ((D_800C9F84.time - 60) << 12) / 15;
+
+            D_800DE994 = GREY((u32)(level * 0x80) >> 12);
+            func_80098270(XY(123, 29), 0, (s32)picture, 3);
+            func_80098270(XY(123, 31), 0, (s32)picture, 3);
+            func_80098270(XY(125, 29), 0, (s32)picture, 3);
+            func_80098270(XY(125, 31), 0, (s32)picture, 3);
+            D_800DE994 = RGB((u32)(level * 0x60) >> 12, (u32)(level * 0xB0) >> 12,
+                             (u32)(level * 0xB0) >> 12);
+            func_80098270(XY(124, 30), 0, (s32)picture, 2);
+        } else {
+            Picture *button;
+            s32 value; /* a level of grey, then the position of the text */
+
+            D_800DE994 = 0x80808080;
+            func_80098270(XY(123, 29), 0, (s32)picture, 3);
+            func_80098270(XY(123, 31), 0, (s32)picture, 3);
+            func_80098270(XY(125, 29), 0, (s32)picture, 3);
+            func_80098270(XY(125, 31), 0, (s32)picture, 3);
+            D_800DE994 = 0x8060B0B0;
+            func_80098270(XY(124, 30), 0, (s32)picture, 2);
+            D_800DE994 = 0;
+            if (D_800C9F84.time < 90) {
+                value = (D_800C9F84.time - 75) * 127 / 15;
+                D_800DE994 = GREY(value);
+            }
+            button = D_8011BF50;
+            func_800374C0(XY(200, 213), 0, (s32)button, 2);
+            value = PICTURE_WIDTH(button) + 202;
+            value = (value & 0xFFFF) | (215 << 16);
+            func_80037384(value, (s32) "Continue", 8, (s32)D_8011BF38);
+        }
+        D_800DE994 = 0;
+    }
+}
+
+void func_80082D90(void)
+{
+    if (D_800C9F84.current == -1) {
+        s32 index = D_800C9FA4.unk03 - 1;
+
+        if (SCRATCHPAD->flags & 0x8000) {
+            D_800DE944 = D_800DE9A4 + 0x26800;
+        } else {
+            D_800DE944 = D_800DE9A4 + 0x42000;
+        }
+        func_8009CC78(index + 0x3E, D_800DE944, 0);
+        func_80037710(0);
+        while (!(s8)func_8009CDA0()) {
+        }
+        D_800DE998 = (s32)D_800DE944;
+        D_800DE9A8 = D_800DE998 + func_8009CED0(0);
+        func_80098E9C(D_800DE944 + func_8009CED0(2), 13, 1);
+        D_800DE920 = (ImageBank *)(D_800DE944 + func_8009CED0(1));
+        func_8009CAB8((s32)D_800DE920, 13);
+        func_800401E4(0, D_800DE920);
+        func_80040028(D_800C9F84.sheets, 1, 0);
+        D_800C9F84.current = 0;
+        func_8005AFEC(0);
+        D_800C9F84.time = 0;
+    }
+    func_800992E4();
+    func_8009978C((u32 *)D_800DE9A8);
+    func_80082A88(&D_80124764);
+    if (D_800DE9BD != 0) {
+        func_8005B010();
+    }
+    func_800993E4();
+    if (D_800DE9BD == 0) {
+        func_8005D1B4(1);
+        if (PRESSED(0) & 0x40) {
+            func_8005CBDC(D_800DE8E4, 2);
+            func_8005CA00();
+            if (D_800C9F84.time < 75) {
+                D_800C9F84.time = 75;
+            } else {
+                D_800C9F84.current = -1;
+                func_800401DC(D_800C9F84.sheets, 1);
+                func_80037624();
+                if (SCRATCHPAD->flags & 0x8000) {
+                    func_80037600(0x21, (s32)(D_800DE9A4 + 0x26800));
+                }
+                func_80037710(0);
+                SCRATCHPAD->flags2 &= ~0x200000;
+                if (SCRATCHPAD->flags & 0x8000) {
+                    func_8005AFEC(0);
+                    while (!(s8)func_8009CDA0()) {
+                    }
+                    D_800DE9A8 = D_800DE998 + func_8009CED0(0);
+                }
+                if (SCRATCHPAD->flags2 & 0x4000000) {
+                    SCRATCHPAD->flags2 &= ~0x4000000;
+                    func_8009A884();
+                    func_8009A92C(&D_8011B7A4);
+                    if (!(SCRATCHPAD->flags2 & 0x80000)) {
+                        SCRATCHPAD->flags |= 0x8040;
+                    }
+                }
+            }
+        } else {
+            D_800C9F84.time++;
         }
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800893DC);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_8008310C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80089814);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80089A48);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_8008A8B0);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_8008ABB0);
-
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_8008AC50);
-
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80082498", D_8001BF1C);
+void func_80083788(void)
+{
+    func_8009978C((u32 *)D_800DE9A8);
+}

@@ -29,7 +29,6 @@ typedef struct {
 } Picture;
 
 extern u8 D_8011D64C[];
-extern s8 D_800C9FA4;
 
 void func_8004045C(u8 *bank, s32 index, Picture **picture);
 void func_80062078(s32 kind, s32 step, s32 offset);

@@ -50,7 +50,7 @@ extern u8 D_8011DF84[];
 
 s32 func_8003D9F4(void *paths, CellRef *to);
 s32 func_8007B93C(CellRef *to, PieceInfo *info, s32 a);
-s8 func_80078604(CellRef *cell, s32 side);
+s32 func_80078604(CellRef *cell, s32 side);
 s32 func_800A8698(CellRef *from, CellRef *to, Mover *mover);
 s32 func_800601F0(CellRef *from, CellRef *to, Mover *mover);
 

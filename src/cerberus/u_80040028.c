@@ -75,7 +75,7 @@ void func_80040028(SheetRef *sheets, s32 count, s32 first)
 }
 #endif
 
-void func_800401DC(void)
+void func_800401DC(SheetRef *sheets, s32 count)
 {
 }
 

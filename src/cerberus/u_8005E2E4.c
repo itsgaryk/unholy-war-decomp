@@ -125,7 +125,7 @@ s32 func_800601F0(CellRef *from, CellRef *to, Mover *mover)
 none:
         return 0;
     }
-    steps = func_8003D9F4(mover->paths, to);
+    steps = func_8003D9F4(mover->from, to);
     if (steps <= mover->stats->range) {
         cost = 1;
         if (func_8007B93C(to, mover->info, -1) >= 0) {

@@ -32,7 +32,8 @@ typedef struct CellRef {
 /* One cell of the map. It lies on two faces of the ground. */
 typedef struct {
     s16 unk00;
-    u8 unk02[3];
+    u8 unk02[2];
+    u8 unk04; /* bits */
     s8 terrain; /* 0: no cell */
     s16 unk06;
     s32 distance; /* from the piece that is being moved (func_8007DD14) */
@@ -70,6 +71,16 @@ typedef struct {
     s8 unit; /* index into Team.units, or NO_UNIT */
 } CellOwner;
 
+#define CELL_OWNER(pos) (&D_8011C1C8.state.owners[(pos)->x][MAP_ROW(pos)])
+
+/* Who holds a cell, and with which piece. Both go through a pointer. */
+#define GET_CELL_OWNER(pos, sideTo, unitTo)                                   \
+    do {                                                                      \
+        CellOwner *owner_ = CELL_OWNER(pos);                                  \
+        *(sideTo) = owner_->side;                                             \
+        *(unitTo) = owner_->unit;                                             \
+    } while (0)
+
 /* Something that lasts for some turns on a cell (func_8007867C). */
 typedef struct {
     s8 turns; /* 0: not used */
@@ -95,7 +106,9 @@ typedef struct {
 
 /* A piece. */
 typedef struct {
-    u8 unk00[3];
+    u8 unk00;
+    s8 unk01;
+    s8 unk02; /* turns that it can't do anything? */
     u8 character;
     u16 heading;
     s16 unk06;
@@ -132,6 +145,13 @@ typedef struct {
     u8 unk15C[0x200]; /* cleared when a match is loaded */
 } Team;
 
+/* The match that is being played. */
+typedef struct {
+    MatchState state;
+    Team teams[2];
+} Match;
+
+/* A match on the memory card. */
 typedef struct {
     MatchState state;
     struct {
@@ -160,12 +180,20 @@ typedef struct {
 
 /* A piece moving on the map, as the computer player sees it. */
 typedef struct {
-    u8 unk00[8];
+    s32 side;
+    u8 unk04[4];
     PieceStats *stats;
-    u8 unk0C[4];
+    TeamUnit *unit;
     PieceInfo *info;
-    u8 unk14[0xC];
-    void *paths;
+    u16 flags;
+    u16 unk16;
+    s32 unk18;
+    u8 unk1C[4];
+    MapPos *from;
+    CellRef *to;
+    s32 unk28;
+    s32 unk2C;
+    MapPos unk30;
 } Mover;
 
 /* The pieces a side may choose from. */
@@ -188,7 +216,7 @@ extern PieceInfo *D_800DE980;
 extern Ground *D_800DE984; /* the ground of the map */
 extern s32 D_800DE9C4;     /* how many of D_8011CFEC are used */
 extern MapPos D_8011CFEC[];
-extern MatchState D_8011C1C8;
+extern Match D_8011C1C8;
 extern Team D_8011C5B4[2];
 extern SelectState D_800E06FC[];
 
