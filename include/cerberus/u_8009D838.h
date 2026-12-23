@@ -25,7 +25,8 @@
     (to)->m[1][1] = (cosine)
 
 /* Puts the product of two matrices, or of the one in the coprocessor and another, in the
- * coprocessor. MulRotMatrix0 also writes it over the second one. */
+ * coprocessor. MulRotMatrix0 also writes it over the second one.
+ * Macros in a do-while, not functions: the compiler moves no instruction into or out of the loop. */
 #define MUL_MATRIX0(a, b)                                                     \
     do {                                                                      \
         gte_SetRotMatrix(MulRotMatrix0((MATRIX *)(a), (MATRIX *)(b)));        \

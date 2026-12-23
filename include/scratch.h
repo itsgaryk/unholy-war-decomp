@@ -9,6 +9,15 @@ typedef struct {
     s16 m[3][3];
 } RotMatrix;
 
+#define SET_IDENTITY(matrix)                    \
+    do {                                        \
+        *(s32 *)&(matrix)->m[0][0] = 0x1000;    \
+        *(s32 *)&(matrix)->m[1][1] = 0x1000;    \
+        *(s32 *)&(matrix)->m[0][2] = 0;         \
+        *(s32 *)&(matrix)->m[2][0] = 0;         \
+        (matrix)->m[2][2] = 0x1000;             \
+    } while (0)
+
 /* The game's globals in the 1 KB of fast memory at 0x1F800000. */
 typedef struct {
     u32 time; /* g_time */

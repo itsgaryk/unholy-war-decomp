@@ -4,7 +4,7 @@
 #include "u_80037384.h"
 #include "u_80040028.h"
 #include "u_800991D4.h"
-#include "u_8009B4E0.h"
+#include "font.h"
 
 /* Draws an image. A size of 0 stands for that of the image; the bits of style are: 7 the blending mode
  * plus one, 8 mirrored, 0x20 and 0x40 the given width or height without stretching. */
@@ -141,28 +141,6 @@ void func_80098270(s32 position, s32 size, DrawnImage *image, s32 style)
         D_800DE934 = packet;
         SCRATCHPAD->nextPrim = packet + 10;
     }
-}
-
-/* Has the image of a font show a character, the first one for those the font doesn't have. */
-#define SET_CHARACTER(image, characters, c)                 \
-    if ((c) - ' ' < 0x5BU) {                                \
-        (image)->at.frame = (characters)[(c) - ' '];        \
-    } else {                                                \
-        (image)->at.frame = (characters)[0];                \
-    }                                                       \
-    func_80040348((BankImage *)(image))
-
-/* Finds the image that a sheet draws with and the frames of its last part. The do-while is needed
- * to match func_800986F0; the original was probably a macro here. */
-static inline void GetFont(SheetRef *sheet, DrawnImage **image, BankFrame **frames)
-{
-    s32 part;
-
-    do {
-        *image = (DrawnImage *)sheet->id;
-        part = sheet->parts[*(u8 *)&sheet->parts[-1] - 1];
-        *frames = D_8011DDB4[part & 7]->entries[(part >> 3) & 0x1FF].frames;
-    } while (0);
 }
 
 /* Writes a line of text and returns where it ends. The bits of style are: 1 centred on the position,

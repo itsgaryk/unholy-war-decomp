@@ -467,7 +467,8 @@
         : "r"(r0) \
         : "$12", "$13", "$14", "memory")
 
-/* Matrix product, to = a * b. Leaves a in the coprocessor. */
+/* Matrix product, to = a * b. Leaves a in the coprocessor. The do-while is needed
+ * to match func_8009ED08. */
 #define gte_MulMatrix0(a, b, to)                                              \
     do {                                                                      \
         gte_SetRotMatrix(a);                                                  \
