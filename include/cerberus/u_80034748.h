@@ -6,7 +6,7 @@
 #include "palette.h"
 #include "world.h"
 
-extern u16 D_800DFF7C[]; /* room for a palette */
+extern u16 g_paletteCopy[]; /* Name guessed. Room for a palette */
 extern s32 *g_animatedSheets[10]; /* parts of the sheets with animated textures */
 
 void AnimatePalette(Texture *texture, ColorCycle *cycles, s32 time);

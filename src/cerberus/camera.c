@@ -483,10 +483,10 @@ void HandleMapViewInput(s32 side, MapView *view)
     }
     if (g_flags & 2) {
         if (pressed & 4) {
-            QueueBankSfx(D_800DE9B0, 1);
+            QueueBankSfx(g_strategySounds, 1);
         }
         if (pressed & 0xB) {
-            QueueBankSfx(D_800DE9B0, 0);
+            QueueBankSfx(g_strategySounds, 0);
         }
     }
 }

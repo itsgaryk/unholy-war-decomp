@@ -1909,27 +1909,27 @@ void DrawSaveSlots(s32 colour)
             g_drawColor = 0x55;
         }
         if (g_cardMenu.labels[i].unk00 != -1) {
-            sprintf(text, D_800DE6D4, g_cardMenu.labels[i].unk00 - 199,
+            sprintf(text, g_slotTitleFormat, g_cardMenu.labels[i].unk00 - 199,
                     FindText(g_cardMenu.labels[i].unk00));
-            DrawString(SCREEN_XY(x, y), text, 1, D_8011BF48);
+            DrawString(SCREEN_XY(x, y), text, 1, g_messageSheets);
             if (g_cardMenu.labels[i].round < 0) {
                 sprintf(text, "Completed");
             } else {
                 sprintf(text, "Turn: %d", g_cardMenu.labels[i].round);
             }
             y += 10;
-            DrawString(SCREEN_XY(x, y), text, 1, D_8011BF48);
+            DrawString(SCREEN_XY(x, y), text, 1, g_messageSheets);
             GetOpponentNames(g_cardMenu.labels[i].unk04, (s32 *)names);
             y += 10;
             g_drawColor = 0x80803C3C;
-            DrawString(SCREEN_XY(x, y), names[0], 1, D_8011BF48);
+            DrawString(SCREEN_XY(x, y), names[0], 1, g_messageSheets);
             y += 10;
             g_drawColor = 0x803C3C80;
-            DrawString(SCREEN_XY(x, y), names[1], 1, D_8011BF48);
+            DrawString(SCREEN_XY(x, y), names[1], 1, g_messageSheets);
             g_drawColor = 0;
         } else {
             y += 15;
-            DrawString(SCREEN_XY(x, y), "(UNUSED)", 1, D_8011BF48);
+            DrawString(SCREEN_XY(x, y), "(UNUSED)", 1, g_messageSheets);
         }
         g_drawColor = 0;
     }
@@ -1974,27 +1974,27 @@ void PlayCardMenuSound(void)
         switch (g_cardMenu.unk08) {
         case 0:
             if (g_flags & 0x8000) {
-                QueueBankSfx(D_800DE8E0, 3);
+                QueueBankSfx(g_menuScreenSounds, 3);
             } else {
-                QueueBankSfx(D_800DE9B0, 0x1A);
+                QueueBankSfx(g_strategySounds, 0x1A);
             }
             break;
         case 3:
             if (g_flags & 0x8000) {
-                QueueBankSfx(D_800DE8E0, 1);
+                QueueBankSfx(g_menuScreenSounds, 1);
             } else {
-                QueueBankSfx(D_800DE9B0, 0x19);
+                QueueBankSfx(g_strategySounds, 0x19);
             }
             break;
         case 1:
             if (g_flags & 0x8000) {
-                QueueBankSfx(D_800DE8E0, 0);
+                QueueBankSfx(g_menuScreenSounds, 0);
             } else {
-                QueueBankSfx(D_800DE9B0, 0x18);
+                QueueBankSfx(g_strategySounds, 0x18);
             }
             break;
         case 2:
-            QueueBankSfx(D_800DE9B0, 0x17);
+            QueueBankSfx(g_strategySounds, 0x17);
             break;
         }
     }

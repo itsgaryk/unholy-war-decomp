@@ -13,7 +13,7 @@ extern Object *g_shadowedObjects;
 extern Object *g_unshadowedObjectsTail;
 extern Object *g_shadowedObjectsTail;
 extern u8 g_sceneHasStarted; /* the scene has been started */
-extern MusicHandle D_8011B7A4;
+extern MusicHandle g_sceneMusic;
 extern void (*g_drawPromptsCallback)();
 extern void (*g_drawMenuCallback)();
 

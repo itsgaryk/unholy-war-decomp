@@ -140,7 +140,7 @@ static __inline__ void LoseHome(s32 side)
         if (object != NULL) {
             object->flags |= 0x800000;
         }
-        QueueBankSfx(D_800DE9B0, 21);
+        QueueBankSfx(g_strategySounds, 21);
         home->pos.x = -1;
         ShowMessage(0x80000032);
         if (home->object != NULL) {
@@ -273,7 +273,7 @@ void SetBattleEntries(s32 side, MapPos *center) /* Name guessed. */
 
     for (n = 0; n < 2; n++) {
         Team *team = &g_match.teams[side];
-        PieceEntry *entry = D_8011DCF4[side];
+        PieceEntry *entry = g_sidePieces[side];
         s8 *name = names;
         s32 *value = values;
         s32 i;
@@ -626,7 +626,7 @@ s32 ShowMatchResults(s32 side)
     }
     if (time > 186) {
         if (IsMusicStopped()) {
-            StartMusic(&D_8011B7A4);
+            StartMusic(&g_sceneMusic);
             g_mapMusic.type = -1;
         }
         g_results.time = 187;
@@ -634,7 +634,7 @@ s32 ShowMatchResults(s32 side)
         if ((NEWLY_HELD(0) & 0x40) || (NEWLY_HELD(1) & 0x40)) {
             if (g_mapMusic.type != -1 && !IsMusicStopped()) {
                 StopMusic();
-                StartMusic(&D_8011B7A4);
+                StartMusic(&g_sceneMusic);
             }
             g_results.time = 0;
             if (g_flags & (4 << (1 - side))) {
@@ -1586,7 +1586,7 @@ s32 StepPowerUse(s32 step)
             ShowMessage(0x80000006);
             goto show;
         }
-        QueueBankSfx(D_800DE9B0, 8);
+        QueueBankSfx(g_strategySounds, 8);
     }
     g_powerUse.index++;
     g_powerUse.power++;
@@ -1594,7 +1594,7 @@ s32 StepPowerUse(s32 step)
         team->aur -= cost;
         g_powerPrompt.cost = 0;
         g_powerPrompt.text = 0;
-        QueueBankSfx(D_800DE9B0, 8);
+        QueueBankSfx(g_strategySounds, 8);
         if (pos == NULL) {
             pos = &g_powerUse.pos;
         }

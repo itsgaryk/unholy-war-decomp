@@ -60,7 +60,7 @@ s32 GetFocusPosition(Vec3 *position);
 
 extern TeamUnit *D_8011BF0C[];
 extern Object *D_8011B724;
-extern void *D_800DE9B0; /* also in message_box.h */
+extern void *g_strategySounds; /* also in message_box.h */
 s8 PositionToCell(Vec3 *position, MapPos *cell);
 s8 AreCellsAdjacent(MapPos *from, CellRef *to);
 void SnapToGround();

@@ -42,8 +42,9 @@ extern RotMatrix g_rotationX; /* a turn around the x axis, */
 extern RotMatrix g_rotationY; /* the y axis, */
 extern RotMatrix g_rotationZ; /* and the z axis */
 extern s32 g_computerButtons[];
-extern u16 D_800CA10C[][16]; /* how likely a character beats another, 0x1000 for sure */
-extern s16 D_800CA30C[][16]; /* what the terrain adds to that for each character */
+/* Name guessed. How likely a character beats another, 0x1000 for sure */
+extern u16 g_winOdds[][16];
+extern s16 g_terrainOdds[][16]; /* Name guessed. What the terrain adds to that for each character */
 
 void NormalizeToScratch(s32 x, s32 y, s32 z);
 void TurnByX(MATRIX *m, s16 angle);

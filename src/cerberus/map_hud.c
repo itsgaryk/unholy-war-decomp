@@ -113,10 +113,10 @@ void UpdateSummonPick(s32 side, Team *team)
         ReturnToMap();
     } else if (pressed & 0x40) {
         if (!((team->characters >> before) & 1)) {
-            QueueBankSfx(D_800DE9B0, 25);
+            QueueBankSfx(g_strategySounds, 25);
         } else if (g_turn.choices & 1) {
             if (FindSummonCells(side)) {
-                QueueBankSfx(D_800DE9B0, 17);
+                QueueBankSfx(g_strategySounds, 17);
                 current = -1;
                 g_turn.state = TURN_PLACE;
                 ClearGroundCellMarks();
@@ -240,13 +240,13 @@ void DrawScenarioTip(void)
     while ((end = strchr(text, '\n')) != NULL) {
         if (text != end) {
             *end = '\0';
-            DrawShadowedText(XY(160, y), (s32)text, 1, (s32)D_8011BF48);
+            DrawShadowedText(XY(160, y), (s32)text, 1, (s32)g_messageSheets);
             *end = '\n';
         }
         y += 9;
         text = end + 1;
     }
-    DrawShadowedText(XY(160, y), (s32)text, 1, (s32)D_8011BF48);
+    DrawShadowedText(XY(160, y), (s32)text, 1, (s32)g_messageSheets);
     g_drawColor = 0;
 }
 
@@ -525,11 +525,11 @@ void StartWarriorAction(void)
             g_turn.loading = 1;
             if (g_turn.action == 0) {
                 if (g_turn.phase != -2) {
-                    QueueBankSfx(D_800DE9B0, 13);
+                    QueueBankSfx(g_strategySounds, 13);
                     MarkGroundCells();
                 }
             } else if (g_turn.action == 2) {
-                QueueBankSfx(D_800DE9B0, 7);
+                QueueBankSfx(g_strategySounds, 7);
                 ClearGroundCellMarks();
                 RunPower(1);
                 MarkGroundCells();
@@ -551,7 +551,7 @@ void StartWarriorAction(void)
             if (g_turn.phase != -2) {
                 object->flags &= ~0x400;
                 if (g_turn.loading == 0) {
-                    QueueBankSfx(D_800DE9B0, 13);
+                    QueueBankSfx(g_strategySounds, 13);
                     MarkGroundCells();
                 }
             }
@@ -560,7 +560,7 @@ void StartWarriorAction(void)
             g_turn.state = TURN_POWER;
             g_turn.action = -1;
             if (g_turn.loading == 0) {
-                QueueBankSfx(D_800DE9B0, 7);
+                QueueBankSfx(g_strategySounds, 7);
                 ClearGroundCellMarks();
                 RunPower(1);
                 MarkGroundCells();
@@ -603,7 +603,7 @@ void FinishMove(void)
     index = g_match.teams[g_match.state.side].current;
     SET_CELL_OWNER(&to, g_match.state.side, index);
     if (g_turn.phase != -2 && g_turn.state != TURN_ATTACK && FindAttackCells(&to)) {
-        QueueBankSfx(D_800DE9B0, 14);
+        QueueBankSfx(g_strategySounds, 14);
         g_turn.state = TURN_ATTACK;
         return;
     }
@@ -614,8 +614,8 @@ void FinishMove(void)
         g_match.state.movedUnits |= 1 << index;
         g_match.state.poweredUnits |= 1 << index;
     } else if (!SAME_CELL(&from, &to)) {
-        QueueBankSfx(D_800DE9B0, 14);
-        QueueBankSfx(D_800DE9B0, 12);
+        QueueBankSfx(g_strategySounds, 14);
+        QueueBankSfx(g_strategySounds, 12);
         g_hudFlashFrames = 7;
         ChangeCount(&g_match.state.actionsLeft, -1);
         g_match.state.movedUnits |= 1 << index;
@@ -724,7 +724,7 @@ void RetireUnit(s32 side, s32 index)
 {
     s32 value;
 
-    QueueBankSfx(D_800DE9B0, 18);
+    QueueBankSfx(g_strategySounds, 18);
     value = g_characters[g_match.teams[side].units[index].character].unk3E >> 1;
     g_match.teams[side].aur += value;
     g_match.teams[side].totals[TOTAL_AUR] += value;
