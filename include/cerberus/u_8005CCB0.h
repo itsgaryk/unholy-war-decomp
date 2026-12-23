@@ -41,6 +41,7 @@ extern s32 (*D_8011D658)();
 extern s32 (*D_8011D668)();
 extern void (*D_8011DCB0)();
 extern void (*D_801246D8[])(); /* what moves an object, by Object.unk91 */
+extern void (*D_8011DCB4[])(); /* another handler for the warrior of each side */
 extern void (*D_801246E8)();
 extern void (*D_801246EC)();
 extern void (*D_801246F4)();

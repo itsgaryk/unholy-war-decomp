@@ -976,7 +976,7 @@ s32 func_80067438(Object *object, s32 event, void *arg)
         }
         break;
     case 1:
-        data->side->unkC2 = 15;
+        data->side->shotCosts[1] = 15;
         func_8003517C(own->models, 2, object->flags & 0x8000);
         if (own->models[1] != NULL) {
             own->models[1]->flags |= 0x02000000;

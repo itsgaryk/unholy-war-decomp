@@ -77,7 +77,7 @@ void func_8003E488(Object *object, s32 event);
 
 void func_800545F8(s32 value);
 void func_80054604(s32 amount);
-s32 func_80056108(Object *object, WarriorData *data);
+void func_80056108(Object *object, WarriorData *data);
 void func_80056C10(Object *object, WarriorData *data);
 void func_80056DDC(Object *object, WarriorData *data);
 void func_80056FC8(Object *object);

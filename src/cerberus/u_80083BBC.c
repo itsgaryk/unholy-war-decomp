@@ -441,7 +441,7 @@ s32 func_800856C8(Object *object, s32 event, void *arg)
         }
         break;
     case 1:
-        data->side->unkC2 = 250;
+        data->side->shotCosts[1] = 250;
         func_8003517C(own->unkB8, 1, object->flags & 0x8000);
         func_80040028(own->log.sheets, 5, data->side->unkB8);
         break;

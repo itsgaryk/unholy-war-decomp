@@ -42,7 +42,6 @@ typedef struct {
 } Swallower;
 
 extern void (*D_801246DC[])(); /* what moves the warrior of each side, and then the default */
-extern void (*D_8011DCB4[])(); /* another handler for the warrior of each side */
 extern MapPos D_800C5F64[6]; /* the steps to the cells around one */
 
 void func_80083BBC(Object *object);

@@ -818,7 +818,7 @@ u8 func_80043434(Object *projectile)
     return data->slot.weapon->unk05;
 }
 
-s16 func_80043450(Weapon *weapon)
+s32 func_80043450(Weapon *weapon)
 {
     return weapon->unk40;
 }

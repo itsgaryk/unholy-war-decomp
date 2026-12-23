@@ -701,7 +701,7 @@ s32 func_8007459C(Object *object, s32 event, void *arg)
         }
         break;
     case 1:
-        data->side->unkC4 = 0;
+        data->side->shotCosts[2] = 0;
         func_8003517C((void **)own->models, 2, object->flags & 0x8000);
         func_80040028(&own->sheet, 1, data->side->unkB8);
         break;

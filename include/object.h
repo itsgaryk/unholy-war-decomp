@@ -381,11 +381,10 @@ typedef struct {
     u8 sheet; /* index into D_8011D62C */
     u8 unk3D;
     s16 unk3E;
-    u8 unk40[0x44];
+    u8 unk40[4];
+    struct Anim *anims[16];
     Object *object;
-    u8 unk88[4];
-    Object *unk8C;
-    u8 unk90[4];
+    Object *objects[3]; /* the first is the fighter itself */
     void *sounds;
     s16 maxHealth;
     s16 maxEnergy;
@@ -397,12 +396,10 @@ typedef struct {
     s16 unkB4;
     s16 unkB6;
     s32 unkB8;
-    u8 unkBC[2];
+    s16 unkBC;
     s16 unkBE;
-    s16 unkC0;
-    s16 unkC2;
-    s16 unkC4;
-    u8 unkC6[8];
+    s16 shotCosts[3]; /* the energy that each weapon takes, -1 without one */
+    u8 tints[2][4];   /* added to the colours of the character, for each side */
     char name[0x12];
 } Side;
 

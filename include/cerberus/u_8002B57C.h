@@ -54,7 +54,7 @@ typedef struct {
 } MeshPart;
 
 /* The animation data an object's unk7C points to, and where in it the object is. */
-typedef struct {
+typedef struct Anim {
     s8 counts[6]; /* of each of tracks; [1] is also that of the words in Object.unkA4.array */
     u8 flags; /* 0x08: see func_80057334 */
     u8 unk07;
