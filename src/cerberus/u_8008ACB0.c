@@ -9,7 +9,20 @@ s32 D_800DE80C;
 s8 D_800DE800[4];
 s8 D_800DE8B8;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008ACB0", func_8008ACB0);
+void func_8008ACB0(s32 a)
+{
+    s32 header;
+    s32 i;
+
+    func_8009D0BC(8);
+    header = D_800DE944 + func_8009CED0(D_800DE91C++);
+    func_8009A3DC(header, D_800DE944 + func_8009CED0(D_800DE91C++), a, &D_800E0AD4);
+    D_800DE800[0] = D_800E0AD4.vab;
+    for (i = 1; i < 4; i++) {
+        D_800DE800[i] = SsSeqOpen((u32 *)(D_800DE944 + func_8009CED0(D_800DE91C++)),
+                                  D_800E0AD4.unk06);
+    }
+}
 
 void func_8008ADB0(void)
 {

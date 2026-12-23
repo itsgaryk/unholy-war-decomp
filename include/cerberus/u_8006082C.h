@@ -14,7 +14,9 @@ extern s8 D_800DE7A4;
 void func_8006082C(s32 index);
 void func_8006085C(s32 *a, s32 *b);
 s32 func_80060874(s32 index);
+void func_80060898(void);
 s32 func_800609E8(s32 index);
 void func_80060A04(s32 index, s32 *out);
+void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite);
 
 #endif

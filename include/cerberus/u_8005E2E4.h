@@ -20,7 +20,9 @@ typedef struct {
     u16 flags;
     u8 unk02[4];
     s8 current;
-    u8 unk07[0x59];
+    u8 unk07[3];
+    u8 count;
+    s8 characters[0x55];
 } SelectState;
 
 /* Guess: something drawn on a menu screen. */
