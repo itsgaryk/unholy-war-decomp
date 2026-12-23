@@ -119,7 +119,7 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - An address kept in a register over a call (`lui`, `addiu`, then `0x0($sN)`) for what looks like a
   small global means it is a member of a larger struct: `g_cameras[0].view.heading`, not `D_8012476A`.
 - Check how many arguments a call really has: m2c takes leftovers in `$a1` to `$a3` for arguments.
-  Two false ones cost func_80064C80 its registers and suggested a shared variable that wasn't there.
+  Two false ones cost ThinkDasher its registers and suggested a shared variable that wasn't there.
 - Large functions of one kind are often copies of each other. `include/cerberus/computer.h` has the
   parts of those that steer the computer's warriors; solve one, then the others match almost at once.
 - A macro can be a plain `{ }` block instead of `do { } while (0)`, whose loop raises the priority of
@@ -148,9 +148,9 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
   followed by one without `i = 0` was written `for (i = N; i != 0; i--)` (BeginTurn).
 - An arm that ends a macro such as FADE_IN can lie far from its test. The compiler moves it behind
   the nearest jump at the loop level of the place it goes to, so where it lies tells which
-  `do { } while (0)` macros are inside one another (func_800634F0).
+  `do { } while (0)` macros are inside one another (DrawPanelBar).
 - A last call that two branches share can be written once after them. It makes the function shorter
-  for the register allocator than two copies that are merged later (func_800634F0).
+  for the register allocator than two copies that are merged later (DrawPanelBar).
 - `s32 bit = 1 << i;` and then `mask & bit` keeps the shift by itself. `mask & (1 << i)` becomes
   `(mask >> i) & 1` (DrawMapHud).
 - An address made from the register of another global (`addiu $a0, $s0, 0x6F`) proves that both are

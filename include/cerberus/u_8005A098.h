@@ -79,7 +79,7 @@ static __inline__ SfxSample *SoundSample(SoundEmitter *emitter)
 
 extern u8 D_800DDCF4[];
 extern s16 g_levelId;
-extern SfxBank *D_800DE950;
+extern SfxBank *g_selectSounds;
 extern s8 D_800DE8C4;    /* entries in D_8011DCC4 */
 extern s32 D_8011DCC4[]; /* ids of sounds to play? (func_8005A098) */
 

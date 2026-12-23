@@ -169,7 +169,7 @@ s32 func_80059DAC(s32 slot)
     object->lastPosition = object->position;
     object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x180;
     func_80059524(object);
-    QueueBankSfx(D_800DE950, 0);
+    QueueBankSfx(g_selectSounds, 0);
     return 1;
 }
 
@@ -216,7 +216,7 @@ void func_8005A098(Object *object, s32 time, Object *by)
     ObjectNode *part;
 
     if (by->flags & 0x10) {
-        QueueBankSfx(D_800DE950, 1);
+        QueueBankSfx(g_selectSounds, 1);
     }
     if ((object->timer = time) != 0) {
         if (by->kind == 1) {

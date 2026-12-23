@@ -98,12 +98,12 @@ void GetOpponentNames(s32 index, s32 *out)
     {                                                                         \
         (panel).portrait = (state)->characters[entry];                        \
         if (g_flags & 0x40000) {                                              \
-            func_8003A394(player, entry, (FightHealth *)&(panel).visible);    \
+            func_8003A394(player, entry, (FightHealth *)&(panel).health);    \
         } else {                                                              \
-            (panel).visible = (panel).unk06 = D_800DE8EC[(panel).portrait].maxHealth; \
-            (panel).unk08 = (panel).unk0A = D_800DE8EC[(panel).portrait].maxEnergy; \
+            (panel).health = (panel).maxHealth = D_800DE8EC[(panel).portrait].maxHealth; \
+            (panel).energy = (panel).maxEnergy = D_800DE8EC[(panel).portrait].maxEnergy; \
         }                                                                     \
-        (panel).value = (state)->values[entry];                               \
+        (panel).name = (state)->values[entry];                               \
     }
 
 /* Draws the characters that a player can choose from, down one edge of the screen. */
@@ -208,10 +208,10 @@ void DrawCharacterList(s32 side)
             panel.side = side;
             panel.flags = 1;
             panel.picture = 0;
-            FillData(panel.unk0C, 0xFF, sizeof(panel.unk0C));
+            FillData(panel.shotCosts, 0xFF, sizeof(panel.shotCosts));
             if (state->unk04 >= 6 && ((state->flags >> state->lastCursor) & 1)) {
                 SET_PANEL(panel, state, side, state->lastCursor);
-                func_8006409C(&panel, (state->unk04 - 5) * 4, 16, 88);
+                DrawSelectPanel(&panel, (state->unk04 - 5) * 4, 16, 88);
             }
             if (state->unk04 < 5 && ((state->flags >> state->cursor) & 1)) {
                 SET_PANEL(panel, state, side, state->cursor);
@@ -220,7 +220,7 @@ void DrawCharacterList(s32 side)
                 } else {
                     otherX = (state->unk02 - 7) * 20 / 7;
                 }
-                func_8006409C(&panel, otherX, 16, 88);
+                DrawSelectPanel(&panel, otherX, 16, 88);
             }
         }
     }
@@ -344,7 +344,7 @@ void UpdateCharacterChoice(s32 side)
             }
             if (state->lastCursor != state->cursor) {
                 state->unk04 = 10;
-                QueueBankSfx(D_800DE950, side + 3);
+                QueueBankSfx(g_selectSounds, side + 3);
             }
         }
     } else {

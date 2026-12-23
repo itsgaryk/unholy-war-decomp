@@ -31,7 +31,7 @@ Tint *D_800DE8DC;
 /* An effect at a place, not moving yet. */
 static __inline__ void PlaceEffect(s32 index, Vec3 *position)
 {
-    Object *effect = func_800649F4(index);
+    Object *effect = CreateSelectModel(index);
 
     if (effect != NULL) {
         effect->flags |= 0x2000000;
@@ -165,7 +165,7 @@ void func_800526F0(Object **slot)
 
 static __inline__ Object *AttachEffect(Object *object, s32 index)
 {
-    Object *effect = func_800649F4(index);
+    Object *effect = CreateSelectModel(index);
 
     if (effect != NULL) {
         effect->flags &= ~0x800000;

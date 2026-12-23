@@ -48,8 +48,8 @@ extern s32 D_800DE758;
 
 /* Functions of other areas that no header declares yet. */
 s32 func_80057E64(s32 side, s32 second);
-void func_80077E70(TeamUnit *unit, s32 side, s32 index);
-void func_800781D4(Object *object, s32 side, s32 index);
+void UpdateStatusMarks(TeamUnit *unit, s32 side, s32 index);
+void MoveStatusMarks(Object *object, s32 side, s32 index);
 void UpdateComputer(s32 mode, s32 *flags);
 
 void func_8003ACA0(TeamUnit *unit, s32 side);

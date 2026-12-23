@@ -601,7 +601,7 @@ s32 HandleBurrowerEvent(Object *object, s32 event, void *arg)
             s32 score;
 
             mover->distance = 0;
-            turns = func_80078604(mover->to, mover->unit->character);
+            turns = GetBarrierTurns(mover->to, mover->unit->character);
             if (turns != 0) {
                 mover->distance += (mover->info->movement << 12) * ((turns + 1) >> 1);
             }

@@ -182,7 +182,7 @@ s32 MeasureUnitStep(MapPos *from, MapPos *to, u32 piece)
         cost = FAR;
     } else {
         if (cost > 0x1000 && side != g_match.state.side &&
-            (func_80078604((CellRef *)to, -1) & 1)) {
+            (GetBarrierTurns((CellRef *)to, -1) & 1)) {
             cost -= info->movement << 12;
         }
         if (func_8003CBEC(1 - side, from) == NO_UNIT || info->unk06 != 0) {
@@ -514,7 +514,7 @@ void ConsiderCell(Mover *mover, MapPos *to, s32 flags)
             s32 turns;
 
             mover->distance = 0;
-            turns = func_80078604(mover->to, mover->unit->character);
+            turns = GetBarrierTurns(mover->to, mover->unit->character);
             if (turns != 0) {
                 mover->distance += (mover->info->movement << 12) * ((turns + 1) >> 1);
             }

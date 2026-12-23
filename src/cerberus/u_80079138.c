@@ -785,7 +785,7 @@ void BeginTurn(ViewGoal *goal)
                     unit->insaneTurns = turns;
                 }
             }
-            func_80077E70(unit, g_match.state.side, i);
+            UpdateStatusMarks(unit, g_match.state.side, i);
         }
         if (first != -1) {
             index = first;
@@ -803,7 +803,7 @@ void BeginTurn(ViewGoal *goal)
         func_8003E0E8();
         g_match.state.actionsLeft = 3;
         g_match.state.turn++;
-        func_800788F4();
+        ApplyTurnEffects();
     }
 }
 
@@ -886,7 +886,7 @@ s32 GetCellRefusal(CellRef *to, PieceInfo *info, s32 a)
         text = 3;
     } else if (IsBaseCell((MapPos *)to)) {
         text = 0;
-    } else if (func_80078604(to, a)) {
+    } else if (GetBarrierTurns(to, a)) {
         text = 1;
     } else if (info->terrain[MAP_CELL(to)->terrain].effect == 7) {
         text = 22;
@@ -955,7 +955,7 @@ s32 TeleportPower(s32 event, MapPos *pos)
                 object->ground = NULL;
                 func_8003697C(object);
             }
-            func_800781D4(D_8011BF0C[0]->object, g_match.state.side,
+            MoveStatusMarks(D_8011BF0C[0]->object, g_match.state.side,
                           g_match.teams[g_match.state.side].current);
         } else if (g_powerAnim.time == 0x1000) {
             return 1;
@@ -1075,7 +1075,7 @@ s32 BarrierPower(s32 event, MapPos *pos)
     if (event == POWER_USE) {
         s32 text;
 
-        func_8007867C(pos, D_8011BF0C[0]->character);
+        AddBarrier(pos, D_8011BF0C[0]->character);
         text = D_8011BF0C[0]->character == 5 ? 57 : 65;
         SET_POWER_TEXT(text);
         return 0;
@@ -1297,7 +1297,7 @@ s32 PushPower(s32 event, MapPos *pos)
                                 func_8003A700((MapPos *)&next, &unit->position);
                                 unit->object->position = unit->position;
                                 unit->object->nodeFlags |= NODE_RELIGHT;
-                                func_800781D4(unit->object, 1 - g_match.state.side, moved);
+                                MoveStatusMarks(unit->object, 1 - g_match.state.side, moved);
                             }
                         }
                     }
@@ -1344,7 +1344,7 @@ s32 TransportDropPower(s32 event, MapPos *pos)
                     func_8003697C(object);
                 }
             }
-            func_800781D4(unit->object, g_match.state.side, g_powerUse.unit);
+            MoveStatusMarks(unit->object, g_match.state.side, g_powerUse.unit);
         } else if (g_powerAnim.time == 0x1000) {
             return 1;
         }
@@ -1369,7 +1369,7 @@ s32 HealPower(s32 event, MapPos *pos)
             g_match.state.poweredUnits &= mask;
             unit->object->nodeFlags |= 0x40;
             unit->insaneTurns = 0;
-            func_80077E70(unit, g_match.state.side, g_powerUse.unit);
+            UpdateStatusMarks(unit, g_match.state.side, g_powerUse.unit);
         }
         SET_POWER_TEXT(59);
         return 0;

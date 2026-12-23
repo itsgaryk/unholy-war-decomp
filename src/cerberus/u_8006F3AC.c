@@ -47,7 +47,7 @@ static __inline__ void ForgetCharacter(void)
     g_turn.shownSide = g_turn.shownCharacter = -1;
 }
 
-/* Takes the marks around a piece away (func_8006C1E8) and stops their sound. */
+/* Takes the marks around a piece away (ShowAttackMarks) and stops their sound. */
 static __inline__ void RemoveMarks(void)
 {
     s32 i;
@@ -122,7 +122,7 @@ static __inline__ s8 EndLostTurns(Team *team, PieceInfo **info)
                 return 1;
             }
             unit->insaneTurns = 0;
-            func_80077E70(unit, g_match.state.side, i);
+            UpdateStatusMarks(unit, g_match.state.side, i);
             ShowMessage(0x80000036);
             break;
         }
@@ -315,7 +315,7 @@ void UpdateTurn(void)
         }
     } else if (g_turn.state == TURN_ATTACK) {
         func_8003BF1C();
-        func_8006C1E8();
+        ShowAttackMarks();
         if ((g_flags & (4 << side)) || !IS_BUSY()) {
             if (IS_PUSHED(side, PAD_TRIANGLE)) {
                 QueueBankSfx(g_menuSounds, 1);
@@ -580,7 +580,7 @@ void UpdateTurn(void)
                         object->flags |= 0x400;
                         func_8003D438(team->current, &object->position);
                         SET_CELL_OWNER(&pos, g_match.state.side, team->current);
-                        if (func_8006C3CC(&pos)) {
+                        if (FindAttackCells(&pos)) {
                             func_8003C4FC(g_targetCells, &g_turn.marks.unk0C);
                             g_turn.goal.to = &g_turn.marks.unk0C;
                             g_turn.viewTime = 7;

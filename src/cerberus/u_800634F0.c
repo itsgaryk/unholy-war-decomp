@@ -74,7 +74,7 @@ static __inline__ void DrawHint(s32 side, s32 picture)
     } while (0)
 
 /* Draws a number and the bar for it: kind 1 for the strength, 6 for the second bar below it. */
-void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind)
+void DrawPanelBar(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind)
 {
     u8 digits[16];
     Picture *picture;
@@ -93,13 +93,13 @@ void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind)
     x += 18;
     left = x;
     if (kind == 1) {
-        amount = panel->visible;
-        most = panel->unk06;
+        amount = panel->health;
+        most = panel->maxHealth;
         bright = !(panel->flags & 2) || (g_time & 3) >= 2;
         colour = 0;
     } else {
-        amount = panel->unk08;
-        most = panel->unk0A;
+        amount = panel->energy;
+        most = panel->maxEnergy;
         bright = 1;
         colour = 0;
         if ((panel->flags & 4) && step >= 20) {
@@ -186,13 +186,13 @@ void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind)
 #define DRAW_VALUE(panel, x, y)                                               \
     do {                                                                      \
         if ((panel)->side == 0) {                                             \
-            DrawString(POSITION((x) + 82, (y) + 16), (panel)->value, 9, (s32)g_fontSheets); \
+            DrawString(POSITION((x) + 82, (y) + 16), (panel)->name, 9, (s32)g_fontSheets); \
         } else {                                                              \
-            DrawString(POSITION(238 - (x), (y) + 16), (panel)->value, 9, (s32)g_fontSheets); \
+            DrawString(POSITION(238 - (x), (y) + 16), (panel)->name, 9, (s32)g_fontSheets); \
         }                                                                     \
     } while (0)
 
-void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
+void DrawSelectPanel(SelectPanel *panel, s32 step, s32 x, s32 y)
 {
     Picture *picture;
     s32 mode;
@@ -205,11 +205,11 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
         position = POSITION(x + 16, y + 16);
         flip = 0;
         second = POSITION(x + 48, y + 16);
-        panel->sheets = D_800E07EC;
+        panel->sheets = g_leftPanelSheets;
         func_8004045C((u8 *)panel->sheets, 0, &picture);
     } else {
         position = POSITION(272 - x, y + 16);
-        panel->sheets = D_800E086C;
+        panel->sheets = g_rightPanelSheets;
         func_8004045C((u8 *)panel->sheets, 0, &picture);
         flip = 8;
         second = position - PICTURE_WIDTH(picture);
@@ -224,9 +224,9 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
             DrawImage(second, 0, (s32)picture, 3);
         }
     }
-    func_800634F0(panel, step, x + 47, y + 26, 1);
-    if (panel->unk0A != 0) {
-        func_800634F0(panel, step, x + 38, y + 37, 6);
+    DrawPanelBar(panel, step, x + 47, y + 26, 1);
+    if (panel->maxEnergy != 0) {
+        DrawPanelBar(panel, step, x + 38, y + 37, 6);
     }
     FADE_IN(mode, step, 10, 4);
     if (mode != -1 && (!(panel->flags & 2) || (g_time & 3) >= 2)) {
@@ -235,7 +235,7 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
     g_drawColor = 0;
     if (step >= 20) {
         for (i = 0; i < 3; i++) {
-            s32 value = panel->unk0C[i];
+            s32 value = panel->shotCosts[i];
 
             if (value != -1) {
                 func_8004045C((u8 *)&panel->sheets[i + 11], 0, &picture);
@@ -243,7 +243,7 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
                 if (panel->side == 1) {
                     position = 320 - position - PICTURE_WIDTH(picture);
                 }
-                mode = panel->unk08 < value ? 4 : 0;
+                mode = panel->energy < value ? 4 : 0;
                 DrawImage(POSITION(position, y + 37), 0, (s32)picture, mode);
             }
         }
@@ -265,7 +265,7 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
     }
 }
 
-void func_80064680(SelectPanel *panel)
+void UpdateSelectPanel(SelectPanel *panel)
 {
     SelectState *state = &g_selectStates[panel->side];
     /* Needed for a match: the original leaves room on its stack for it. Its purpose is unknown. */
@@ -280,14 +280,14 @@ void func_80064680(SelectPanel *panel)
         } else {
             state->unk05 = 0;
         }
-        if (panel->visible > 0 || state->unk07 != 0) {
+        if (panel->health > 0 || state->unk07 != 0) {
             /* One step in the original, probably a macro: nothing is moved across it. */
             do {
                 panel->picture = g_portraitSheets[panel->portrait + 4].id;
-                panel->value = state->values[state->current];
+                panel->name = state->values[state->current];
             } while (0);
-            func_8006409C(panel, state->unk07, 0, 0);
-            if (panel->visible <= 0) {
+            DrawSelectPanel(panel, state->unk07, 0, 0);
+            if (panel->health <= 0) {
                 state->unk07--;
             } else if (state->unk07 < 20) {
                 state->unk07++;
@@ -296,43 +296,43 @@ void func_80064680(SelectPanel *panel)
     }
 }
 
-__inline__ void func_800647E4(void)
+__inline__ void FreePanelSheets(void)
 {
-    func_800401DC(D_800E07EC, 16);
-    func_800401DC(D_800E086C, 16);
+    func_800401DC(g_leftPanelSheets, 16);
+    func_800401DC(g_rightPanelSheets, 16);
 }
 
-void func_8006481C(void)
+void BuildPanelSheets(void)
 {
-    BuildSheets(D_800E07EC, 16, (s32)g_sceneData->unkAC);
-    BuildSheets(D_800E086C, 16, (s32)g_sceneData->unkB0);
+    BuildSheets(g_leftPanelSheets, 16, (s32)g_sceneData->unkAC);
+    BuildSheets(g_rightPanelSheets, 16, (s32)g_sceneData->unkB0);
 }
 
-void func_80064870(void)
+void UnloadSelectAssets(void)
 {
     func_800401DC(g_portraitSheets, 20);
     func_800401DC(g_selectSheets, 8);
-    func_800351FC(D_800E06A0, 7);
-    FREE_SOUNDS(D_800DE950);
-    func_800647E4();
+    func_800351FC(g_selectModels, 7);
+    FREE_SOUNDS(g_selectSounds);
+    FreePanelSheets();
 }
 
-void func_800648F0(void)
+void LoadSelectAssets(void)
 {
     BuildSheets(g_portraitSheets, 20, (s32)g_sceneData->unkA4);
     if (g_portraitSheets[2].id != 0) {
         ((Picture *)g_portraitSheets[2].id)->flags |= 0x400;
     }
     BuildSheets(g_selectSheets, 8, (s32)g_sceneData->unkA8);
-    BuildSheets(D_800E07EC, 16, (s32)g_sceneData->unkAC);
-    BuildSheets(D_800E086C, 16, (s32)g_sceneData->unkB0);
-    func_8003517C(D_800E06A0, 7, 0);
-    D_800DE950 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
+    BuildSheets(g_leftPanelSheets, 16, (s32)g_sceneData->unkAC);
+    BuildSheets(g_rightPanelSheets, 16, (s32)g_sceneData->unkB0);
+    func_8003517C(g_selectModels, 7, 0);
+    g_selectSounds = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
 }
 
-Object *func_800649F4(s32 index)
+Object *CreateSelectModel(s32 index)
 {
-    return func_80035204(D_800E06A0[index]);
+    return func_80035204(g_selectModels[index]);
 }
 
 s32 func_80064A28(void)
@@ -356,7 +356,7 @@ static __inline__ void StartRush(Object *object, WarriorData *data)
     data->mover.move.unk10 <<= 4;
 }
 
-void func_80064A38(Object *object)
+void UpdateDasher(Object *object)
 {
     WarriorData *data = object->data;
     Dasher *own = data->unk4C0;
@@ -389,7 +389,7 @@ void func_80064A38(Object *object)
     func_80056C10(object, data);
 }
 
-s32 func_80064C80(Object *object, WarriorData *data)
+s32 ThinkDasher(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Chase *chase = data->unk4C0;
@@ -501,7 +501,7 @@ end:
     return buttons;
 }
 
-s32 func_80065754(Object *object, s32 event, void *arg)
+s32 HandleDasherEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Dasher *own;
@@ -514,7 +514,7 @@ s32 func_80065754(Object *object, s32 event, void *arg)
     case 0:
         if (arg == NULL) {
             func_800539F8(object, event, 0);
-            D_801246DC[data->side->side] = func_80064A38;
+            D_801246DC[data->side->side] = UpdateDasher;
             FillData((u8 *)own, 0, sizeof(Chase));
         } else {
             LinkedNode *node = arg;
@@ -556,7 +556,7 @@ s32 func_80065754(Object *object, s32 event, void *arg)
                               ? 0
                               : 6;
         } else {
-            return func_80064C80(object, data);
+            return ThinkDasher(object, data);
         }
         break;
     case 19:
@@ -593,7 +593,7 @@ static __inline__ void StopCharge(Object *object, WarriorData *data, Charger *ow
     }
 }
 
-void func_800659C0(Object *object)
+void UpdateCharger(Object *object)
 {
     if (object->unkC2 != 0) {
         /* one of the sparks */
@@ -654,7 +654,7 @@ void func_800659C0(Object *object)
     }
 }
 
-void func_80065D70(Object *object)
+void ChargeUp(Object *object)
 {
     WarriorData *data = object->data;
 
@@ -739,7 +739,7 @@ void func_80065D70(Object *object)
         (own)->flags &= ~CHARGE_TEST;                                                              \
     }
 
-s32 func_80066214(Object *object, WarriorData *data)
+s32 ThinkCharger(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Charger *own = data->unk4C0;
@@ -946,7 +946,7 @@ end:
     return buttons;
 }
 
-s32 func_80067438(Object *object, s32 event, void *arg)
+s32 HandleChargerEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Charger *own;
@@ -958,8 +958,8 @@ s32 func_80067438(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            D_8011DCB4[data->side->side] = func_80065D70;
-            D_801246DC[data->side->side] = func_800659C0;
+            D_8011DCB4[data->side->side] = ChargeUp;
+            D_801246DC[data->side->side] = UpdateCharger;
             own->flags = CHARGE_READY;
             own->time = 0;
             own->used = 0;
@@ -1027,7 +1027,7 @@ s32 func_80067438(Object *object, s32 event, void *arg)
         s32 value;
 
         if (arg == NULL) {
-            return func_80066214(object, data);
+            return ThinkCharger(object, data);
         }
         value = 0;
         if (!(own->flags & CHARGE_TEST)) {
@@ -1070,7 +1070,7 @@ s32 func_80067438(Object *object, s32 event, void *arg)
     return -1;
 }
 
-void func_800678AC(WarriorData *data)
+void UpdateShrinks(WarriorData *data)
 {
     Shrinker *own = data->unk4C0;
     Shrink *shrink = own->shrinks;
@@ -1114,7 +1114,7 @@ void func_800678AC(WarriorData *data)
     }
 }
 
-s32 func_80067AC8(Object *object, WarriorData *data)
+s32 ThinkShrinker(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Shrinker *own = data->unk4C0;
@@ -1267,7 +1267,7 @@ end:
     return buttons;
 }
 
-s32 func_80068A44(Object *object, s32 event, void *arg)
+s32 HandleShrinkerEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Shrinker *own;
@@ -1289,7 +1289,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
     case 0:
         if (arg == NULL) {
             func_800539F8(object, event, 0);
-            D_801246DC[data->side->side] = func_80068F38;
+            D_801246DC[data->side->side] = UpdateShrinker;
             own->log.place = data->side->side != 1 ? 2 : 0;
             own->log.yOffset = 2;
             FillData((u8 *)own, 0, sizeof(Chase));
@@ -1305,7 +1305,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
         }
         break;
     case 16:
-        func_800678AC(data);
+        UpdateShrinks(data);
         if (((s16 *)arg)[2] == 0 && !(object->flags & 0x20)) {
             own->chase.unk00 |= 2;
         }
@@ -1338,7 +1338,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
         if (arg != NULL) {
             *(s32 *)arg = data->mover.unk0C != 0 ? 6 : 4;
         } else {
-            return func_80067AC8(object, data);
+            return ThinkShrinker(object, data);
         }
         break;
     case 19: {
@@ -1384,13 +1384,13 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
     return -1;
 }
 
-void func_80068F38(Object *object)
+void UpdateShrinker(Object *object)
 {
     WarriorData *data = object->data;
 
     func_80056108(object, data);
     func_80056DDC(object, data);
-    func_800678AC(data);
+    UpdateShrinks(data);
     func_80056C10(object, data);
 }
 
@@ -1420,7 +1420,7 @@ s32 func_80068F90(Object *object, Object *other)
     return 0;
 }
 
-s32 func_80069148(Object *object, WarriorData *data)
+s32 ThinkHopper(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Dasher *own = data->unk4C0;
@@ -1605,8 +1605,8 @@ static __inline__ void SinkTo(WarriorData *data, Hopper *own, s32 height)
     }
 }
 
-/* The events of the character of func_80069148, which hovers at a height above the ground. */
-s32 func_8006A03C(Object *object, s32 event, void *arg)
+/* The events of the character of ThinkHopper, which hovers at a height above the ground. */
+s32 HandleHopperEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Hopper *own;
@@ -1783,7 +1783,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
         s32 sector;
 
         if (arg == NULL) {
-            return func_80069148(object, data);
+            return ThinkHopper(object, data);
         }
         *(s32 *)arg = !(object->flags & 0x20) && object->ground != NULL &&
                               (sector = OBJECT_SECTOR(object)) >= 0 &&
@@ -1828,7 +1828,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
     return -1;
 }
 
-void func_8006A98C(Object *object)
+void UpdateCarrier(Object *object)
 {
     WarriorData *data = object->data;
     Carrier *own = data->unk4C0;
@@ -1862,7 +1862,7 @@ void func_8006A98C(Object *object)
     func_80056C10(object, data);
 }
 
-s32 func_8006ABDC(Object *object, WarriorData *data)
+s32 ThinkCarrier(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Carrier *own = data->unk4C0;
@@ -2005,7 +2005,7 @@ end:
     return buttons;
 }
 
-s32 func_8006B7DC(Object *object, s32 event, void *arg)
+s32 HandleCarrierEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Carrier *own;
@@ -2018,7 +2018,7 @@ s32 func_8006B7DC(Object *object, s32 event, void *arg)
     case 0:
         if (arg == NULL) {
             func_800539F8(object, event, 0);
-            D_801246DC[data->side->side] = func_8006A98C;
+            D_801246DC[data->side->side] = UpdateCarrier;
             FillData((u8 *)own, 0, sizeof(Chase));
             FillData((u8 *)&own->others, 0, sizeof(own->others));
         } else {
@@ -2064,7 +2064,7 @@ s32 func_8006B7DC(Object *object, s32 event, void *arg)
                     ? 0
                     : 6;
         } else {
-            return func_8006ABDC(object, data);
+            return ThinkCarrier(object, data);
         }
         break;
     case 19: { /* the same as in func_800879C0; as an inline function it doesn't match */
@@ -2115,14 +2115,14 @@ s32 func_8006B7DC(Object *object, s32 event, void *arg)
         }                                                                     \
     }
 
-void func_8006BC14(void)
+void DrawUnitPanels(void)
 {
     s32 side;
     s32 i;
 
     for (side = 0; side < 2; side++) {
         for (i = 0; i < 2; i++) {
-            PanelSlot *slot = &D_8011BDFC[side][i];
+            PanelSlot *slot = &g_panelSlots[side][i];
 
             if (slot->wanted != slot->shown) {
                 if (slot->wanted != slot->last) {
@@ -2168,14 +2168,14 @@ void func_8006BC14(void)
 
                 panel.side = side;
                 panel.portrait = unit->character;
-                panel.visible = unit->health;
-                panel.unk06 = unit->maxHealth;
-                panel.unk0A = 0;
+                panel.health = unit->health;
+                panel.maxHealth = unit->maxHealth;
+                panel.maxEnergy = 0;
                 panel.flags = 1;
                 panel.picture = g_hudSheets[unit->character + 26].id;
-                panel.value = g_unitNames[unit->character][unit->number];
-                FillData((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
-                func_8006409C(&panel, slot->time, 0, i * 60);
+                panel.name = g_unitNames[unit->character][unit->number];
+                FillData((u8 *)panel.shotCosts, 0xFF, sizeof(panel.shotCosts));
+                DrawSelectPanel(&panel, slot->time, 0, i * 60);
                 turns = unit->insaneTurns;
                 marks = unit->overloadTurns;
                 if (turns > 0 || marks > 0) {
@@ -2238,10 +2238,10 @@ void func_8006BC14(void)
     }
 }
 
-void func_8006C1E8(void)
+void ShowAttackMarks(void)
 {
-    if (D_8011BEB4.objects[0] != NULL || g_targetCellCount == 0) {
-        if (D_8011BEB0 != -1) {
+    if (g_moveMarks.objects[0] != NULL || g_targetCellCount == 0) {
+        if (g_markSound != -1) {
             return;
         }
     } else {
@@ -2256,22 +2256,22 @@ void func_8006C1E8(void)
 
                 mark->flags |= 0x100;
                 func_8003A700(&g_targetCells[i], &delta);
-                VEC_MIDDLE(&mark->position, &D_8011BEB4.from, &delta);
-                VEC_SUBTRACT(&delta, &D_8011BEB4.from);
+                VEC_MIDDLE(&mark->position, &g_moveMarks.from, &delta);
+                VEC_SUBTRACT(&delta, &g_moveMarks.from);
                 pitch = -ArcSine(delta.y, g_map->unk04) & 0xFFF;
                 func_8009ED08(&mark->rotation, pitch, VectorAngle(delta.z, delta.x));
-                D_8011BEB4.objects[i] = mark;
+                g_moveMarks.objects[i] = mark;
             }
         }
     }
-    D_8011BEB0 = StartBankSfx(D_800DE9B0, 15, -1, -1);
+    g_markSound = StartBankSfx(D_800DE9B0, 15, -1, -1);
 }
 
-s32 func_8006C3CC(MapPos *from)
+s32 FindAttackCells(MapPos *from)
 {
     s32 i;
 
-    func_8003A700(from, &D_8011BEB4.from);
+    func_8003A700(from, &g_moveMarks.from);
     g_targetCellCount = 0;
     for (i = 0; i < 6; i++) {
         MapPos to;

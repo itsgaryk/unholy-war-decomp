@@ -979,7 +979,7 @@ follow:
             if (!(s8)func_8003C788(&view->to)) {
                 view->to = func_800572CC(D_800DE94C)->position;
             }
-            if ((s8)func_80071BFC()) {
+            if ((s8)IsMapBusy()) {
                 moved = 0;
             }
         } else if (func_800572CC(D_800DE94C) != NULL) {

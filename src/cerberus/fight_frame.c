@@ -23,7 +23,7 @@ void UpdateFightFrame(void)
         for (side = 0; side < D_800DDD30; side++) {
             if (!(g_flags & (0x400 << side))) {
                 func_80057010(side, (FighterInfo *)&info);
-                func_80064680(&info);
+                UpdateSelectPanel(&info);
             }
         }
         if (g_flags & 0x8000000) {
@@ -48,7 +48,7 @@ void UpdateFightFrame(void)
                 }
             } else {
                 if (g_choiceLoopVoice == -1) {
-                    g_choiceLoopVoice = StartBankSfx(D_800DE950, 2, -1, -1);
+                    g_choiceLoopVoice = StartBankSfx(g_selectSounds, 2, -1, -1);
                 }
                 if (UpdateCharacterSelect(1)) {
                     g_flags |= 0x1000000;
@@ -65,7 +65,7 @@ void UpdateFightFrame(void)
             }
         }
         if (!(g_flags & 0x1000000) && g_choiceLoopVoice != -1) {
-            StopSfx(D_800DE950, 2, g_choiceLoopVoice);
+            StopSfx(g_selectSounds, 2, g_choiceLoopVoice);
             g_choiceLoopVoice = -1;
         }
         UpdateCharacterSelect(0);

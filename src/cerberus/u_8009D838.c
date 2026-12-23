@@ -1462,7 +1462,7 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
         turns /= mover->info->movement;
     }
     if (g_match.teams[mover->side].aur < total) {
-        income = func_8007836C(mover->side);
+        income = GetSideIncome(mover->side);
         if (income == 0) {
             return;
         }
@@ -1591,7 +1591,7 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
                 return;
             }
             if (func_8003CBEC(1 - mover->side, &next) == NO_UNIT ||
-                func_80078604((CellRef *)&next, mover->unit->character) != 0) {
+                GetBarrierTurns((CellRef *)&next, mover->unit->character) != 0) {
                 flags &= ~1;
             }
         }

@@ -507,7 +507,7 @@ s32 GetPieceMoveCost(CellRef *from, CellRef *to, Mover *mover)
             if (mover->info->terrain[MAP_CELL(to)->terrain].effect == 7) {
                 return 0x32000;
             }
-            count = func_80078604(to, -1);
+            count = GetBarrierTurns(to, -1);
             if (count != 0) {
                 cost = (mover->info->movement << 12) * ((count + 1) >> 1) + 1;
             }

@@ -12,7 +12,7 @@
 #include "draw_2d.h"
 #include "package_file.h"
 
-s32 func_80071BFC(void)
+s32 IsMapBusy(void)
 {
     s32 result = 0;
 
@@ -210,7 +210,7 @@ static __inline__ void DropEffects(MoverData *mover)
 /* Moves the warrior with a Leaper. The special attack charges for 30 frames while the button is
  * held. Then the warrior rises out of sight, marks appear on the ground, and the landing hits
  * the others. */
-void func_80072B54(Object *object)
+void UpdateLeaper(Object *object)
 {
     WarriorData *data = object->data;
     Leaper *own = data->unk4C0;
@@ -436,7 +436,7 @@ void func_80072B54(Object *object)
     func_80056C10(object, data);
 }
 
-s32 func_8007357C(Object *object, WarriorData *data)
+s32 ThinkLeaper(Object *object, WarriorData *data)
 {
     s32 buttons;
     Leaper *own = data->unk4C0;
@@ -678,7 +678,7 @@ static __inline__ TeamUnit *GetHitPiece(MapPos *pos, s32 damage, s32 *side, s32 
     return piece;
 }
 
-s32 func_8007459C(Object *object, s32 event, void *arg)
+s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Leaper *own;
@@ -691,7 +691,7 @@ s32 func_8007459C(Object *object, s32 event, void *arg)
     case 0:
         if (arg == NULL) {
             func_800539F8(object, event, NULL);
-            D_801246DC[data->side->side] = func_80072B54;
+            D_801246DC[data->side->side] = UpdateLeaper;
             own->time = 0;
             own->state = LEAP_NONE;
             own->tilt = 0;
@@ -816,7 +816,7 @@ s32 func_8007459C(Object *object, s32 event, void *arg)
                               ? 0
                               : 6;
         } else {
-            return func_8007357C(object, data);
+            return ThinkLeaper(object, data);
         }
         break;
     case 19: {
@@ -897,7 +897,7 @@ static __inline__ s32 IsOpponentAway(WarriorData *data)
 
 /* Moves the warrior with a Diver. The special attack charges while the button is held, and then
  * drops shots from random directions on the place where the opponent will be. */
-void func_80075334(Object *object)
+void UpdateDiver(Object *object)
 {
     WarriorData *data = object->data;
     Diver *own = data->unk4C0;
@@ -986,7 +986,7 @@ void func_80075334(Object *object)
     func_80056C10(object, data);
 }
 
-s32 func_800758C0(Object *object, WarriorData *data)
+s32 ThinkDiver(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Diver *own = data->unk4C0;
@@ -1121,7 +1121,7 @@ end:
     return buttons;
 }
 
-s32 func_800766FC(Object *object, s32 event, void *arg)
+s32 HandleDiverEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Diver *own;
@@ -1144,7 +1144,7 @@ s32 func_800766FC(Object *object, s32 event, void *arg)
     case 0:
         if (arg == NULL) {
             func_800539F8(object, event, NULL);
-            D_801246DC[data->side->side] = func_80075334;
+            D_801246DC[data->side->side] = UpdateDiver;
             FillData((u8 *)own, 0, sizeof(Chase));
         } else {
             LinkedNode *node = arg;
@@ -1196,7 +1196,7 @@ s32 func_800766FC(Object *object, s32 event, void *arg)
         if (arg != NULL) {
             *(s32 *)arg = data->mover.unk0C != 0 ? 6 : 4;
         } else {
-            return func_800758C0(object, data);
+            return ThinkDiver(object, data);
         }
         break;
     case 19: {
@@ -1427,7 +1427,7 @@ s32 func_80077BC0(Object *object, s32 event, void *arg)
     return -1;
 }
 
-void func_80077E70(TeamUnit *unit, s32 side, s32 index)
+void UpdateStatusMarks(TeamUnit *unit, s32 side, s32 index)
 {
     MapPos pos;
 
@@ -1450,7 +1450,7 @@ void func_80077E70(TeamUnit *unit, s32 side, s32 index)
     }
 }
 
-void func_80078000(Object *object, s32 side, s32 index)
+void AttachStatusMarks(Object *object, s32 side, s32 index)
 {
     Object *other = g_madnessMarks[side][index];
 
@@ -1464,7 +1464,7 @@ void func_80078000(Object *object, s32 side, s32 index)
     }
 }
 
-void func_8007809C(TeamUnit *unit, s32 side, s32 index)
+void PlaceStatusMarks(TeamUnit *unit, s32 side, s32 index)
 {
     Object *object = g_madnessMarks[side][index];
 
@@ -1485,7 +1485,7 @@ void func_8007809C(TeamUnit *unit, s32 side, s32 index)
     }
 }
 
-void func_800781D4(Object *object, s32 side, s32 index)
+void MoveStatusMarks(Object *object, s32 side, s32 index)
 {
     Object *other = g_madnessMarks[side][index];
 
@@ -1503,12 +1503,12 @@ void func_800781D4(Object *object, s32 side, s32 index)
     }
 }
 
-__inline__ void func_800782DC(void)
+__inline__ void RefreshAurSites(void)
 {
     ShowSources();
 }
 
-__inline__ s32 func_8007836C(s32 side)
+__inline__ s32 GetSideIncome(s32 side)
 {
     Team *team = &g_match.teams[side];
     s32 income = team->base.pos.x != -1 ? 10 : 0;
@@ -1534,16 +1534,16 @@ __inline__ s32 func_8007836C(s32 side)
     return income;
 }
 
-void func_8007845C(s32 side)
+void PayIncome(s32 side)
 {
-    s32 income = func_8007836C(side);
+    s32 income = GetSideIncome(side);
 
     g_match.teams[side].aur += income;
     g_match.teams[side].totals[TOTAL_AUR] += income;
-    func_800782DC();
+    RefreshAurSites();
 }
 
-s32 func_80078604(CellRef *cell, s32 side)
+s32 GetBarrierTurns(CellRef *cell, s32 side)
 {
     CellEffect *effect = g_match.state.effects;
     s32 i;
@@ -1557,7 +1557,7 @@ s32 func_80078604(CellRef *cell, s32 side)
     return 0;
 }
 
-void func_8007867C(MapPos *pos, s32 side)
+void AddBarrier(MapPos *pos, s32 side)
 {
     s32 i;
     CellEffect *effect = g_match.state.effects;
@@ -1573,12 +1573,12 @@ void func_8007867C(MapPos *pos, s32 side)
     }
 }
 
-__inline__ void func_8007871C(void)
+__inline__ void RefreshBarriers(void)
 {
     ShowEffects();
 }
 
-void func_800787D0(void)
+void AgeBarriers(void)
 {
     s32 i;
     CellEffect *effect = g_match.state.effects;
@@ -1594,10 +1594,10 @@ void func_800787D0(void)
             }
         }
     }
-    func_8007871C();
+    RefreshBarriers();
 }
 
-void func_800788F4(void)
+void ApplyTurnEffects(void)
 {
     PieceInfo *infos = g_pieceInfo;
     TeamUnit *unit = g_match.teams[g_match.state.side].units;
@@ -1623,11 +1623,11 @@ void func_800788F4(void)
             }
         }
     }
-    func_8007845C(g_match.state.side);
-    func_800787D0();
+    PayIncome(g_match.state.side);
+    AgeBarriers();
 }
 
-void func_80078AB0(void)
+void UnloadMapAssets(void)
 {
     s32 i;
 
@@ -1635,7 +1635,7 @@ void func_80078AB0(void)
         func_80034AA4(&g_hudSheets[i * 4]);
         func_80034AA4(&g_hudSheets[i * 4 + 1]);
     }
-    func_800647E4();
+    FreePanelSheets();
     func_800401DC(g_hudSheets, 42);
     FREE_SOUNDS(D_800DE9B0);
     func_800351FC(D_8011B6F8, 12);
@@ -1644,12 +1644,12 @@ void func_80078AB0(void)
     }
 }
 
-void func_80078B78(void)
+void LoadMapAssets(void)
 {
     s32 i;
 
     BuildSheets(g_hudSheets, 42, (s32)g_sceneData->unkA4);
-    func_8006481C();
+    BuildPanelSheets();
     for (i = 0; i < 2; i++) {
         func_80034A40(&g_hudSheets[i * 4]);
         func_80034A40(&g_hudSheets[i * 4 + 1]);

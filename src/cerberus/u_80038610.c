@@ -12,9 +12,9 @@ void func_80038610(void)
 {
     if (g_sceneData != NULL) {
         if (g_flags & 2) {
-            func_80078AB0();
+            UnloadMapAssets();
         } else {
-            func_80064870();
+            UnloadSelectAssets();
             func_80059208();
         }
         g_sceneData = NULL;
