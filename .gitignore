@@ -1,7 +1,7 @@
 # Everything taken or generated from the game stays out of the repository.
-/disc/
-/build/
-/.tools/
+/disc
+/build
+/.tools
 /expected/
 /permuter/
 *.bin
