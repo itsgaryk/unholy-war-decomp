@@ -105,7 +105,7 @@ void func_8007F0B4(s32 menu)
     s32 index;
     s32 file;
 
-    func_8009CC78(menu + 0x1F, (u8 *)D_800DE9A4 + 0x26800, 0);
+    func_8009CC78(menu + 0x1F, D_800DE9A4 + 0x26800, 0);
     switch (menu) {
     case 1:
         D_8011CDD8[1] = D_8011CDF0;
