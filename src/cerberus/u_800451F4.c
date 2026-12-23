@@ -1171,7 +1171,7 @@ void func_80049888(Object *object, SoundEmitter *emitter)
         } while (sphere != NULL);
         when = first;
         if (object->unkA2 >= first
-            && (&D_8011D658)[object->unk92](object, emitter, (first << 3) | hit)) {
+            && D_8011D658[object->unk92](object, emitter, (first << 3) | hit)) {
             object->unkA2 = when;
         }
     }

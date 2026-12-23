@@ -1997,9 +1997,9 @@ void func_8005754C(s32 side, s32 character)
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80057A3C);
 #else
-/* What is left: in cases 1 and 2 the branch after the test of D_800E03EF has `move v0,zero` in
- * its delay slot, where the original has the next instruction. Labels inside the ifs, breaks for
- * returns and copies of the shared steps were tried. */
+/* What is left: six words: in case 4 the register of place->y + place->h and that of the shifted part.y
+ * are swapped ($v0 and $v1). The `do { } while (0)` around the switch and the `break`s for `return 0`
+ * give the delay slots. Tried: about 250 forms of the comparison, and random changes. */
 /* Loads the files of a character for a side, one step at each call. */
 s8 func_80057A3C(s32 side, s32 character)
 {
@@ -2008,6 +2008,7 @@ s8 func_80057A3C(s32 side, s32 character)
     if (D_800E03E5[0] != -1 && D_800E03E5[0] != side) {
         return 0;
     }
+    do {
     switch ((s8)(D_800E03E7[side] - 1)) {
     case 0:
         if (D_800E03EF[side] == 0) {
@@ -2016,12 +2017,12 @@ s8 func_80057A3C(s32 side, s32 character)
                           D_800DE944 = FighterMemory(side), 0);
             D_800E03E7[side] = 2;
             D_800E03E6[0] = 0;
-            return 0;
+            break;
         }
         break;
     case 1:
         if (!func_8009CDA0()) {
-            return 0;
+            break;
         }
         if (D_800E03EF[side] != 0) {
             break;
@@ -2043,7 +2044,7 @@ s8 func_80057A3C(s32 side, s32 character)
             }
             func_8009CC78(file, D_800DE944, 0);
             D_800E03E7[side] = 3;
-            return 0;
+            break;
         }
         part.x = place->x;
         part.w = place->w;
@@ -2053,13 +2054,14 @@ s8 func_80057A3C(s32 side, s32 character)
         }
         data = (u16 *)(D_800DE944 + func_8009CED0(0));
         size = part.w * 16;
-        LoadImage(&part, (u32 *)(data + D_800E03E6[0] * size));
+        data += D_800E03E6[0] * size;
+        LoadImage(&part, (u32 *)data);
         D_800E03E6[0]++;
         break;
     }
     case 2:
         if (!func_8009CDA0()) {
-            return 0;
+            break;
         }
         if (D_800E03EF[side] != 0) {
             break;
@@ -2070,17 +2072,17 @@ s8 func_80057A3C(s32 side, s32 character)
         /* fall through */
     case 5:
         if (!func_8009D5EC()) {
-            return 0;
+            break;
         }
         if (D_800E03EF[side] == 0) {
             func_8009CC78(D_800DE91C + 3, D_800DE944 = FighterMemory(side), 0);
             D_800E03E7[side] = 4;
-            return 0;
+            break;
         }
         break;
     case 3:
         if (!func_8009CDA0()) {
-            return 0;
+            break;
         }
         if (D_800E03EF[side] == 0) {
             D_800E03E7[side] = 7;
@@ -2088,6 +2090,7 @@ s8 func_80057A3C(s32 side, s32 character)
         }
         break;
     }
+    } while (0);
     return 0;
 }
 #endif

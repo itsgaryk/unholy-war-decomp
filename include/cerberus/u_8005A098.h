@@ -16,11 +16,20 @@ extern s32 D_800E03F4[];
 
 /* Functions of other areas that no header declares yet. */
 void func_8005DFAC(void);
+void func_8008E360(); /* gets a 2 that it does not read */
+void func_8003EBC8(void);
+void func_8003E730(void);
+void func_8008310C(void);
+s8 func_8008DFC8(void);
+void func_80033848(void);
+void func_80021CC8(void);
+void func_80095D20(void);
 
 void func_8005A21C(Object *object);
 s32 func_8005A2F0(s32 unused, Object *object);
 void func_8005A328(s32 a, s32 b, s32 c);
 s32 func_8005A37C(u32 first, u32 second);
+void func_8005A864(void);
 void func_8005AFEC(s32 colour);
 void func_8005B010(void);
 void func_8005BA58(void);
@@ -34,7 +43,8 @@ typedef struct SoundEmitter {
     u8 unk04[0x1C];
     RotMatrix rotation;
     Vec3 position;
-    u8 unk40[0x10];
+    Vec3 unk40; /* how far it moves, taken from that of another to test for a hit */
+    s32 unk4C;
     u8 kind;
     u8 flags;
     u8 unk52;

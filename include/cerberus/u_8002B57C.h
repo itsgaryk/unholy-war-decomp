@@ -117,17 +117,33 @@ typedef struct {
 } AnimChannel;
 
 /* unkA4 holds the place itself, or with bit 0 clear points to one for each part. */
-#define GET_ANIM_PLACE(object, frame, anim)                                                    \
+#define GET_ANIM_PLACE(object, index, frame, anim)                                             \
     do {                                                                                       \
-        AnimChannel *channel_ = (AnimChannel *)(object)->unkA4.array;                          \
+        s32 value_ = (object)->unkA4.value;                                                    \
                                                                                                \
-        if ((s32)channel_ & 1) {                                                               \
-            *(frame) = (s32)channel_ >> 12;                                                    \
+        if (value_ & 1) {                                                                      \
+            *(frame) = value_ >> 12;                                                           \
             *(anim) = (object)->unk7C;                                                         \
         } else {                                                                               \
+            /* the order of the sum is that of the original */                                 \
+            AnimChannel *channel_ = (AnimChannel *)((index) * sizeof(AnimChannel) + value_);   \
+                                                                                               \
             *(frame) = channel_->place >> 12;                                                  \
             *(anim) = ((Anim **)(object)->unk7C)[(channel_->place >> 4) & 0xFF];               \
         }                                                                                      \
+    } while (0)
+
+/* Changes some bits of one entry of unkA4, or of unkA4 itself if it holds the only one. */
+#define SET_CHANNEL(object, index, mask, bits)                                \
+    do {                                                                      \
+        s32 *channel_ = (object)->unkA4.array;                                \
+                                                                              \
+        if ((s32)channel_ & 1) {                                              \
+            channel_ = &(object)->unkA4.value;                                \
+        } else {                                                              \
+            channel_ += (index);                                              \
+        }                                                                     \
+        *channel_ = (*channel_ & (mask)) | (bits);                            \
     } while (0)
 
 s32 func_8002F164(Object *object);

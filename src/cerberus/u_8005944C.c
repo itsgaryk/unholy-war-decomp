@@ -209,3 +209,55 @@ void func_80059F00(void)
         }
     }
 }
+
+void func_8005A098(Object *object, s32 time, Object *by)
+{
+    PickupSlot *slot = &D_800DE904->pickups[object->unkC2];
+    ObjectNode *part;
+
+    if (by->flags & 0x10) {
+        func_8005CBDC(D_800DE950, 1);
+    }
+    if ((object->timer = time) != 0) {
+        if (by->unk92 == 1) {
+            part = (ObjectNode *)by;
+        } else {
+            for (part = by->children; part != NULL; part = part->next) {
+                if ((*(s32 *)&part->kind & 0x81FF) == 6) {
+                    break;
+                }
+            }
+        }
+        object->unk92 = 0;
+        func_80051EFC(object, by, part, 0);
+        if (object->unkC8 != NULL) {
+            object->unkC8->flags |= NODE_VISIBLE;
+        }
+    }
+    slot->timer = (slot->delay + func_8005BAE0() % slot->spread) * 30;
+    D_8011DCC4[D_800DE8C4++] = func_8005A37C('0', object->unkC2 + '0') | 0x4000;
+}
+
+void func_8005A21C(Object *object)
+{
+    Object *holder = object->unk4C;
+
+    if (holder != NULL && holder->unk93 == 1) {
+        object->timer = 0;
+    } else if (!(g_flags & 0x80) || object->unkC2 == -1) {
+        object->timer--;
+    }
+    if (object->timer <= 0 || (g_flags & 0x1200)
+        || ((g_flags & 0x80) && func_80038850())) {
+        object->unk91 = 0;
+        object->nodeFlags |= NODE_DELETE;
+    }
+}
+
+s32 func_8005A2F0(s32 unused, Object *object)
+{
+    if (object->unk50 == 3 && object->unk53 == 0x13 && (s32)object->unk60 < 0) {
+        return -1;
+    }
+    return 0;
+}
