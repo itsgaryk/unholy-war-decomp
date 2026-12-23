@@ -65,32 +65,38 @@ static __inline__ void GetAnimPlace(Object *object, AnimPlace *place)
 
 s32 func_8002F164(Object *object);
 
-/* A place that the computer player may walk to. */
-typedef struct WayPoint {
-    struct WayPoint *unk00;
+/* A place that the computer player may walk to. A character's handler gets each with event 0. */
+typedef struct LinkedNode {
+    struct LinkedNode *unk00;
     u8 unk04[0x30];
     Vec3 position;
-    u8 unk40[0x1E];
+    u8 unk40[0x1D];
+    u8 unk5D;
     u8 unk5E;
     u8 unk5F[9];
-    struct WayPoint *next;
-} WayPoint;
+    struct LinkedNode *next;
+} LinkedNode;
 
+typedef struct {
+    u32 count;
+    LinkedNode *first;
+} NodeList;
+
+/* The start of what WarriorData.unk4C0 points to, for every character. */
 typedef struct {
     u8 unk00;
     u8 unk01; /* signed? 0xFF, 0, 2 */
-    s8 unk02;
+    u8 unk02;
     s16 unk04; /* health of the opponent */
     u32 unk08;
     u32 until; /* g_time up to which the target is kept */
     u8 unk10[4];
     Object *target;
     u8 unk18[0xC];
-    u32 count; /* of places */
-    WayPoint *places;
+    NodeList nodes;
 } Chase;
 
-WayPoint *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range);
+LinkedNode *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range);
 Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase);
 
 #endif

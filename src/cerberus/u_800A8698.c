@@ -38,11 +38,6 @@ Plan *D_800DE8B4;     /* and what to do with it */
         }                                                                     \
     } while (0)
 
-/* The length of a vector whose square may be too large for a signed number. */
-#define VEC_LENGTH_LONG(v)                                                    \
-    (VEC_DOT(v, v) < 0 ? SquareRoot12((u32)VEC_DOT(v, v) >> 2) << 1           \
-                       : SquareRoot12(VEC_DOT(v, v)))
-
 /* The view as it is now, but from a distance instead of a place. */
 #define GET_VIEW(view)                                                        \
     {                                                                         \

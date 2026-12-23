@@ -9,9 +9,7 @@
 
 /* WarriorData.unk4C0 of the character that can dive into the ground (func_80089A48). */
 typedef struct {
-    u8 flags;
-    u8 unk01[0x23];
-    NodeList nodes;
+    Chase chase;
     u8 timer; /* frames left of fading out or in */
     u8 hidden;
     u8 unk2E[2];
@@ -26,25 +24,17 @@ typedef struct {
 
 /* The same for the character of func_800879C0. */
 typedef struct {
-    u8 flags;
-    u8 unk01[0x23];
-    NodeList nodes;
+    Chase chase;
     NodeList others;
 } NodeLists;
 
 /* WarriorData.unk4C0 of the character that swallows others (func_800847C8)? */
 typedef struct {
-    u8 flags;
-    u8 unk01[0x23];
-    NodeList nodes;
+    Chase chase;
     NodeList others;
     u8 state;
     u8 unk35[7];
-    struct {
-        u8 unk00[8];
-        s8 time; /* counts to 0 from either side */
-        u8 unk09[7];
-    } sides[2];
+    s8 times[2][16]; /* for each button of either side, from 0x8000 down. They count to 0 */
     HitLog log;
     void *unkB8[1];
 } Swallower;

@@ -114,6 +114,16 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - Plain `char` was unsigned in the original build and is signed in ours, so write `u8`.
 - Take the address of an attack before its member (`WEAPON_ATTACK(weapon)->damage`):
   `weapon->attacks[level].damage` swaps the operands of the `addu`.
+- Check how many arguments a call really has: m2c takes leftovers in `$a1` to `$a3` for arguments.
+  Two false ones cost func_80064C80 its registers and suggested a shared variable that wasn't there.
+- Large functions of one kind are often copies of each other. `include/cerberus/computer.h` has the
+  parts of those that steer the computer's warriors; solve one, then the others match almost at once.
+- A macro can be a plain `{ }` block instead of `do { } while (0)`, whose loop raises the priority of
+  the registers inside it. Try both.
+- `x >= low && x <= high` becomes one comparison of `x - low`; two `slti` mean nested ifs.
+- A store to a local whose address is taken stays before a load through a pointer to a plain value,
+  but not before a load of a struct member: the original read the member through its own pointer.
+- `break` with a store inside a `do { } while` loop keeps byte loads from moving out of the loop.
 - Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
   Run `make` after a rename.
 

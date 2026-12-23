@@ -7,9 +7,7 @@
 
 /* WarriorData.unk4C0 of the character with two weapons that change places (func_800887C4). */
 typedef struct {
-    u8 flags;
-    u8 unk01[0x23];
-    NodeList nodes;
+    Chase chase;
     u8 swapped; /* bit 0 */
     u8 timer;
     u8 unk2E[2];

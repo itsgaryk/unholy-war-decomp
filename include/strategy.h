@@ -4,6 +4,11 @@
 #include "object.h"
 #include "world.h"
 
+/* The length of a vector whose square may be too large for a signed number. */
+#define VEC_LENGTH_LONG(v)                                                    \
+    (VEC_DOT(v, v) < 0 ? SquareRoot12((u32)VEC_DOT(v, v) >> 2) << 1           \
+                       : SquareRoot12(VEC_DOT(v, v)))
+
 /*
  * Strategy mode: a map of six-sided cells, on which two sides of up to ten pieces take turns.
  *
