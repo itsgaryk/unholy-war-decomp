@@ -19,7 +19,7 @@
 #include "u_80034748.h"
 #include "u_80083BBC.h"
 #include "strategy.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 
 void func_800451F4(Object *object, Weapon *weapon, s32 part)
 {

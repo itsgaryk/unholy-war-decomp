@@ -5,7 +5,7 @@
 #include "strategy.h"
 #include "image_sheets.h"
 #include "u_800634F0.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 
 /* WarriorData.unk4C0 of the character that can dive into the ground (ThinkBurrower). */
 typedef struct {

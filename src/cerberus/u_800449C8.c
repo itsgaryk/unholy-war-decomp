@@ -7,7 +7,7 @@
 #include "u_8005CCB0.h"
 #include "u_8002F7F4.h"
 #include "u_8005242C.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 
 Object *D_800DE948;
 

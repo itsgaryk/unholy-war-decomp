@@ -13,7 +13,7 @@
 #include "object_load.h"
 #include "sound_memory.h"
 #include "menu_control.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 
 s32 g_menuLoaded;
 /* Name guessed. */

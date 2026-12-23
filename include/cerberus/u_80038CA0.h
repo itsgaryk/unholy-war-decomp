@@ -5,7 +5,7 @@
 #include "strategy.h"
 #include "character_select.h"
 #include "render.h"
-#include "u_800A8698.h"
+#include "computer_player.h"
 #include "world.h"
 
 /* The health of a piece, for the time of a fight. */

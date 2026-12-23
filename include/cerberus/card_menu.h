@@ -7,7 +7,7 @@
 #include "types.h"
 #include "image_sheets.h"
 #include "u_8005E2E4.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 #include "u_8009B4E0.h"
 
 #define SAVE_SLOTS 4

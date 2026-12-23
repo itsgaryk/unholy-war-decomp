@@ -4,7 +4,7 @@
 #include "ui_common.h"
 #include "u_8005E2E4.h"
 #include "character_select.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 #include "settings.h"
 #include "u_80038CA0.h"
 #include "u_800539F8.h"

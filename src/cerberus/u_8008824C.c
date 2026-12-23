@@ -5,7 +5,7 @@
 #include "u_800539F8.h"
 #include "u_8008824C.h"
 #include "u_80034748.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 #include "draw_2d.h"
 
 /* Starts or stops the effect that goes with the other weapon. */

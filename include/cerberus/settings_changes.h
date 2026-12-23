@@ -1,5 +1,5 @@
-#ifndef U_800837B0_H
-#define U_800837B0_H
+#ifndef SETTINGS_CHANGES_H
+#define SETTINGS_CHANGES_H
 
 #include "scratch.h"
 #include "settings.h"

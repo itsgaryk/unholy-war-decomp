@@ -7,7 +7,7 @@
 #include "u_8005CCB0.h"
 #include "u_800634F0.h"
 #include "u_80071BFC.h"
-#include "u_80079138.h"
+#include "map_powers.h"
 #include "message_box.h"
 #include "draw_2d.h"
 #include "package_file.h"

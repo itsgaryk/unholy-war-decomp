@@ -1,8 +1,8 @@
-#ifndef U_80087CCC_H
-#define U_80087CCC_H
+#ifndef QUESTION_H
+#define QUESTION_H
 
 #include "u_8005E2E4.h"
-#include "u_80082498.h"
+#include "message_screens.h"
 
 /* The yes or no question on the screen. */
 typedef struct {

@@ -3,8 +3,8 @@
 #include "character_select.h"
 #include "u_80071BFC.h"
 #include "ui_common.h"
-#include "u_80082498.h"
-#include "u_8006CA3C.h"
+#include "message_screens.h"
+#include "map_hud.h"
 
 s8 g_hudShown; /* whether it is shown */
 
