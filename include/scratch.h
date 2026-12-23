@@ -64,6 +64,9 @@ typedef struct {
                      : "r"(SCRATCHPAD->unkC8))
 #define LEAVE_SCRATCH_STACK(saved) __asm__ volatile("move $29,%0" : : "r"(saved))
 
+/* Where the stack ends now. */
+#define GET_STACK(stack) __asm__ volatile("move %0,$29" : "=r"(stack))
+
 /* The same around a call, with the old stack pointer kept in unkC8. */
 #define STACK_TO_SCRATCHPAD()                                                 \
     do {                                                                      \

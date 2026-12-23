@@ -1240,7 +1240,7 @@ void func_800929C4(ModelVertex *vertices, ModelFace *face, s32 count)
     g_eyeDirection.vz = g_viewRotation.m[2][1];
     gte_SetLightRow(&g_eyeDirection);
     packet = SCRATCHPAD->nextPrim;
-    __asm__ volatile("move %0,$29" : "=r"(stack));
+    GET_STACK(stack);
     most = (stack - D_8001C26C) >> 5;
     g_partToView.m[0][0] = g_partMatrix.m[0][0] * scale >> 12;
     g_partToView.m[0][1] = g_partMatrix.m[0][1] * scale >> 12;
