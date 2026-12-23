@@ -2,8 +2,6 @@
 #include "u_80098270.h"
 #include "u_800991D4.h"
 
-void func_80099A84(s32 position, s32 size, s32 arg2, s32 arg3);
-
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80098270", func_80098270);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80098270", func_800986F0);

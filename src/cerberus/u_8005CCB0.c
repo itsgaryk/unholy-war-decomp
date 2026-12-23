@@ -1,5 +1,6 @@
 #include "common.h"
 #include "u_8005CCB0.h"
+#include "u_8004D55C.h"
 #include "scratch.h"
 #include "u_80098270.h"
 #include "u_80099C40.h"
@@ -252,7 +253,23 @@ void func_8005DB8C(void)
 {
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DB94);
+/* Fades an object's colour towards black and removes it when its timer runs out. */
+void func_8005DB94(Object *object)
+{
+    s32 level;
+
+    if (object->flags & 0x1000000) {
+        func_800522EC(object, 0);
+        return;
+    }
+    if (--object->timer == 0) {
+        object->unk91 = 0;
+        object->nodeFlags |= NODE_DELETE;
+        return;
+    }
+    level = ((object->red << 12) - (object->red << 12) / object->timer) >> 12;
+    *(u32 *)&object->red = ((level & 0xFF) << 16) | ((level & 0xFF) << 8) | level;
+}
 
 s32 func_8005DC64(void)
 {
