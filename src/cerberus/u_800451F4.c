@@ -12,6 +12,13 @@
 #include "u_8009CAB8.h"
 #include "u_8009CC78.h"
 #include "u_8009D838.h"
+#include "u_8005242C.h"
+#include "u_800386AC.h"
+#include "u_8002B57C.h"
+#include "u_8002F398.h"
+#include "u_80034748.h"
+#include "u_80083BBC.h"
+#include "strategy.h"
 
 void func_800451F4(Object *object, Weapon *weapon, s32 part)
 {
@@ -37,7 +44,103 @@ void func_800451F4(Object *object, Weapon *weapon, s32 part)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80045404);
+/* Changes how a warrior moves for a while. Returns the frames that it takes: 0 if somebody holds
+ * the warrior, or if a change of the kind 5 or 7 ends one that was there. */
+static __inline__ s32 AddChange(Object *object, Object *source, s32 kind, s32 frames,
+                                Attack *attack)
+{
+    MoverData *data;
+    MoverChange *change;
+    s32 i;
+
+    if (kind == 7 || kind == 5) {
+        if (object->unk4C != NULL) {
+            return 0;
+        }
+        data = object->data;
+        for (i = 0, change = data->changes; i < 20; i++, change++) {
+            if (change->frames != 0 && change->kind == kind) {
+                change->frames = 0;
+                if (change->source != NULL) {
+                    change->source->timer = 0;
+                }
+                frames = 0;
+            }
+        }
+    }
+    data = object->data;
+    for (i = 0, change = data->changes; i < 20; i++, change++) {
+        if (change->frames == 0) {
+            change->kind = kind;
+            change->frames = frames;
+            change->amount = attack->changeAmount;
+            change->source = source;
+            if (source != NULL && frames == 0) {
+                source->timer = 0;
+            }
+            break;
+        }
+    }
+    return frames;
+}
+
+Object *func_80045404(Weapon *weapon, Object *projectile, Object *target)
+{
+    Attack *attack = PROJECTILE_ATTACK((ProjectileData *)projectile->data);
+    Object *effect;
+
+    if (attack->unk00_1 && target == NULL) {
+        return NULL;
+    }
+    if (attack->damage < 0) {
+        ProjectileData *data = projectile->data;
+
+        if (data->unk21 != 0) {
+            if (attack->changeFrames != 0 && target->unk93 <= 0) {
+                AddChange(target, projectile, attack->kind, attack->changeFrames, attack);
+            }
+            return NULL;
+        }
+        data->unk21 = attack->unk32;
+    }
+    PlayWeaponSound(projectile, weapon, 1);
+    if (weapon->unk46 != 0) {
+        func_80032844(weapon->unk46);
+    }
+    effect = func_80044830(weapon, projectile, ((ProjectileData *)projectile->data)->owner, 1);
+    if (target != NULL) {
+        s32 frames = attack->changeFrames;
+
+        if (frames != 0 && target->unk93 <= 0) {
+            frames = AddChange(target, effect != NULL ? effect : projectile, attack->kind, frames,
+                               attack) +
+                     1;
+        }
+        if (effect != NULL && attack->unk00_1) {
+            if (frames != 0) {
+                effect->timer = frames;
+                effect->flags &= ~0x800000;
+            }
+            func_80051EFC(effect, target, attack->unk00_28 ? target : NULL, !attack->unk00_25);
+        }
+    }
+    if (effect != NULL) {
+        if (weapon->unk02 == 0) {
+            func_800451F4(projectile, weapon, 1);
+        } else {
+            /* Guess: sets key and unk06 as one word; both of them only name what fired. */
+            *(s32 *)&((ProjectileData *)effect->data)->slot.key = weapon->unk02;
+        }
+        if (projectile->velocity.x != 0 || projectile->velocity.y != 0 ||
+            projectile->velocity.z != 0) {
+            effect->heading = func_8005BD64(projectile->velocity.z, projectile->velocity.x);
+        } else {
+            effect->heading = (projectile->heading + 0x800) & 0xFFF;
+        }
+        func_8009ED08(&effect->rotation, -effect->unkB8, effect->heading + 0x800);
+    }
+    return effect;
+}
 
 void func_80045930(void)
 {
@@ -117,11 +220,11 @@ __inline__ void func_80046AF8(Object *object)
 {
     SummonData *data = object->data;
 
-    if ((s8)func_8005C32C((SfxSample *)data->unk3C8, data->unk3C4)) {
-        func_8009D450(data->unk3C4);
+    if ((s8)func_8005C32C(data->sound, data->voice)) {
+        func_8009D450(data->voice);
     }
-    data->unk3C8 = 0;
-    data->unk3C4 = -1;
+    data->sound = NULL;
+    data->voice = -1;
 }
 
 s32 func_80046B54(Object *object, Object *other, s32 amount)
@@ -352,7 +455,153 @@ void func_800471A0(SummonPlace *place)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_800473A4);
+/* Plays a sound for a creature in place of the one it makes now. */
+static __inline__ void PlaySummonSound(Object *object, SfxSample *wanted, s32 arg3)
+{
+    SfxSample *sample = wanted;
+    SummonData *data = object->data;
+    u32 frequency;
+    s32 volume;
+
+    if (sample != data->sound && data->sound != NULL) {
+        func_80046AF8(object);
+    }
+    volume = 0x1000;
+    if (data->voice >= 0) {
+        frequency = data->frequency;
+    } else {
+        frequency = sample->frequency;
+        frequency += func_8005BAE0() % (frequency >> 2) - (frequency >> 3);
+        data->frequency = frequency;
+    }
+    data->sound = sample;
+    data->voice = func_8005C72C(sample, volume + 0x1000, 0, frequency, &object->lastPosition,
+                                data->kind->soundRange << 5, data->voice, arg3, 0);
+}
+
+/* A creature is gone: one less of its kind. */
+static __inline__ void EndSummon(SummonData *data, Summon *kind)
+{
+    if (data->unk3D0 != 0) {
+        D_8011DCC4[D_800DE8C4++] = (data->unk3D0 & 0xFFF) | 0x4000;
+    }
+    kind->count--;
+}
+
+void func_800473A4(Object *object)
+{
+    SummonData *data;
+    Summon *kind;
+    s32 frames;
+    s32 state;
+    s32 track;
+    s32 last;
+
+    if (object->unk50 == 1) {
+        func_800471A0((SummonPlace *)object);
+        return;
+    }
+    if (object->flags & 0x1000000) {
+        if ((s8)func_800522EC(object, 0)) {
+            ((SummonData *)object->data)->kind->count--;
+        }
+        return;
+    }
+    data = object->data;
+    kind = data->kind;
+    if ((g_flags & 0x80) && (func_80057278(kind->side) || func_80038850())) {
+        func_80046AF8(object);
+        func_800522EC(object, 10);
+        return;
+    }
+    state = func_80050DAC(object, data, &frames);
+    if (state == 1) {
+        data->mover.move = kind->move;
+        data->mover.unk12 = kind->unk14;
+    } else if (state == -1) {
+        func_800522EC(object, 10);
+        return;
+    }
+    object->timer += frames;
+    if (object->flags & 0x4000000) {
+        if (object->unkA2 < 0x1000 || --object->timer == 0) {
+            Object *remains;
+
+            func_800443A4(object, func_80043604(*(Object **)&object->red));
+            remains = func_800518CC(object);
+            if (remains != NULL) {
+                remains->lastPosition = remains->position;
+                remains->unk74 = remains->unk76 = remains->unk78 = remains->unk7A = 0x500;
+                remains->flags |= 0xC100504;
+                *(s32 *)&remains->red = 0x808080;
+                if (remains->unkC8 != NULL) {
+                    remains->unkC8->flags |= NODE_VISIBLE;
+                }
+                remains->timer = 30;
+                remains->unk91 = 11;
+                remains->unk90 = 0;
+                remains->unk92 = 0;
+                remains->unk7C = NULL;
+                remains->unkA4.value = 1;
+            }
+            object->nodeFlags |= NODE_DELETE;
+            EndSummon(data, kind);
+            return;
+        }
+    } else if (data->mover.unk08 >= 7) {
+        func_80046AF8(object);
+        if (object->timer <= 0) {
+            object->timer = 15;
+            if (kind->sound != NULL) {
+                SfxBank *bank = kind->sound;
+                SfxSample *sample = bank->count > 1 ? &bank->samples[1] : &bank->samples[0];
+
+                PlaySummonSound(object, sample, 0);
+            }
+            func_8002F398(2);
+            object->unk90 = 0;
+            object->unk91 = 0;
+            object->unk92 = 0;
+            object->unk93 = 3;
+            object->velocity.x = object->velocity.y = object->velocity.z = 0;
+            object->flags |= 0x400000;
+            EndSummon(data, kind);
+            return;
+        }
+    }
+    track = func_8002F134(object);
+    last = track;
+    if (track == 3 && func_8002F164(object) >= 0x1000) {
+        last = -1;
+    }
+    if ((object->flags & 0x4020) == 0x20) {
+        if (data->mover.unk04 > 0 && data->mover.unk05 == 0) {
+            track = 3;
+            last = -1;
+        }
+    } else {
+        track = 1;
+    }
+    if (track != last) {
+        func_8002F398(track);
+    }
+    if (kind->sound != NULL) {
+        SfxSample *sample = NULL;
+        SfxBank *bank;
+        s32 always = kind->unk62 == 0;
+
+        if (track != last && always) {
+            func_80046AF8(object);
+        }
+        if (track == 1 && (data->voice >= 0 || always || func_8005BAE0() % kind->unk62 == 0)) {
+            bank = kind->sound;
+            sample = bank == NULL ? NULL : &bank->samples[0];
+        }
+        if (sample != NULL) {
+            PlaySummonSound(object, sample, always);
+        }
+    }
+}
 
 s32 func_80047AC8(Object *object, Vec3 *position, s32 event)
 {
@@ -412,7 +661,7 @@ void func_80047E24(Object *object, Object *source)
     data->unk3CC = g_time;
     func_80098F48((u8 *)&data->unk3D4, 0, 4);
     kind = data->kind;
-    data->unk3C4 = -1;
+    data->voice = -1;
     object->unk7C = kind->unk4C;
     func_8002F238(object, 0, 0);
     object->unk90 = 4;
@@ -480,7 +729,8 @@ Summon *func_80048090(s32 side, s32 kind)
 
         data->kind = summon;
         if (data->slot.unk08 != 0) {
-            data->slot.unk08 = (s32)summon->model + data->slot.unk08;
+            data->slot.unk08 =
+                (ObjectNode *)((s32)summon->model + (s32)data->slot.unk08);
         }
     }
     if (summon->model->unkC8 != NULL) {
@@ -525,7 +775,218 @@ void func_80048330(Object *object)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80048364);
+/* When a point that moves by delta along one axis is between low and high, as parts of the way:
+ * they become the first and the last time. */
+#define CROSS_AXIS(low, high, delta)                        \
+    {                                                       \
+        s32 old = low;                                      \
+                                                            \
+        if (high < 0) {                                     \
+            low = -high;                                    \
+            high = -old;                                    \
+        } else if (low <= 0) {                              \
+            if (delta < 0) {                                \
+                high = -low;                                \
+            }                                               \
+            low = 0;                                        \
+        }                                                   \
+        if (delta < 0) {                                    \
+            delta = -delta;                                 \
+        }                                                   \
+        if (delta < high) {                                 \
+            high = delta;                                   \
+        }                                                   \
+        delta = 0x1000000 / delta;                          \
+        low = FixedMul(low, delta, 12);                     \
+        high = FixedMul(high, delta, 12);                   \
+    }
+
+/* The direction in which one side of a box faces: the sides are -x, x, -y, y, -z, z. */
+#define SIDE_NORMAL(box, side, normal)                      \
+    do {                                                    \
+        if ((side) & 1) {                                   \
+            (normal)->x = (box)->m[(side) >> 1][0];         \
+            (normal)->y = (box)->m[(side) >> 1][1];         \
+            (normal)->z = (box)->m[(side) >> 1][2];         \
+        } else {                                            \
+            (normal)->x = -(box)->m[(side) >> 1][0];        \
+            (normal)->y = -(box)->m[(side) >> 1][1];        \
+            (normal)->z = -(box)->m[(side) >> 1][2];        \
+        }                                                   \
+    } while (0)
+
+#define IS_FLAT(value) ((u32)((value) + 0x80) <= 0x100)
+
+/* Whether a sphere that has moved by step has met another one, or the box of a sound emitter. Gives
+ * the part of the way at which it did. Returns 1, or for some boxes 1 + the side that it met. */
+s32 func_80048364(HitSphere *sphere, Object *other, Vec3 *step, s32 *when, HitSphere *otherSphere)
+{
+    Vec3 to;
+    Vec3 from;
+    Vec3 size;
+    RotMatrix box;
+    s32 lowX;
+    s32 highX;
+    s32 lowY;
+    s32 highY;
+    s32 lowZ;
+    s32 highZ;
+    s32 deltaX;
+    s32 deltaY;
+    s32 deltaZ;
+    s32 radius;
+    s32 side;
+
+    if (other->unk50 != 0) {
+        if (other->unk50 == 3) {
+            SoundEmitter *emitter = (SoundEmitter *)other;
+            Vec3 offset;
+            RotMatrix saved;
+
+            size.x = emitter->unk54 << 5;
+            size.y = emitter->unk56 << 5;
+            size.z = emitter->unk58 << 5;
+            offset.x = sphere->position.x - emitter->position.x;
+            offset.y = sphere->position.y - emitter->position.y;
+            offset.z = sphere->position.z - emitter->position.z;
+            gte_ReadRotMatrix(&saved);
+            TRANSPOSE_MATRIX(&emitter->rotation, &box);
+            gte_SetRotMatrix(&box);
+            ApplyRotMatrixLV((VECTOR *)&offset, (VECTOR *)&from);
+            VEC_SUB(&offset, &offset, step);
+            ApplyRotMatrixLV((VECTOR *)&offset, (VECTOR *)&to);
+            gte_SetRotMatrix(&saved);
+        } else {
+            return 0;
+        }
+    } else {
+        from.x = sphere->position.x - otherSphere->position.x;
+        from.y = sphere->position.y - otherSphere->position.y;
+        from.z = sphere->position.z - otherSphere->position.z;
+        size.x = size.y = size.z = otherSphere->radius;
+        to.x = from.x - step->x;
+        to.y = from.y - step->y;
+        to.z = from.z - step->z;
+    }
+    radius = sphere->radius;
+    deltaX = -size.x - (to.x - radius);
+    lowX = deltaX - radius * 2;
+    highX = deltaX + size.x * 2;
+    deltaX = from.x - to.x;
+    if (!((lowX <= 0 && highX >= 0) || (lowX > 0 && deltaX >= lowX) ||
+          (highX < 0 && deltaX <= highX))) {
+        return 0;
+    }
+    deltaY = -size.y - (to.y - radius);
+    lowY = deltaY - radius * 2;
+    highY = deltaY + size.y * 2;
+    deltaY = from.y - to.y;
+    if (!((lowY <= 0 && highY >= 0) || (lowY > 0 && deltaY >= lowY) ||
+          (highY < 0 && deltaY <= highY))) {
+        return 0;
+    }
+    deltaZ = -size.z - (to.z - radius);
+    lowZ = deltaZ - radius * 2;
+    highZ = deltaZ + size.z * 2;
+    deltaZ = from.z - to.z;
+    if (!((lowZ <= 0 && highZ >= 0) || (lowZ > 0 && deltaZ >= lowZ) ||
+          (highZ < 0 && deltaZ <= highZ))) {
+        return 0;
+    }
+    if ((u32)(deltaX + 0x100) <= 0x200) {
+        lowX = 0;
+        highX = 0x1000;
+    } else {
+        CROSS_AXIS(lowX, highX, deltaX);
+    }
+    if ((u32)(deltaY + 0x100) <= 0x200) {
+        lowY = 0;
+    } else {
+        CROSS_AXIS(lowY, highY, deltaY);
+        if (lowY > lowX) {
+            lowX = lowY;
+        }
+        if (highY < highX) {
+            highX = highY;
+        }
+    }
+    if ((u32)(deltaZ + 0x100) <= 0x200) {
+        lowZ = 0;
+    } else {
+        CROSS_AXIS(lowZ, highZ, deltaZ);
+        if (lowZ > lowX) {
+            lowX = lowZ;
+        }
+        if (highZ < highX) {
+            highX = highZ;
+        }
+    }
+    if (lowX > highX) {
+        return 0;
+    }
+    if (other->unk50 == 3 &&
+        (((SoundEmitter *)other)->unk53 == 0x14 || ((SoundEmitter *)other)->unk53 == 0x12)) {
+        if (lowX != 0) {
+            if (lowX == lowY) {
+                side = to.y < 0 ? 2 : 3;
+            } else if (lowX == lowZ) {
+                side = to.z < 0 ? 4 : 5;
+            } else {
+                side = to.x >= 0;
+            }
+        } else {
+            from.x = to.x < 0 ? to.x + size.x : to.x - size.x;
+            if (from.x < 0) {
+                from.x = -from.x;
+            }
+            from.y = to.y < 0 ? to.y + size.y : to.y - size.y;
+            if (from.y < 0) {
+                from.y = -from.y;
+            }
+            from.z = to.z < 0 ? to.z + size.z : to.z - size.z;
+            if (from.z < 0) {
+                from.z = -from.z;
+            }
+            if (from.y <= from.x && from.y <= from.z) {
+                side = to.y < 0 ? 2 : 3;
+            } else if (from.z <= from.x && from.z <= from.y) {
+                side = to.z < 0 ? 4 : 5;
+            } else {
+                side = to.x >= 0;
+            }
+            if (step->x != 0 || step->y != 0 || step->z != 0) {
+                Vec3 normal;
+                s32 i;
+
+                for (i = 0; i < 6; i++) {
+                    /* From here lowY is the way along the normal, and lowZ the best side. */
+                    SIDE_NORMAL(&box, i, &normal);
+                    lowY = VEC_DOT(step, &normal);
+                    if (lowY < lowX) {
+                        lowX = lowY;
+                        lowZ = i;
+                    }
+                }
+                if (lowZ != side) {
+                    SIDE_NORMAL(&box, lowZ, &normal);
+                    if (!IS_FLAT(normal.y)) {
+                        SIDE_NORMAL(&box, side, &normal);
+                        if (IS_FLAT(normal.y)) {
+                            lowZ = side;
+                        }
+                    }
+                }
+                side = lowZ;
+                lowX = 0;
+            }
+        }
+        side++;
+    } else {
+        side = 1;
+    }
+    *when = lowX;
+    return side;
+}
 
 __inline__ s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s32 radius)
 {
@@ -719,11 +1180,269 @@ void func_80049888(Object *object, SoundEmitter *emitter)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80049C44);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_8004B644);
+/* Turns a corner of a face with the ground it is part of, and puts back the matrix that was in use.
+ * Built like ROTATE_VECTOR in gte.h, inner loops included: without them the pointers to the two
+ * matrices change places. */
+#define ROTATE_CORNER(matrix, from, to, saved)                                                     \
+    do {                                                                                           \
+        do {                                                                                       \
+            gte_ReadRotMatrix(saved);                                                              \
+        } while (0);                                                                               \
+        do {                                                                                       \
+            gte_SetRotMatrix(matrix);                                                              \
+        } while (0);                                                                               \
+        gte_ldv0(from);                                                                            \
+        gte_rtv0();                                                                                \
+        gte_stsv(to);                                                                              \
+        gte_SetRotMatrix(saved);                                                                   \
+    } while (0)
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_8004BAA8);
+/* Makes a wall over one edge of a face, as high as the object reaches, for func_80049C44. */
+s8 func_8004B644(Object *object, Ground *ground, GroundFace *face, s32 edge, GroundFace *wall,
+                 GroundVertex *vertices, s32 first)
+{
+    SVECTOR step;
+    SVECTOR rotatedFrom;
+    SVECTOR rotatedTo;
+    RotMatrix saved;
+    GroundVertex *from;
+    GroundVertex *to;
+    s32 a = face->vertices[edge];
+    s32 b = face->vertices[(edge + 1) & 3];
+    s16 fall;
+    s16 height;
+    s16 low;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_8004C084);
+    if (a == b) {
+        return 0;
+    }
+    from = &ground->vertices[a];
+    to = &ground->vertices[b];
+    if (ground->flags & 0x12) {
+        ROTATE_CORNER(&ground->rotation, from, &rotatedFrom, &saved);
+        from = (GroundVertex *)&rotatedFrom;
+        ROTATE_CORNER(&ground->rotation, to, &rotatedTo, &saved);
+        to = (GroundVertex *)&rotatedTo;
+    }
+    step.vx = to->x - from->x;
+    step.vy = to->y - from->y;
+    step.vz = to->z - from->z;
+    do {
+        wall->normalX = step.vz;
+        wall->normalY = 0;
+        wall->normalZ = -step.vx;
+    } while (0);
+    func_8009D838(wall->normalX, wall->normalY, wall->normalZ);
+    wall->normalX = SCRATCHPAD->normal.vx;
+    wall->normalY = SCRATCHPAD->normal.vy;
+    wall->normalZ = SCRATCHPAD->normal.vz;
+    step.vx = 0;
+    step.vy = (ground->position.y - object->position.y) >> 5;
+    step.vz = 0;
+    SV_ADD((SVECTOR *)&vertices[first], (SVECTOR *)to, &step);
+    *(SVECTOR *)&vertices[first + 3] = *(SVECTOR *)&vertices[first];
+    wall->vertices[0] = first;
+    first++;
+    fall = object->velocity.y >> 5;
+    if (fall < 0) {
+        fall = -fall;
+    }
+    height = fall + object->unk7A;
+    SV_ADD((SVECTOR *)&vertices[first], (SVECTOR *)from, &step);
+    *(SVECTOR *)&vertices[first + 1] = *(SVECTOR *)&vertices[first];
+    low = ((object->lastPosition.y - object->velocity.y - object->position.y) >> 5) - height;
+    vertices[first].y = vertices[first - 1].y = low;
+    wall->vertices[1] = first;
+    first++;
+    vertices[first].y = vertices[first + 1].y = vertices[first - 1].y + (height << 1);
+    wall->vertices[2] = first;
+    first++;
+    wall->vertices[3] = first;
+    wall->distance = -((vertices[wall->vertices[0]].x * wall->normalX +
+                        vertices[wall->vertices[0]].y * wall->normalY +
+                        vertices[wall->vertices[0]].z * wall->normalZ) >>
+                       3) &
+                     ~1;
+    wall->flags = FACE_ALWAYS_WALKABLE;
+    return 1;
+}
+
+/* How much a face points upwards, with its ground as it stands. */
+#define FACE_UP(ground, face)                                       \
+    (FixedMul((face)->normalX, (ground)->rotation.m[1][0], 12)      \
+     + FixedMul((face)->normalY, (ground)->rotation.m[1][1], 12)    \
+     + FixedMul((face)->normalZ, (ground)->rotation.m[1][2], 12))
+
+#define ADD_WALL(object, ground, face, edge)                                             \
+    if (func_8004B644(object, ground, face, edge, wall, vertices, vertexCount)) {        \
+        vertexCount += 4;                                                                \
+        wall++;                                                                          \
+    }
+
+void func_8004BAA8(Object *object)
+{
+    s16 index;
+    s32 tries;
+    Ground *ground = func_8003642C(object, &index);
+
+    if (ground == NULL) {
+        return;
+    }
+    tries = 0;
+    /* Again while it moves the object onto another face of the same ground. */
+again:
+    {
+        GroundFace walls[16];
+        GroundVertex vertices[64];
+        s32 edge;
+        s32 link;
+        s32 other;
+        GroundFace *wall;
+        GroundFace *face;
+        GroundFace *last;
+        GroundFace *next;
+        s32 vertexCount;
+
+        face = &ground->faces[index];
+        if (!(g_flags & 2) && (*face->unk00 & 1)) {
+            return;
+        }
+        vertexCount = 0;
+        wall = walls;
+        edge = 3;
+        last = func_800362A8(ground, face, &edge);
+        for (edge = 0; edge < 4; edge++) {
+            link = edge;
+            next = func_800362A8(ground, face, &link);
+            if (next == NULL) {
+                ADD_WALL(object, ground, face, edge);
+                if (last != NULL && FACE_UP(ground, last) >= 0x48) {
+                    other = (edge - 1) & 3;
+                    func_800362A8(ground, face, &other);
+                    link = other = (other - 1) & 3;
+                    if (func_800362A8(ground, last, &link) == NULL) {
+                        ADD_WALL(object, ground, last, other);
+                    }
+                }
+            } else {
+                if (last == NULL && FACE_UP(ground, next) >= 0x48) {
+                    link = other = (link + 1) & 3;
+                    if (func_800362A8(ground, next, &link) == NULL) {
+                        ADD_WALL(object, ground, next, other);
+                    }
+                }
+                if ((g_flags & 2) && (object->flags & 0x10)) {
+                    s32 way = func_8003D828(object, face, next);
+
+                    if (way < 0 &&
+                        func_8004B644(object, ground, face, edge, wall, vertices, vertexCount)) {
+                        vertexCount += 4;
+                        wall++;
+                    } else if (way > 0) {
+                        for (other = 0; other < 4; other++) {
+                            GroundFace *beyond;
+
+                            link = other;
+                            beyond = func_800362A8(ground, next, &link);
+                            if (beyond == NULL || func_8003D828(object, next, beyond) < 0) {
+                                ADD_WALL(object, ground, next, other);
+                            }
+                        }
+                    }
+                }
+            }
+            last = next;
+        }
+        edge = wall - walls;
+        if (edge == 0) {
+            return;
+        }
+        {
+            SVECTOR unk98;
+            MATRIX place;
+            s32 count = ground->unk56;
+            GroundVertex *corners = ground->vertices;
+            s32 flags;
+            s8 hit;
+
+            place = *(MATRIX *)&ground->rotation;
+            ground->unk56 = vertexCount;
+            ground->vertices = vertices;
+            SET_IDENTITY(&ground->rotation);
+            ground->position.y = object->position.y;
+            unk98 = object->unk98;
+            flags = ground->flags;
+            ground->flags = (flags | 0x80) & ~0x12;
+            hit = func_80049C44(object, ground, walls, edge);
+            ground->flags = flags;
+            object->unk98 = unk98;
+            ground->unk56 = count;
+            ground->vertices = corners;
+            *(MATRIX *)&ground->rotation = place;
+            if (!hit) {
+                return;
+            }
+        }
+        if (++tries < 5 && func_8003642C(object, &index) == ground) {
+            goto again;
+        }
+    }
+}
+
+/* Whether two places are closer to each other than reach along every axis. */
+#define IS_WITHIN(a, b, reach)                              \
+    ((u32)((a)->x - (b)->x + (reach)) <= (reach) * 2        \
+     && (u32)((a)->y - (b)->y + (reach)) <= (reach) * 2     \
+     && (u32)((a)->z - (b)->z + (reach)) <= (reach) * 2)
+
+/* Lets an object run into the props and the grounds that are near enough. */
+void func_8004C084(Object *object)
+{
+    s32 speed;
+    s32 mask;
+    Prop *prop;
+    Ground *ground;
+
+    object->unk98.vx = object->unk98.vy = object->unk98.vz = 0;
+    speed = func_8003524C(object->velocity.x, object->velocity.y, object->velocity.z);
+    mask = 0x20;
+    if (!(object->flags & 4) && !(object->nodeFlags & 4)) {
+        mask = 0x21;
+    }
+    mask |= 0x600;
+    for (prop = D_800DE988->props; prop != NULL; prop = prop->next) {
+        if ((prop->flags & mask) == 0x20 && !(prop->nodeFlags & 0x81)) {
+            u32 reach = (prop->radius << 5) + speed;
+
+            if (IS_WITHIN(&object->lastPosition, &prop->position, reach) &&
+                func_80048E4C(object, &prop->position, &object->velocity, prop->radius)) {
+                func_80049C44(object, prop->unk56 > 0 ? (Ground *)prop : (Ground *)prop->vertices,
+                              prop->faces, prop->faceCount);
+            }
+        }
+    }
+    mask &= ~0x600;
+    for (ground = D_800DE988->grounds; ground != NULL; ground = ground->unk00) {
+        if ((ground->flags & mask) == 0x20 && !(ground->nodeFlags & 0x81)) {
+            u32 reach = (ground->radius << 5) + speed +
+                        func_8003524C(ground->unk40.x, ground->unk40.y, ground->unk40.z);
+
+            if (IS_WITHIN(&object->lastPosition, &ground->center, reach)) {
+                Vec3 step;
+
+                step.x = object->velocity.x - ground->unk40.x;
+                step.y = object->velocity.y - ground->unk40.y;
+                step.z = object->velocity.z - ground->unk40.z;
+                if (func_80048E4C(object, &ground->center, &step, ground->radius)) {
+                    func_80049C44(object, ground, ground->faces, ground->faceCount);
+                }
+            }
+        }
+    }
+    if (!(object->flags & 0xC00) && object->unk92 != 0) {
+        func_8004BAA8(object);
+    }
+}
 
 void func_8004C7E8(Object *object, Vec3 *step)
 {
@@ -791,4 +1510,82 @@ void func_8004C7E8(Object *object, Vec3 *step)
     object->unk7A = func_8003524C(size.x, size.y, size.z) >> 5;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_8004CAE8);
+void func_8004CAE8(Object *object)
+{
+    s32 grounded;
+    Object *holder;
+
+    if (!(object->nodeFlags & 0x21) && !(object->flags & 4)) {
+        object->flags &= ~1;
+    } else {
+        object->flags |= 1;
+        if (object->nodeFlags & NODE_DELETE) {
+            return;
+        }
+    }
+    object->unkA2 = 0x1000;
+    grounded = object->flags & 0x20;
+    if (object->unk90 > 0) {
+        (&D_8011DCB0)[object->unk90](object);
+    }
+    holder = object->unk4C;
+    if (holder != NULL) {
+        if (holder->unk50 == 0) {
+            VEC_ADD(&object->velocity, &object->unk40, &holder->velocity);
+        } else {
+            VEC_SUB(&object->position, &object->position, &object->unk40);
+            object->velocity = object->unk40;
+        }
+        if (object->flags & 4) {
+            object->velocity.x = object->velocity.y = object->velocity.z = 0;
+        } else if (holder->flags & 1) {
+            object->flags |= 1;
+        }
+        object->offset = object->position;
+    }
+    if (!grounded && !(object->flags & 0x100)) {
+        Ground *ground = object->ground;
+
+        if (ground == NULL || ground->kind == 2) {
+            object->unk40.x = object->unk40.y = object->unk40.z = 0;
+        } else {
+            RotMatrix saved;
+
+            ROTATE_VECTOR(&ground->rotation, &object->offset, &object->unk40, &saved);
+            VEC_ADD(&object->unk40, &object->unk40, &ground->position);
+            VEC_SUB(&object->unk40, &object->unk40, &object->position);
+            VEC_ADD(&object->velocity, &object->velocity, &object->unk40);
+        }
+    }
+    {
+        s32 flags = object->flags;
+
+        object->flags = flags & ~0x4000;
+        if ((flags & 5) != 1 && (flags & 0x110) != 0x110) {
+            VEC_ADD(&object->lastPosition, &object->lastPosition, &object->velocity);
+            if (SCRATCHPAD->unkC8 != NULL) {
+                s32 saved;
+
+                USE_SCRATCH_STACK(saved);
+                func_8004C084(object);
+                LEAVE_SCRATCH_STACK(saved);
+            } else {
+                func_8004C084(object);
+            }
+            object->lastPosition.x -= object->velocity.x;
+            object->lastPosition.y -= object->velocity.y;
+            object->lastPosition.z -= object->velocity.z;
+            if (object->unk92 == OBJECT_PROJECTILE && func_800437C4(object)) {
+                if (object->unkA2 >= 0x1000) {
+                    object->unk40.x = object->unk40.y = object->unk40.z = 0;
+                } else {
+                    func_8004130C(object, 0);
+                    VEC_ADD(&object->velocity, &object->velocity, &object->unk40);
+                }
+            }
+        }
+    }
+    VEC_ADD(&object->position, &object->position, &object->velocity);
+    func_8004C7E8(object, &object->velocity);
+    object->flags |= 0x2000;
+}

@@ -24,9 +24,9 @@ typedef struct {
 
 /* A quad that can be walked on. */
 typedef struct {
-    u8 unk00[4];
+    s32 *unk00;      /* flags of its material? */
     u16 vertices[4]; /* index into Ground.vertices */
-    u8 unk0C[4];
+    s32 distance;    /* of its plane from the origin, along the normal: unit 1 / 0x200 */
     s16 normalX;
     s16 normalY;
     s16 normalZ;
@@ -53,7 +53,7 @@ typedef struct Ground {
     u8 unk0C[0x14];
     RotMatrix rotation;
     Vec3 position;
-    Vec3 unk40;
+    Vec3 unk40; /* how far it moves */
     u8 unk4C[4];
     u8 kind;
     u8 nodeFlags;
@@ -131,7 +131,11 @@ typedef struct Prop {
     Vec3 position;
     u8 unk40[0x11];
     u8 nodeFlags;
-    u8 unk52[0xE];
+    u8 unk52[2];
+    s16 faceCount; /* as in a Ground */
+    s16 unk56;
+    GroundFace *faces;
+    void *vertices; /* if unk56 is not above 0: the Ground that has them */
     void *unk60;
     s32 flags;
     u16 radius;

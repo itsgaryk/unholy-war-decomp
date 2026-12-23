@@ -321,8 +321,8 @@ __inline__ void func_800515DC(Object *object)
     if (i != 0) {
         channel = object->channels;
         do {
-            channel->unk06 = 0;
-            channel->unk04 = 0;
+            channel->tilt = 0;
+            channel->turn = 0;
             channel++;
         } while (--i != 0);
     }
@@ -440,8 +440,8 @@ Object *func_800518CC(Object *object)
 
             object->channels = channel = MOVED(ObjectChannel *, object->channels);
             do {
-                if (channel->unk20 != NULL) {
-                    channel->unk20 = MOVED(void *, channel->unk20);
+                if (channel->node != NULL) {
+                    channel->node = MOVED(void *, channel->node);
                 }
                 channel++;
             } while (--count != 0);
@@ -495,7 +495,7 @@ Object *func_800518CC(Object *object)
             ObjectChannel *channel = object->channels;
 
             do {
-                channel->unk04 = channel->unk06 = 0;
+                channel->turn = channel->tilt = 0;
                 channel++;
             } while (--count != 0);
         }
@@ -558,7 +558,7 @@ void func_80051CE0(ObjectNode *parent, Object *object)
  * part. */
 Object *func_80051EFC(Object *object, Object *to, Object *part, s32 arg3)
 {
-    object->unk9E = arg3;
+    object->unk98.pad = arg3;
     if (part == NULL) {
         object->unk4C = NULL;
         if (SCRATCHPAD->unkC8 != NULL) {
