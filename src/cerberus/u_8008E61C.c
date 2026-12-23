@@ -7,8 +7,8 @@
 #include "u_8009D838.h"
 
 /*
- * The four functions that draw the faces of a part are copies of each other. The original built them
- * from macros. The do { } while (0) blocks in them stand for macros that we know only by their
+ * The four functions that draw the faces of a part are copies of each other. The original built
+ * them from macros. The loops in them that run once stand for macros that we know only by their
  * effect: the compiler moves no instruction across the edge of a loop, places the arms of an `if`
  * by it, and gives the variables inside it a higher priority for registers.
  */
@@ -570,7 +570,8 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
                         do {
                             FIND_SLOT(order, slot);
                         } while (0);
-                        SHADE_TEXTURED_QUAD(packet, material, corners, normals, colors, flags, near, level, slot, next, word);
+                        SHADE_TEXTURED_QUAD(packet, material, corners, normals, colors, flags,
+                            near, level, slot, next, word);
                     } while (0);
                     KEEP_LAST_COLOR(&colors[3], packet);
                     SCRATCHPAD->nextPrim = packet + 1;
@@ -590,7 +591,8 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
                         do {
                             gte_stsxy(&packet->xy3);
                         } while (0);
-                        SHADE_QUAD(packet, depth, offset, order, corners, normals, colors, near, level, slot, next, word);
+                        SHADE_QUAD(packet, depth, offset, order, corners, normals, colors, near,
+                            level, slot, next, word);
                     } while (0);
                     KEEP_LAST_COLOR(&colors[3], packet);
                     SCRATCHPAD->nextPrim = packet + 1;
@@ -752,7 +754,8 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                             do {
                                 FIND_SLOT(order, slot);
                             } while (0);
-                            SHADE_TEXTURED_QUAD(packet, material, corners, normals, colors, flags, near, level, slot, next, word);
+                            SHADE_TEXTURED_QUAD(packet, material, corners, normals, colors, flags,
+                                near, level, slot, next, word);
                         } while (0);
                         KEEP_LAST_COLOR(mark, packet);
                         SCRATCHPAD->nextPrim = packet + 1;
@@ -772,7 +775,8 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
                             do {
                                 gte_stsxy(&packet->xy3);
                             } while (0);
-                            SHADE_QUAD(packet, depth, offset, order, corners, normals, colors, near, level, slot, next, word);
+                            SHADE_QUAD(packet, depth, offset, order, corners, normals, colors,
+                                near, level, slot, next, word);
                         } while (0);
                         KEEP_LAST_COLOR(mark, packet);
                         SCRATCHPAD->nextPrim = packet + 1;
@@ -1197,7 +1201,146 @@ void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
     } while (--count != 0);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_800929C4);
+/* Draws the shadow of a part: its faces, made flat and scaled from SCRATCHPAD->shadowCenter. The
+ * corners wait in what is free of the scratchpad below the stack. */
+void func_800929C4(ModelVertex *vertices, ModelFace *face, s32 count)
+{
+    Vec3 place;
+    Vec3 view;
+    s32 side;
+    s32 depth;
+    s32 objectOffset = D_800DDD58->unk02 + 0x40;
+    s32 centerX = SCRATCHPAD->shadowCenter.vx << 5;
+    s32 centerZ = SCRATCHPAD->shadowCenter.vz << 5;
+    s16 scale = SCRATCHPAD->shadowCenter.pad;
+    s32 color;
+    u8 *stack;
+    s32 most; /* that fit below the stack */
+    s32 found; /* how many faces wait */
+    s32 order;
+    SVECTOR *corner;
+    u32 *slot;
+    void *first;
+    FlatQuad *packet;
+    u32 effect;
+
+    place.x = g_viewPosition.x - centerX;
+    place.z = g_viewPosition.z - centerZ;
+    place.x = FixedMul(place.x, scale, 12) + centerX;
+    place.y = SCRATCHPAD->shadowCenter.vy << 5;
+    place.z = FixedMul(place.z, scale, 12) + centerZ;
+    place.x >>= 5;
+    place.y >>= 5;
+    place.z >>= 5;
+    view.x = g_worldToView.t[0] >> 5;
+    view.y = g_worldToView.t[1] >> 5;
+    view.z = g_worldToView.t[2] >> 5;
+    g_eyeDirection.vx = g_viewRotation.m[0][1];
+    g_eyeDirection.vy = g_viewRotation.m[1][1];
+    g_eyeDirection.vz = g_viewRotation.m[2][1];
+    gte_SetLightRow(&g_eyeDirection);
+    packet = SCRATCHPAD->nextPrim;
+    __asm__ volatile("move %0,$29" : "=r"(stack));
+    most = (stack - D_8001C26C) >> 5;
+    g_partToView.m[0][0] = g_partMatrix.m[0][0] * scale >> 12;
+    g_partToView.m[0][1] = g_partMatrix.m[0][1] * scale >> 12;
+    g_partToView.m[0][2] = g_partMatrix.m[0][2] * scale >> 12;
+    g_partToView.m[1][0] = 0;
+    g_partToView.m[1][1] = 0;
+    g_partToView.m[1][2] = 0;
+    g_partToView.m[2][0] = g_partMatrix.m[2][0] * scale >> 12;
+    g_partToView.m[2][1] = g_partMatrix.m[2][1] * scale >> 12;
+    g_partToView.m[2][2] = g_partMatrix.m[2][2] * scale >> 12;
+    effect = SCRATCHPAD->unkA4;
+    color = effect >> 29;
+    if (color != 0) {
+        color = (effect & 0xFFFFFF) | 0x2A000000;
+    }
+again:
+    gte_SetRotMatrix(&g_partToView);
+    gte_SetTransVector(&place);
+    found = 0;
+    corner = (SVECTOR *)D_8001C26C;
+    do {
+        gte_ldsv(&face->normal);
+        side = face->material->flags;
+        gte_llir_b();
+        if (!(side & MATERIAL_BOTH_SIDES)) {
+            gte_stlvnl0(&side);
+        }
+        /* BUG: the compiler doesn't know that `side` has changed, and tests the flags. */
+        if (side > 0) {
+            do {
+                gte_ldv0(&vertices[face->vertices[0]]);
+                gte_rt();
+                gte_stsv(&corner[0]);
+                gte_ldv0(&vertices[face->vertices[1]]);
+                gte_rt();
+                gte_stsv(&corner[1]);
+                gte_ldv0(&vertices[face->vertices[2]]);
+                gte_rt();
+                gte_stsv(&corner[2]);
+                gte_ldv0(&vertices[face->vertices[3]]);
+                gte_rt();
+                gte_stsv(&corner[3]);
+            } while (0);
+            found++;
+            if (found == most) {
+                face++;
+                count--;
+                break;
+            }
+            corner += 4;
+        }
+        face++;
+    } while (--count != 0);
+    if (found != 0) {
+        gte_SetRotMatrix(&g_worldToView);
+        gte_SetTransVector(&view);
+        corner = (SVECTOR *)D_8001C26C;
+        do {
+            gte_ldv3(&corner[0], &corner[1], &corner[3]);
+            gte_rtpt();
+            first = packet;
+            if (color != 0) {
+                DrawMode *mode = first;
+
+                packet = (FlatQuad *)(mode + 1);
+                do {
+                    mode->tag = ((u32)packet & 0xFFFFFF) | 0x1000000;
+                    mode->mode = 0xE1000040;
+                } while (0);
+                packet->color = color;
+            } else {
+                packet->color = 0x28000000;
+            }
+            gte_stsxy3_f3(packet);
+            gte_ldv0(&corner[2]);
+            gte_rtps();
+            corner += 4;
+            gte_nop();
+            gte_avsz4_b();
+            gte_stotz(&depth);
+            do {
+                order = ((depth << 2) + objectOffset) >> 5;
+                depth = order;
+                FIND_SLOT(order, slot)
+                } while (0);
+            do {
+                u32 next = *slot;
+                packet->tag = (next & 0xFFFFFF) | 0x5000000;
+                *slot = (next & 0xFF000000) | ((u32)first & 0xFFFFFF);
+            } while (0);
+            gte_stsxy(&packet->xy3);
+            packet++;
+        } while (--found != 0);
+    }
+    if (count != 0) {
+        goto again;
+    }
+SCRATCHPAD->nextPrim = packet;
+gte_SetLightRow(&g_lightDirections);
+}
 
 /* Draws the shadow of an object, a flat square, at g_viewPosition. */
 void func_80092FD4(ObjectNode *shadow)

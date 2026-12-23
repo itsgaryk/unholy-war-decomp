@@ -26,7 +26,6 @@ extern s32 D_800DE86C;     /* thirds of a blank left before one extra is waited 
 extern s32 D_800DE8F4;     /* time the last frame took */
 extern s32 D_800DE9C0;
 extern u8 *D_8001C268;     /* data copied to the scratchpad at start-up */
-extern u8 *D_8001C26C;     /* pointer into that data, moved with it */
 
 /* Functions of other areas. */
 void func_80083ADC(void *arg0);

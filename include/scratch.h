@@ -39,7 +39,9 @@ typedef struct {
     void *unkC8; /* $sp, while the stack is in this memory (func_8001FA94) */
     u8 unkCC[0x40];
     SVECTOR normal; /* result of func_8009D838 */
-    u8 unk114[0x14];
+    u8 unk114[4];
+    SVECTOR shadowCenter; /* shadows are flat at vy and are scaled by pad from here */
+    u8 unk120[8]; /* g_eyeDirection */
     u32 *orderingTable;
     void *nextPrim; /* where the next drawing packet goes */
     volatile u32 ticks; /* counted up by an interrupt, and waited on in loops */
@@ -95,5 +97,8 @@ extern u32 g_time;   /* 0x1F800000, compared with the times at which something e
 extern s32 g_flags;  /* 0x1F8000B0, state of the whole game, tested everywhere */
 extern s32 g_flags2; /* 0x1F8000B4 */
 extern s16 g_unkBA;  /* 0x1F8000BA, -1 for a fight outside strategy mode? (func_80059F00) */
+
+extern RotMatrix g_lightDirections; /* 0x1F80002C, a row for each light in use */
+extern u8 *D_8001C26C; /* the part of the scratchpad that is free while a scene is drawn */
 
 #endif

@@ -135,6 +135,17 @@
         : "r"(r0) \
         : "$12", "$13", "$14")
 
+/* Only the first row, and the first value of the second one. */
+#define gte_SetLightRow(r0) \
+    __asm__ volatile( \
+        "lw $12, 0(%0)\n" \
+        "lw $13, 4(%0)\n" \
+        "ctc2 $12, $8\n" \
+        "ctc2 $13, $9\n" \
+        : \
+        : "r"(r0) \
+        : "$12", "$13")
+
 #define gte_SetColorMatrix(r0) \
     __asm__ volatile( \
         "lw $12, 0(%0)\n" \
@@ -158,6 +169,18 @@
         "ctc2 %2, $7\n" \
         : \
         : "r"(r0), "r"(r1), "r"(r2))
+
+#define gte_SetTransVector(r0) \
+    __asm__ volatile( \
+        "lw $12, 0(%0)\n" \
+        "lw $13, 4(%0)\n" \
+        "lw $14, 8(%0)\n" \
+        "ctc2 $12, $5\n" \
+        "ctc2 $13, $6\n" \
+        "ctc2 $14, $7\n" \
+        : \
+        : "r"(r0) \
+        : "$12", "$13", "$14")
 
 #define gte_SetBackColor(r0, r1, r2) \
     __asm__ volatile( \
@@ -302,6 +325,9 @@
         "cop2 0x049E012\n")
 
 /* MVMVA: light matrix times IR */
+/* gte_llir without the pause before it */
+#define gte_llir_b() __asm__ volatile("cop2 0x04BE012")
+
 #define gte_llir() \
     __asm__ volatile( \
         "nop\n" \
@@ -430,6 +456,13 @@
         : \
         : "r"(r0) \
         : "$12", "memory")
+
+/* Without the "memory" that the others have: func_800929C4 doesn't notice what it stores. */
+#define gte_stlvnl0(r0) \
+    __asm__ volatile( \
+        "swc2 $25, 0(%0)\n" \
+        : \
+        : "r"(r0))
 
 #define gte_stlvnl(r0) \
     __asm__ volatile( \

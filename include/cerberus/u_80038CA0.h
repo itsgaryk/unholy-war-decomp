@@ -17,7 +17,6 @@ typedef struct {
 } FightHealth;
 
 extern Light *g_activeLights[]; /* in the scratchpad, ended by NULL */
-extern RotMatrix g_lightDirections; /* a row for each of them */
 extern RotMatrix g_lightColors; /* a column for each of them */
 extern Vec3 D_800E01B8;
 extern CVECTOR D_800DDCF0; /* the usual colour of the ambient light */
