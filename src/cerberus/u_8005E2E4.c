@@ -1,8 +1,10 @@
 #include "common.h"
 #include "fixed.h"
+#include "gte.h"
 #include "frontend_imports.h"
 #include "u_8009D838.h"
 #include "u_8005E2E4.h"
+#include "u_80078CD4.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005E2E4);
 
@@ -79,11 +81,83 @@ s32 func_8005F124(Widget *w)
     return FixedMul(width, scale, 18);
 }
 
+/* Sets the view rectangle and, when the projection distance it gives changes, recomputes the
+ * matrices that depend on it. */
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F1D0);
+#else
+/* What is left: the original loads D_8012478C.width again through its own address after the calls (here through the register that holds the struct), which changes the register allocation. */
+void func_8005F1D0(s32 x, s32 y, s32 width, s32 height)
+{
+    s16 size[2];
+    s32 inverse;
+    s32 distance;
+
+    D_8012478C.x = x;
+    D_8012478C.y = y;
+    D_8012478C.width = width;
+    D_8012478C.height = height;
+    inverse = 0x40000000 / (func_8005BC24(0x187) >> 2);
+    distance = FixedMul(func_8005BC24(0x279) >> 2, D_8012478C.width << 11, 12);
+    distance = FixedMul(distance, inverse, 18);
+    if (D_80124770 != distance) {
+        D_80124770 = distance;
+        func_8005EAF8(D_8012478C.unk08, &D_8012478C.width, distance);
+    }
+    size[0] = width;
+    size[1] = height - 0x34;
+    func_8005EAF8(D_8011DF84, size, D_80124770);
+    gte_SetGeomScreen(D_80124770 >> 12);
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F31C);
 
+/* Guess: what it costs a piece to go from one cell to another, or 0 if it cannot. */
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_800601F0);
+#else
+/* What is left: 4 words: the original loads mover->info before setting cost = 1, and multiplies into $a3 rather than $v1. */
+s32 func_800601F0(CellRef *from, CellRef *to, Mover *mover)
+{
+    u32 steps;
+    s32 cost;
+    s32 count;
+
+    if (to == NULL) {
+        goto none;
+    }
+    if (to == from) {
+none:
+        return 0;
+    }
+    steps = func_8003D9F4(mover->paths, to);
+    if (steps <= mover->stats->range) {
+        cost = 1;
+        if (func_8007B93C(to, mover->info, -1) >= 0) {
+            if (steps != mover->stats->range) {
+                goto done;
+            }
+            if (mover->info
+                    ->terrain[D_800DE97C[to->x][to->y + (to->x >> 1) + (to->x & 1)].terrain]
+                    .effect == 7) {
+                return 0x32000;
+            }
+            count = func_80078604(to, -1);
+            if (count != 0) {
+                cost = (mover->info->power << 12) * ((count + 1) >> 1) + 1;
+            }
+            cost += 0x1000;
+        }
+        if (steps == mover->stats->range) {
+            cost += mover->info->power << 12;
+        }
+done:
+        return cost;
+    }
+    return func_800A8698(from, to, mover);
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_800603A0);
 
