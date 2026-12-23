@@ -110,10 +110,6 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003B394);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BCD0);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BD04);
-#else
-/* What is left: one move of the second argument is scheduled after the load of D_8011BE5C, not before it. */
 s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading)
 {
     TeamUnit *unit;
@@ -126,7 +122,6 @@ s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading)
     *heading = unit->heading;
     return 1;
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BD90);
 
@@ -347,7 +342,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003D9F4);
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DA60);
 #else
-/* What is left: 8 words: the order in which the move and the team addresses are worked out, and their registers. */
+/* What is left: 2 words: one register in the address of the unit. */
 void func_8003DA60(void)
 {
     s32 side;

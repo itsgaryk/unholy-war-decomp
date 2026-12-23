@@ -13,17 +13,12 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004045C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800407A4);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80040A04);
-#else
-/* What is left: the owner is loaded one instruction early. */
 void func_80040A04(Object *projectile, Object *target)
 {
     ProjectileData *data = projectile->data;
 
     func_800407A4(data->owner, PROJECTILE_ATTACK(data), target);
 }
-#endif
 
 s32 func_80040A50(Object *projectile, Object *target)
 {
@@ -101,10 +96,6 @@ Object *func_80043488(Object *projectile)
     return data->owner;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004349C);
-#else
-/* What is left: the weapon is loaded late. func_80043788 has the same problem. */
 s32 func_8004349C(Object *projectile, s32 *kind)
 {
     ProjectileData *data = projectile->data;
@@ -115,7 +106,6 @@ s32 func_8004349C(Object *projectile, s32 *kind)
     }
     return attack->damage;
 }
-#endif
 
 s32 func_800434E8(Object *projectile)
 {
@@ -184,10 +174,6 @@ s32 func_800436DC(Weapon *weapon)
     return WEAPON_ATTACK(weapon)->unk00_3 || WEAPON_ATTACK(weapon)->unk00_30;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004370C);
-#else
-/* What is left: one swapped pair, the shift and the load of unk40. */
 s32 func_8004370C(Weapon *weapon)
 {
     Attack *attack = &weapon->attacks[weapon->level];
@@ -197,27 +183,18 @@ s32 func_8004370C(Weapon *weapon)
     }
     return attack->unk14 * weapon->unk40;
 }
-#endif
 
 s32 func_80043764(Weapon *weapon)
 {
     return weapon->attacks[weapon->level].unk14;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043788);
-#else
-/* What is left: projectile->data is kept in $v0 instead of $a0. An inline
- * function for the attack gives the same code. */
 s32 func_80043788(Object *projectile)
 {
-    ProjectileData *data = projectile->data;
-    Weapon *weapon = data->weapon;
-    Attack *attack = &weapon->attacks[data->unk1C & 0xF];
+    Attack *attack = PROJECTILE_ATTACK((ProjectileData *)projectile->data);
 
     return (attack->unk22 << 16) | (u16)attack->unk20;
 }
-#endif
 
 s32 func_800437C4(Object *projectile)
 {
@@ -240,11 +217,6 @@ s32 func_80043834(Object *projectile)
     return PROJECTILE_ATTACK(data)->unk00_22;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004386C);
-#else
-/* What is left: the weapon is loaded late, as in func_8004349C. An inline function taking the
- * weapon and the level leaves 3 words different, but changes include/object.h. */
 s32 func_8004386C(Object *object)
 {
     if (object->unk92 == OBJECT_PROJECTILE) {
@@ -257,7 +229,6 @@ s32 func_8004386C(Object *object)
     }
     return -1;
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800438DC);
 
