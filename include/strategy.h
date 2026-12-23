@@ -11,7 +11,8 @@
  * the row has to be worked out: use MAP_ROW, or MAP_CELL for the cell itself.
  */
 
-#define TEAM_UNITS 10
+#define TEAM_UNITS 10 /* on the map */
+#define TEAM_SLOTS 26 /* with the ones that the computer player thinks of placing */
 #define MAP_SIZE 20
 #define NO_UNIT 10          /* CellOwner.unit, and what func_8003CBEC returns for nobody's cell */
 #define NO_DISTANCE 0x7FFFF000 /* MapCell.distance: not reached */
@@ -38,7 +39,7 @@ typedef struct {
     s16 unk06;
     s32 distance; /* from the piece that is being moved (func_8007DD14) */
     GroundFace *faces[2];
-    u8 unk14[0x14];
+    s8 steps[2][10]; /* how far each piece of the two sides is from here (func_800A8B70) */
 } MapCell;
 
 typedef MapCell MapColumn[MAP_SIZE];
@@ -115,7 +116,7 @@ typedef struct {
     s16 health; /* 0 or less: gone */
     s16 unk0A; /* unk06 to maxHealth go in and out of a fight (func_8003A414, func_8003A538) */
     s16 maxHealth;
-    u8 unk0E[2];
+    s16 unk0E; /* a random number (func_800A8E20) */
     Object *object;
     Vec3 position;
 } TeamUnit;
@@ -133,9 +134,10 @@ typedef struct {
 
 typedef struct {
     u8 current; /* index into units */
-    u8 unk01[3];
+    u8 unk01;
+    u16 characters; /* a bit for each one that the side can still place */
     s32 unk04; /* both grow by the income of the turn (func_8007845C) */
-    u8 unk08[4];
+    s32 unk08;
     s32 unk0C;
     u8 unk10[4];
     Home home;
@@ -144,14 +146,14 @@ typedef struct {
 /* The same members as TeamHeader, and then what is not saved. */
 typedef struct {
     u8 current; /* index into units */
-    u8 unk01[3];
+    u8 unk01;
+    u16 characters; /* a bit for each one that the side can still place */
     s32 unk04;
-    u8 unk08[4];
+    s32 unk08;
     s32 unk0C;
     u8 unk10[4];
     Home home;
-    TeamUnit units[TEAM_UNITS];
-    u8 unk15C[0x200]; /* cleared when a match is loaded */
+    TeamUnit units[TEAM_SLOTS]; /* from TEAM_UNITS on: cleared when a match is loaded */
 } Team;
 
 /* The match that is being played. */
@@ -171,7 +173,7 @@ typedef struct {
 
 /* What a piece can do on one kind of ground. */
 typedef struct {
-    s16 effect; /* 1: loses amount of health each turn, 2: gains it (func_800788F4), 7: can't enter */
+    s16 effect; /* 1: loses amount of health each turn, 2: gains it (func_800788F4), 7: no entry */
     s16 amount;
 } TerrainRule;
 
@@ -186,33 +188,30 @@ typedef struct {
 /* What a character is worth as a piece: an array at D_800DE980, indexed by TeamUnit.character. */
 typedef struct {
     s16 power;
-    u8 unk02[6];
+    u8 unk02[4];
+    s16 unk06;
     PowerCost special;
     TerrainRule terrain[16]; /* by MapCell.terrain */
 } PieceInfo;
 
-typedef struct {
-    u8 unk00[0x28];
-    u32 range;
-} PieceStats;
-
 /* A piece moving on the map, as the computer player sees it. */
-typedef struct {
+typedef struct Mover Mover;
+struct Mover {
     s32 side;
-    u8 unk04[4];
-    PieceStats *stats;
+    s32 index; /* of the unit */
+    Mover *leader; /* itself, or the one it was copied from? */
     TeamUnit *unit;
     PieceInfo *info;
     u16 flags;
     u16 unk16;
     s32 unk18;
-    u8 unk1C[4];
+    s32 unk1C;
     MapPos *from;
     CellRef *to;
-    s32 unk28;
+    s32 distance;
     s32 unk2C;
     s32 cost; /* of the power it would use (func_8007E144) */
-} Mover;
+};
 
 /* The pieces a side may choose from. */
 typedef struct {
@@ -229,6 +228,37 @@ typedef struct {
     s32 valueStore[0x10];
 } SelectState;
 
+/* From where to where the map is looked at (func_80031220). */
+typedef struct {
+    s16 unk00;
+    s16 heading;
+    s32 unk04;
+    s32 screen; /* the distance for gte_SetGeomScreen */
+    Vec3 from;  /* x alone is the distance, in a view that moves to another place */
+    Vec3 to;
+} View;
+
+extern View D_80124768; /* the view as it is now */
+
+/* What the player whose turn it is does at the moment. */
+typedef struct {
+    s8 state; /* func_8006F3AC has a case for each */
+    s8 unk01;
+    s8 unk02;
+    s8 unk03;
+    s8 unk04;
+    s8 unk05;
+    s8 unk06;
+    s8 unk07;
+    s8 unk08;
+    s8 unk09;
+    s8 unk0A;
+    s8 unk0B;
+    s32 unk0C;
+    s32 unk10;
+} TurnState;
+
+extern TurnState D_8011BE5C;
 extern Map *D_800DE958;
 extern MapColumn *D_800DE97C;
 extern PieceInfo *D_800DE980;

@@ -109,9 +109,9 @@ s8 func_8005C384(Vec3 *position, s32 range, s32 *level, s32 *pan)
     u32 angle;
 
     if (SCRATCHPAD->flags & 2) {
-        delta.x = D_80124780.x - position->x;
-        delta.y = D_80124780.y - position->y;
-        delta.z = D_80124780.z - position->z;
+        delta.x = D_80124768.to.x - position->x;
+        delta.y = D_80124768.to.y - position->y;
+        delta.z = D_80124768.to.z - position->z;
         delta.y = value = func_8003524C(delta.x, delta.y, delta.z);
         if (value < range) {
             goto inRange;

@@ -233,21 +233,21 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
     case 19: {
         Mover *mover = arg;
 
-        if ((mover->flags & 0xA) == 2 && (mover->unk28 >> 12) > mover->info->power) {
+        if ((mover->flags & 0xA) == 2 && (mover->distance >> 12) > mover->info->power) {
             s32 turns;
             s32 score;
 
-            mover->unk28 = 0;
+            mover->distance = 0;
             turns = func_80078604(mover->to, mover->unit->character);
             if (turns != 0) {
-                mover->unk28 += (mover->info->power << 12) * ((turns + 1) >> 1);
+                mover->distance += (mover->info->power << 12) * ((turns + 1) >> 1);
             }
             score = func_800A81B0(mover);
-            mover->unk28 += mover->info->power << 13;
+            mover->distance += mover->info->power << 13;
             if (mover->unk16 == 0x40 &&
                 (mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost)) != 0) {
-                func_800A7284(mover, (MapPos *)mover->to, mover->unk28, mover->unk16 | 2, score);
-            } else if ((mover->unk28 >> 12) > mover->info->power + 1) {
+                func_800A7284(mover, (MapPos *)mover->to, mover->distance, mover->unk16 | 2, score);
+            } else if ((mover->distance >> 12) > mover->info->power + 1) {
                 s32 i;
 
                 for (i = 0; i < 6; i++) {
@@ -258,7 +258,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
                     if (func_8003D2F4(&pos) && func_8003BD90(&pos, mover->to)) {
                         mover->unk2C = func_8007E144(&pos, &mover->cost);
                         if (mover->unk2C != 0) {
-                            func_800A7284(mover, &pos, mover->unk28, mover->unk16 | 2, score);
+                            func_800A7284(mover, &pos, mover->distance, mover->unk16 | 2, score);
                         }
                     }
                 }

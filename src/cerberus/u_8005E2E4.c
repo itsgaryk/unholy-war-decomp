@@ -108,33 +108,23 @@ void func_8005F1D0(s32 x, s32 y, s32 width, s32 height)
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F31C);
 
 /* Guess: what it costs a piece to go from one cell to another, or 0 if it cannot. */
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_800601F0);
-#else
-/* What is left: 2 words: the original loads mover->info before setting cost = 1. */
 s32 func_800601F0(CellRef *from, CellRef *to, Mover *mover)
 {
     u32 steps;
     s32 cost;
     s32 count;
 
-    if (to == NULL) {
-        goto none;
-    }
-    if (to == from) {
-none:
+    if (to == NULL || to == from) {
         return 0;
     }
     steps = func_8003D9F4(mover->from, to);
-    if (steps <= mover->stats->range) {
+    if (steps <= mover->leader->distance) {
         cost = 1;
         if (func_8007B93C(to, mover->info, -1) >= 0) {
-            if (steps != mover->stats->range) {
+            if (steps != mover->leader->distance) {
                 goto done;
             }
-            if (mover->info
-                    ->terrain[D_800DE97C[to->x][to->y + (to->x >> 1) + (to->x & 1)].terrain]
-                    .effect == 7) {
+            if (mover->info->terrain[MAP_CELL(to)->terrain].effect == 7) {
                 return 0x32000;
             }
             count = func_80078604(to, -1);
@@ -143,7 +133,7 @@ none:
             }
             cost += 0x1000;
         }
-        if (steps == mover->stats->range) {
+        if (steps == mover->leader->distance) {
             cost += mover->info->power << 12;
         }
 done:
@@ -151,7 +141,6 @@ done:
     }
     return func_800A8698(from, to, mover);
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_800603A0);
 

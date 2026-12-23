@@ -65,7 +65,7 @@ __inline__ void func_80079138(s32 side)
     if (home->pos.x != -1 && func_8003CBEC(1 - side, &home->pos) != NO_UNIT) {
         Object *object;
 
-        func_80031220(0, 30);
+        func_80031220(NULL, 30);
         object = func_8003C678(&home->pos, 11);
         if (object != NULL) {
             object->flags |= 0x800000;
@@ -173,7 +173,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80079138", func_8007B420);
 #else
 /* What is left: the address of the home cell is copied to a saved register after the
  * first call (6 words). */
-s32 func_8007B420(s32 side)
+s8 func_8007B420(s32 side)
 {
     MapPos *home = &D_8011C1C8.teams[side].home.pos;
 
@@ -429,12 +429,7 @@ s32 func_8007DD14(MapPos *from, MapPos *to, s32 range)
     return NO_DISTANCE;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80079138", func_8007DE2C);
-#else
-/* What is left: the original also loads the pointer to the cost before the last line and
- * does not use it (20 words). */
-void func_8007DE2C(s32 side, TeamUnit *unit)
+PowerCost *func_8007DE2C(s32 side, TeamUnit *unit)
 {
     D_800E090C.index = 0;
     D_800E090C.side = side;
@@ -442,9 +437,8 @@ void func_8007DE2C(s32 side, TeamUnit *unit)
     D_800E090C.cost = &D_800E090C.info->special;
     func_8003C8F4(&unit->position, &D_800E090C.pos);
     D_800E090C.unit = NO_UNIT;
-    D_800E090C.power = &D_800C96F0[unit->character][D_800E090C.index];
+    { PowerCost *cost = D_800E090C.cost; D_800E090C.power = &D_800C96F0[unit->character][D_800E090C.index]; return cost;}
 }
-#endif
 
 s8 func_8007DEF4(MapPos *pos)
 {

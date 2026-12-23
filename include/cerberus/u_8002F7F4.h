@@ -6,7 +6,7 @@
 extern s16 D_800DFE58;
 
 void func_80031210(s16 value);
-s16 func_800311E8(void);
+s32 func_800311E8(void);
 
 /* A view that circles a target. */
 typedef struct {

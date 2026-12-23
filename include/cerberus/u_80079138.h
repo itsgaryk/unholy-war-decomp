@@ -70,10 +70,11 @@ extern PowerClock D_8011DFB0;
 void func_80079138(s32 side);
 s8 func_80079224(MapPos *pos, s32 side);
 Vec3 *func_80079284(s32 side);
+s32 func_80079318(MapPos *pos, s32 side, s32 character);
 s32 func_8007992C(s32 side);
 void func_80079D40(SavedMatch *slots, s32 index);
 void func_80079E78(SaveLabel *labels, SavedMatch *slots);
-s32 func_8007B420(s32 side);
+s8 func_8007B420(s32 side);
 void func_8007B608(MapPos *pos, s32 amount, s32 around);
 s32 func_8007B8B0(MapPos *pos);
 s32 func_8007BB18(s32 event, MapPos *pos);
@@ -83,12 +84,12 @@ s32 func_8007C740(s32 event, MapPos *pos);
 s32 func_8007C858(s32 event, MapPos *pos);
 s32 func_8007DB6C(s32 event, MapPos *pos);
 s32 func_8007DD14(MapPos *from, MapPos *to, s32 range);
-void func_8007DE2C(s32 side, TeamUnit *unit);
+PowerCost *func_8007DE2C(s32 side, TeamUnit *unit);
 s8 func_8007DEF4(MapPos *pos);
 s32 func_8007E144(MapPos *pos, s32 *cost);
 
 /* Functions of other areas that no header declares yet. */
-s32 func_80031220(s32 a, s32 b);
+s32 func_80031220(View *view, s32 time);
 void func_8003BCD0(s32 side);
 void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s32 a);
 Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot);

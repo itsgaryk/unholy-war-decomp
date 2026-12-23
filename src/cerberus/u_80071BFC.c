@@ -15,7 +15,7 @@ s32 func_80071BFC(void)
 {
     s32 result = 0;
 
-    if (D_8011BE5F < 0 || D_8011BE5C == 2 || (SCRATCHPAD->flags & 0x400000)) {
+    if (D_8011BE5C.unk03 < 0 || D_8011BE5C.state == 2 || (SCRATCHPAD->flags & 0x400000)) {
         result = 1;
     }
     return result;
