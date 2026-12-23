@@ -14,6 +14,9 @@ void Host_Open(void); /* also with --headless, where only the clock works */
 void Host_Close(void);
 void Host_ShowError(const char *message);
 
+/* Asks the player for the disc image. Returns 0 if they chose none, or if there is no way to ask. */
+s32 Host_ChooseDisc(char *path, u32 size);
+
 /* Handles what has happened to the window. Ends the program when the player closed it. */
 void Host_PollEvents(void);
 

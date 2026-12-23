@@ -24,9 +24,10 @@ for each pull request and runs `--self-test`, which needs no disc, on Linux and 
 1. Get `unholy-war.exe` and `SDL3.dll` from the build above, or, signed in to GitHub, from the newest
    green run of [checks on main](https://github.com/itsgaryk/unholy-war-decomp/actions/workflows/checks.yml?query=branch%3Amain):
    the artifact `port-windows`, at the bottom of the run's page. GitHub keeps it for 7 days. Unpack
-   both files into one folder.
-2. Drag the `.cue` file of your own disc image (American version, SLUS-00676) onto `unholy-war.exe`. The
-   `.bin` file has to be next to it.
+   it into one folder.
+2. Start `unholy-war.exe` and choose the `.cue` file of your own disc image (American version,
+   SLUS-00676), or drag that file onto it. The `.bin` file has to be next to it. The program
+   remembers it in `unholy-war.ini`.
 3. The program isn't signed, so Windows may show a blue warning: "More info", then "Run anyway". A
    text window opens beside the game and shows messages.
 
@@ -80,6 +81,19 @@ the game, a gamepad is an analog controller, with its buttons in the console's p
 
 F11 or Alt+Enter changes between a window and the full screen. Keys are named by their place on a
 US keyboard.
+
+## Settings
+
+`unholy-war.ini`, next to the program, is written at the first start with a window: the disc image,
+full screen, the window's size, the volume and the keys (`port/settings.c` has them all).
+`--headless` runs don't read it. `UNHOLY_WAR_SETTINGS` names another file.
+
+## Release
+
+`tools/port/package.sh` makes `build/port/release/unholy-war-windows.zip`: the program, `SDL3.dll`,
+`README.txt` (`port/release/`) and `LICENSES.txt`. No game data goes in. GitHub's checks make the
+same folder. Publishing it, with a tag or a GitHub release, is the project owner's decision and has
+not been taken.
 
 ## The approach in short
 

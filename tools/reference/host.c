@@ -149,6 +149,11 @@ void Host_Close(void)
 {
 }
 
+s32 Host_ChooseDisc(char *path, u32 size)
+{
+    return 0;
+}
+
 void Host_ShowError(const char *message)
 {
 }

@@ -145,10 +145,17 @@ void Memory_LoadGame(void)
     s32 sector;
     u32 size;
 
-    if (!Disc_FindFile(EXE_PATH, &sector, &size) || size != EXE_SIZE ||
-        !Disc_Read(sector, EXE_SIZE / SECTOR_SIZE, file) || GetCrc(file, EXE_SIZE) != EXE_CRC ||
+    if (!Disc_FindFile(EXE_PATH, &sector, &size)) {
+        Port_Fail("%s\n\nThis is not a disc image of The Unholy War. The game needs the American "
+                  "version (SLUS-00676).\n\nTo choose another file, start the game again (delete unholy-war.ini "
+                  "if it doesn't ask).",
+                  g_options.disc);
+    }
+    if (size != EXE_SIZE || !Disc_Read(sector, EXE_SIZE / SECTOR_SIZE, file) || GetCrc(file, EXE_SIZE) != EXE_CRC ||
         header->address != EXE_ADDRESS || header->size != EXE_SIZE - SECTOR_SIZE) {
-        Port_Fail("This is not a disc image of The Unholy War, American version (SLUS-00676).");
+        Port_Fail("%s\n\nThis disc image is another version of The Unholy War, or it is damaged or "
+                  "changed. Only the American version (SLUS-00676) works.",
+                  g_options.disc);
     }
     memset(RAM, 0, RAM_SIZE);
     memset(SCRATCHPAD_MEMORY, 0, SCRATCHPAD_SIZE);
