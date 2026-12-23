@@ -44,6 +44,7 @@ typedef struct {
 
 /* Material.flags, as far as they are known */
 #define MATERIAL_BOTH_SIDES 0x01 /* a face that is seen from behind counts as in front */
+#define MATERIAL_SHADED 0x02 /* a light for each corner */
 #define MATERIAL_TEXTURED 0x04
 #define MATERIAL_FLIP_X 0x08
 #define MATERIAL_FLIP_Y 0x10
@@ -52,6 +53,7 @@ typedef struct {
 #define MATERIAL_SHINY 0x400 /* the texture shows what is around the thing */
 #define MATERIAL_VERTEX_UVS 0x1000
 #define MATERIAL_MOVES 0x1E000
+#define FACE_CHECK_SIDE 0x40000 /* set while drawing */
 #define MATERIAL_CORNERS (MATERIAL_SHINY | MATERIAL_VERTEX_UVS | MATERIAL_MOVES)
 
 /* One face of a model. */
@@ -75,6 +77,36 @@ typedef struct {
     u32 xy3;
     u32 uv3;
 } TexturedQuad;
+
+/* A POLY_G4, by words. */
+typedef struct {
+    u32 tag;
+    u32 color0;
+    u32 xy0;
+    u32 color1;
+    u32 xy1;
+    u32 color2;
+    u32 xy2;
+    u32 color3;
+    u32 xy3;
+} ShadedQuad;
+
+/* A POLY_GT4, by words. */
+typedef struct {
+    u32 tag;
+    u32 color0;
+    u32 xy0;
+    u32 uv0;
+    u32 color1;
+    u32 xy1;
+    u32 uv1;
+    u32 color2;
+    u32 xy2;
+    u32 uv2;
+    u32 color3;
+    u32 xy3;
+    u32 uv3;
+} ShadedTexturedQuad;
 
 /* A POLY_F4, by words. */
 typedef struct {
@@ -122,6 +154,26 @@ typedef struct {
         (packet)->uv1 = (material)->u.uv[1];                                    \
         (packet)->uv3 = (material)->u.uv[2];                                    \
         (packet)->uv2 = (material)->u.uv[3];                                    \
+    } while (0)
+
+/* The same for a material that may move or shine. The words of a corner are `step` apart. */
+#define SET_FACE_UVS(packet, material, corners, flags, step)                  \
+    do {                                                                      \
+        if (!((flags) & MATERIAL_CORNERS)) {                                  \
+            SET_QUAD_UVS(packet, material);                                   \
+        } else {                                                              \
+            func_8008E61C(material, corners, &(packet)->uv0, step);           \
+        }                                                                     \
+    } while (0)
+
+/* The last corner's color. Among the four that are kept, it has marks in the high byte. */
+#define KEEP_LAST_COLOR(last, packet)                                         \
+    do {                                                                      \
+        u32 mark_;                                                            \
+                                                                              \
+        gte_strgb(&(packet)->color3);                                         \
+        mark_ = *(last) | 0x40000000;                                         \
+        *(last) = mark_ | ((packet)->color3 & 0xFFFFFF);                      \
     } while (0)
 
 /* The place in the ordering table for a depth of the coprocessor (times 4), so much further back. */
@@ -193,12 +245,97 @@ typedef struct {
                 }                                                             \
             } while (0);                                                      \
         } else {                                                              \
-            (flags) |= 0x40000;                                               \
+            (flags) |= FACE_CHECK_SIDE;                                       \
             (offset) = ((face)->normal.pad >> 4) + (base);                    \
         }                                                                     \
     } while (0)
 
+/* The same for a face that takes light: `level` gets a mark if it is seen from behind. */
+#define GET_LIT_FACE_OFFSET(face, side, base, flags, offset, level)           \
+    do {                                                                      \
+        if (!((offset) & FACE_BOTH_SIDES)) {                                  \
+            (offset) = ((face)->normal.pad >> 4) + (base);                    \
+        } else if ((flags) & MATERIAL_BOTH_SIDES) {                           \
+            do {                                                              \
+                if ((side) < 0) {                                             \
+                    (level) |= 0x80000000;                                    \
+                    (offset) = (base) - ((face)->normal.pad >> 4);            \
+                } else {                                                      \
+                    (offset) = ((face)->normal.pad >> 4) + (base);            \
+                }                                                             \
+            } while (0);                                                      \
+        } else {                                                              \
+            (flags) |= FACE_CHECK_SIDE;                                       \
+            (offset) = ((face)->normal.pad >> 4) + (base);                    \
+        }                                                                     \
+    } while (0)
+
+/* The same with a mark that is kept in memory, and without the check on the screen. */
+#define GET_KEPT_FACE_OFFSET(face, side, base, flags, offset, mark)           \
+    do {                                                                      \
+        if (!((offset) & FACE_BOTH_SIDES)) {                                  \
+            (offset) = ((face)->normal.pad >> 4) + (base);                    \
+        } else if ((flags) & MATERIAL_BOTH_SIDES) {                           \
+            do {                                                              \
+                if ((side) < 0) {                                             \
+                    (offset) = (base) - ((face)->normal.pad >> 4);            \
+                    *(mark) = 0x80000000;                                     \
+                } else {                                                      \
+                    (offset) = ((face)->normal.pad >> 4) + (base);            \
+                }                                                             \
+            } while (0);                                                      \
+        } else {                                                              \
+            (offset) = ((face)->normal.pad >> 4) + (base);                    \
+        }                                                                     \
+    } while (0)
+
+/* Gives the coprocessor the color that the light falls on. `extra` is the effect of the lights near
+ * the first corner; faces that don't look at it pass 0, and only the place of `color_` on the stack
+ * is left of it. */
+#define SET_FACE_COLOR(material, extra)                                       \
+    if (extra) {                                                              \
+        u32 color_ = (material)->color | 0x10000000;                          \
+                                                                              \
+        gte_ldrgb(&color_);                                                   \
+    } else {                                                                  \
+        gte_ldrgb(&(material)->color);                                        \
+    }
+
+/* Leaves out a face that turns out to be seen from behind once it is on the screen. */
+#define SKIP_FACE_BEHIND(flags, label)                                        \
+    if ((flags) & FACE_CHECK_SIDE) {                                          \
+        s32 side_;                                                            \
+                                                                              \
+        gte_nclip();                                                          \
+        gte_stopz(&side_);                                                    \
+        if (side_ <= 0) {                                                     \
+            goto label;                                                       \
+        }                                                                     \
+    }
+
+/* A packet with the shape `type`, after one that sets how it blends if the material asks for it. */
+#define START_BLEND_PACKET(type, packet, flags, word)                         \
+    if ((flags) & MATERIAL_BLEND) {                                           \
+        DrawMode *mode_ = SCRATCHPAD->nextPrim;                               \
+                                                                              \
+        (packet) = (type *)(mode_ + 1);                                       \
+        (word) = ((u32)(packet) & 0xFFFFFF) | 0x1000000;                      \
+        mode_->tag = (word);                                                  \
+        (word) = ((flags) & MATERIAL_BLEND_MODE) | 0xE1000000;                \
+        mode_->mode = (word);                                                 \
+    } else {                                                                  \
+        (packet) = SCRATCHPAD->nextPrim;                                      \
+    }
+
 /* The same two steps with the variables of the caller, for one packet and for several. */
+#define LINK_PACKET(packet, words, slot, next, word)                          \
+    do {                                                                      \
+        (next) = *(slot);                                                     \
+        (word) = ((next) & 0xFFFFFF) | ((words) << 24);                       \
+        (packet)->tag = (word);                                               \
+        *(slot) = ((next) & 0xFF000000) | ((u32)(packet) & 0xFFFFFF);         \
+    } while (0)
+
 #define ADD_PACKET_WITH(packet, words, order, slot, next, word)               \
     do {                                                                      \
         FIND_SLOT(order, slot)                                                \
@@ -208,18 +345,46 @@ typedef struct {
         *(slot) = ((next) & 0xFF000000) | ((u32)(packet) & 0xFFFFFF);         \
     } while (0)
 
-#define ADD_PACKETS_WITH(packet, last, words, order, slot, next, first, word) \
+#define LINK_PACKETS(packet, last, words, slot, next, word)                   \
+    do {                                                                      \
+        u32 first_;                                                           \
+                                                                              \
+        (next) = *(slot);                                                     \
+        first_ = (u32)(packet);                                               \
+        (word) = ((next) & 0xFFFFFF) | ((words) << 24);                       \
+        (last)->tag = (word);                                                 \
+        *(slot) = ((next) & 0xFF000000) | (first_ & 0xFFFFFF);                \
+    } while (0)
+
+#define ADD_PACKETS_WITH(packet, last, words, order, slot, next, word)        \
     do {                                                                      \
         FIND_SLOT(order, slot)                                                \
     } while (0);                                                              \
+    LINK_PACKETS(packet, last, words, slot, next, word)
+
+/*
+ * For a face that is near: cuts it at the front, and takes its packet out of the
+ * ordering table again if that didn't draw it. `next` is what the table had before.
+ */
+#define CLIP_NEAR_FACE(corners, flag, code,  slot, next)                     \
     do {                                                                      \
-        (next) = *(slot);                                                     \
-        (first) = (u32)(packet);                                              \
-        (word) = ((next) & 0xFFFFFF) | ((words) << 24);                       \
-        (last)->tag = (word);                                                 \
-        *(slot) = ((next) & 0xFF000000) | ((first) & 0xFFFFFF);               \
+        if ((flag) == 0) {                                                    \
+            gte_stflg(&(flag));                                               \
+            (flag) &= 0x20000;                                                \
+        }                                                                     \
+        if ((slot) > &SCRATCHPAD->orderingTable[10]) {                        \
+            if ((slot) > &SCRATCHPAD->orderingTable[200]) {                   \
+                break;                                                        \
+            }                                                                 \
+            ClipNearFace(corners, flag, code);                                \
+            if (SCRATCHPAD->done != 0) {                                      \
+                break;                                                        \
+            }                                                                 \
+        }                                                                     \
+        *(slot) = (next);                                                     \
     } while (0)
 
+void func_800A43B8(void);
 extern Material *D_8011D63C; /* what a shiny face shows */
 
 s32 func_80039ACC(s32 count);

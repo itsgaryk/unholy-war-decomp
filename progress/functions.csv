@@ -634,12 +634,12 @@ cerberus,8008DFC8,652,func_8008DFC8,u_8008ACB0,front-end,todo
 cerberus,8008E254,268,func_8008E254,u_8008E254,system,matched
 cerberus,8008E360,700,func_8008E360,u_8008E254,system,matched
 cerberus,8008E61C,1304,func_8008E61C,u_8008E61C,rendering,draft
-cerberus,8008EB34,3844,func_8008EB34,u_8008E61C,rendering,todo
-cerberus,8008FA38,3448,func_8008FA38,u_8008E61C,rendering,todo
-cerberus,800907B0,4860,func_800907B0,u_8008E61C,rendering,todo
+cerberus,8008EB34,3844,func_8008EB34,u_8008E61C,rendering,matched
+cerberus,8008FA38,3448,func_8008FA38,u_8008E61C,rendering,matched
+cerberus,800907B0,4860,func_800907B0,u_8008E61C,rendering,matched
 cerberus,80091AAC,1380,func_80091AAC,u_8008E61C,rendering,matched
-cerberus,80092010,2484,func_80092010,u_8008E61C,rendering,todo
-cerberus,800929C4,1552,func_800929C4,u_8008E61C,rendering,todo
+cerberus,80092010,2484,func_80092010,u_8008E61C,rendering,matched
+cerberus,800929C4,1552,func_800929C4,u_8008E61C,rendering,matched
 cerberus,80092FD4,676,func_80092FD4,u_8008E61C,rendering,matched
 cerberus,80093278,4212,func_80093278,u_8008E61C,rendering,todo
 cerberus,800942EC,5336,func_800942EC,u_8008E61C,rendering,todo

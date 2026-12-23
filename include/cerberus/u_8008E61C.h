@@ -7,7 +7,6 @@
 
 extern char D_800DE6D4[]; /* the format of a slot's title */
 extern SfxBank *D_800DE8E0;
-extern SfxBank *D_800DE9B0;
 extern u8 *D_800DE9A4;
 extern SheetRef D_8011BF48[];
 
