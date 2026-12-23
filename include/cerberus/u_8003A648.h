@@ -84,7 +84,7 @@ s32 func_8003FB30(MapPos *from, MapPos *to, PieceInfo *info);
 void func_8003C1AC(Vec3 *position);
 s32 func_8003CBEC(s32 side, MapPos *pos);
 extern MapPos D_80123798[]; /* where func_8003C1AC puts the way it finds */
-extern MapPos D_800C5F64[6]; /* the steps to the cells around one */
+extern MapPos g_neighbourSteps[6]; /* the steps to the cells around one */
 s8 func_8003D2F4(MapPos *pos);
 
 void func_8003A700(MapPos *pos, Vec3 *position);

@@ -58,7 +58,7 @@ segments:
       - [0x3E30, .rodata, message_screens]
       - [0x3E3C, .rodata, u_80083BBC]
       - [0x3E8C, .rodata, question]
-      - [0x3EB4, .rodata, u_8008824C]
+      - [0x3EB4, .rodata, swapper_burrower]
       - [0x3F1C, rodata, card_messages] # the texts of the memory card that the data points to
       - [0x3FA8, .rodata, model_draw]
       - [0x3FCC, .rodata, card_screens]
@@ -115,7 +115,7 @@ segments:
       - [0x6B7B0, c, settings_changes]
       - [0x6BBBC, c, u_80083BBC]
       - [0x6FCCC, c, question]
-      - [0x7024C, c, u_8008824C]
+      - [0x7024C, c, swapper_burrower]
       - [0x72CB0, c, menu_control]
       - [0x76254, c, picture_choice]
       - [0x7661C, c, model_draw]

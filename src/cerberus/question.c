@@ -44,14 +44,14 @@ s8 AskYesNo(char *question, s32 player)
     } else {
         g_drawColor = 0x80404040;
     }
-    DrawShadowedText(XY(140, 140), (s32)D_800DE6C0, 9, (s32)g_fontSheets);
+    DrawShadowedText(XY(140, 140), (s32)g_questionYesText, 9, (s32)g_fontSheets);
     g_drawColor = 0;
     if (g_question.answer == 1) {
         g_drawColor = value;
     } else {
         g_drawColor = 0x80404040;
     }
-    DrawShadowedText(XY(180, 140), (s32)D_800DE6C4, 9, (s32)g_fontSheets);
+    DrawShadowedText(XY(180, 140), (s32)g_questionNoText, 9, (s32)g_fontSheets);
     g_drawColor = 0;
     DrawAcceptPrompt(124);
     if (g_flags2 & 0x400000) {

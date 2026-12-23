@@ -76,12 +76,12 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
 /* Presses the button to jump or fly up when the target is above at some angle, from minAngle to
  * 90 degrees. The nested ifs keep the compiler from joining the two comparisons. */
 #define STEER_CLIMB(data, way, delta, buttons, minAngle)                                           \
-    if (((way) & 0x20) && !(HELD_BUTTONS(data) & D_800DE6BC[3])) {                                 \
+    if (((way) & 0x20) && !(HELD_BUTTONS(data) & g_actionButtons[3])) {                                 \
         s32 angle = ArcSine((delta)->y, VEC_LENGTH_LONG(delta)) & 0xFFF;                     \
                                                                                                    \
         if (angle <= 0x400) {                                                                      \
             if (angle >= (minAngle)) {                                                             \
-                (buttons) |= D_800DE6BC[3];                                                        \
+                (buttons) |= g_actionButtons[3];                                                        \
             }                                                                                      \
         }                                                                                          \
     }
@@ -91,7 +91,7 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
     {                                                                                              \
         if ((object)->flags & 0x20) {                                                              \
             if ((way) & 8) {                                                                       \
-                (buttons) |= D_800DE6BC[3];                                                        \
+                (buttons) |= g_actionButtons[3];                                                        \
             }                                                                                      \
         } else {                                                                                   \
             STEER_CLIMB(data, way, delta, buttons, minAngle)                                       \
@@ -115,7 +115,7 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
 
 /* The four buttons that do something in a fight, and the directions. */
 #define USED_BUTTONS                                                                               \
-    (D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2] | (u16)(D_800DE6BC[3] | 0xF000))
+    (g_actionButtons[0] | g_actionButtons[1] | g_actionButtons[2] | (u16)(g_actionButtons[3] | 0xF000))
 
 /* The buttons that a side holds down. */
 #define HELD_BUTTONS(data) g_lastPlayerButtons[(data)->side->side]
@@ -148,7 +148,7 @@ static __inline__ s32 IsWeaponReady(WarriorData *data, s32 slot)
 #define IS_TURN_DUE(object, data, buttons, ready, slot)                                            \
     (!(HELD_BUTTONS(data) & 0xF000) &&                                                             \
      (!(NextRandom() & 3) ||                                                                    \
-      (!((object)->flags & 0x20) && !((buttons) & D_800DE6BC[slot]) &&                             \
+      (!((object)->flags & 0x20) && !((buttons) & g_actionButtons[slot]) &&                             \
        ((ready) || !IsShotClear(object, (data)->opponent) || IS_WEAPON_LOADED(data, slot)))))
 
 /* A random one of the nodes of a list that is not empty. */

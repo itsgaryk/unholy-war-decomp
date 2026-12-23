@@ -34,9 +34,9 @@ extern SVECTOR
 s32 func_8003D9F4(MapPos *from, MapPos *to);
 s32 GetCellRefusal(CellRef *to, PieceInfo *info, s32 a);
 s32 GetBarrierTurns(CellRef *cell, s32 side);
-s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover);
-s32 GetComputerButtons(Object *object, WarriorData *data);
-s32 HandleComputerEvent(Object *object, s32 event, void *arg);
+s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover); /* Name guessed. */
+s32 ThinkTransporter(Object *object, WarriorData *data); /* Name guessed. */
+s32 HandleTransporterEvent(Object *object, s32 event, void *arg);
 PowerCost *BeginPowerUse(s32 side, TeamUnit *unit);
 s32 func_8003CBEC(s32 side, MapPos *pos);
 void func_8003F778(MapPos *from, u32 (*cost)(), s32 arg);

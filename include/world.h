@@ -92,7 +92,7 @@ typedef struct {
 
 /* A part of the level: what can be seen from it, and how it behaves. */
 typedef struct {
-    u8 unk00; /* the same for sectors that see each other? (func_80068F90) */
+    u8 unk00; /* the same for sectors that see each other? (CheckSameGround) */
     u8 passageCount;
     u8 visited; /* set while a way through it is searched (FindStraightPath) */
     u8 flags; /* 0xF8: nobody can be there */

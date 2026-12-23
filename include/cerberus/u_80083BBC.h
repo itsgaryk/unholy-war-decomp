@@ -22,7 +22,7 @@ typedef struct {
     u8 unkC2;
 } Burrow;
 
-/* The same for the character of func_800879C0. */
+/* The same for the character of HandleBarrierMakerEvent. */
 typedef struct {
     Chase chase;
     NodeList others;
@@ -33,25 +33,27 @@ typedef struct {
     Chase chase;
     NodeList others;
     u8 state;
-    u8 unk35; /* frames until it can swallow again? */
-    s16 unk36; /* frames until the next sound and effect while it holds one */
-    s32 unk38; /* how fast Object.unkC2 falls, 12 fraction bits */
+    u8 swallowCooldown; /* frames until it can swallow again? */
+    s16 soundTimer; /* frames until the next sound and effect while it holds one */
+    s32 drainSpeed; /* how fast Object.unkC2 falls, 12 fraction bits */
     s8 times[2][16]; /* for each button of either side, from 0x8000 down. They count to 0 */
     HitLog log;
     Object *unkB8[1];
 } Swallower;
 
 extern void (*D_801246DC[])(); /* what moves the warrior of each side, and then the default */
-extern MapPos D_800C5F64[6]; /* the steps to the cells around one */
+extern MapPos g_neighbourSteps[6]; /* the steps to the cells around one */
 
-void UpdateSwallower(Object *object);
+void UpdateSwallower(Object *object); /* Name guessed. */
 void MoveSwallower(Object *object);
-s32 ThinkSwallower(Object *object, WarriorData *data);
+s32 ThinkSwallower(Object *object, WarriorData *data); /* Name guessed. */
 s32 HandleSwallowerEvent(Object *object, s32 event, void *arg);
-s32 func_80085B4C(Object *object, WarriorData *data);
-s32 func_8008675C(Object *object, s32 event, void *arg);
-s32 func_800869F4(Object *object, WarriorData *data);
-s32 func_800879C0(Object *object, s32 event, void *arg);
+/* Maddener, Blaster, Overloader and BarrierMaker are named for the special power of the
+ * character (g_powers). */
+s32 ThinkMaddener(Object *object, WarriorData *data); /* Name guessed. */
+s32 HandleMaddenerEvent(Object *object, s32 event, void *arg);
+s32 ThinkBarrierMaker(Object *object, WarriorData *data); /* Name guessed. */
+s32 HandleBarrierMakerEvent(Object *object, s32 event, void *arg);
 
 /* Functions of other areas that no header declares yet. */
 void ProjectOntoFace(Ground *ground, s16 face, Vec3 *position, Vec3 *to);

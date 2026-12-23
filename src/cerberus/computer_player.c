@@ -11,7 +11,7 @@
 #include "u_80071BFC.h"
 #include "map_powers.h"
 #include "u_80083BBC.h"
-#include "u_8008824C.h"
+#include "swapper_burrower.h"
 #include "draw_2d.h"
 #include "main_loop.h"
 #include "message_box.h"
@@ -22,7 +22,7 @@ s32 g_bestPlanScore; /* the best sum of scores so far */
 s32 g_searchTriesLeft; /* how many more combinations to look at */
 s32 g_planUnitCount; /* how many of g_planOrder are used */
 u32 g_searchTicks; /* SCRATCHPAD->ticks when CHECK_TIME last let the game go on */
-u8 g_computerStep;
+u8 g_computerStep; /* Name guessed. */
 u32 g_computerTime; /* g_time of the next step */
 TeamUnit *g_planUnit; /* the piece that was chosen */
 Plan *g_bestPlan;     /* and what to do with it */
@@ -254,8 +254,8 @@ void SearchPlans(s32 index, Plan *plan, s32 flags)
                     if (other->score <= NO_SCORE) {
                         break;
                     }
-                    MAP_CELL(&other->to)->unk04 &= ~1;
-                    MAP_CELL(&other->target)->unk04 &= ~2;
+                    MAP_CELL(&other->to)->untriedSteps &= ~1;
+                    MAP_CELL(&other->target)->untriedSteps &= ~2;
                 }
             }
         }
@@ -403,26 +403,26 @@ void SearchPlans(s32 index, Plan *plan, s32 flags)
         }
         leaves = IsLeaving(other);
         if (leaves) {
-            if (MAP_CELL(&other->target)->unk04 & 2) {
+            if (MAP_CELL(&other->target)->untriedSteps & 2) {
                 continue;
             }
             if (!SAME_CELL(&other->target, &other->to)) {
-                MAP_CELL(&other->target)->unk04 ^= 2;
+                MAP_CELL(&other->target)->untriedSteps ^= 2;
             }
-            if ((MAP_CELL(&other->target)->unk04 & 1) && !(other->flags & 4)) {
+            if ((MAP_CELL(&other->target)->untriedSteps & 1) && !(other->flags & 4)) {
                 flags |= 2;
             }
         }
         if (!isNew) {
-            MAP_CELL(&other->to)->unk04 ^= 1;
+            MAP_CELL(&other->to)->untriedSteps ^= 1;
         }
         SearchPlans(index, other, flags);
         if (!isNew) {
-            MAP_CELL(&other->to)->unk04 ^= 1;
+            MAP_CELL(&other->to)->untriedSteps ^= 1;
         }
         if (leaves) {
             if (!SAME_CELL(&other->target, &other->to)) {
-                MAP_CELL(&other->target)->unk04 ^= 2;
+                MAP_CELL(&other->target)->untriedSteps ^= 2;
             }
             flags &= ~2;
         }
@@ -452,7 +452,7 @@ void StartBestPlan(void)
             g_bestPlan->target = g_bestPlan->unk14;
         } else {
             g_bestPlan->unk14 = g_bestPlan->to;
-            g_bestPlan->target = g_bestPlan->unk10;
+            g_bestPlan->target = g_bestPlan->spawnCell;
             func_8003C8F4(&g_planUnit->position, &g_bestPlan->to);
             g_bestPlan->flags = 2;
         }
@@ -465,7 +465,7 @@ void StartBestPlan(void)
         GetBaseCell(&pos, g_match.state.side);
         func_8003A700(&pos, &view.to);
         number = g_planUnit->bias;
-        index = AddUnit(&g_bestPlan->unk10, g_match.state.side, g_planUnit->character);
+        index = AddUnit(&g_bestPlan->spawnCell, g_match.state.side, g_planUnit->character);
         g_planUnit = &g_match.teams[g_match.state.side].units[index];
         g_planUnit->bias = number;
         g_planUnit->object->nodeFlags |= NODE_HIDDEN;
@@ -500,7 +500,7 @@ void ConsiderCell(Mover *mover, MapPos *to, s32 flags)
     mover->distance = cell->distance;
     mover->to = (CellRef *)to;
     mover->unk16 = flags;
-    D_800C9170[mover->unit->character](NULL, 19, mover);
+    g_characterHandlers[mover->unit->character](NULL, 19, mover);
     flags &= ~0x80;
     if (first) {
         flags &= ~4;
@@ -828,7 +828,7 @@ void UpdateComputer(s32 player, s32 *flags)
         if (g_turn.state == 3) {
             if (g_turn.action == 0) {
                 g_turn.action = -1;
-                func_8003A700(&g_bestPlan->unk10, &D_8011BF0C[0]->object->position);
+                func_8003A700(&g_bestPlan->spawnCell, &D_8011BF0C[0]->object->position);
                 g_computerStep = 5;
                 g_computerTime = SCRATCHPAD->time + 30;
             }
@@ -898,7 +898,7 @@ void SetBattleHealth(s32 side, s32 health)
     }
 }
 
-s32 func_800ABE70(s32 side, s32 entry, s32 enemy, s32 terrain)
+s32 ChooseComputerFighter(s32 side, s32 entry, s32 enemy, s32 terrain)
 {
     return !(g_flags & 0x40000) ? 0 : RateTerrainFights(side, entry, enemy, terrain);
 }

@@ -407,7 +407,7 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
                 distance = -(func_80040A04(source, object) != 0);
             }
         }
-        D_800C9170[data->side->character](object, 0xC, (s32)source);
+        g_characterHandlers[data->side->character](object, 0xC, (s32)source);
         return distance;
     }
     if (object->flags & 0x4000000) {
@@ -674,19 +674,19 @@ s32 func_800539F8(Object *object, s32 event, s32 arg)
         }
         if (data->mover.totals[7] != 0) {
             return g_playerButtons[data->side->side] &
-                   ~(D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2] | D_800DE6BC[3]);
+                   ~(g_actionButtons[0] | g_actionButtons[1] | g_actionButtons[2] | g_actionButtons[3]);
         }
         if (g_flags & 2) {
             SteerComputerWalk(object, data->side->side);
             return g_playerButtons[data->side->side];
         }
-        if (!(g_playerButtons[data->side->side] & D_800DE6BC[3])) {
+        if (!(g_playerButtons[data->side->side] & g_actionButtons[3])) {
             data->flags &= ~1;
         } else if (!(object->flags & 0x20)) {
             data->flags |= 1;
         }
         if (g_playerButtons[data->side->side] & 3) {
-            g_playerButtons[data->side->side] |= D_800DE6BC[3];
+            g_playerButtons[data->side->side] |= g_actionButtons[3];
         }
         return g_playerButtons[data->side->side];
     case 12:
@@ -732,7 +732,7 @@ s32 func_800539F8(Object *object, s32 event, s32 arg)
         }
         /* The match needs the copy: has is an s8, steered an s32. */
         steered = has;
-        for (bits = D_800DE6BC; i < 3; bits++, i++) {
+        for (bits = g_actionButtons; i < 3; bits++, i++) {
             if (shot == data->unk480[i]) {
                 if (!(data->mover.input & *bits)) {
                     break;
@@ -782,7 +782,7 @@ void func_800541D4(Object *object)
             } else {
                 data->unk3FA = 60;
             }
-            D_800C9170[data->side->character](object, 4, 0);
+            g_characterHandlers[data->side->character](object, 4, 0);
             QueueBankSfx(data->side->sounds, 3);
             func_8002F238(object, -0x180, 1);
             object->flags |= 0x400000;
@@ -1003,7 +1003,7 @@ void func_80054C14(Object *object, WarriorData *data)
         if (!func_8005463C(object)) {
             func_80031220(NULL, 60);
         }
-        D_800C9170[data->side->character](object, 5, 0);
+        g_characterHandlers[data->side->character](object, 5, 0);
         data->unk3F8 = 6;
         data->unk3FA = 0;
         object->flags |= 0x8000;
@@ -1175,11 +1175,11 @@ static __inline__ void AnswerChange(Object *object, WarriorData *data, s32 kind)
         Object *target = object;
         WarriorData *targetData = data;
 
-        if (D_800C9170[enemyData->side->character](enemy, 17, 0)) {
+        if (g_characterHandlers[enemyData->side->character](enemy, 17, 0)) {
             target = enemy;
             targetData = enemyData;
         }
-        if (D_800C9170[targetData->side->character](target, 17, data->mover.totals[kind])) {
+        if (g_characterHandlers[targetData->side->character](target, 17, data->mover.totals[kind])) {
             data->mover.totals[kind] = 0;
         }
     }
@@ -1193,7 +1193,7 @@ static __inline__ void SetFlight(MoverData *mover, s32 mode, s32 speed)
 }
 
 #define HEIGHT(object) ((object)->position.y - (object)->unkC8->position.y)
-#define FLIGHT_BUTTON D_800DE6BC[3]
+#define FLIGHT_BUTTON g_actionButtons[3]
 #define RELEASE_FLIGHT_BUTTON(data)                 \
     do {                                            \
         (data)->mover.input &= ~FLIGHT_BUTTON;      \
@@ -1219,7 +1219,7 @@ void func_80055474(Object *object, WarriorData *data)
         data->unk3D6++;
     }
     attacking = data->flags & 1;
-    data->mover.input = D_800C9170[data->side->character](object, 11, 0);
+    data->mover.input = g_characterHandlers[data->side->character](object, 11, 0);
     func_8004E7C8(object, data);
     if (g_flags & 0x400002) {
         if (data->side->flags & 1) {
@@ -1346,7 +1346,7 @@ __inline__ void func_80055C3C(Object *object, WarriorData *data)
         return;
     }
     for (i = 0; i < 3; i++) {
-        if (!(data->mover.input & D_800DE6BC[i])) {
+        if (!(data->mover.input & g_actionButtons[i])) {
             data->flags &= ~(0x10 << i);
         } else if (!(data->flags & (0x10 << i))) {
             data->flags |= 2 << i;
@@ -1415,7 +1415,7 @@ void func_80055E88(Object *object)
                             &object->position);
         }
     }
-    D_800C9170[data->side->character](object, 16, (s32)entry);
+    g_characterHandlers[data->side->character](object, 16, (s32)entry);
 }
 
 /* What a fighter does at each frame, before its animation is chosen. */
@@ -1462,7 +1462,7 @@ void func_80056108(Object *object, WarriorData *data)
             /* The match needs this loop: perhaps a macro. */
             do {
                 if (mover->unk10 == 0 && mover->totals[10] == 0) {
-                    D_800C9170[enemyData->side->character](enemy, 8, (s32)&shield);
+                    g_characterHandlers[enemyData->side->character](enemy, 8, (s32)&shield);
                     change -= shield;
                 }
             } while (0);
@@ -1505,7 +1505,7 @@ void func_80056108(Object *object, WarriorData *data)
             object->nodeFlags &= ~5;
             data->unk3F8 = 1;
             data->unk3FA = 300;
-            D_800C9170[data->side->character](object, 3, 0);
+            g_characterHandlers[data->side->character](object, 3, 0);
         }
         return;
     }
@@ -1580,7 +1580,7 @@ void func_80056734(Object *object, WarriorData *data)
     if (data->flags & 0x200000) {
         anim = 11;
     } else {
-        s32 answer = D_800C9170[data->side->character](object, 6, 0);
+        s32 answer = g_characterHandlers[data->side->character](object, 6, 0);
 
         if (answer != -1) {
             anim = (s16)answer;
@@ -1995,7 +1995,7 @@ void func_8005754C(s32 side, s32 character)
             fighter->shotCosts[i] = -1;
         }
     }
-    D_800C9170[character](object, 1, 0);
+    g_characterHandlers[character](object, 1, 0);
     D_800E03E5[0] = -1;
 }
 
@@ -2217,7 +2217,7 @@ s32 func_800582E4(Object **fighters, s32 arg)
     }
     for (i = 0; i < 2; i++) {
         if (fighters[i] == NULL
-            || D_800C9170[((WarriorData *)fighters[i]->data)->side->character](fighters[i], 14,
+            || g_characterHandlers[((WarriorData *)fighters[i]->data)->side->character](fighters[i], 14,
                                                                              arg) == 0) {
             return 1;
         }
@@ -2409,7 +2409,7 @@ void func_800587BC(s32 side, s32 kind)
             if (FaceEnemy(object, enemy)) {
                 MakeRotationY(&object->rotation, object->heading + 0x800);
             }
-            D_800C9170[D_800E03E9[side]](object, 0, 0);
+            g_characterHandlers[D_800E03E9[side]](object, 0, 0);
             if (g_flags & (4 << side)) {
                 s32 character = D_800E03E9[side];
                 ScenePlace *place;
@@ -2421,7 +2421,7 @@ void func_800587BC(s32 side, s32 kind)
                 }
                 for (place = g_world->unk68[6]; place != NULL; place = place->next) {
                     if ((u8)place->unk5C == character) {
-                        D_800C9170[D_800E03E9[side]](object, 0, (s32)place);
+                        g_characterHandlers[D_800E03E9[side]](object, 0, (s32)place);
                     }
                 }
             }

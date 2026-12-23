@@ -3,7 +3,7 @@
 #include "u_8003A648.h"
 #include "u_8004D55C.h"
 #include "u_800539F8.h"
-#include "u_8008824C.h"
+#include "swapper_burrower.h"
 #include "u_80034748.h"
 #include "map_powers.h"
 #include "draw_2d.h"
@@ -94,7 +94,7 @@ void UpdateSwapper(Object *object)
     pressed = (data->flags & 8) != 0;
     func_80056C10(object, data);
     if (own->timer != 0 && --own->timer == 0) {
-        effect = own->effect = CloneDisplayObject(own->unk34[0]);
+        effect = own->effect = CloneDisplayObject(own->effectModel[0]);
         if (effect != NULL) {
             effect->flags &= ~0x800000;
             own->effect->position = object->position;
@@ -147,12 +147,12 @@ s32 ThinkSwapper(Object *object, WarriorData *data)
     busy = func_8002C9FC(data, &enemy);
     ready = IsWeaponReady(data, 0);
     if (ready && IsShotClear(object, data->weapons[0].target)) {
-        buttons |= D_800DE6BC[0];
+        buttons |= g_actionButtons[0];
     }
     if (own->swapped & 1) {
         if (HAS_SURE_AIM(data, 1) && data->energy >= func_80043548(data->weapons[1].weapon) &&
             (u32)data->weapons[1].unk10 < func_8004370C(data->weapons[1].weapon)) {
-            buttons |= D_800DE6BC[1];
+            buttons |= g_actionButtons[1];
         }
     } else if (HAS_SURE_AIM(data, 1) && data->energy >= func_80043548(data->weapons[1].weapon) &&
                (u32)data->weapons[1].unk10 <= 0x18FFF) {
@@ -179,14 +179,14 @@ s32 ThinkSwapper(Object *object, WarriorData *data)
             }
         }
         if (use) {
-            buttons |= D_800DE6BC[1];
+            buttons |= g_actionButtons[1];
         }
     }
     if (g_settings.unk00 != 0 && data->energy >= func_80043548(data->weapons[2].weapon) &&
         ((data->opponent != NULL && enemy->other != NULL && enemy->otherDistance <= 0x1E000) ||
          ((use = func_8002BFA4(object, data, 7, 1)) != 0 && use != 1) ||
          IS_CREATURE_NEAR(object, data, 0xC00))) {
-        buttons = D_800DE6BC[2];
+        buttons = g_actionButtons[2];
     }
     if (own->chase.unk01 == 2) {
         target = func_8002C4BC(object, data, &own->chase);
@@ -210,7 +210,7 @@ s32 ThinkSwapper(Object *object, WarriorData *data)
         }
     }
     if ((object->flags & 0x20) && data->mover.unk04 >= 0) {
-        buttons |= D_800DE6BC[3];
+        buttons |= g_actionButtons[3];
     }
     if (target != NULL) {
         goto follow;
@@ -225,8 +225,8 @@ search:
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
                 if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
-                    !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
-                    buttons |= D_800DE6BC[3];
+                    !(HELD_BUTTONS(data) & g_actionButtons[3])) {
+                    buttons |= g_actionButtons[3];
                 }
                 if (object->heading == object->targetHeading &&
                     IS_TURN_DUE(object, data, buttons, ready, 0)) {
@@ -294,11 +294,11 @@ s32 HandleSwapperEvent(Object *object, s32 event, void *arg)
         }
         break;
     case 1:
-        LoadObjects(own->unk34, 1, object->flags & 0x8000);
+        LoadObjects(own->effectModel, 1, object->flags & 0x8000);
         break;
     case 2:
-        if (own->unk34[0] != NULL) {
-            func_800351FC(own->unk34, 1);
+        if (own->effectModel[0] != NULL) {
+            func_800351FC(own->effectModel, 1);
         }
         break;
     case 12: {
@@ -336,8 +336,8 @@ s32 HandleSwapperEvent(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if (mover->flags & 2) {
-            mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
-            if (mover->unk2C != 0) {
+            mover->powerResult = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
+            if (mover->powerResult != 0) {
                 s32 side;
                 s32 unit;
                 TeamUnit *piece;
@@ -442,11 +442,11 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
           (g_settings.unk00 == 2 || (g_settings.unk00 == 1 && !(NextRandom() & 127)))))) {
         own->chase.target = NULL;
         own->chase.unk02 = 0;
-        return D_800DE6BC[1];
+        return g_actionButtons[1];
     }
     ready = IsWeaponReady(data, 0);
     if (ready && IsShotClear(object, data->weapons[0].target)) {
-        buttons |= D_800DE6BC[0];
+        buttons |= g_actionButtons[0];
     }
     if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
         data->energy >= func_80043548(data->weapons[2].weapon) &&
@@ -454,7 +454,7 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
          (buttons == 0 && data->opponent != NULL && enemy->mover.unk0A == 0 &&
           (data->opponentDistance > 0x64000 ||
            (data->opponentDistance > 0x46000 && !IsShotClear(object, data->opponent)))))) {
-        buttons = D_800DE6BC[2];
+        buttons = g_actionButtons[2];
         if (own->chase.unk01 == 3) {
             SET_CHASE_STATE(&own->chase, 0, 0);
         }
@@ -524,7 +524,7 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
         }
     }
     if ((object->flags & 0x20) && data->mover.unk04 >= 0) {
-        buttons |= D_800DE6BC[3];
+        buttons |= g_actionButtons[3];
     }
     if (target != NULL) {
         goto follow;
@@ -539,8 +539,8 @@ search:
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
                 if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
-                    !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
-                    buttons |= D_800DE6BC[3];
+                    !(HELD_BUTTONS(data) & g_actionButtons[3])) {
+                    buttons |= g_actionButtons[3];
                 }
                 if (object->heading == object->targetHeading &&
                     IS_TURN_DUE(object, data, buttons, ready, 0)) {
@@ -608,7 +608,7 @@ s32 HandleBurrowerEvent(Object *object, s32 event, void *arg)
             score = RateCellEffect(mover);
             mover->distance += mover->info->movement << 13;
             if (mover->unk16 == 0x40 &&
-                (mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost)) != 0) {
+                (mover->powerResult = TryPowerOnCell((MapPos *)mover->to, &mover->cost)) != 0) {
                 AddPlan(mover, (MapPos *)mover->to, mover->distance, mover->unk16 | 2, score);
             } else if ((mover->distance >> 12) > mover->info->movement + 1) {
                 s32 i;
@@ -616,11 +616,11 @@ s32 HandleBurrowerEvent(Object *object, s32 event, void *arg)
                 for (i = 0; i < 6; i++) {
                     MapPos pos;
 
-                    pos.x = mover->to->x + D_800C5F64[i].x;
-                    pos.y = mover->to->y + D_800C5F64[i].y;
+                    pos.x = mover->to->x + g_neighbourSteps[i].x;
+                    pos.y = mover->to->y + g_neighbourSteps[i].y;
                     if (func_8003D2F4(&pos) && func_8003BD90(&pos, mover->to)) {
-                        mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
-                        if (mover->unk2C != 0) {
+                        mover->powerResult = TryPowerOnCell(&pos, &mover->cost);
+                        if (mover->powerResult != 0) {
                             AddPlan(mover, &pos, mover->distance, mover->unk16 | 2, score);
                         }
                     }

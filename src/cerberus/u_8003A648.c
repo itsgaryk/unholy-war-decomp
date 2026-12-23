@@ -26,7 +26,7 @@ s32 D_800DE750;
 s32 D_800DE754;
 s32 D_800DE758;
 Map *g_map;
-MapSetup *D_800DE990;
+MapSetup *g_mapSetup;
 MapColumn *g_mapCells;
 s16 D_800DE8D8;
 Ground *g_mapGround;
@@ -157,7 +157,7 @@ void func_8003ACA0(TeamUnit *unit, s32 side)
         MakeRotationY(&object->rotation, heading + 0x800);
         object->position = unit->position;
         object->lastPosition = object->position;
-        object->unk74 = object->unk76 = object->unk78 = object->unk7A = g_map->unk04 >> 5;
+        object->unk74 = object->unk76 = object->unk78 = object->unk7A = g_map->cellSize >> 5;
     }
     unit->object = object;
 }
@@ -242,7 +242,7 @@ void func_8003B1B4(void)
                     object->position = unit->position;
                     object->lastPosition = object->position;
                     object->unk74 = object->unk76 = object->unk78 = object->unk7A =
-                        (u32)g_map->unk04 >> 5;
+                        (u32)g_map->cellSize >> 5;
                 }
                 unit->object = object;
                 UpdateStatusMarks(unit, side, i);
@@ -300,7 +300,7 @@ void func_8003B394(void)
     func_8003AAE0();
     FillData((u8 *)g_madnessMarks, 0, sizeof(g_madnessMarks));
     FillData((u8 *)g_overloadMarks, 0, sizeof(g_overloadMarks));
-    D_800DE990 = (MapSetup *)(g_map + 1) + g_settings.unk03;
+    g_mapSetup = (MapSetup *)(g_map + 1) + g_settings.unk03;
     if (g_flags & 0x200000) {
         g_flags &= ~0x200000;
         g_match.state.actionsLeft = 0;
@@ -329,7 +329,7 @@ void func_8003B394(void)
         g_match.state.mapNumber = g_settings.unk03;
         for (i = 0; i < TEAM_UNITS; i++) {
             g_aurSiteObjects[i] = NULL;
-            g_match.state.aurSites[i] = D_800DE990->sources[i].pos;
+            g_match.state.aurSites[i] = g_mapSetup->sources[i].pos;
         }
         g_match.state.poweredUnits = 0;
         for (i = 0; i < 20; i++) {
@@ -343,11 +343,11 @@ void func_8003B394(void)
             s32 j;
             SetupPiece *piece;
 
-            team->totals[TOTAL_AUR] = team->aur = D_800DE990->sides[i].aur;
-            team->characters = D_800DE990->sides[i].characters;
-            team->base.pos = D_800DE990->sides[i].home;
+            team->totals[TOTAL_AUR] = team->aur = g_mapSetup->sides[i].aur;
+            team->characters = g_mapSetup->sides[i].characters;
+            team->base.pos = g_mapSetup->sides[i].home;
             j = 10;
-            piece = D_800DE990->sides[i].pieces;
+            piece = g_mapSetup->sides[i].pieces;
             do {
                 if (piece->character != 0 &&
                     AddUnit(&piece->pos, i, piece->character - 1) != -1) {
@@ -601,8 +601,8 @@ void func_8003C1AC(Vec3 *position)
     for (;;) {
         count++;
         for (i = 0; i < 6; i++) {
-            next.x = cell.x + D_800C5F64[i].x;
-            next.y = cell.y + D_800C5F64[i].y;
+            next.x = cell.x + g_neighbourSteps[i].x;
+            next.y = cell.y + g_neighbourSteps[i].y;
             if (func_8003D2F4(&next) && func_8003BD90(&next, (CellRef *)&cell)) {
                 if (next.x == D_8011D670->x && next.y == D_8011D670->y) {
                     do {
@@ -630,7 +630,7 @@ void func_8003C4FC(MapPos *pos, Vec3 *position)
 
     position->x = pos->x * (g_map->right - g_map->left) / (g_map->width - 1) + g_map->left;
     position->y = 0;
-    position->z = pos->y * g_map->unk04 + g_map->top + ((s32)(pos->x * g_map->unk04) >> 1);
+    position->z = pos->y * g_map->cellSize + g_map->top + ((s32)(pos->x * g_map->cellSize) >> 1);
 
     if (func_8003D2F4(pos)) {
         GET_CELL_FACES(pos->x, pos->y, faces);
@@ -647,7 +647,7 @@ __inline__ Object *func_8003C678(MapPos *pos, s32 kind)
     if (object != NULL) {
         func_8003A700(pos, &object->position);
         object->lastPosition = object->position;
-        object->unk74 = object->unk76 = object->unk78 = object->unk7A = (u32)g_map->unk04 >> 5;
+        object->unk74 = object->unk76 = object->unk78 = object->unk7A = (u32)g_map->cellSize >> 5;
     }
     return object;
 }
@@ -695,8 +695,8 @@ s8 func_8003C8F4(Vec3 *position, MapPos *cell)
     s32 i;
     s32 j;
 
-    cell->x = FixedMul(position->x - g_map->left, 0x1279, 12) / (s32)g_map->unk04;
-    cell->y = (position->z - g_map->top) / (s32)g_map->unk04 - (cell->x >> 1);
+    cell->x = FixedMul(position->x - g_map->left, 0x1279, 12) / (s32)g_map->cellSize;
+    cell->y = (position->z - g_map->top) / (s32)g_map->cellSize - (cell->x >> 1);
     if ((g_flags & 0x40002) == 2) {
         if (func_8003D2F4(cell)) {
             GET_CELL_FACES(cell->x, cell->y, faces);
@@ -707,8 +707,8 @@ s8 func_8003C8F4(Vec3 *position, MapPos *cell)
             }
         }
         for (i = 0; i < 6; i++) {
-            next.x = cell->x + D_800C5F64[i].x;
-            next.y = cell->y + D_800C5F64[i].y;
+            next.x = cell->x + g_neighbourSteps[i].x;
+            next.y = cell->y + g_neighbourSteps[i].y;
             if (func_8003D2F4(&next)) {
                 GET_CELL_FACES(next.x, next.y, faces);
                 for (j = 0; j < 2; j++) {
@@ -1027,7 +1027,7 @@ void func_8003DA60(void)
                 }
                 unit->object->lastPosition = unit->object->position;
                 unit->object->unk74 = unit->object->unk76 = unit->object->unk78 =
-                    unit->object->unk7A = (u32)g_map->unk04 >> 5;
+                    unit->object->unk7A = (u32)g_map->cellSize >> 5;
                 if (warrior != NULL) {
                     warrior->position = unit->object->position;
                 }
@@ -1074,7 +1074,7 @@ void func_8003DC94(MapPos *pos)
         object = D_8011B704[g_match.state.side];
         func_8003A700(pos, &object->position);
         object->lastPosition = object->position;
-        size = g_map->unk04 >> 5;
+        size = g_map->cellSize >> 5;
         object->nodeFlags &= ~NODE_HIDDEN;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = size;
         if (g_match.state.side == 0) {
@@ -1539,7 +1539,7 @@ void func_8003F760(void)
 /* Puts a cell in front of the list of func_8003F778, with all its steps still to take. */
 #define ADD_TO_LIST(list, cell, following) \
     do {                                   \
-        (cell)->unk04 |= 0x3F;             \
+        (cell)->untriedSteps |= 0x3F;             \
         (cell)->distance = NO_DISTANCE;    \
         (cell)->next = (following);        \
         (list) = (cell);                   \
@@ -1590,9 +1590,9 @@ void func_8003F778(MapPos *from, u32 (*cost)(), s32 arg)
                     pos.x = column;
                     pos.y = i - column * MAP_SIZE - (pos.x >> 1) - (pos.x & 1);
                     for (i = 0; i < 6; i++) {
-                        if ((cell->unk04 >> i) & 1) {
-                            next.x = pos.x + D_800C5F64[i].x;
-                            next.y = pos.y + D_800C5F64[i].y;
+                        if ((cell->untriedSteps >> i) & 1) {
+                            next.x = pos.x + g_neighbourSteps[i].x;
+                            next.y = pos.y + g_neighbourSteps[i].y;
                             if (func_8003D2F4(&next)) {
                                 MapCell *other = MAP_CELL(&next);
                                 s32 back;
@@ -1608,7 +1608,7 @@ void func_8003F778(MapPos *from, u32 (*cost)(), s32 arg)
                                 if (back >= 6) {
                                     back = i - 3;
                                 }
-                                other->unk04 &= ~(1 << back);
+                                other->untriedSteps &= ~(1 << back);
                                 distance = cost(&pos, &next, arg);
                                 if (distance < NO_DISTANCE) {
                                     distance += reached;

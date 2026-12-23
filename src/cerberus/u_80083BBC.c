@@ -80,10 +80,10 @@ void UpdateSwallower(Object *object)
             if (own->state != 0 && --own->state == 0) {
                 own->state = 15;
             }
-            if (own->unk36 != 0 && --own->unk36 == 0) {
+            if (own->soundTimer != 0 && --own->soundTimer == 0) {
                 Object *clone;
 
-                own->unk36 = NextRandom() % 13 + 3;
+                own->soundTimer = NextRandom() % 13 + 3;
                 QueueBankSfx(data->side->sounds, NextRandom() % 3 + 7);
                 clone = CloneDisplayObject(own->unkB8[0]);
                 if (clone != NULL) {
@@ -93,11 +93,11 @@ void UpdateSwallower(Object *object)
                     clone->unk74 = clone->unk76 = clone->unk78 = clone->unk7A = 0x180;
                 }
             }
-            object->unkC2 -= own->unk38 >> 12;
-            if (own->unk38 < 0x65000) {
-                own->unk38 += 0x562;
-                if (own->unk38 > 0x65000) {
-                    own->unk38 = 0x65000;
+            object->unkC2 -= own->drainSpeed >> 12;
+            if (own->drainSpeed < 0x65000) {
+                own->drainSpeed += 0x562;
+                if (own->drainSpeed > 0x65000) {
+                    own->drainSpeed = 0x65000;
                 }
             }
             enemy = other->data;
@@ -129,13 +129,13 @@ void UpdateSwallower(Object *object)
                 object->unkC2 = 2000;
             }
         } else if (other != NULL && other->unk4C == NULL) {
-            if ((own->unk35 == 0 || --own->unk35 == 0) && pressed &&
+            if ((own->swallowCooldown == 0 || --own->swallowCooldown == 0) && pressed &&
                 !func_80057278(1 - data->side->side)) {
                 if (data->energy < 250) {
                     data->flags |= 0x80;
                 } else {
                     data->energy -= 250;
-                    own->unk35 = 30;
+                    own->swallowCooldown = 30;
                     QueueBankSfx(data->side->sounds, 5);
                     if (data->flags & 0x20000) {
                         Vec3 position;
@@ -143,18 +143,18 @@ void UpdateSwallower(Object *object)
                         Object *part;
 
 swallow:
-                        own->unk36 = 1;
+                        own->soundTimer = 1;
                         own->state = 15;
                         own->log.next = 0;
                         own->log.used = 0;
-                        own->unk35 += 30;
+                        own->swallowCooldown += 30;
                         QueueBankSfx(data->side->sounds, 6);
                         position = object->position;
                         object->position = ((Object *)data->weapons[0].unk08)->position;
                         part = func_80051EFC(object, other, NULL, 1);
                         object->position = position;
                         object->unkC2 = 1000;
-                        own->unk38 = 0;
+                        own->drainSpeed = 0;
                         TRANSPOSE_MATRIX(&part->rotation, &inverse);
                         gte_MulMatrix0(&inverse, &object->rotation, &inverse);
                         MatrixToTurn(&inverse, &object->turn);
@@ -304,11 +304,11 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
     if (ready &&
         (own->chase.unk01 != 3 || data->energy >= func_80043548(data->weapons[0].weapon) + 250) &&
         IsShotClear(object, data->weapons[0].target)) {
-        buttons |= D_800DE6BC[0];
+        buttons |= g_actionButtons[0];
     } else if (g_settings.unk00 != 0 && own->chase.unk01 != 4 && !(object->flags & 0x20) &&
                data->opponent != NULL && data->opponentDistance > 0x46000 &&
                data->energy >= func_80043548(data->weapons[2].weapon)) {
-        buttons |= D_800DE6BC[2];
+        buttons |= g_actionButtons[2];
         if (own->chase.unk01 == 4) {
             SET_CHASE_STATE(&own->chase, 0, 0);
         }
@@ -317,7 +317,7 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
         (u32)(data->opponent->position.y - object->position.y + SWALLOW_RANGE(object, data) / 2) <=
             SWALLOW_RANGE(object, data) &&
         data->energy >= 250) {
-        buttons = D_800DE6BC[1];
+        buttons = g_actionButtons[1];
         SET_CHASE_STATE(&own->chase, 0, 0);
     }
     if (own->chase.unk01 == 2) {
@@ -357,7 +357,7 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
                 target = data->other;
             } else if (distance <= 0x18FFF && !(object->flags & 0x20) &&
                        data->energy >= func_80043548(data->weapons[2].weapon)) {
-                buttons |= D_800DE6BC[2];
+                buttons |= g_actionButtons[2];
                 SET_CHASE_STATE(&own->chase, 0, 0);
             }
             break;
@@ -371,7 +371,7 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
         }
     }
     if ((object->flags & 0x20) && data->mover.unk04 >= 0) {
-        buttons |= D_800DE6BC[3];
+        buttons |= g_actionButtons[3];
     }
     if (target != NULL) {
         goto follow;
@@ -386,8 +386,8 @@ search:
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
                 if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
-                    !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
-                    buttons |= D_800DE6BC[3];
+                    !(HELD_BUTTONS(data) & g_actionButtons[3])) {
+                    buttons |= g_actionButtons[3];
                 }
                 if (object->heading == object->targetHeading &&
                     IS_TURN_DUE(object, data, buttons, ready, 0)) {
@@ -491,8 +491,8 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if ((mover->flags & 2) && mover->distance == 0) {
-            mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
-            if (mover->unk2C != 0) {
+            mover->powerResult = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
+            if (mover->powerResult != 0) {
                 s32 score = -(mover->unk18 >> 2);
 
                 if (score < 0) {
@@ -509,7 +509,7 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
     return -1;
 }
 
-s32 func_80085B4C(Object *object, WarriorData *data)
+s32 ThinkMaddener(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Chase *chase = data->unk4C0;
@@ -527,18 +527,18 @@ s32 func_80085B4C(Object *object, WarriorData *data)
     } else {
         CHECK_WEAPON_READY(ready, data, 1);
         if (ready && IsShotClear(object, data->weapons[1].target)) {
-            buttons |= D_800DE6BC[1];
+            buttons |= g_actionButtons[1];
         }
     }
     if (HAS_SURE_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
         (u32)data->weapons[0].unk10 <= 0x9FFF) {
-        buttons = D_800DE6BC[0];
+        buttons = g_actionButtons[0];
         SET_CHASE_STATE(chase, 0, 0);
     } else if (func_8002BFA4(object, data, 7, 1) == 2 ||
                (data->opponent != NULL &&
                 (enemy->side->character == 11 || enemy->side->character == 14) &&
                 data->opponentDistance <= 0x28000 && busy < 0 && enemy->unk3D6 > 0)) {
-        buttons = D_800DE6BC[2];
+        buttons = g_actionButtons[2];
     }
     if (chase->unk01 == 2) {
         target = func_8002C4BC(object, data, chase);
@@ -578,7 +578,7 @@ s32 func_80085B4C(Object *object, WarriorData *data)
         }
     }
     if ((object->flags & 0x20) && data->mover.unk04 >= 0) {
-        buttons |= D_800DE6BC[3];
+        buttons |= g_actionButtons[3];
     }
     if (target != NULL) {
         goto follow;
@@ -593,8 +593,8 @@ search:
             buttons &= 0xFFFF0FFF;
             if (target == NULL && chase->unk01 < 2) {
                 if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
-                    !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
-                    buttons |= D_800DE6BC[3];
+                    !(HELD_BUTTONS(data) & g_actionButtons[3])) {
+                    buttons |= g_actionButtons[3];
                 }
                 if (object->heading == object->targetHeading &&
                     IS_TURN_DUE(object, data, buttons, ready, 1)) {
@@ -616,7 +616,7 @@ end:
     return buttons;
 }
 
-s32 func_8008675C(Object *object, s32 event, void *arg)
+s32 HandleMaddenerEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Burrow *burrow;
@@ -642,7 +642,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
         if (arg != NULL) {
             *(s32 *)arg = data->mover.unk0C != 0 ? 6 : 4;
         } else {
-            return func_80085B4C(object, data);
+            return ThinkMaddener(object, data);
         }
         break;
     case 19: {
@@ -656,11 +656,11 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
                 s32 side;
                 s32 unit;
 
-                pos.x = mover->from->x + D_800C5F64[i].x;
-                pos.y = mover->from->y + D_800C5F64[i].y;
+                pos.x = mover->from->x + g_neighbourSteps[i].x;
+                pos.y = mover->from->y + g_neighbourSteps[i].y;
                 if (func_8003D2F4(&pos)) {
-                    mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
-                    if (mover->unk2C != 0) {
+                    mover->powerResult = TryPowerOnCell(&pos, &mover->cost);
+                    if (mover->powerResult != 0) {
                         TeamUnit *piece;
 
                         GET_CELL_OWNER(&pos, &side, &unit);
@@ -683,7 +683,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
     return -1;
 }
 
-s32 func_800869F4(Object *object, WarriorData *data)
+s32 ThinkBarrierMaker(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     NodeLists *own = data->unk4C0;
@@ -701,12 +701,12 @@ s32 func_800869F4(Object *object, WarriorData *data)
     if (own->chase.unk01 != 3) {
         ready = IsWeaponReady(data, 0);
         if (ready && IsShotClear(object, data->weapons[0].target)) {
-            buttons |= D_800DE6BC[0];
+            buttons |= g_actionButtons[0];
         }
     }
     if (HAS_AIM(data, 1) && data->energy >= func_80043548(data->weapons[1].weapon) &&
         (u32)data->weapons[1].unk10 <= 0x7FFF) {
-        buttons = D_800DE6BC[1];
+        buttons = g_actionButtons[1];
     }
     if (own->chase.unk01 == 2) {
         target = func_8002C4BC(object, data, &own->chase);
@@ -741,7 +741,7 @@ s32 func_800869F4(Object *object, WarriorData *data)
             } else {
                 SET_CHASE_STATE(&own->chase, 3, 90 + NextRandom() % 210);
             }
-            buttons &= ~D_800DE6BC[0];
+            buttons &= ~g_actionButtons[0];
             /* fall through */
         case 3:
             target = data->opponent;
@@ -771,7 +771,7 @@ s32 func_800869F4(Object *object, WarriorData *data)
                 target = NULL;
                 if (!(object->flags & 0x20) &&
                     data->energy >= func_80043548(data->weapons[2].weapon)) {
-                    buttons |= D_800DE6BC[2];
+                    buttons |= g_actionButtons[2];
                     SET_CHASE_STATE(&own->chase, 0, 0);
                 }
             }
@@ -779,7 +779,7 @@ s32 func_800869F4(Object *object, WarriorData *data)
         }
     }
     if ((object->flags & 0x20) && data->mover.unk04 >= 0) {
-        buttons |= D_800DE6BC[3];
+        buttons |= g_actionButtons[3];
     }
     if (target != NULL) {
         goto follow;
@@ -794,12 +794,12 @@ search:
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
                 if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
-                    !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
-                    buttons |= D_800DE6BC[3];
+                    !(HELD_BUTTONS(data) & g_actionButtons[3])) {
+                    buttons |= g_actionButtons[3];
                 }
                 if (object->heading == object->targetHeading &&
                     (!(HELD_BUTTONS(data) & 0xF000) || (NextRandom() & 3)) &&
-                    ((object->flags & 0x20) || (buttons & D_800DE6BC[0]) ||
+                    ((object->flags & 0x20) || (buttons & g_actionButtons[0]) ||
                      (!ready && IsShotClear(object, data->opponent) &&
                       !IS_WEAPON_LOADED(data, 0)))) {
                     TAKE_OPPONENT(&own->chase, data, target, 15);
@@ -813,11 +813,11 @@ follow:
     way = func_8002B57C(object, target, &delta);
     if (object->flags & 0x20) {
         if (way & 8) {
-            buttons |= D_800DE6BC[3];
+            buttons |= g_actionButtons[3];
         }
     } else if ((own->chase.unk00 & 2) && g_settings.unk00 != 0 && buttons == 0 &&
                !(NextRandom() & 1)) {
-        buttons |= D_800DE6BC[2];
+        buttons |= g_actionButtons[2];
     } else {
         STEER_CLIMB(data, way, &delta, buttons, 0x238)
     }
@@ -830,7 +830,7 @@ end:
     return buttons;
 }
 
-s32 func_800879C0(Object *object, s32 event, void *arg)
+s32 HandleBarrierMakerEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     NodeLists *burrow;
@@ -864,7 +864,7 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
         if (arg != NULL) {
             *(s32 *)arg = data->mover.unk0C != 0 ? 6 : 4;
         } else {
-            return func_800869F4(object, data);
+            return ThinkBarrierMaker(object, data);
         }
         break;
     case 19: {
@@ -879,12 +879,12 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
                 for (i = 0; i < 6; i++) {
                     MapPos pos;
 
-                    pos.x = mover->from->x + D_800C5F64[i].x;
-                    pos.y = mover->from->y + D_800C5F64[i].y;
-                    if (func_8003D2F4(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
+                    pos.x = mover->from->x + g_neighbourSteps[i].x;
+                    pos.y = mover->from->y + g_neighbourSteps[i].y;
+                    if (func_8003D2F4(&pos) && ((MAP_CELL(&pos)->untriedSteps & 0x40) ||
                                                 GetCellStanding(mover->side, &pos) == 0x40)) {
-                        mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
-                        if (mover->unk2C != 0 && SimulateCellFights(&pos, mover) < mover->unk18) {
+                        mover->powerResult = TryPowerOnCell(&pos, &mover->cost);
+                        if (mover->powerResult != 0 && SimulateCellFights(&pos, mover) < mover->unk18) {
                             AddPlan(mover, &pos, 0, 2, -mover->unk18);
                         }
                     }

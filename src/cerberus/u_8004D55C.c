@@ -293,8 +293,8 @@ s32 func_8004E0F0(Object *object, Object *other)
             case 6: {
                 s32 pressed = 0;
 
-                if ((g_playerButtons[data->side->side] & D_800DE6BC[3]) &&
-                    !(g_lastPlayerButtons[data->side->side] & D_800DE6BC[3])) {
+                if ((g_playerButtons[data->side->side] & g_actionButtons[3]) &&
+                    !(g_lastPlayerButtons[data->side->side] & g_actionButtons[3])) {
                     pressed = -!(data->flags & 0x40000);
                 }
                 return pressed;
@@ -305,7 +305,7 @@ s32 func_8004E0F0(Object *object, Object *other)
                 return -((g_playerButtons[data->side->side] & 0x1000) != 0);
             case 5:
                 return -((g_playerButtons[data->side->side] &
-                          (D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2])) != 0);
+                          (g_actionButtons[0] | g_actionButtons[1] | g_actionButtons[2])) != 0);
             }
         }
         return 0;
@@ -722,7 +722,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
             }
         }
         if (!(object->flags & 0x10) ||
-            D_800C9170[((WarriorData *)object->data)->side->character](object, 10, (s32)step) < 0) {
+            g_characterHandlers[((WarriorData *)object->data)->side->character](object, 10, (s32)step) < 0) {
             func_800525D4(object, step, data->unk12);
         }
         data->unk12 = length;
@@ -778,7 +778,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
         VEC_ADD(step, step, &data->unk50);
         if (data->unk08 == 7 && data->move.speed != 0) {
             AddLift(object, data, data->move.speed);
-            buttons |= D_800DE6BC[3];
+            buttons |= g_actionButtons[3];
         }
         data->unk50.x = data->unk50.y = data->unk50.z = 0;
         if (object->flags & 0x10) {
@@ -845,7 +845,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
                 limit *= 2;
             }
             lift = 0;
-            if (buttons & D_800DE6BC[3]) {
+            if (buttons & g_actionButtons[3]) {
                 lift = data->move.unk04;
             }
             lift = FixedMul(lift, scale, 12);
@@ -1079,7 +1079,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
             } else if (other->flags & 0x10) {
                 Vec3 shield;
 
-                D_800C9170[((WarriorData *)other->data)->side->character](other, 8, (s32)&shield);
+                g_characterHandlers[((WarriorData *)other->data)->side->character](other, 8, (s32)&shield);
                 event = 9;
                 damage += shield.x;
                 push = shield.y;
@@ -1101,7 +1101,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
         }
         if (damage != 0) {
             if ((object->flags & 0x10) && object->unk93 == 0) {
-                D_800C9170[((WarriorData *)object->data)->side->character](object, event, 0);
+                g_characterHandlers[((WarriorData *)object->data)->side->character](object, event, 0);
             }
             if (data->unk08 == 0) {
                 result = 0;

@@ -39,7 +39,7 @@ typedef struct CellRef {
 /* One cell of the map. It lies on two faces of the ground. */
 typedef struct MapCell {
     struct MapCell *next; /* in the list of cells to look at (func_8003F778), OFF_LIST when done */
-    u8 unk04; /* bits: the steps not taken from here yet */
+    u8 untriedSteps; /* bits: the steps not taken from here yet */
     s8 terrain; /* 0: no cell */
     s16 unk06;
     s32 distance; /* from the piece that is being moved (PowerRangeStep) */
@@ -54,7 +54,7 @@ typedef MapCell MapColumn[MAP_SIZE];
 /* Behind the cells in the same file. */
 typedef struct {
     s32 left;
-    u32 unk04; /* the size of a cell. Shifted right by 5 it goes into Object.unk74 to unk7A */
+    u32 cellSize; /* the size of a cell. Shifted right by 5 it goes into Object.unk74 to unk7A */
     s32 top;
     s32 right;
     u8 unk10[0xC];
@@ -230,7 +230,7 @@ struct Mover {
     MapPos *from;
     CellRef *to;
     s32 distance;
-    s32 unk2C;
+    s32 powerResult;
     s32 cost; /* of the power it would use (TryPowerOnCell) */
 };
 
@@ -316,7 +316,7 @@ extern Team g_teams[2]; /* g_match.teams: some functions name it by itself */
 extern SelectState g_selectStates[];
 
 /* Objects shown on the map, 0 if there is none. */
-extern Object *g_madnessMarks[2][TEAM_UNITS];
+extern Object *g_madnessMarks[2][TEAM_UNITS]; /* Name guessed. */
 extern Object *g_overloadMarks[2][TEAM_UNITS];
 extern Object *D_8011B704[2];
 extern Object *g_aurSiteObjects[TEAM_UNITS]; /* for MatchState.aurSites */

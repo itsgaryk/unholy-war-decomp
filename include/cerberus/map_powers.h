@@ -26,9 +26,9 @@ typedef struct {
 typedef struct {
     s8 index; /* which of the three that a character has */
     s8 unit;
-    s8 unk02;
+    s8 target;
     s8 step;
-    s8 unk04;
+    s8 reversed;
     s16 text; /* the message that says what happened, or why it can't be used. NO_TEXT for none */
     s16 frame;
     u8 unk0A[6];
@@ -99,16 +99,16 @@ typedef struct {
 } MapSetup;
 
 extern Results g_results;
-extern MapSetup *D_800DE990;
-extern MusicHandle D_800E08F8;
-extern char D_800DDE58[]; /* "%d/%d" */
-extern char D_800DDE60[]; /* "%d" */
-extern char D_800DDE64[]; /* "PYRRHIC" */
-extern char D_800DDE6C[]; /* "SHODDY" */
-extern char D_800DDE74[]; /* "MEAGER" */
-extern char D_800DDE7C[]; /* "AUGUST" */
-extern char D_800DDE84[]; /* "SUPERB" */
-extern char D_800DDE8C[]; /* "EXALTED" */
+extern MapSetup *g_mapSetup;
+extern MusicHandle g_mapMusic;
+extern char g_fractionFormat[]; /* "%d/%d" */
+extern char g_numberFormat[]; /* "%d" */
+extern char g_pyrrhicText[]; /* "PYRRHIC" */
+extern char g_shoddyText[]; /* "SHODDY" */
+extern char g_meagerText[]; /* "MEAGER" */
+extern char g_augustText[]; /* "AUGUST" */
+extern char g_superbText[]; /* "SUPERB" */
+extern char g_exaltedText[]; /* "EXALTED" */
 extern Power g_powers[][3]; /* by character */
 extern PowerUse g_powerUse;
 extern PowerClock g_powerAnim;
@@ -141,9 +141,9 @@ s32 TryPowerOnCell(MapPos *pos, s32 *cost);
 /* The use of a power, step by step. */
 extern s8 g_promptAnswer;
 extern TeamUnit *g_targetUnit;
-extern char D_800DE62C[]; /* the format of the cost */
+extern char g_costFormat[]; /* the format of the cost */
 extern s32 g_powerPromptTexts[];  /* by Power.target: the text that says what to choose */
-extern char D_800E0930[];
+extern char g_costText[];
 extern MapPos g_cursorCell; /* where the power is used */
 
 s32 StepPowerUse(s32 step);
