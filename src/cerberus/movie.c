@@ -22,7 +22,7 @@ INCLUDE_RODATA("build/cerberus/asm/nonmatchings/movie", D_8001C150);
 
 void func_8009794C(void)
 {
-    func_800C150C();
+    MemCardStop();
     GsSetProjection_800C149C();
 }
 

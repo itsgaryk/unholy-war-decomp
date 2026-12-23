@@ -85,11 +85,11 @@ extern u8 *g_backgroundPicture;
 void UpdateLoadGameScreen(void);
 void UpdateSaveGameScreen(void);
 
-/* Unnamed library functions. */
-void func_800C1D5C(void *buffer, s32 offset, s32 size);
-void func_800C25A4(void (*callback)(u8, u8));
-s32 func_800C26C8(s32 port, char *name, s32 blocks);
-s32 func_800C2950(s32 port);
+/* Sony's memory card library (libmcrd). */
+void MemCardWriteData(void *buffer, s32 offset, s32 size);
+void MemCardCallback(void (*callback)(u8, u8));
+s32 MemCardCreateFile(s32 port, char *name, s32 blocks);
+s32 MemCardFormat(s32 port);
 
 /* Functions of other areas. Their own headers give some of these other types. */
 s32 DrawShadowedText(s32 xy, char *text, s32 style, SheetRef *sheet);

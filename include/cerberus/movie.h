@@ -27,8 +27,8 @@ extern u32 *g_movieFrameData;  /* the frame as read from the disc */
 extern s32 g_cdInterruptDeferred;   /* the disc interrupt has been put off */
 
 
-/* Unnamed library functions. */
-void func_800C150C(void);
+/* Sony's memory card library (libmcrd). */
+void MemCardStop(void);
 void GsSetProjection_800C149C(void);
 
 void func_8009794C(void);

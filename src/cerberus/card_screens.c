@@ -126,8 +126,8 @@ void UpdateLoadGameScreen(void)
         g_cardMenu.flags = CARD_OPEN;
         g_flags2 = (g_flags2 | 8) & ~0x1000000;
         InitPingPong(&g_cardMenu.glow, 7, 0x70000, 0xFF0055);
-        func_800C25A4(OnCardCommandDone);
-        func_800C1770(0);
+        MemCardCallback(OnCardCommandDone);
+        MemCardAccept(0);
         FadeOutScreen(0);
         while (!IsReadDone()) {
         }
@@ -145,33 +145,33 @@ void UpdateLoadGameScreen(void)
                 if (result == 1 || result == 2) {
                     g_cardMenu.unk08 = 3;
                     g_cardMenu.flags &= ~CARD_LISTED;
-                    func_800C1554(0);
+                    MemCardExist(0);
                 } else if (result == 3) {
                     result = -2;
                     g_cardMenu.unk08 = 0;
                     g_cardMenu.flags &= ~CARD_LISTED;
-                    func_800C1770(0);
+                    MemCardAccept(0);
                 } else if (result == 4) {
                 unformatted:
                     g_cardMenu.unk08 = 3;
                     g_cardMenu.flags &= ~CARD_LISTED;
-                    func_800C1554(0);
+                    MemCardExist(0);
                 } else if (result == 0) {
                     if (g_cardMenu.status == 4) {
                         result = 4;
                         goto unformatted;
                     }
                     if (g_cardMenu.flags & CARD_LISTED) {
-                        func_800C1554(0);
+                        MemCardExist(0);
                     } else {
-                        result = func_800C19F8(0, g_saveFileName, 1);
+                        result = MemCardOpen(0, g_saveFileName, 1);
                         if (result != 0) {
                             g_cardMenu.unk08 = 3;
-                            func_800C1554(0);
+                            MemCardExist(0);
                         } else {
                             g_cardMenu.unk08 = 0;
                             g_cardMenu.flags |= CARD_BUSY;
-                            func_800C1B70(g_cardMenu.buffer, 0, SAVE_SIZE);
+                            MemCardReadData(g_cardMenu.buffer, 0, SAVE_SIZE);
                             result = -1;
                         }
                     }
@@ -182,9 +182,9 @@ void UpdateLoadGameScreen(void)
                     g_cardMenu.flags |= CARD_LISTED;
                     GetSaveLabels(g_cardMenu.labels, g_cardMenu.buffer->matches);
                 }
-                func_800C1B28();
+                MemCardClose();
                 g_cardMenu.flags &= ~CARD_BUSY;
-                func_800C1554(0);
+                MemCardExist(0);
                 break;
             }
             g_cardMenu.status = result;
@@ -273,8 +273,8 @@ void UpdateSaveGameScreen(void)
         g_cardMenu.flags = CARD_OPEN;
         g_flags2 |= 4;
         InitPingPong(&g_cardMenu.glow, 7, 0x70000, 0xFF0055);
-        func_800C25A4(OnCardCommandDone);
-        func_800C1770(0);
+        MemCardCallback(OnCardCommandDone);
+        MemCardAccept(0);
         FadeOutScreen(0);
         while (!IsReadDone()) {
         }
@@ -295,28 +295,28 @@ void UpdateSaveGameScreen(void)
                     }
                     g_cardMenu.unk08 = 3;
                     g_cardMenu.flags &= ~CARD_STATE;
-                    func_800C1554(0);
+                    MemCardExist(0);
                 } else if (result == 3) {
                     result = -2;
                     g_cardMenu.unk08 = 0;
                     g_cardMenu.flags &= ~CARD_STATE;
-                    func_800C1770(0);
+                    MemCardAccept(0);
                 } else if (result == 4) {
                 unformatted:
                     if (g_cardMenu.flags & CARD_FORMAT) {
                         g_cardMenu.flags &= ~CARD_FORMAT_STATE;
-                        result = func_800C2950(0);
+                        result = MemCardFormat(0);
                         if (result == 0) {
                             goto create;
                         }
-                        func_800C1554(0);
+                        MemCardExist(0);
                     } else {
                         if (!(g_cardMenu.flags & CARD_ASK_FORMAT)) {
                             g_cardMenu.unk08 = 3;
                             g_cardMenu.flags |= CARD_ASK_FORMAT;
                             g_cardMenu.choice = 1;
                         }
-                        func_800C1554(0);
+                        MemCardExist(0);
                     }
                 } else if (result == 0) {
                     if (g_cardMenu.flags & (CARD_ASK_FORMAT | CARD_FORMAT)) {
@@ -325,13 +325,13 @@ void UpdateSaveGameScreen(void)
                     }
                     if (g_cardMenu.flags & CARD_FULL) {
                         result = 7;
-                        func_800C1554(0);
+                        MemCardExist(0);
                     } else if (!(g_cardMenu.flags & CARD_LISTED)) {
                         g_cardMenu.unk08 = 0;
-                        result = func_800C19F8(0, g_saveFileName, 1);
+                        result = MemCardOpen(0, g_saveFileName, 1);
                         if (result == 5) {
                         create:
-                            result = func_800C26C8(0, g_saveFileName, 1);
+                            result = MemCardCreateFile(0, g_saveFileName, 1);
                             if (result == 0) {
                                 for (i = 0; i < SAVE_SLOTS; i++) {
                                     g_cardMenu.labels[i].unk00 = -1;
@@ -344,29 +344,29 @@ void UpdateSaveGameScreen(void)
                                 g_cardMenu.flags |= CARD_FULL;
                             }
                             g_cardMenu.unk08 = 3;
-                            func_800C1554(0);
+                            MemCardExist(0);
                         } else if (result == 0) {
                             g_cardMenu.flags |= CARD_BUSY;
-                            func_800C1B70(g_cardMenu.buffer, 0, SAVE_SIZE);
+                            MemCardReadData(g_cardMenu.buffer, 0, SAVE_SIZE);
                             result = -1;
                         } else {
                             g_cardMenu.unk08 = 3;
-                            func_800C1554(0);
+                            MemCardExist(0);
                         }
                     } else if (g_cardMenu.flags & CARD_SAVE) {
                         g_cardMenu.flags |= CARD_SAVING;
                     write:
                         g_cardMenu.flags = (g_cardMenu.flags & ~CARD_SAVE) | CARD_BUSY;
                         FillBlock(g_cardMenu.buffer);
-                        result = func_800C19F8(0, g_saveFileName, 2);
+                        result = MemCardOpen(0, g_saveFileName, 2);
                         if (result == 0) {
-                            func_800C1D5C(g_cardMenu.buffer, 0, SAVE_SIZE);
+                            MemCardWriteData(g_cardMenu.buffer, 0, SAVE_SIZE);
                         } else {
                             g_cardMenu.flags &= ~CARD_BUSY;
-                            func_800C1554(0);
+                            MemCardExist(0);
                         }
                     } else {
-                        func_800C1554(0);
+                        MemCardExist(0);
                     }
                 }
                 break;
@@ -380,9 +380,9 @@ void UpdateSaveGameScreen(void)
                         g_cardMenu.timer = 60;
                     }
                 }
-                func_800C1B28();
+                MemCardClose();
                 g_cardMenu.flags &= ~(CARD_CREATING | CARD_SAVING | CARD_BUSY);
-                func_800C1554(0);
+                MemCardExist(0);
                 break;
             }
             g_cardMenu.status = result;
@@ -484,30 +484,30 @@ void ShowMemoryCardWarning(void)
     s32 result; /* of the card, then the frames until the warning can be closed */
     s32 tries;
 
-    func_800C1770(0);
+    MemCardAccept(0);
     g_cardMenu.player = 0;
     FadeOutScreen(0);
-    func_800C25B8(0, &command, &result);
+    MemCardSync(0, &command, &result);
     tries = 8;
     do {
         switch (result) {
         case 1:
         case 2:
-            func_800C1770(0);
-            func_800C25B8(0, &command, &result);
+            MemCardAccept(0);
+            MemCardSync(0, &command, &result);
             break;
         case 3:
-            func_800C1770(0);
-            func_800C25B8(0, &command, &result);
+            MemCardAccept(0);
+            MemCardSync(0, &command, &result);
             /* fallthrough */
         case 0:
-            result = func_800C19F8(0, g_saveFileName, 1);
+            result = MemCardOpen(0, g_saveFileName, 1);
             if (result == 5) {
                 CardFile files[15];
                 s32 count;
                 s32 blocks;
 
-                func_800C2398(0, g_allFilesPattern, files, &count, 0, 15);
+                MemCardGetDirentry(0, g_allFilesPattern, files, &count, 0, 15);
                 blocks = 0;
                 for (command = 0; command < count; command++) {
                     blocks += files[command].size / 8192;
@@ -516,7 +516,7 @@ void ShowMemoryCardWarning(void)
                     result = 0;
                 }
             } else {
-                func_800C1B28();
+                MemCardClose();
             }
             break;
         case 4:
@@ -568,29 +568,29 @@ static __inline__ s32 LoadGame(s8 merge)
     s32 tries;
     s32 i;
 
-    func_800C1554(0);
-    func_800C25B8(0, &command, &result);
+    MemCardExist(0);
+    MemCardSync(0, &command, &result);
     loaded = 0;
     tries = 4;
     do {
         switch (result) {
         case 1:
         case 2:
-            func_800C1554(0);
-            func_800C25B8(0, &command, &result);
+            MemCardExist(0);
+            MemCardSync(0, &command, &result);
             break;
         case 3:
-            func_800C1770(0);
-            func_800C25B8(0, &command, &result);
+            MemCardAccept(0);
+            MemCardSync(0, &command, &result);
             /* fallthrough */
         case 0:
-            result = func_800C19F8(0, g_saveFileName, 1);
+            result = MemCardOpen(0, g_saveFileName, 1);
             if (result == 0) {
                 SaveFile file;
 
-                func_800C1B70(&file, 0, sizeof(file));
-                func_800C25B8(0, &command, &result);
-                func_800C1B28();
+                MemCardReadData(&file, 0, sizeof(file));
+                MemCardSync(0, &command, &result);
+                MemCardClose();
                 if (result == 0) {
                     if (merge) {
                         Settings *settings = &file.settings;
@@ -628,6 +628,6 @@ void LoadSavedGame(s8 merge)
 
 void InitMemoryCard(void)
 {
-    func_800C1470(1);
-    func_800C14BC();
+    MemCardInit(1);
+    MemCardStart();
 }

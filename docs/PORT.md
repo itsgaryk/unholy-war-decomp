@@ -85,7 +85,7 @@ data structures, because the C code writes them.
 
 ## What the game uses, and what replaces it
 
-The game code calls 107 named library functions and 14 without a name (nearly all of them the memory card library).
+The game code calls 121 library functions.
 
 | Area | Used by the game | Replacement in `port/` |
 |---|---|---|
@@ -97,7 +97,7 @@ The game code calls 107 named library functions and 14 without a name (nearly al
 | libsnd | Sequenced music: open, play, pause, stop, volume, instrument bank | `sequencer.c`: plays the SEQ data through the mixer |
 | libcd | File search, `CdRead`, `TRACK*.XA` music with volume | `disc.c`: reads `.cue`/`.bin` or `.iso`; `xa.c`: decodes the music. An `.iso` has no usable XA music or video, so say so to the player. |
 | libpress, streaming | `PlayMovie` only | `movie.c` replaces the unit `movie`: reads the `.STR` file, decodes video and sound |
-| Memory card library | `card_screens`, 13 unnamed functions | `card.c`: a standard 128 KB card image next to the program, which PlayStation emulators can also use |
+| Memory card library | `card_screens`, the 14 `MemCard…` functions | `card.c`: a standard 128 KB card image next to the program, which PlayStation emulators can also use |
 | libetc, libapi | Controllers, `VSync`, timer 2, events, critical sections | `platform.c`: window, input and time, through SDL |
 | libc, heap | `sprintf`, `strcpy`, `strchr`, `setjmp`, `malloc3` | The C library, except `malloc3`: a copy of the original's allocation order, inside the original heap area, so that addresses stay comparable |
 | Boot program | `SLUS_006.76` starts the game, then a demo of another game | Not used. `port/main.c` calls the game's `main` with the same arguments and starts it again when it ends. |
