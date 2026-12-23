@@ -13,6 +13,7 @@
 
 int GameMain(int argc, s32 *argv); /* main in src/cerberus/main_loop.c, renamed by CMakeLists.txt */
 s32 RunSelfTest(void);
+s32 RunDrawTest(void); /* render_test.c */
 
 Options g_options;
 
@@ -53,7 +54,8 @@ static const char g_usage[] =
     "  --fixed-clock   time moves by fixed steps, so that each run is the same\n"
     "  --stop-after N  end after N ticks (128 a second)\n"
     "  --verbose       say which library functions are not done yet\n"
-    "  --self-test     check the program without a disc\n";
+    "  --self-test     check the program without a disc\n"
+    "  --draw-test     check the drawing, in a window but without a disc\n";
 
 int main(int argc, char **argv)
 {
@@ -61,6 +63,7 @@ int main(int argc, char **argv)
      * shows its movies before the title. */
     s32 args[2] = {0, 60};
     s32 selfTest = 0;
+    s32 drawTest = 0;
     s32 i;
 
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -75,6 +78,8 @@ int main(int argc, char **argv)
             g_options.verbose = 1;
         } else if (strcmp(argv[i], "--self-test") == 0) {
             selfTest = 1;
+        } else if (strcmp(argv[i], "--draw-test") == 0) {
+            drawTest = 1;
         } else if (argv[i][0] != '-' && g_options.disc == NULL) {
             g_options.disc = argv[i];
         } else {
@@ -85,6 +90,14 @@ int main(int argc, char **argv)
     Memory_Reserve();
     if (selfTest) {
         return RunSelfTest();
+    }
+    if (drawTest) {
+        Host_Open();
+        if (!Host_HasWindow()) {
+            Port_Fail("The drawing can't be checked without a window.");
+        }
+        Render_Open();
+        return RunDrawTest();
     }
     if (g_options.disc == NULL) {
         Port_Fail("%s", g_usage);

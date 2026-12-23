@@ -20,9 +20,9 @@ needed until it is started: `unholy-war <disc image>`. `--help` lists the option
 for each pull request and runs `--self-test`, which needs no disc, on Linux and two versions of Windows.
 
 **Where it stands (step 1 done):** the game loads its files from the disc image and runs its own code
-for the title screen and into the demo fight, in a window that stays one colour. All of Sony's
-functions exist, and most do nothing. The coprocessor works, so the demo fights go on: 300,000 ticks (39
-minutes) ran without a stop. `--verbose` names each empty function that the game calls.
+for the title screen, the menus and the demo fights, and draws them. 300,000 ticks (39 minutes) of demo
+fights ran without a stop. All of Sony's functions exist, and some do nothing yet. `--verbose` names each
+empty function that the game calls.
 
 Things that every part has to know:
 
@@ -38,6 +38,9 @@ Things that every part has to know:
 - **Sizes** of the structs are checked by the compiler. After a struct changes, run `tools/port/struct_sizes.py`.
 - **Comparing runs**: with `--headless --fixed-clock --stop-after N` a run ends with a checksum of all
   memory. The same program gives the same one each time.
+- **Drawing** can be checked with `--draw-test`, which needs a window but no disc. It compares blending,
+  textures, lines and more with the console's rules, pixel by pixel. GitHub's machines have no OpenGL
+  3.3, so run it under Wine with `Xvfb` after a change to `port/draw_list.c` or `port/render*`.
 - **Division by zero** ends the program on Windows. The original has a `break` there, so it never
   divides by zero either: such a crash means that a value before it is wrong.
 
@@ -120,13 +123,16 @@ from emulators: many are GPL.
 The console has one 1024 x 512 picture memory. The game uploads textures and palettes to places in it, and packets
 name those places. The renderer keeps that as one 16-bit texture, and the shader looks up palette
 colours. The program draws the frame into a separate, larger target, so 3D edges can be sharper than
-the original at any window size. The parts to get right are:
+the original at any window size. `renderer.h` describes the two parts. The frame's size follows the
+window, up to 8 times the original's. The parts to get right were:
 
 - the four semi-transparency modes, and the "mask" bit of each texel that turns them on;
 - the texture window, 5-bit colours and dithering;
 - textures without perspective correction, which the game hides by splitting near faces;
-- `MoveImage` from the picture on screen (pause and menu backgrounds): needs the drawn frame back at
-  original size;
+- `MoveImage` from the picture on screen (pause and menu backgrounds): the game copies only
+  from one frame to the other, so this stays within the larger picture;
+- triangles wider than 1023 or higher than 511 pixels, which the console leaves out;
+- mirrored textures: the console looks at a pixel's corner, the port at points inside it;
 - packets link by the lower 24 bits of an address. The upper 8 are always 0x80, because all packets
   are in the memory block.
 
