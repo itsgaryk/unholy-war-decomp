@@ -517,6 +517,7 @@ void func_80041EF4(Object *projectile, Attack *attack)
     data = projectile->data;
     owner = data->owner;
     if (owner != NULL && owner->unk50 == 1) {
+        /* The match needs this loop: perhaps a macro. */
         do {
             delta.x = owner->rotation.m[0][1];
             delta.y = owner->rotation.m[1][1];
@@ -1246,6 +1247,7 @@ Object *func_80044830(Weapon *weapon, Object *from, Object *owner, s32 index)
 
                 object->ground = NULL;
                 object->groundIndex = -1;
+                /* The match needs this loop: perhaps a macro. */
                 do {
                     direction.x = from->rotation.m[0][1];
                     direction.y = from->rotation.m[1][1];

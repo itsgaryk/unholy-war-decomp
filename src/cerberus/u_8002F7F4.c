@@ -310,6 +310,7 @@ void func_8003083C(Object *object, s32 direction)
                             } else if (track->flags & 2) {
                                 track->time = (u32)(start << 7) % length;
                             } else if (start < length) {
+                                /* The match needs this loop: perhaps a macro. */
                                 do {
                                     track->time = start << 7;
                                 } while (0);
@@ -419,11 +420,7 @@ void func_80030EF0(s32 side, MapView *view)
             view->distanceStep = 0;
         }
     }
-    if (g_flags & 2) {
-        goal = view->distanceStep * (20 << 12) + (40 << 12);
-    } else {
-        goal = view->distanceStep * (20 << 12) + (20 << 12);
-    }
+    goal = DistanceGoal(view);
     if (goal != view->distance) {
         delta = goal - view->distance;
         if ((u32)(delta + 0xFFF) < 0x1FFF) {
@@ -471,11 +468,7 @@ void func_80030EF0(s32 side, MapView *view)
             view->heightStep = 0;
         }
     }
-    if (view->heightStep != 2) {
-        goal = view->heightStep == 1 ? 0x200 : 0x155;
-    } else {
-        goal = 0x400;
-    }
+    goal = HeightGoal(view);
     if (goal != view->height) {
         delta = goal - view->height;
         if ((u32)(delta + 0x3F) < 0x7F) {
@@ -824,6 +817,7 @@ void func_80032858(Object **fighters, View *view, s8 start)
     } else {
         view->heading = (view->heading + (D_800DDD30 - 1)) & 0xFFF;
     }
+    /* The match needs this loop: perhaps a macro. */
     do {
         gte_SetRotMatrix(&D_800DE988->rotation);
     } while (0);

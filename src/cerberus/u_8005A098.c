@@ -123,15 +123,17 @@ void func_8005A640(void)
 
     for (emitter = D_800DE780; emitter != NULL; emitter = next) {
         next = emitter->next;
+        /* The match needs this loop: perhaps a macro. */
         do {
-        if (emitter->unk53 == 10 && ((emitter->sound >> 16) & 0xFF) == 0 && (emitter->sound + 0x1000000) >> 24 == 1) {
-            voice = (u8)emitter->voice;
-            if (voice < 8) {
-                func_8005A5A4(emitter);
+            if (emitter->unk53 == 10 && ((emitter->sound >> 16) & 0xFF) == 0 &&
+                (emitter->sound + 0x1000000) >> 24 == 1) {
+                voice = (u8)emitter->voice;
+                if (voice < 8) {
+                    func_8005A5A4(emitter);
+                }
             }
-        }
-        D_800DE780 = emitter->next;
-        emitter->next = NOT_LISTED;
+            D_800DE780 = emitter->next;
+            emitter->next = NOT_LISTED;
         } while (0);
     }
 }
@@ -233,6 +235,7 @@ void func_8005A864(void)
 
         next = emitter->next;
         if (repeats < 0) {
+            /* The match needs this loop: perhaps a macro. */
             do {
                 if (emitter->unk53 == 10 && ((emitter->sound >> 16) & 0xFF) == 0 &&
                     (emitter->sound + 0x1000000) >> 24 == 1) {

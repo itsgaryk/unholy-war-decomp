@@ -889,6 +889,7 @@ s32 func_80047AC8(Object *object, Vec3 *position, s32 event)
         offset.x <<= 5;
         offset.y <<= 5;
         offset.z <<= 5;
+        /* The match needs this loop: perhaps a macro. */
         do {
             gte_ReadRotMatrix(&saved);
         } while (0);
@@ -914,6 +915,7 @@ s32 func_80047C80(void *source, Vec3 *position, s32 event)
         } while (offset.x == 0 && offset.z == 0);
         offset.x <<= 5;
         offset.z <<= 5;
+        /* The match needs this loop: perhaps a macro. */
         do {
             gte_ReadRotMatrix(&saved);
         } while (0);
@@ -1734,6 +1736,7 @@ s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
                                        3);
             }
         }
+        /* The match needs this loop: perhaps a macro. */
         do {
             way.x = FixedMul(face->normalX, -0x155, 12);
             way.y = FixedMul(face->normalY, -0x155, 12);
@@ -1877,6 +1880,7 @@ s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
                 i = 0;
             }
             if (i >= 2 && up != 0) {
+                /* The match needs this loop: perhaps a macro. */
                 do {
                     tip.vx = tip.vz = 0;
                     tip.vy = up;
@@ -1975,6 +1979,7 @@ s8 func_8004B644(Object *object, Ground *ground, GroundFace *face, s32 edge, Gro
     step.vx = to->x - from->x;
     step.vy = to->y - from->y;
     step.vz = to->z - from->z;
+    /* The match needs this loop: perhaps a macro. */
     do {
         wall->normalX = step.vz;
         wall->normalY = 0;

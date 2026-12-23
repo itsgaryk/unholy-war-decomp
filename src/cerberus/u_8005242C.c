@@ -237,6 +237,7 @@ s32 func_80052964(StartPlace *start, Vec3 *position, s32 pass)
         offset.vx <<= 5;
         offset.vy <<= 5;
         offset.vz <<= 5;
+        /* The match needs this loop: perhaps a macro. */
         do {
             gte_ReadRotMatrix(&saved);
         } while (0);
@@ -906,6 +907,7 @@ s8 func_8005463C(Object *object)
                 do {
                     gte_ReadRotMatrix(&saved);
                 } while (0);
+                /* The match needs this loop: perhaps a macro. */
                 do {
                     gte_SetRotMatrix(&ground->rotation);
                 } while (0);
@@ -1456,6 +1458,7 @@ void func_80056108(Object *object, WarriorData *data)
             change += enemyData->mover.totals[4];
         } while (0);
         if (enemy->unk4C == object) {
+            /* The match needs this loop: perhaps a macro. */
             do {
                 if (mover->unk10 == 0 && mover->totals[10] == 0) {
                     D_800C9170[enemyData->side->character](enemy, 8, (s32)&shield);

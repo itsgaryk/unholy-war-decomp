@@ -72,6 +72,7 @@ s32 func_80059800(SoundEmitter *emitter, Vec3 *position, s32 event)
         offset.x <<= 5;
         offset.y <<= 5;
         offset.z <<= 5;
+        /* The match needs this loop: perhaps a macro. */
         do {
             gte_ReadRotMatrix(&saved);
         } while (0);
