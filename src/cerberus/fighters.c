@@ -538,8 +538,13 @@ ignore:
     }
     switch (other->unk50) {
     case 3:
+        /* BUG: no value, so the caller gets what that call leaves in $v0 */
+#ifdef PORT
+        return UsePart(object, (SoundEmitter *)other, distance);
+#else
         UsePart(object, (SoundEmitter *)other, distance);
-        return; /* BUG: no value, so the caller gets what that call leaves in $v0 */
+        return;
+#endif
     case 0:
         if (other->kind == 5) {
             data->mover.effects[6].unk00 = other;

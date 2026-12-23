@@ -355,7 +355,8 @@ void gte_ReadRotMatrix(void *r0)
     s32 last = g_gte.rotation[2][2]; /* fills 32 bits */
 
     memcpy(r0, g_gte.rotation, 16);
-    memcpy((u8 *)r0 + 16, &last, 4);
+    /* A RotMatrix has only 18 bytes. In the port's own stack, another variable can follow it at once. */
+    memcpy((u8 *)r0 + 16, &last, Memory_IsGame(r0) ? 4 : 2);
 }
 
 void gte_ldrotidentity(void)

@@ -1188,10 +1188,13 @@ again:
         gte_ldsv(&face->normal);
         side = face->material->flags;
         gte_llir_b();
+#ifndef PORT
         if (!(side & MATERIAL_BOTH_SIDES)) {
             gte_stlvnl0(&side);
         }
-        /* BUG: the compiler doesn't know that `side` has changed, and tests the flags. */
+#endif
+        /* BUG: the compiler doesn't know that `side` has changed, and tests the flags. The port's compiler
+         * would know, so the port leaves that out. */
         if (side > 0) {
             do {
                 gte_ldv0(&vertices[face->vertices[0]]);

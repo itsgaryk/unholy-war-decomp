@@ -48,6 +48,7 @@ void Memory_Reserve(void);
 void Memory_LoadGame(void); /* sets it to what it is when the game starts */
 
 u32 Memory_GetChecksum(void); /* of all of it */
+s32 Memory_IsGame(const void *address); /* or else it is the port's own */
 
 /* function_table.c */
 void Memory_ReplaceFunctions(void);
