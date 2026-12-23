@@ -49,10 +49,11 @@ extern void (*D_80124704)();
 
 /* What a scene keeps loaded. */
 typedef struct {
-    u8 unk0[8];
+    s32 unk0;
     struct {
-        Object *object;
-        s32 unk4;
+        s16 period; /* frames between two spawns, less one */
+        s16 unk2;
+        Object *source;
     } slots[3];
 } SceneData;
 
@@ -61,6 +62,9 @@ extern SceneData *D_800DE904;
 /* Functions of other areas. */
 void func_8003083C(Object *object, s32 direction);
 s32 func_8005A444(void *arg0);
+s32 func_800363F8(struct CollisionTri *ground, s32 index);
+Object *func_80035204(Object *source);
+void func_8009EB70(RotMatrix *matrix, s16 angle);
 s32 func_8002CF00(s32 port);
 void func_80034748(void);
 void func_80034750(void);
@@ -87,7 +91,8 @@ void func_8005DB8C(void);
 void func_8005DB94(Object *object);
 void func_8005DC6C();
 void func_8005DDEC(void);
-void func_8005DCCC();
+void func_8005DCCC(Object *object);
+void func_8005DE80(Object *object);
 s32 func_8005DC64(void);
 
 #endif

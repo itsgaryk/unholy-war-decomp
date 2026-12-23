@@ -405,7 +405,7 @@ cerberus,8005C32C,88,func_8005C32C,u_8005C068,system,matched
 cerberus,8005C384,936,func_8005C384,u_8005C068,system,todo
 cerberus,8005C72C,596,func_8005C72C,u_8005C068,system,todo
 cerberus,8005C980,128,func_8005C980,u_8005C068,system,matched
-cerberus,8005CA00,476,func_8005CA00,u_8005C068,system,todo
+cerberus,8005CA00,476,func_8005CA00,u_8005C068,system,draft
 cerberus,8005CBDC,212,func_8005CBDC,u_8005C068,system,matched
 cerberus,8005CCB0,60,func_8005CCB0,u_8005CCB0,system,matched
 cerberus,8005CCEC,152,func_8005CCEC,u_8005CCB0,system,matched
@@ -427,9 +427,9 @@ cerberus,8005DB8C,8,func_8005DB8C,u_8005CCB0,system,matched
 cerberus,8005DB94,208,func_8005DB94,u_8005CCB0,system,matched
 cerberus,8005DC64,8,func_8005DC64,u_8005CCB0,system,matched
 cerberus,8005DC6C,96,func_8005DC6C,u_8005CCB0,system,matched
-cerberus,8005DCCC,288,func_8005DCCC,u_8005CCB0,system,todo
+cerberus,8005DCCC,288,func_8005DCCC,u_8005CCB0,system,draft
 cerberus,8005DDEC,148,func_8005DDEC,u_8005CCB0,system,matched
-cerberus,8005DE80,300,func_8005DE80,u_8005CCB0,system,todo
+cerberus,8005DE80,300,func_8005DE80,u_8005CCB0,system,matched
 cerberus,8005DFAC,824,func_8005DFAC,u_8005DFAC,front-end,todo
 cerberus,8005E2E4,1816,func_8005E2E4,u_8005E2E4,front-end,todo
 cerberus,8005E9FC,116,func_8005E9FC,u_8005E2E4,front-end,matched
@@ -657,7 +657,7 @@ cerberus,8009794C,40,func_8009794C,u_8009794C,system,matched
 cerberus,80097974,40,func_80097974,u_8009794C,system,matched
 cerberus,8009799C,316,func_8009799C,u_8009794C,system,todo
 cerberus,80097AD8,1616,func_80097AD8,u_8009794C,system,todo
-cerberus,80098128,288,func_80098128,u_80098128,system,todo
+cerberus,80098128,288,func_80098128,u_80098128,system,matched
 cerberus,80098248,40,func_80098248,u_80098128,system,matched
 cerberus,80098270,1152,func_80098270,u_80098270,system,todo
 cerberus,800986F0,1084,func_800986F0,u_80098270,system,todo
@@ -693,7 +693,7 @@ cerberus,80099E38,112,func_80099E38,u_80099C40,system,draft
 cerberus,80099EA8,456,func_80099EA8,u_80099EA8,system,draft
 cerberus,8009A070,348,func_8009A070,u_80099EA8,system,draft
 cerberus,8009A1CC,528,main,u_80099EA8,system,draft
-cerberus,8009A3DC,240,func_8009A3DC,u_8009A3DC,system,todo
+cerberus,8009A3DC,240,func_8009A3DC,u_8009A3DC,system,matched
 cerberus,8009A4CC,48,func_8009A4CC,u_8009A3DC,system,matched
 cerberus,8009A4FC,144,func_8009A4FC,u_8009A3DC,system,matched
 cerberus,8009A58C,44,func_8009A58C,u_8009A3DC,system,matched

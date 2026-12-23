@@ -7,8 +7,10 @@
 typedef struct {
     s16 unk0;
     s16 type; /* 0: a track streamed from the disc, 1: a sequence played by the sound library */
-    s16 seq;
+    s16 seq; /* a streamed track keeps its XA channel in the low byte */
     s16 vab;
+    s32 start; /* first and last disc sector of a streamed track */
+    s32 end;
 } MusicHandle;
 
 typedef struct {
@@ -26,6 +28,9 @@ typedef struct {
 extern MusicPlayer D_80117C44;
 extern char D_801178D4[];
 
+extern s16 D_800CA0E8[]; /* length in sectors of each channel of each XA file, four a file */
+
+void func_8009A3DC(s32 header, s32 data, s32 channel, MusicHandle *music);
 void func_8009A4CC(void);
 void func_8009A4FC(void);
 void func_8009A58C(void);

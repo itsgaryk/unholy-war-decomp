@@ -28,6 +28,7 @@ s32 func_8005C174(u32 voice, SfxSample *sample, u32 priority);
 s32 func_8005C32C(SfxSample *sample, u32 voice);
 void func_8005BFA4(SfxSample *sample, u16 voice, s32 arg2, s32 arg3, s32 frequency, s32 level, s32 pan);
 void func_8005C980(void);
+void func_8005CA00(void);
 void func_8005CBDC(SfxBank *bank, s32 program);
 
 #endif
