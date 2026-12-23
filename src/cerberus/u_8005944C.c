@@ -7,16 +7,16 @@
 #include "random_trig.h"
 #include "object_load.h"
 
-void func_8005944C(void)
+void UnloadFighters(void)
 {
     s32 side;
 
     for (side = 0; side < 2; side++) {
-        func_8005904C(side);
+        UnloadSide(side);
     }
 }
 
-void func_80059488(void)
+void LoadPickups(void)
 {
     s32 i;
 
@@ -25,12 +25,12 @@ void func_80059488(void)
             g_sceneData->pickups[i].source = LoadNextObject();
         }
     }
-    D_801246FC = func_8005A21C;
+    D_801246FC = UpdatePickup;
     D_8011D66C = func_8005A2F0;
 }
 
 /* Throws a pickup from where the camera looks to an object. */
-void func_80059524(Object *object)
+void ThrowPickup(Object *object)
 {
     Object *pickup = func_800518CC(g_sceneData->pickups[0].source);
     s32 speed; /* first the distance to go: the match needs one variable for both */
@@ -60,7 +60,7 @@ void func_80059524(Object *object)
     }
 }
 
-s32 func_80059800(SoundEmitter *emitter, Vec3 *position, s32 event)
+s32 PickEmitterPoint(SoundEmitter *emitter, Vec3 *position, s32 event)
 {
     if (event == 0) {
         Vec3 offset;
@@ -108,7 +108,7 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
     }
     if (count != 0) {
         if (free != 0) {
-            PlaceOnGround(object, found[NextRandom() % count], func_80059800);
+            PlaceOnGround(object, found[NextRandom() % count], PickEmitterPoint);
             return 1;
         }
     } else {
@@ -146,7 +146,7 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
     return 0;
 }
 
-s32 func_80059DAC(s32 slot)
+s32 SpawnPickup(s32 slot)
 {
     Object *object = func_800518CC(g_sceneData->pickups[slot].source);
 
@@ -168,17 +168,17 @@ s32 func_80059DAC(s32 slot)
     object->position.y += 0x6000;
     object->lastPosition = object->position;
     object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x180;
-    func_80059524(object);
+    ThrowPickup(object);
     QueueBankSfx(g_selectSounds, 0);
     return 1;
 }
 
-s32 func_80059EF4(Object *object)
+s32 GetPickupSlot(Object *object)
 {
     return object->unkC2;
 }
 
-void func_80059F00(void)
+void UpdatePickupSpawns(void)
 {
     PickupSlot *slot;
     s32 i;
@@ -197,7 +197,7 @@ void func_80059F00(void)
             } else {
                 do {
                     if (slot->lifetime != 0 && --slot->timer == 0) {
-                        if (!(s8)func_80059DAC(slot - g_sceneData->pickups)) {
+                        if (!(s8)SpawnPickup(slot - g_sceneData->pickups)) {
                             slot->timer = 1;
                         } else {
                             slot->timer = (slot->delay + NextRandom() % slot->spread + slot->lifetime) * 30;
@@ -210,7 +210,7 @@ void func_80059F00(void)
     }
 }
 
-void func_8005A098(Object *object, s32 time, Object *by)
+void CollectPickup(Object *object, s32 time, Object *by)
 {
     PickupSlot *slot = &g_sceneData->pickups[object->unkC2];
     ObjectNode *part;
@@ -235,10 +235,10 @@ void func_8005A098(Object *object, s32 time, Object *by)
         }
     }
     slot->timer = (slot->delay + NextRandom() % slot->spread) * 30;
-    D_8011DCC4[D_800DE8C4++] = func_8005A37C('0', object->unkC2 + '0') | 0x4000;
+    g_pendingEvents[g_pendingEventCount++] = TwoCharId('0', object->unkC2 + '0') | 0x4000;
 }
 
-void func_8005A21C(Object *object)
+void UpdatePickup(Object *object)
 {
     Object *holder = object->unk4C;
 

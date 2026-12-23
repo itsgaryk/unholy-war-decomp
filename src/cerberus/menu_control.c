@@ -144,7 +144,7 @@ s8 RunTitleScreen(void)
     WAIT_FOR_PICTURE();
     StartMusic(&g_titleMusic);
     choice = 1;
-    func_8005AFEC(g_fadeColor);
+    StartScreenFade(g_fadeColor);
     frames = 960;
     now = SCRATCHPAD->ticks;
     remaining = 30;
@@ -182,8 +182,8 @@ s8 RunTitleScreen(void)
             }
         }
         g_drawColor = 0;
-        if (D_800DE9BD != 0) {
-            func_8005B010();
+        if (g_fadeFrames != 0) {
+            UpdateFade();
         }
         EndFrame();
         frames--;
@@ -198,7 +198,7 @@ s8 RunTitleScreen(void)
         CloseMenuMusic();
         g_menuSoundsLoaded = 0;
         func_8005D8DC();
-        func_8005AFEC(0);
+        StartScreenFade(0);
         g_demoTimer = -9;
         return 0;
     }
@@ -219,7 +219,7 @@ s8 RunTitleScreen(void)
         return 0;
     }
     FadeOutScreen(0);
-    func_8005AFEC(0);
+    StartScreenFade(0);
     return 1;
 }
 
@@ -380,7 +380,7 @@ void ReturnToMenu(s32 screen)
     }
     PlaceMenuModel();
     SetCameraScreenDistance(g_cameras, 0x1825E6);
-    func_8005AFEC(0);
+    StartScreenFade(0);
     g_nextMenuScreen = -1;
     g_menuTransition = 0;
     g_selectAnimTime = -1;
@@ -618,7 +618,7 @@ void UpdateMenus(void)
             if (g_menuScreen == 3) {
                 CopySettings(&g_settingsBeforeOptions);
             }
-            func_8005AFEC(0);
+            StartScreenFade(0);
         }
         g_nextMenuScreen = -1;
         g_menuTransition = 0;
@@ -739,7 +739,7 @@ void UpdateMenus(void)
                     HidePowerModel(1);
                     WAIT_FOR_PICTURE();
                     g_menuScreen = 4;
-                    func_8005AFEC(0);
+                    StartScreenFade(0);
                     return;
                 }
             }
@@ -899,7 +899,7 @@ void UpdateMenus(void)
             LOAD_BACKGROUND(7);
             WAIT_FOR_PICTURE();
             g_menuScreen = 1;
-            func_8005AFEC(0);
+            StartScreenFade(0);
             g_nextMenuScreen = -1;
             g_menuTransition = 0;
             g_nextAnim = -1;
@@ -1040,7 +1040,7 @@ s32 RunMenuFrame(void)
         }
         g_menuSoundsLoaded = 0;
         func_8005D8DC();
-        func_8005AFEC(0);
+        StartScreenFade(0);
         break;
     case 4:
         CloseMenuScreens();

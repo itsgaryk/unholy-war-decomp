@@ -55,6 +55,6 @@ void DrawScene(void);
 void AdvancePathTracer(PathTracer *tracer, s32 last, Vec3 *move, s32 flags);
 
 /* Functions of other areas that no header declares yet. */
-void func_8005B874(void);
+void DrawGameFrame(void);
 
 #endif

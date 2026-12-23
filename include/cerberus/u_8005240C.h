@@ -5,6 +5,6 @@
 
 extern Object *g_objectList;
 
-void func_8005240C(Object *object);
+void LinkObject(Object *object);
 
 #endif

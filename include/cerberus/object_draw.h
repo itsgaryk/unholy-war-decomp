@@ -17,7 +17,7 @@ void DrawPartFaces(ObjectNode *node);
 void DrawChildNodes(ObjectNode *parent);
 void DrawShadowedObject(Object *object);
 void ReadControllers(s32 a);
-void func_8002F3C4(Object *object);
+void AdvanceAnimation(Object *object);
 void DrawShapedPartFaces(ObjectNode *node, s32 track);
 void DrawObjectChildParts(Object *object);
 void DrawObjectIfInView(Object *object);

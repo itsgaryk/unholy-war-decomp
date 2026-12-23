@@ -31,6 +31,6 @@ void func_80043ABC(WeaponSlot *slot, s32 count, Object *object, Object *other);
 void RateAttackMove(Mover *mover, s32 score);
 s32 RateCellEffect(Mover *mover);
 void PlaceOnGround(void *object, void *source, s32 (*place)(), ...);
-void func_80052E60(Object *object, Vec3 *to, s32 frames);
+void WarpWarrior(Object *object, Vec3 *to, s32 frames);
 
 #endif

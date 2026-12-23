@@ -3,7 +3,7 @@
 
 Object *g_objectList;
 
-void func_8005240C(Object *object)
+void LinkObject(Object *object)
 {
     object->nodeFlags &= ~NODE_FREE;
     object->next = g_objectList;

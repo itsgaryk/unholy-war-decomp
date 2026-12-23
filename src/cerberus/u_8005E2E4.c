@@ -535,7 +535,7 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, 0);
+            HandleDefaultEvent(object, event, 0);
             FillData((u8 *)own, 0, sizeof(Chase));
             FillData((u8 *)&own->others, 0, sizeof(own->others));
         } else {
@@ -602,7 +602,7 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }

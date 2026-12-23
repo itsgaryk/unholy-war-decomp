@@ -47,7 +47,7 @@ struct ObjectNode {
     Vec3 unk40;
     union {
         KeyTrack *track; /* moves the texture (func_80030B44) */
-        s8 indices[4];   /* as loaded: into the first of Anim.tracks (func_80057334) */
+        s8 indices[4];   /* as loaded: into the first of Anim.tracks (BindAnimTracks) */
     } anim;
     u8 kind; /* 0 is an unused part */
     u8 flags;
@@ -165,7 +165,7 @@ struct Object {
     } unkA4;
     Vec3 velocity;
     s16 heading;       /* 0x1000 is a full turn */
-    s16 targetHeading; /* what heading turns towards (func_800525D4) */
+    s16 targetHeading; /* what heading turns towards (FaceVelocity) */
     s16 unkB8;
     s16 unkBA;
     struct Ground *ground; /* see world.h */
@@ -224,7 +224,7 @@ typedef struct {
     s16 unk22;
     s32 gravity;
     s32 bounce; /* what is left of the speed upwards of a shot when it hits the ground */
-    s16 delay; /* frames between two shots (func_800449C8) */
+    s16 delay; /* frames between two shots (FireWeaponShots) */
     s16 unk2E;
     s8 shotCount;
     s8 unk31; /* how many of the shots come with the model 0 of the weapon */
@@ -235,7 +235,7 @@ typedef struct {
     s16 pitch; /* below 0: aimed so that it falls on its target (func_80041EF4) */
     s16 unk3A;
     s16 damage;
-    s16 cost; /* energy taken from WarriorData.energy (func_80056DDC) */
+    s16 cost; /* energy taken from WarriorData.energy (UpdateWarriorWeapons) */
     u8 unk40[2];
     u16 unk42;
 } Attack;
@@ -396,7 +396,7 @@ typedef struct {
     s16 maxHealth;
     s16 maxEnergy;
     s16 unk9C; /* energy won back at a time, */
-    s16 unk9E; /* and the frames between two times (func_80056C10) */
+    s16 unk9E; /* and the frames between two times (UpdateWarriorEnergy) */
     Weapon *weapons[3];
     Weapon *unkAC;
     Weapon *unkB0[1];
@@ -410,7 +410,7 @@ typedef struct {
     char name[0x12];
 } Side;
 
-/* How a warrior comes into the fight: at a place, after some frames (func_80055E88). */
+/* How a warrior comes into the fight: at a place, after some frames (SteerEnteringWarrior). */
 typedef struct {
     ObjectNode *unk00;
     s16 delay; /* frames left */
@@ -432,7 +432,7 @@ struct WarriorData {
     s16 unk3D0;
     s8 unk3D2;
     s8 unk3D3;
-    u16 fullEnergyFrames; /* frames left with full energy (func_80056C10) */
+    u16 fullEnergyFrames; /* frames left with full energy (UpdateWarriorEnergy) */
     s16 unk3D6;
     Entry entry;
     s16 unk3F8;

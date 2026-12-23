@@ -70,8 +70,8 @@ void DrawLoadingBackground(void);
 /* Functions of other areas that no header declares yet. */
 void LoadObjects(Object **objects, s32 count, s32 flags);
 void func_800351FC(Object **objects, s32 count);
-void func_8005AFEC(s32 colour);
-void func_8005B010(void);
+void StartScreenFade(s32 colour);
+void UpdateFade(void);
 void ReadControllers(s32 a);
 void DrawImage(s32 xy, s32 a, s32 b, s32 c);
 void EndFrame(void);

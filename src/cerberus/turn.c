@@ -42,7 +42,7 @@ static __inline__ void UseAction(void)
 static __inline__ void ForgetCharacter(void)
 {
     if (g_turn.shownSide != -1) {
-        func_8005904C(g_turn.shownSide);
+        UnloadSide(g_turn.shownSide);
     }
     g_turn.shownSide = g_turn.shownCharacter = -1;
 }
@@ -345,7 +345,7 @@ void UpdateTurn(void)
                                 delta.x = g_turn.marks.from.x - delta.x;
                                 delta.y = g_turn.marks.from.y - delta.y;
                                 delta.z = g_turn.marks.from.z - delta.z;
-                                func_800572CC(side)->targetHeading =
+                                GetSideObject(side)->targetHeading =
                                     VectorAngle(delta.z, delta.x);
                                 break;
                             }
@@ -394,7 +394,7 @@ void UpdateTurn(void)
             func_8003E0E8();
         }
     } else if (g_turn.state == TURN_WAIT) {
-        func_80058DD8(side, 1);
+        StepFighterLoad(side, 1);
         func_8003BF1C();
         if (IS_PUSHED(side, PAD_TRIANGLE)) {
             QueueBankSfx(g_menuSounds, 1);
@@ -474,10 +474,10 @@ void UpdateTurn(void)
                             || g_turn.shownCharacter != g_turn.unit->character) {
                             g_turn.shownSide = side;
                             g_turn.shownCharacter = g_turn.unit->character;
-                            func_800572F0(side, g_turn.unit->character);
-                            func_80058DD8(side, 0);
+                            RequestCharacter(side, g_turn.unit->character);
+                            StepFighterLoad(side, 0);
                         } else {
-                            func_80058DD8(side, 1);
+                            StepFighterLoad(side, 1);
                         }
                     } else {
                         func_8003E158();
@@ -549,7 +549,7 @@ void UpdateTurn(void)
             }
         }
     } else if (g_turn.state == TURN_MOVE) {
-        func_8003C1AC(&func_800572CC(side)->position);
+        func_8003C1AC(&GetSideObject(side)->position);
         func_8003DE30();
         if (IS_PUSHED(side, PAD_TRIANGLE)) {
             QueueBankSfx(g_menuSounds, 1);
@@ -559,7 +559,7 @@ void UpdateTurn(void)
             g_turn.viewTime = 7;
             g_turn.goal.to = &g_turn.unit->position;
         } else {
-            Object *object = func_800572CC(side);
+            Object *object = GetSideObject(side);
 
             func_8003C8F4(&object->position, &pos);
             if (IS_PUSHED(side, PAD_CROSS)) {
@@ -641,7 +641,7 @@ void UpdateTurn(void)
                                 } else {
                                     QueueBankSfx(D_800DE9B0, 14);
                                     team->aur -=
-                                        D_800DE8EC[g_summonPick[side + 1]].unk3E;
+                                        g_characters[g_summonPick[side + 1]].unk3E;
                                     g_match.teams[g_match.state.side]
                                         .totals[TOTAL_WARRIORS]++;
                                     ClearGroundCellMarks();

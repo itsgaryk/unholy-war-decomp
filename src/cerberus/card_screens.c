@@ -132,7 +132,7 @@ void UpdateLoadGameScreen(void)
         while (!IsReadDone()) {
         }
         g_backgroundPicture = g_loadedFile + GetFileOffset(0);
-        func_8005AFEC(0);
+        StartScreenFade(0);
     }
     ReadControllers(1);
     if (!(g_cardMenu.flags & CARD_LOADED)) {
@@ -229,8 +229,8 @@ void UpdateLoadGameScreen(void)
     } else {
         ShowFooter(NULL, NULL, 130);
     }
-    if (D_800DE9BC == 2) {
-        func_8005B010();
+    if (g_fadeState == 2) {
+        UpdateFade();
     }
     EndFrame();
     PlayCardMenuSound();
@@ -279,7 +279,7 @@ void UpdateSaveGameScreen(void)
         while (!IsReadDone()) {
         }
         g_backgroundPicture = g_loadedFile + GetFileOffset(0);
-        func_8005AFEC(0);
+        StartScreenFade(0);
     }
     ReadControllers(1);
     if (!(g_cardMenu.flags & CARD_SAVED)) {
@@ -467,8 +467,8 @@ void UpdateSaveGameScreen(void)
     } else {
         ShowFooter(NULL, NULL, 130);
     }
-    if (D_800DE9BC == 2) {
-        func_8005B010();
+    if (g_fadeState == 2) {
+        UpdateFade();
     }
     EndFrame();
     PlayCardMenuSound();
@@ -529,7 +529,7 @@ void ShowMemoryCardWarning(void)
         u32 now;
         s32 remaining;
 
-        func_8005AFEC(0);
+        StartScreenFade(0);
         now = SCRATCHPAD->ticks;
         remaining = 30;
         result = 75;

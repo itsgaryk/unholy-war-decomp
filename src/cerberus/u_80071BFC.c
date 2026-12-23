@@ -133,7 +133,7 @@ s32 func_800728D4(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, 0, 0);
+            HandleDefaultEvent(object, 0, 0);
             FillData((u8 *)own, 0, sizeof(Chase));
         } else {
             LinkedNode *node = arg;
@@ -171,7 +171,7 @@ s32 func_800728D4(Object *object, s32 event, void *arg)
                         damage = health;
                     }
                     score = (((piece->maxHealth >> 1) - (health - damage)) << 12) /
-                            piece->maxHealth * D_800DE8EC[piece->character].unk3E;
+                            piece->maxHealth * g_characters[piece->character].unk3E;
                     if (score > 0) {
                         RateAttackMove(mover, score);
                     }
@@ -181,7 +181,7 @@ s32 func_800728D4(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -214,7 +214,7 @@ void UpdateLeaper(Object *object)
 {
     WarriorData *data = object->data;
     Leaper *own = data->unk4C0;
-    Object *other = func_800572CC(1 - data->side->side);
+    Object *other = GetSideObject(1 - data->side->side);
     Object *effect;
 
     if (own->state >= LEAP_AIM && own->state <= LEAP_LAND) {
@@ -243,7 +243,7 @@ void UpdateLeaper(Object *object)
                 data->mover.unk10 = 0;
                 StopSfx(data->side->sounds, 6, own->voice);
                 own->voice = -1;
-                func_800449C8(object, object, &data->weapons[2]);
+                FireWeaponShots(object, object, &data->weapons[2]);
                 data->health = 0;
             }
         } else {
@@ -256,7 +256,7 @@ void UpdateLeaper(Object *object)
             }
         }
     }
-    func_80056108(object, data);
+    UpdateWarriorState(object, data);
     if (own->state == LEAP_NONE) {
         if (object->unk91 == 3) {
             if (data->flags & 8) {
@@ -272,8 +272,8 @@ void UpdateLeaper(Object *object)
                 }
                 data->flags &= ~8;
             }
-            func_80056DDC(object, data);
-            func_80056C10(object, data);
+            UpdateWarriorWeapons(object, data);
+            UpdateWarriorEnergy(object, data);
             return;
         }
         if (data->unk3F8 != 0 ||
@@ -290,8 +290,8 @@ void UpdateLeaper(Object *object)
                 }
             } else if (++own->time == 30) {
                 data->mover.unk10 = -10000;
-                func_800526F0(&data->unk4A8);
-                func_800526F0(&data->unk4A4);
+                DismissEffect(&data->unk4A8);
+                DismissEffect(&data->unk4A4);
                 if (data->unk3D3 >= 0) {
                     StopSfx(data->side->sounds, 0, data->unk3D3);
                 }
@@ -326,7 +326,7 @@ void UpdateLeaper(Object *object)
             own->time = 0;
         }
         data->flags &= ~8;
-        func_80056DDC(object, data);
+        UpdateWarriorWeapons(object, data);
     } else if (own->state == LEAP_START) {
         DropChanges(&data->mover);
         if (--own->time == 0) {
@@ -433,7 +433,7 @@ void UpdateLeaper(Object *object)
     if (own->state != LEAP_NONE) {
         DropEffects(&data->mover);
     }
-    func_80056C10(object, data);
+    UpdateWarriorEnergy(object, data);
 }
 
 s32 ThinkLeaper(Object *object, WarriorData *data)
@@ -690,7 +690,7 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, NULL);
+            HandleDefaultEvent(object, event, NULL);
             D_801246DC[data->side->side] = UpdateLeaper;
             own->time = 0;
             own->state = LEAP_NONE;
@@ -714,7 +714,7 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
     case 10:
         if (!(g_flags & 2) && own->tilt != 0) {
             if (object->unkB8 != own->tilt) {
-                object->unkB8 = func_800524D0(own->tilt, object->unkB8, 0x6B);
+                object->unkB8 = StepAngle(own->tilt, object->unkB8, 0x6B);
                 MakeRotationYX(&object->rotation, -object->unkB8, object->heading + 0x800);
             }
             return 0;
@@ -729,9 +729,9 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
             if (own->state == LEAP_TOP || object->unkB8 != own->tilt) {
                 return 0;
             }
-            return func_800539F8(object, event, arg) & ~D_800DE6BC[3];
+            return HandleDefaultEvent(object, event, arg) & ~D_800DE6BC[3];
         }
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     case 14:
         if (own->state >= LEAP_NONE) {
             break;
@@ -834,8 +834,8 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
                     (mover->unk2C = TryPowerOnCell(&pos, &mover->cost)) != 0) {
                     s32 damage = (u32)mover->unk2C >> 16;
                     s32 score = -((mover->unit->health << 12) /
-                                  D_800DE8EC[mover->unit->character].maxHealth) *
-                                D_800DE8EC[mover->unit->character].unk3E;
+                                  g_characters[mover->unit->character].maxHealth) *
+                                g_characters[mover->unit->character].unk3E;
                     MapCell *cell;
                     s32 flags;
                     MapPos *hit = &g_targetCells[g_targetCellCount];
@@ -848,8 +848,8 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
 
                         hit--;
                         piece = GetHitPiece(hit, damage, &side, &lost);
-                        value = (lost << 12) / D_800DE8EC[piece->character].maxHealth *
-                               D_800DE8EC[piece->character].unk3E;
+                        value = (lost << 12) / g_characters[piece->character].maxHealth *
+                               g_characters[piece->character].unk3E;
                         if (side == mover->side) {
                             score -= value;
                         } else {
@@ -879,18 +879,18 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
     }
     case 3:
     case 5:
-        func_800539F8(object, event, arg);
+        HandleDefaultEvent(object, event, arg);
         own->time = 0;
         break;
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
 
 static __inline__ s32 IsOpponentAway(WarriorData *data)
 {
-    Object *opponent = func_800572CC(1 - data->side->side);
+    Object *opponent = GetSideObject(1 - data->side->side);
 
     return opponent != NULL && ((WarriorData *)opponent->data)->unk3F8 != 0;
 }
@@ -903,8 +903,8 @@ void UpdateDiver(Object *object)
     Diver *own = data->unk4C0;
     Object *other;
 
-    func_80056108(object, data);
-    func_80056DDC(object, data);
+    UpdateWarriorState(object, data);
+    UpdateWarriorWeapons(object, data);
     switch (own->state) {
     case DIVER_IDLE:
         if (data->flags & 8) {
@@ -933,7 +933,7 @@ void UpdateDiver(Object *object)
         data->flags &= ~8;
         if (!(charging = func_8002F134(object) == 7) || !pressed || (object->flags & 0x20) ||
             data->unk3F8 != 0 ||
-            ((opponent = func_800572CC(1 - data->side->side)) != NULL &&
+            ((opponent = GetSideObject(1 - data->side->side)) != NULL &&
              ((WarriorData *)opponent->data)->unk3F8 != 0)) {
             if (charging) {
                 func_8002F238(object, -0x180, 0);
@@ -951,7 +951,7 @@ void UpdateDiver(Object *object)
         if (--own->time == 0) {
             own->state = DIVER_IDLE;
         } else if (--own->delay == 0) {
-            other = func_800572CC(1 - data->side->side);
+            other = GetSideObject(1 - data->side->side);
             if (other != NULL) {
                 Vec3 position;
                 Vec3 lastPosition;
@@ -974,7 +974,7 @@ void UpdateDiver(Object *object)
                 VEC_ADD(&object->position, &other->lastPosition, &delta);
                 data->weapons[2].weapon = own->weapon;
                 data->weapons[2].target = other;
-                func_800449C8(object, object, &data->weapons[2]);
+                FireWeaponShots(object, object, &data->weapons[2]);
                 data->weapons[2].weapon = NULL;
                 object->position = position;
                 other->lastPosition = lastPosition;
@@ -983,7 +983,7 @@ void UpdateDiver(Object *object)
         }
         break;
     }
-    func_80056C10(object, data);
+    UpdateWarriorEnergy(object, data);
 }
 
 s32 ThinkDiver(Object *object, WarriorData *data)
@@ -1143,7 +1143,7 @@ s32 HandleDiverEvent(Object *object, s32 event, void *arg)
         break;
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, NULL);
+            HandleDefaultEvent(object, event, NULL);
             D_801246DC[data->side->side] = UpdateDiver;
             FillData((u8 *)own, 0, sizeof(Chase));
         } else {
@@ -1155,7 +1155,7 @@ s32 HandleDiverEvent(Object *object, s32 event, void *arg)
         }
         break;
     case 11: {
-        s32 buttons = func_800539F8(object, event, arg);
+        s32 buttons = HandleDefaultEvent(object, event, arg);
 
         if (own->state == DIVER_CHARGING) {
             buttons &= ~(D_800DE6BC[3] | 0xF000 | D_800DE6BC[0] | D_800DE6BC[1]);
@@ -1220,7 +1220,7 @@ s32 HandleDiverEvent(Object *object, s32 event, void *arg)
                         damage = health;
                     }
                     score = (((piece->maxHealth >> 1) - (health - damage)) << 12) /
-                            piece->maxHealth * D_800DE8EC[piece->character].unk3E;
+                            piece->maxHealth * g_characters[piece->character].unk3E;
                     if (score > 0) {
                         RateAttackMove(mover, score);
                     }
@@ -1230,7 +1230,7 @@ s32 HandleDiverEvent(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -1312,7 +1312,7 @@ s32 func_80076C70(Object *object, WarriorData *data)
                 target = data->opponent;
                 SET_CHASE_STATE(&own->chase, 3, 90 + NextRandom() % 210);
             } else if (data->other != NULL && data->otherDistance <= 0x13FFF &&
-                       func_80059EF4(data->other) == 2 &&
+                       GetPickupSlot(data->other) == 2 &&
                        FixedMul(data->otherDistance, data->otherDistance, 12) < distance) {
                 target = data->other;
             } else if (distance <= 0x18FFF) {
@@ -1377,7 +1377,7 @@ s32 func_80077BC0(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, 0, 0);
+            HandleDefaultEvent(object, 0, 0);
             FillData((u8 *)own, 0, sizeof(Chase));
             FillData((u8 *)&own->others, 0, sizeof(own->others));
         } else {
@@ -1411,7 +1411,7 @@ s32 func_80077BC0(Object *object, s32 event, void *arg)
                 piece = &g_match.teams[side].units[unit];
                 if (piece->health < piece->maxHealth && piece->overloadTurns == 0 && piece->insaneTurns <= 0) {
                     s32 score = ((piece->maxHealth - piece->health * 2) << 12) / piece->maxHealth *
-                                D_800DE8EC[piece->character].unk3E;
+                                g_characters[piece->character].unk3E;
 
                     if (score > 0) {
                         RateAttackMove(mover, score);
@@ -1422,7 +1422,7 @@ s32 func_80077BC0(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -1660,7 +1660,7 @@ void LoadMapAssets(void)
     D_800DE9B0 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
     LoadObjects(D_8011B6F8, 12, 0x2000000);
     for (i = 12; i < 28; i++) {
-        func_80058194(D_8011B728, i - 12);
+        LoadFighterModel(D_8011B728, i - 12);
     }
 }
 
