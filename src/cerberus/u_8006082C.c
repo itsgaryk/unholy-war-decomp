@@ -1,4 +1,6 @@
 #include "common.h"
+#include "frontend_imports.h"
+#include "u_80037384.h"
 #include "u_8005E2E4.h"
 #include "u_8006082C.h"
 
@@ -22,7 +24,30 @@ s32 func_80060874(s32 index)
     return D_800E06FC[index].current;
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80060898);
+#else
+/* What is left: the original's frame is 0x38 with s0 at sp+0x18; it keeps &D_800E06FC[1] in a
+ * register and tests the character groups with branches instead of set instructions. */
+void func_80060898(void)
+{
+    s32 first;
+    s32 second;
+
+    D_800E06FC[0].current = func_8005BAE0() % (u32)D_800E06FC[0].count;
+    first = D_800E06FC[0].characters[D_800E06FC[0].current];
+    func_800572F0(0, first);
+    func_80058DD8(0, 0);
+    do {
+        D_800E06FC[1].current = func_8005BAE0() % (u32)D_800E06FC[1].count;
+        second = D_800E06FC[1].characters[D_800E06FC[1].current];
+    } while (second == first ||
+             ((first == 2 || first == 6 || first == 11 || first == 12 || first == 14) &&
+              (second == 2 || second == 6 || second == 11 || second == 12 || second == 14)));
+    func_800572F0(1, second);
+    func_80058DD8(1, 0);
+}
+#endif
 
 s32 func_800609E8(s32 index)
 {
@@ -51,7 +76,37 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80061140);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_800616A0);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80061ED8);
+#else
+/* What is left: the multiplies by 200 and 63 are interleaved differently and two register
+ * choices follow from it (22 words). */
+void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite)
+{
+    s32 t = (step << 12) / 15;
+    s32 radius = 200 - ((t * 200) >> 12);
+    s32 grey = (t * 0x3F) >> 12;
+    s32 left;
+    s32 right;
+    s32 top;
+    s32 bottom;
+
+    left = (x - radius) & 0xFFFF;
+    top = (y - radius) << 16;
+    D_800DE994 = ((u8)grey << 16) | ((u8)grey << 8) | grey | 0x80000000;
+    func_80098270(left | top, 0, sprite, 4);
+    right = (x + radius) & 0xFFFF;
+    func_80098270(right | top, 0, sprite, 4);
+    bottom = (y + radius) << 16;
+    func_80098270(right | bottom, 0, sprite, 4);
+    func_80098270(left | bottom, 0, sprite, 4);
+    func_80098270(left | (y << 16), 0, sprite, 4);
+    func_80098270(right | (y << 16), 0, sprite, 4);
+    func_80098270((x & 0xFFFF) | top, 0, sprite, 4);
+    func_80098270((x & 0xFFFF) | bottom, 0, sprite, 4);
+    D_800DE994 = 0;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80062078);
 
