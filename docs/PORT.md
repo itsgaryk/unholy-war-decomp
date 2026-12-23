@@ -179,8 +179,8 @@ conflicts **(tested)**. These are the things to watch:
 | Neighbouring variables | Code reaches one variable from another | Solved by the original addresses |
 | Initialised data | 348 words of the data are addresses, 31 of them of functions **(tested)** | Data addresses are right as they are. The loader replaces the 31 function addresses with the port's |
 | Variables defined in C (reached through `$gp`) | 172 names | They are "common" symbols, so the linker accepts the original address for them **(tested)** |
-| Different prototypes in different files | 22 found by link-time checks **(tested)**; 152 calls without a prototype | Fix them in headers where the match allows it, or else under `PORT`. An `s8` result that the caller reads as `s32` is a real bug on x86: the upper bits are undefined |
-| Values never set, functions without a `return` value | 54 "maybe" warnings, 4 missing returns | Look at each. The original used what was left in a register; find out what that was |
+| Different prototypes in different files | 22 found by link-time checks **(tested)**; 152 calls without a prototype | Checked: what is left differs only in ways that 32-bit x86 ignores (pointer or number, width of a parameter). The one narrow result read as a number, `ArcSine`, is never negative, so its upper bits are right |
+| Values never set, functions without a `return` value | 54 "maybe" warnings, 4 missing returns | Checked. Four locals can really be read unset: `LEFTOVER` gives them what the original's register held. In the other cases the conditions rule it out, or nobody reads the result. One is left: `UpdateFightAftermath` without an object, a bug of the original that no run has reached |
 | Reading address 0 | Works on the console, crashes on Windows | The interpreter reports each place where the original does it |
 | Stack in fast memory | 8 macros, 32 uses | `port/port_stack.h`: the stack stays where it is, as this was only a speed trick. Two places use the free memory below the stack pointer, so they get the address it had in the original |
 | Interrupt code | `g_movieFrameDone`, `ticks` | See Time |
@@ -259,7 +259,7 @@ Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty
 | 1 | **Skeleton**: build files, `PORT` versions of the macros, memory block, symbol addresses, data from the disc, empty libraries. The game links and starts. | `port.h`, `main.c`, `memory.c`, `heap.c`, `setjmp.c`, `port_stack.h`, `CMakeLists.txt`, `tools/port/`, shared headers | done |
 | 2a | **Coprocessor** and libgte, with tests | `port/gte.c`, `port/gte_test.c`, `port/port_gte.h` | done |
 | 2b | **Interpreter** and function tests, then the lockstep runner | `tools/reference/` | done |
-| 2c | **Source clean-up**: prototypes, unset values, missing returns | `src/`, `include/cerberus/` | 1 |
+| 2c | **Source clean-up**: prototypes, unset values, missing returns | `src/`, `include/cerberus/` | done |
 | 2d | **Platform and disc**: window, controllers, time, file reading | `port/platform.c`, `port/host*`, `port/disc.*` | 1 |
 | 2e | **Drawing** | `port/draw_list.c`, `port/render*` | 1 |
 | 3 | **First picture**: title screen and menus, no sound | `port/main.c`, fixes | done |

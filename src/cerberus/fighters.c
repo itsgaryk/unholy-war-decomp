@@ -1567,7 +1567,7 @@ void ChooseWarriorAnim(Object *object, WarriorData *data)
 {
     s32 anim;
     s32 last;
-    s32 attack;
+    s32 attack LEFTOVER(0);
     s32 i;
 
     anim = GetAnimIndex(object);
