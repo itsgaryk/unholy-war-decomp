@@ -29,7 +29,8 @@ typedef struct {
 /* The names of the planes are a guess. */
 typedef struct {
     u8 flags; /* 2: the thing tested last is in view */
-    u8 unk01[3];
+    u8 unk01;
+    s16 unk02;
     View view;
     u16 x; /* what it covers of the screen */
     s16 y;
@@ -83,7 +84,6 @@ typedef struct {
 
 extern Camera D_80124764[1];
 extern Camera *D_800DDD58; /* the one that is drawn for */
-extern MATRIX D_1F800084; /* in the scratchpad */
 
 s32 func_8001D090(Vec3 *position, s32 reach);
 s32 func_8001D2BC(Trail *trail, ModelVertex *vertices, TrailEnds *ends, s8 active);

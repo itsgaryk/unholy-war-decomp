@@ -119,7 +119,7 @@ void func_8003083C(Object *object, s32 direction)
                 if (track->flags & 4) {
                     if (i == 0) {
                         if (direction != 0) {
-                            if (func_8002F7F4(track, (Vec3 *)object->unk0C, direction,
+                            if (func_8002F7F4(track, &object->offset, direction,
                                               object->unk84 << 5)) {
                                 changed = 1;
                             }

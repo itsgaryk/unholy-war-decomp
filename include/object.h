@@ -40,7 +40,8 @@ struct ObjectNode {
     ObjectNode *unk00;
     ObjectNode *next;
     ObjectNode *child;
-    u8 unk0C[0x14];
+    Vec3 offset; /* from its parent, turned with it */
+    Turn turn;   /* the same way, or relative to the parent */
     RotMatrix rotation;
     Vec3 position;
     Vec3 unk40;
@@ -59,7 +60,10 @@ struct ObjectNode {
     void *unk58;
     u16 unk5C;
     u16 unk5E;
-    s32 unk60;
+    union {
+        s32 word;
+        s16 half[2];
+    } unk60;
     u8 unk64[0xC];
     s32 unk70;
 };
@@ -115,7 +119,8 @@ struct Object {
     Object *next;
     ObjectNode *unk04;
     ObjectNode *children;
-    u8 unk0C[0x14];
+    Vec3 offset; /* from its parent, turned with it */
+    Turn turn;   /* the same way, or relative to the parent */
     RotMatrix rotation;
     Vec3 position;
     Vec3 unk40;
@@ -124,9 +129,9 @@ struct Object {
     u8 nodeFlags; /* NODE_ */
     u8 unk52;
     u8 unk53;
-    u8 unk54[8];
-    u16 unk5C;
-    u16 unk5E;
+    u8 unk54[4];
+    void *faces;    /* of the model: ModelFace, */
+    void *vertices; /* and GroundVertex */
     void *unk60;
     s32 flags;
     Vec3 lastPosition;

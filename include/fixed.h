@@ -12,12 +12,35 @@ typedef struct {
     s32 z;
 } Vec3;
 
+/* A turn as a quaternion. 0x4000 is 1.0. */
+typedef struct {
+    s16 w;
+    s16 x;
+    s16 y;
+    s16 z;
+} Turn;
+
 /* Macros, not functions: the compiler does not move instructions into or out of the loop. */
 #define VEC_ADD(to, a, b)                                                     \
     do {                                                                      \
         (to)->x = (a)->x + (b)->x;                                            \
         (to)->y = (a)->y + (b)->y;                                            \
         (to)->z = (a)->z + (b)->z;                                            \
+    } while (0)
+
+#define VEC_ADD_TO(to, a)                                                     \
+    do {                                                                      \
+        s32 sum_;                                                             \
+                                                                              \
+        sum_ = (to)->x;                                                       \
+        sum_ += (a)->x;                                                       \
+        (to)->x = sum_;                                                       \
+        sum_ = (to)->y;                                                       \
+        sum_ += (a)->y;                                                       \
+        (to)->y = sum_;                                                       \
+        sum_ = (to)->z;                                                       \
+        sum_ += (a)->z;                                                       \
+        (to)->z = sum_;                                                       \
     } while (0)
 
 #define VEC_SUB(to, a, b)                                                     \

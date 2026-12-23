@@ -1,9 +1,125 @@
 #include "common.h"
+#include "effects.h"
+#include "render.h"
 #include "u_8008E61C.h"
+#include "u_8009D838.h"
 
 INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_8008E61C", D_8001BF1C);
 
+/* A corner of a texture that shows what is around the thing: down by how far up the normal points,
+ * across by where it points around. */
+#define GET_NORMAL_V(normal, uv)                                              \
+    do {                                                                      \
+        (uv) = (((normal).vy + 0x1000) * height >> 12 << 8) + base;           \
+    } while (0)
+#define GET_NORMAL_U(normal, uv)                                              \
+    (uv) |= (s16)func_8005BC74(-(normal).vz, -(normal).vx) * width >> 12
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008E61C);
+#else
+/* What is left: only the size of the stack frame: the original keeps 16 bytes free above the two
+ * spilled variables (at 40(sp)), which no declared variable gives, since those come before the
+ * spilled ones. All instructions are the same otherwise. */
+/* Works out the corners of a texture that moves or that is laid out by the vertices, as words for a
+ * packet: step words apart, the first one with the palette and the second one with the page. */
+void func_8008E61C(Material *material, ModelVertex **corners, u32 *uvs, s32 step)
+{
+    /* left, top, right and bottom end as the four corners, across in the low byte */
+    SVECTOR normal;
+    u32 mode;
+    u32 width;
+    u32 height;
+    s32 flags = material->flags;
+    s32 left;
+    s32 top;
+    s32 right;
+    s32 bottom;
+    s32 base;
+
+    if ((flags & MATERIAL_SHINY) && SCRATCHPAD->unkAC == NULL) {
+        material = D_8011D63C;
+        flags = (material->flags | flags) & ~(MATERIAL_BLEND | MATERIAL_BLEND_MODE);
+    }
+    left = material->u.uv[0];
+    top = material->u.area.top;
+    height = ((u32)left >> 24) - top + 1;
+    mode = material->u.area.page | (flags & MATERIAL_BLEND_MODE);
+    width = material->u.area.right - (left & 0xFF) + 1;
+    left &= 0xFF;
+    if (flags & MATERIAL_MOVES) {
+        if (flags & 0x2000) {
+            left += material->u.area.scrollX;
+            right = left + (width >> 1) - 1;
+        } else if (flags & 0x4000) {
+            left += (width >> 1) - material->u.area.scrollX;
+            right = left + (width >> 1) - 1;
+        } else {
+            right = left + width - 1;
+        }
+        if (flags & 0x10000) {
+            top += material->u.area.scrollY;
+            bottom = top + (height >> 1) - 1;
+        } else if (flags & 0x8000) {
+            top += (height >> 1) - material->u.area.scrollY;
+            bottom = top + (height >> 1) - 1;
+        } else {
+            bottom = top + height - 1;
+        }
+    }
+    base = left | (top << 8);
+    if (flags & MATERIAL_VERTEX_UVS) {
+        left = (u16)corners[0]->normal.pad + base;
+        top = (u16)corners[1]->normal.pad + base;
+        right = (u16)corners[2]->normal.pad + base;
+        bottom = (u16)corners[3]->normal.pad + base;
+    } else if (flags & MATERIAL_SHINY) {
+        gte_SetRotMatrix(&g_partMatrix);
+        gte_ldv0(&corners[0]->normal);
+        height >>= 1;
+        gte_nop();
+        gte_rtv0_b();
+        gte_stsv(&normal);
+        gte_ldv0(&corners[1]->normal);
+        GET_NORMAL_V(normal, left);
+        gte_rtv0_b();
+        GET_NORMAL_U(normal, left);
+        gte_stsv(&normal);
+        gte_ldv0(&corners[2]->normal);
+        GET_NORMAL_V(normal, top);
+        gte_rtv0_b();
+        GET_NORMAL_U(normal, top);
+        gte_stsv(&normal);
+        gte_ldv0(&corners[3]->normal);
+        GET_NORMAL_V(normal, right);
+        gte_rtv0_b();
+        GET_NORMAL_U(normal, right);
+        gte_stsv(&normal);
+        GET_NORMAL_V(normal, bottom);
+        GET_NORMAL_U(normal, bottom);
+        gte_SetRotMatrix(&g_partToView);
+    } else {
+        right |= bottom << 8;
+        left = base;
+        if (flags & MATERIAL_FLIP_X) {
+            bottom = right & 0xFF;
+            right = (right & ~0xFF) | (left & 0xFF);
+            left = (left & ~0xFF) | bottom;
+        }
+        if (flags & MATERIAL_FLIP_Y) {
+            bottom = right & 0xFF00;
+            right = (right & ~0xFF00) | (left & 0xFF00);
+            left = (left & ~0xFF00) | bottom;
+        }
+        top = (left & 0xFF00) | (right & 0xFF);
+        bottom = (right & 0xFF00) | (left & 0xFF);
+    }
+    uvs[0] = left | (mode & 0xFFFF0000);
+    uvs[step] = top | (mode << 16);
+    uvs[step * 2] = bottom;
+    uvs[step * 3] = right;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008EB34);
 
@@ -11,13 +127,178 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008FA38);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_800907B0);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_80091AAC);
+/* Draws the faces of a part in one colour, SCRATCHPAD->unkA4, without light. */
+void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count)
+{
+    ModelVertex *corners[4];
+    s32 depth;
+    s32 objectOffset = D_800DDD58->unk02;
+    s32 color;
+    u32 word; /* the effect, then the words of the packets */
+    s32 blend;
+    s32 page;
+    s32 offset; /* first the distance of the face, last the place of a textured one */
+    u32 *slot;
+    u32 next;
+    u32 first;
+    u32 flags;
+    Material *material;
+
+    func_80039ACC(0);
+    SET_PART_TO_VIEW();
+    word = SCRATCHPAD->unkA4;
+    page = word >> 29;
+    color = word & 0xFFFFFF;
+    if (page != 0) {
+        color |= PACKET_BLEND;
+        page = (page - 1) << 5;
+        blend = page | MATERIAL_BLEND;
+    } else {
+        blend = 0;
+    }
+    do {
+        offset = face->distance;
+        depth = g_eyeDirection.vx * face->normal.vx + g_eyeDirection.vy * face->normal.vy
+            + g_eyeDirection.vz * face->normal.vz + offset;
+        if (depth >= 0 || (offset & FACE_BOTH_SIDES)) {
+            GET_CORNERS(corners, vertices, face);
+            gte_ldv3(corners[0], corners[1], corners[3]);
+            gte_rtpt();
+            material = SCRATCHPAD->unkAC;
+            if (material == NULL) {
+                material = face->material;
+            }
+            flags = material->flags;
+            GET_FACE_OFFSET(face, depth, objectOffset, flags, offset);
+            if (blend != 0) {
+                flags |= blend;
+            } else if (material->color & PACKET_BLEND) {
+                color |= PACKET_BLEND;
+            } else {
+                color &= ~PACKET_BLEND;
+            }
+            if (flags & MATERIAL_TEXTURED) {
+                TexturedQuad *packet = SCRATCHPAD->nextPrim;
+
+                gte_stsxy3_ft3(packet);
+                gte_ldv0(corners[2]);
+                gte_rtps();
+                packet->color = color | 0x2C000000;
+                gte_avsz4_b();
+                gte_stotz(&depth);
+                depth <<= 2;
+                do {
+                    gte_stsxy(&packet->xy3);
+                } while (0);
+                offset = (depth + offset) >> 5;
+                depth = offset;
+                ADD_PACKET_WITH(packet, 9, offset, slot, next, word);
+                if (!(flags & MATERIAL_CORNERS)) {
+                    SET_QUAD_UVS(packet, material);
+                } else {
+                    func_8008E61C(material, corners, &packet->uv0, 2);
+                }
+                if (blend != 0) {
+                    ((POLY_FT4 *)packet)->tpage =
+                        (((POLY_FT4 *)packet)->tpage & ~MATERIAL_BLEND_MODE) | page;
+                }
+                SCRATCHPAD->nextPrim = packet + 1;
+            } else {
+                FlatQuad *packet;
+
+                /* Macros in one loop, by the place of the branch for depths below 0. */
+                do {
+                    s32 order;
+
+                    if (flags & MATERIAL_BLEND) {
+                        DrawMode *mode = SCRATCHPAD->nextPrim;
+
+                        packet = (FlatQuad *)(mode + 1);
+                        word = ((u32)packet & 0xFFFFFF) | 0x1000000;
+                        mode->tag = word;
+                        word = (flags & MATERIAL_BLEND_MODE) | 0xE1000000;
+                        mode->mode = word;
+                    } else {
+                        packet = SCRATCHPAD->nextPrim;
+                    }
+                    gte_stsxy3_f3(packet);
+                    gte_ldv0(corners[2]);
+                    gte_rtps();
+                    packet->color = color | 0x28000000;
+                    gte_nop();
+                    gte_avsz4_b();
+                    gte_stotz(&depth);
+                    depth <<= 2;
+                    do {
+                        gte_stsxy(&packet->xy3);
+                    } while (0);
+                    order = (depth + offset) >> 5;
+                    depth = order;
+                    ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, first,
+                        word);
+                } while (0);
+                SCRATCHPAD->nextPrim = packet + 1;
+            }
+        }
+        face++;
+    } while (--count != 0);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_80092010);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_800929C4);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_80092FD4);
+/* Draws the shadow of an object, a flat square, at g_viewPosition. */
+void func_80092FD4(ObjectNode *shadow)
+{
+    SVECTOR corners[3];
+    s32 depth;
+    s32 height;
+    s32 order;
+    s16 width;
+    Material *material;
+    TexturedQuad *packet;
+
+    WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);
+    func_8009DC84((RotMatrix *)&g_partToView, shadow->unk60.half[0], shadow->unk60.half[1]);
+    gte_ldtr(g_partToView.t[0] >> 5, g_partToView.t[1] >> 5, g_partToView.t[2] >> 5);
+    depth = (s16)shadow->unk5C; /* only on its way to width */
+    height = (s16)shadow->unk5E;
+    width = depth;
+    do {
+        corners[0].vy = 0;
+        corners[1].vy = 0;
+        corners[2].vy = 0;
+    } while (0);
+    corners[0].vx = -width;
+    corners[0].vz = -height;
+    corners[1].vx = -width;
+    corners[1].vz = height;
+    corners[2].vx = width;
+    corners[2].vz = -height;
+    /* These were macros in a loop too: it keeps the instructions in this order. */
+    do {
+        gte_ldv3(&corners[0], &corners[1], &corners[2]);
+    } while (0);
+    gte_rtpt();
+    material = (Material *)shadow->unk54.word;
+    packet = SCRATCHPAD->nextPrim;
+    packet->color = material->color | 0x1000000;
+    gte_stsxy3_ft3(packet);
+    corners[2].vz = height;
+    gte_ldv0(&corners[2]);
+    gte_rtps();
+    SET_QUAD_UVS(packet, material);
+    gte_avsz4_b();
+    gte_stotz(&depth);
+    depth <<= 2;
+    do {
+        gte_stsxy(&packet->xy3);
+    } while (0);
+    GET_ORDER(depth, 0x40, order);
+    ADD_PACKET(packet, 9, order);
+    SCRATCHPAD->nextPrim = packet + 1;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_80093278);
 

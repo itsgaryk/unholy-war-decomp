@@ -27,7 +27,10 @@ typedef struct {
     u8 unk2A[0x2A];
     SVECTOR unk54;
     u8 unk5C[0x28]; /* g_rotationX and g_rotationY */
-    u8 unk84[0x2C];
+    u8 unk84[0x20];
+    s32 unkA4;
+    s32 unkA8;
+    s32 unkAC;
     u8 unkB0[8]; /* g_flags and g_flags2 */
     u8 unkB8;
     u8 unkB9;
@@ -52,6 +55,20 @@ typedef struct {
                      : "=&r"(saved)                    \
                      : "r"(SCRATCHPAD->unkC8))
 #define LEAVE_SCRATCH_STACK(saved) __asm__ volatile("move $29,%0" : : "r"(saved))
+
+/* The same around a call, with the old stack pointer kept in unkC8. */
+#define STACK_TO_SCRATCHPAD()                                                 \
+    do {                                                                      \
+        void *stack_;                                                         \
+        __asm__ volatile("move %0,$29" : "=r"(stack_));                       \
+        SCRATCHPAD->unkC8 = stack_;                                           \
+        __asm__ volatile("move $29,%0" : : "r"(0x1F8003FC));                  \
+    } while (0)
+#define STACK_FROM_SCRATCHPAD()                                               \
+    do {                                                                      \
+        __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->unkC8));           \
+        SCRATCHPAD->unkC8 = NULL;                                             \
+    } while (0)
 extern Scratch g_scratch;
 
 /* Words in the same memory that are variables of their own: the original never takes their address
