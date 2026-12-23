@@ -15,7 +15,7 @@ ASPSX=2.21
 mkdir -p "$(dirname "$out")"
 ".tools/gcc-$GCC/cpp" -undef -lang-c -Iinclude "-Iinclude/$target" -D__GNUC__=2 -Dpsx -D__psx__ \
     -Dmips -D_LANGUAGE_C "$@" "$in" "$out.i"
-".tools/gcc-$GCC/cc1" -quiet -mcpu=4000 -mgas -fgnu-linker -msoft-float -O2 -G8 -w \
+".tools/gcc-$GCC/cc1" -quiet -mcpu=8000 -mgas -fgnu-linker -msoft-float -O2 -G8 -w \
     -o "$out.s" "$out.i"
 .tools/venv/bin/python .tools/maspsx/maspsx.py --aspsx-version=$ASPSX --expand-div \
     --use-comm-section --macro-inc -G8 < "$out.s" > "$out.m"

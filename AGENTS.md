@@ -24,11 +24,14 @@ Run `make setup`, `make extract DISC=...` and `make` once first (see the README)
 
 ## The compiler
 
-GCC 2.7.2 with `-O2 -G8 -mcpu=4000`, then Sony's assembler ASPSX 2.21 (emulated by maspsx). This is
+GCC 2.7.2 with `-O2 -G8 -mcpu=8000`, then Sony's assembler ASPSX 2.21 (emulated by maspsx). This is
 settled, so do not change flags to fix a mismatch:
 
-- `-mcpu=4000` decides instruction order. Without it, short functions match and longer ones are off
-  by a few swapped instructions and delay slots.
+- `-mcpu=8000` decides instruction order and more. The default loses 30-odd matches to swapped
+  instructions and delay slots. 4000 schedules the same way but differs in two things the original
+  shows: with 8000 a product can stay in `$lo` (`mflo` away from its `mult`, or into `$t0` or `$t7`),
+  and `a && b` stays two branches instead of `sltiu`/`and`. Drafts from before 2026-12-23 were tuned
+  against 4000: compare them again before working on them.
 - GCC 2.7.2 was told apart from 2.6.3 on 445 raw drafts: 13 functions match only with 2.7.2, none
   only with 2.6.3. GCC 2.8 and later fail on simple functions.
 - ASPSX 2.21 shows in `ori` for small constants and in `lui/addiu/addu $at` for indexed globals.
