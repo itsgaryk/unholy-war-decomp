@@ -42,13 +42,39 @@ typedef struct {
     Plane top;
     Plane right;
     Plane bottom;
-    u8 unk94[0x20];
+    MATRIX toView; /* from the world */
     u32 range; /* how far it sees from the front plane */
     s32 unkB8;
     u8 unkBC[0x10];
     void (*unkCC)(void *window); /* called each frame by func_8005B874, */
     void (*unkD0)(void *window); /* this one first */
 } Camera;
+
+/* How a face is painted. The words go into the drawing packets as they are. */
+typedef struct {
+    u32 flags;
+    u32 color;
+    union {
+        u32 uv[4]; /* around the face: the last two change places in a packet */
+        struct {   /* for a texture that moves or that is laid out by the vertices */
+            u8 left;
+            u8 top;
+            u8 right;
+            u8 bottom;
+            u32 page;
+            u8 scrollX;
+            u8 scrollY;
+        } area;
+    } u;
+} Material;
+
+/* One face of a model. */
+typedef struct {
+    Material *material;
+    u16 vertices[4];
+    s32 distance; /* of its plane from the origin. Bit 0: seen from both sides */
+    SVECTOR normal; /* pad moves the face towards the back */
+} ModelFace;
 
 /* One step of a trail: where the thing was, and two points of it. */
 typedef struct {
@@ -58,12 +84,14 @@ typedef struct {
 } TrailStep;
 
 typedef struct {
-    u8 unk00[8];
+    s32 shadeStep; /* how much lighter each step is than the one before */
+    s32 scaleStep; /* and how much wider. 0x1000 is 1.0 */
     u8 length; /* number of steps */
     u8 unk09;
     u8 left; /* steps that are still shown after the thing stopped */
     u8 flags;
-    u8 unk0C[8];
+    Material *material;
+    s32 *parts; /* the texture animation (func_80034B4C) */
     s16 next; /* negative for a trail that starts */
     s16 current;
     TrailStep *steps;
@@ -74,20 +102,12 @@ typedef struct {
     SVECTOR normal;
 } ModelVertex;
 
-/* Which two vertices of the model leave the trail. */
-typedef struct {
-    u16 unk00[2];
-    u16 start;
-    u16 unk06[2];
-    u16 end;
-} TrailEnds;
-
 extern Camera D_80124764[1];
 extern s32 D_8011DFC0;
 extern s32 D_8011DFC4;
 extern Camera *D_800DDD58; /* the one that is drawn for */
 
 s32 func_8001D090(Vec3 *position, s32 reach);
-s32 func_8001D2BC(Trail *trail, ModelVertex *vertices, TrailEnds *ends, s8 active);
+s32 func_8001D2BC(Trail *trail, ModelVertex *vertices, ModelFace *face, s8 active);
 
 #endif

@@ -8,6 +8,6 @@
  * in the same unit conflict with those of other files. */
 void func_80092FD4(ObjectNode *node);
 void func_80093278(ObjectNode *node);
-void func_800942EC(Trail *trail, ModelVertex *vertices, TrailEnds *ends);
+void func_800942EC(Trail *trail, ModelVertex *vertices, ModelFace *face);
 
 #endif

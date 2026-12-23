@@ -49,7 +49,7 @@ s32 func_8001D090(Vec3 *position, s32 reach)
 
 /* Moves a trail on by a step, taken from the matrix in the scratchpad while active. Returns 0 when
  * the last step has gone. */
-s32 func_8001D2BC(Trail *trail, ModelVertex *vertices, TrailEnds *ends, s8 active)
+s32 func_8001D2BC(Trail *trail, ModelVertex *vertices, ModelFace *face, s8 active)
 {
     trail->unk09 = 1;
     trail->current = trail->next;
@@ -66,9 +66,9 @@ s32 func_8001D2BC(Trail *trail, ModelVertex *vertices, TrailEnds *ends, s8 activ
         } else {
             trail->left = trail->length;
             trail->steps[trail->current].matrix = g_partMatrix;
-            trail->steps[trail->current].start = vertices[ends->start].position;
+            trail->steps[trail->current].start = vertices[face->vertices[0]].position;
             trail->steps[trail->current].start.pad = 1;
-            trail->steps[trail->current].end = vertices[ends->end].position;
+            trail->steps[trail->current].end = vertices[face->vertices[3]].position;
         }
     }
     if (++trail->next == trail->length) {

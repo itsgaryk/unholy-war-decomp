@@ -1,6 +1,7 @@
 #include "common.h"
 #include "effects.h"
 #include "render.h"
+#include "u_80034748.h"
 #include "u_8003A648.h"
 #include "u_80078CD4.h"
 #include "u_8008E61C.h"
@@ -1716,7 +1717,267 @@ void func_80093278(ObjectNode *node)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_800942EC);
+/* Turns a point with a matrix, and leaves the one of the coprocessor as it was. */
+#define KEEP_ROTATION(kept)                                                                        \
+    do {                                                                                           \
+        gte_ReadRotMatrix(kept);                                                                   \
+    } while (0)
+
+#define TURN_POINT(matrix, from, to, kept)                                                         \
+    do {                                                                                           \
+        KEEP_ROTATION(kept);                                                                       \
+        gte_SetRotMatrix(matrix);                                                                  \
+        gte_ldv0(from);                                                                            \
+        gte_rtv0();                                                                                \
+        gte_stsv(to);                                                                              \
+        SET_ROTATION(kept);                                                                        \
+    } while (0)
+
+#define SCALE_POINT(to, scale)                                                                     \
+    do {                                                                                           \
+        (to)->vx = FixedMul((to)->vx, scale, 12);                                                  \
+        (to)->vy = FixedMul((to)->vy, scale, 12);                                                  \
+        (to)->vz = FixedMul((to)->vz, scale, 12);                                                  \
+    } while (0)
+
+#define SV_SUB(to, a, b)                                                                           \
+    {                                                                                              \
+        (to)->vx = (a)->vx - (b)->vx;                                                              \
+        (to)->vy = (a)->vy - (b)->vy;                                                              \
+        (to)->vz = (a)->vz - (b)->vz;                                                              \
+    }
+
+/* Brings a point of a step from the thing as it was to the thing as it is now. */
+#define FOLLOW_THING(point, place)                                                                 \
+    do {                                                                                           \
+        TURN_POINT(&trail->steps->matrix, point, place, &kept);                                    \
+        SV_ADD(place, place, &moved);                                                              \
+        TURN_POINT(&g_viewRotation, place, point, &kept);                                          \
+    } while (0)
+
+/* Moves a point that is dragged along to a part of its last distance from the vertex. */
+#define DRAG_POINT(point, vertex)                                                                  \
+    if (starts) {                                                                                  \
+        *(point) = (vertex)->position;                                                             \
+    } else {                                                                                       \
+        s32 part_;                                                                                 \
+                                                                                                   \
+        FOLLOW_THING(point, &place);                                                               \
+        SV_SUB(&place, point, &(vertex)->position);                                                \
+        part_ = FixedMul(scale, scale, 12);                                                        \
+        SCALE_POINT(&place, part_);                                                                \
+        SV_ADD(point, &(vertex)->position, &place);                                                \
+    }
+
+/* Moves a point by a vector. The sums are made first. */
+#define MOVE_POINT(point, by)                                                                      \
+    do {                                                                                           \
+        s32 x_ = (point)->x + (by)->x;                                                             \
+        s32 y_ = (point)->y + (by)->y;                                                             \
+        s32 z_ = (point)->z + (by)->z;                                                             \
+                                                                                                   \
+        (point)->x = x_;                                                                           \
+        (point)->y = y_;                                                                           \
+        (point)->z = z_;                                                                           \
+    } while (0)
+
+/* The edge of a trail at a step: from its start to a part of the way to its end. `view_` is the
+ * position of the matrix first, then the matrix: registers show that one pointer was used. */
+#define PROJECT_STEP(step)                                                                         \
+    {                                                                                              \
+        void *view_;                                                                               \
+                                                                                                   \
+        SET_ROTATION(&g_worldToView);                                                              \
+        APPLY_MATRIX((step)->matrix.t, g_partToView.t);                                            \
+        view_ = g_partToView.t;                                                                    \
+        MOVE_POINT((Vec3 *)view_, (Vec3 *)g_worldToView.t);                                        \
+        view_ = &g_partToView;                                                                     \
+        gte_SetRotMatrix(MulRotMatrix0(&(step)->matrix, view_));                                   \
+        SET_PART_POSITION();                                                                       \
+        SV_SUB(&place, &(step)->end, &(step)->start);                                              \
+        SCALE_POINT(&place, scale);                                                                \
+        SV_ADD(&place, &place, &(step)->start);                                                    \
+        gte_ldv01(&(step)->start, &place);                                                         \
+        gte_rtpt();                                                                                \
+    }
+
+/* How far the start of the trail is behind the thing itself. */
+#define GET_MOVED(moved, steps)                                                                    \
+    do {                                                                                           \
+        (moved)->vx = ((steps)->matrix.t[0] - g_viewPosition.x) >> 5;                              \
+        (moved)->vy = ((steps)->matrix.t[1] - g_viewPosition.y) >> 5;                              \
+        (moved)->vz = ((steps)->matrix.t[2] - g_viewPosition.z) >> 5;                              \
+    } while (0)
+
+/* As ADD_SPRITE, but without the inner macro. */
+#define ADD_EDGE(packet, slot, next, words)                                                        \
+    do {                                                                                           \
+        (next) = *(slot);                                                                          \
+        (packet)->tag = ((next) & 0xFFFFFF) | ((words) << 24);                                     \
+        *(slot) = ((next) & 0xFF000000) | ((u32)(packet) & 0xFFFFFF);                              \
+    } while (0)
+
+/* The two color words of an edge: a grey. */
+#define SHADE_EDGE(a, b, code, shade)                                                              \
+    {                                                                                              \
+        s32 level_ = (shade) >> 12;                                                                \
+                                                                                                   \
+        (b) = (a) = (code) | (((level_ & 0xFF) << 16) | ((level_ & 0xFF) << 8) | level_);          \
+    }
+
+/* Draws a trail. One that follows a model has its faces, the others are a ribbon through the steps. */
+void func_800942EC(Trail *trail, ModelVertex *vertices, ModelFace *face)
+{
+    SVECTOR place;
+    SVECTOR moved;
+    ModelVertex *corners[4];
+    RotMatrix kept;
+    s32 i;
+    s32 scale;
+    s32 order; /* also the flags of the material */
+    u32 *slot;
+    Material *material;
+
+    if (trail->flags & 2) {
+        s32 depth;
+        u32 next;
+        s8 starts;
+        s32 length;
+        TrailStep *step;
+        TexturedQuad *packet;
+
+        if (vertices == NULL) {
+            return;
+        }
+        length = trail->length;
+        starts = -trail->next == length - 1;
+        step = trail->steps;
+        i = length;
+        TRANSPOSE_MATRIX((RotMatrix *)&g_partMatrix, &g_viewRotation);
+        SET_ROTATION(&D_800DDD58->toView);
+        APPLY_MATRIX(&g_viewPosition, (Vec3 *)g_partToView.t);
+        VEC_ADD((Vec3 *)g_partToView.t, (Vec3 *)g_partToView.t, (Vec3 *)D_800DDD58->toView.t);
+        SET_PART_POSITION();
+        gte_MulMatrix0(&D_800DDD58->toView, &g_partMatrix, &g_partToView);
+        gte_SetRotMatrix(&g_partToView);
+        GET_MOVED(&moved, trail->steps);
+        gte_ldv01(&vertices[face->vertices[0]], &vertices[face->vertices[1]]);
+        gte_rtpt();
+        packet = SCRATCHPAD->nextPrim;
+        gte_stsxy01(&packet->xy0, &packet->xy1);
+        scale = 0x999;
+        do {
+            scale += trail->scaleStep;
+            DRAG_POINT(&step->start, &vertices[face->vertices[2]]);
+            DRAG_POINT(&step->end, &vertices[face->vertices[3]]);
+            gte_ldv01(&step->start, &step->end);
+            gte_rtpt();
+            gte_stsxy01(&packet->xy3, &packet->xy2);
+            gte_stsz1(&depth);
+            order = (depth + D_800DDD58->unk02) >> 5;
+            depth = order;
+            FIND_SPRITE_SLOT(order, slot);
+            ADD_SPRITE(packet, slot, next, 9);
+            material = face->material;
+            packet->color = (material->color & 0x2FFFFFF) | 0x2C000000;
+            order = material->flags;
+            GET_CORNERS(corners, vertices, face);
+            SET_FACE_UVS(packet, material, corners, order, 2);
+            packet++;
+            face++;
+            step++;
+            packet->xy0 = packet[-1].xy2;
+            packet->xy1 = packet[-1].xy3;
+        } while (--i != 0);
+        trail->steps->matrix = g_partMatrix;
+        SCRATCHPAD->nextPrim = packet;
+    } else {
+        s32 depth;
+        u32 next;
+        s32 left;
+        s32 start;
+        s32 count;
+        s32 shade;
+        u32 code;
+        s32 *parts;
+        ShadedTexturedQuad *packet;
+
+        start = trail->next;
+        i = start;
+        if (i < 0) {
+            i = 0;
+        }
+        if (i == trail->current) {
+            return;
+        }
+        shade = 0;
+        scale = 0;
+        left = trail->length - 1;
+        count = start;
+        if (count >= 0) {
+            count = 0;
+        } else {
+            count = -count + 1;
+        }
+        while (trail->steps[i].start.pad == 0) {
+            count++;
+            if (++i == trail->length) {
+                i = 0;
+            }
+            if (i == trail->current) {
+                return;
+            }
+        }
+        if (count != 0) {
+            scale += trail->scaleStep * count;
+            shade += trail->shadeStep * count;
+            left -= count;
+        }
+        PROJECT_STEP(&trail->steps[i]);
+        packet = SCRATCHPAD->nextPrim;
+        gte_stsxy01(&packet->xy0, &packet->xy2);
+        do { /* a macro in the original: the load ends here */
+            material = trail->material;
+        } while (0);
+        order = material->flags;
+        code = 0x3C000000;
+        if (order & MATERIAL_BLEND) {
+            code = 0x3E000000;
+        }
+        do {
+            left--;
+            SHADE_EDGE(packet->color0, packet->color2, code, shade);
+            scale += trail->scaleStep;
+            shade += trail->shadeStep;
+            if (++i == trail->length) {
+                i = 0;
+            }
+            if (trail->steps[i].start.pad != 0) {
+                PROJECT_STEP(&trail->steps[i]);
+                gte_stsxy01(&packet->xy1, &packet->xy3);
+                gte_stsz1(&depth);
+                order = (depth + D_800DDD58->unk02) >> 5;
+                depth = order;
+                FIND_SLOT(order, slot);
+                ADD_EDGE(packet, slot, next, 12);
+                SHADE_EDGE(packet->color1, packet->color3, code, shade);
+                parts = trail->parts;
+                if (parts != NULL) {
+                    count = parts[-1];
+                    do {
+                        func_80034B4C(parts, left);
+                        parts++;
+                    } while (--count != 0);
+                }
+                SET_SPRITE_UVS(packet, material, 3);
+                packet++;
+                packet->xy0 = packet[-1].xy1;
+                packet->xy2 = packet[-1].xy3;
+            }
+        } while (i != trail->current);
+        SCRATCHPAD->nextPrim = packet;
+    }
+}
 
 #define SCREEN_XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
