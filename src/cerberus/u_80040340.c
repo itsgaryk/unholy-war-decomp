@@ -693,7 +693,7 @@ void func_80042B1C(Object *projectile)
             }
             SET_SHOT_COUNT(projectile, count);
         }
-        if (attack->unk00_0 & 4) {
+        if (attack->unk00_2) {
             if (attack->unk42 != 0 && (data->unk22 & 4) && data->owner != NULL &&
                 data->owner->unk50 == 0 && (data->owner->flags & 0x10)) {
                 Vec3 delta;
@@ -992,7 +992,121 @@ void func_800438DC(WeaponSlot *slots, s32 count, u32 energy)
     } while (--count != 0);
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043ABC);
+#else
+/* What is left: the address of the rotation is set in the delay slot of the test of pitch, here one
+ * place later. */
+void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
+{
+    Vec3 delta;
+    RotMatrix inverse;
+    VECTOR local;
+    RotMatrix saved;
+    Attack *attack;
+    Object *owner;
+    Attack *other;
+
+    if (object->unk50 != 1 && object->unk92 == OBJECT_PROJECTILE) {
+        owner = ((ProjectileData *)object->data)->owner;
+    } else {
+        owner = object;
+    }
+    do {
+        if (slots->weapon != NULL) {
+            attack = WEAPON_ATTACK(slots->weapon);
+        }
+        if (slots->unk14 != -1 &&
+            (target->unk92 != OBJECT_PROJECTILE || slots->target == NULL ||
+             (slots->target->unk92 == OBJECT_PROJECTILE &&
+              (!attack->unk00_7 || attack->unk14 != 0 ||
+               (other = PROJECTILE_ATTACK((ProjectileData *)target->data),
+                other->unk00_7 && other->unk14 == 0)))) &&
+            func_800407A4(owner, attack, target) > 0) {
+            u32 length;
+            s32 range;
+
+            if (slots->unk08 == NULL) {
+                delta.x = target->lastPosition.x - object->lastPosition.x;
+                delta.y = target->lastPosition.y - object->lastPosition.y;
+                delta.z = target->lastPosition.z - object->lastPosition.z;
+            } else {
+                delta.x = target->lastPosition.x - slots->unk08->position.x;
+                delta.y = target->lastPosition.y - slots->unk08->position.y;
+                delta.z = target->lastPosition.z - slots->unk08->position.z;
+            }
+            if (slots->target == NULL || (slots->target->unk92 == OBJECT_PROJECTILE &&
+                                          (target->unk92 != OBJECT_PROJECTILE ||
+                                           (attack->unk00_7 && attack->unk14 == 0 &&
+                                            (!other->unk00_7 || other->unk14 != 0))))) {
+                range = slots->unk14;
+            } else {
+                range = slots->unk10;
+            }
+            length = VEC_DOT(&delta, &delta);
+            if (length < (u32)FixedMul(range, range, 12)) {
+                s16 maxTurn;
+                s16 maxTilt;
+                s16 turn;
+                s16 tilt;
+                s16 angle;
+
+                maxTurn = 0x1000;
+                if (attack->unk0C != 0) {
+                    maxTilt = 0x1000;
+                } else {
+                    maxTilt = attack->maxTurn;
+                    if (maxTilt < 0) {
+                        maxTilt = -maxTilt;
+                    }
+                    maxTurn = maxTilt + attack->scatter;
+                    if (maxTurn > 0x1000) {
+                        maxTurn = 0x1000;
+                    }
+                }
+                turn = attack->turn;
+                tilt = attack->tilt;
+                if (slots->key == 0) {
+                    if (attack->pitch > 0) {
+                        func_8009E638(&inverse, &object->rotation, -attack->pitch);
+                        TRANSPOSE_MATRIX(&inverse, &inverse);
+                    } else {
+                        TRANSPOSE_MATRIX(&object->rotation, &inverse);
+                    }
+                } else {
+                    ObjectChannel *channel = &object->channels[slots->key - 1];
+
+                    gte_MulMatrix0(&channel->node->rotation, &channel->rotation, &inverse);
+                    TRANSPOSE_MATRIX(&inverse, &inverse);
+                    maxTurn += channel->maxTurn;
+                    maxTilt += channel->maxTilt;
+                    turn += channel->turn;
+                    tilt += channel->tilt;
+                }
+                ROTATE_VECTOR(&inverse, &delta, &local, &saved);
+                turn = (turn + func_8005BD64(local.vz, local.vx)) & 0xFFF;
+                if (func_800524D0(turn, 0, maxTurn) == turn) {
+                    length =
+                        (s32)length < 0 ? SquareRoot12(length >> 2) << 1 : SquareRoot12(length);
+                    tilt = (tilt + func_8005BE40(-local.vy, length)) & 0xFFF;
+                    if (func_800524D0(tilt, 0, maxTilt) == tilt) {
+                        if (turn < 0) {
+                            tilt = (0x800 - tilt) & 0xFFF;
+                            if (func_800524D0(tilt, 0, maxTilt) != tilt) {
+                                goto next;
+                            }
+                        }
+                        slots->unk10 = length;
+                        slots->target = target;
+                    }
+                }
+            }
+        }
+next:
+        slots++;
+    } while (--count != 0);
+}
+#endif
 
 s32 func_80044278(WeaponSlot *slot, s32 count, s32 key, Object **target)
 {
@@ -1015,14 +1129,6 @@ s32 func_80044278(WeaponSlot *slot, s32 count, s32 key, Object **target)
         } while (1);
     }
     return key;
-}
-
-static __inline__ SfxSample *FirstSample(SfxBank *bank)
-{
-    if (bank == NULL) {
-        return NULL;
-    }
-    return &bank->samples[0];
 }
 
 void func_800442D8(Object *object, Weapon *weapon)

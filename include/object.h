@@ -95,12 +95,15 @@ typedef struct {
     void *unk18;
 } ObjectTrack;
 
+/* A place on an object where a shot comes out. Its turns are added to those of the attack. */
 typedef struct {
-    s32 unk00;
-    s16 unk04;
-    s16 unk06;
-    u8 unk08[0x18];
-    void *unk20;
+    s16 maxTurn;
+    s16 maxTilt;
+    s16 turn;
+    s16 tilt;
+    u8 unk08[4];
+    RotMatrix rotation;
+    ObjectNode *node;
 } ObjectChannel;
 
 /* One of the spheres that an object can be hit in. */
@@ -151,8 +154,7 @@ struct Object {
     s8 unk92; /* OBJECT_ */
     s8 unk93;
     HitSphere *spheres;
-    u8 unk98[6];
-    s16 unk9E;
+    SVECTOR unk98;
     s16 timer;
     s16 unkA2;
     /* A pointer to an array, or with bit 0 set the one element itself. */
@@ -179,7 +181,9 @@ struct Object {
 
 /* One of the ways a weapon can be used. */
 typedef struct {
-    u32 unk00_0 : 3;
+    u32 unk00_0 : 1;
+    u32 unk00_1 : 1; /* needs somebody to hit, and moves on to them (func_80045404) */
+    u32 unk00_2 : 1;
     u32 unk00_3 : 1;
     u32 unk00_4 : 1;
     u32 unk00_5 : 1; /* flies up or down too (func_80041A2C) */
@@ -193,7 +197,11 @@ typedef struct {
     u32 unk00_20 : 1;
     u32 unk00_21 : 1;
     u32 unk00_22 : 1;
-    u32 unk00_23 : 7;
+    u32 unk00_23 : 2;
+    u32 unk00_25 : 1;
+    u32 unk00_26 : 2;
+    u32 unk00_28 : 1;
+    u32 unk00_29 : 1;
     u32 unk00_30 : 1;
     u32 unk00_31 : 1;
     u16 unk04; /* bits for whom it can't hit, and for whom it can: see func_800407A4 */
@@ -217,7 +225,8 @@ typedef struct {
     u8 unk30[2];
     u8 unk32;
     u8 unk33;
-    u8 unk34[4];
+    s16 changeFrames; /* how long the MoverChange lasts that it makes, 0 for none, */
+    s16 changeAmount; /* and its amount. Its kind is that of the attack (func_80045404) */
     s16 pitch; /* below 0: aimed so that it falls on its target (func_80041EF4) */
     s16 unk3A;
     s16 damage;
@@ -228,7 +237,7 @@ typedef struct {
 
 typedef struct {
     u16 unk00; /* a bit for each of parts: 0x01 for a Summon, 0x08 for a Weapon */
-    u8 unk02[2];
+    u16 unk02;
     s8 side; /* -1 for none */
     u8 unk05;
     u8 unk06[2];
@@ -248,7 +257,8 @@ typedef struct {
     s32 soundRange;
     s32 unk3C;
     s16 unk40;
-    u8 unk42[6];
+    u8 unk42[4];
+    s16 unk46;
     u8 chances[8]; /* of each attack, for a shot that is over: the first at least as high as a
                     * random number (func_80042B1C) */
     Attack attacks[1]; /* as many as the weapon has levels */
@@ -261,7 +271,7 @@ typedef struct {
     Weapon *weapon;
     u16 key; /* names the slot in calls (func_80044278) */
     u16 unk06;
-    s32 unk08;
+    ObjectNode *unk08; /* where the shot starts, NULL for the object itself */
     Object *target;
     s32 unk10;
     s32 unk14;
@@ -470,7 +480,8 @@ typedef struct {
     MoveParams move;
     void *unk4C[4];
     SfxBank *sound;
-    u8 unk60[4];
+    s16 soundRange;
+    u16 unk62; /* how rarely it makes its sound, 0: all the time */
     s16 count;
     s16 maxCount;
 } Summon;
@@ -479,10 +490,11 @@ typedef struct {
     MoverData mover;
     Summon *kind;
     u8 unk3C0; /* frames until it turns another way */
-    u8 unk3C1[3];
-    s16 unk3C4;
+    u8 unk3C1;
+    u16 frequency; /* of the sound it makes, */
+    s16 voice;     /* the voice that plays it, -1 for none, */
     s16 unk3C6;
-    s32 unk3C8;
+    SfxSample *sound; /* and the sound itself */
     s32 unk3CC;
     s32 unk3D0;
     Object *unk3D4; /* the nearest one hit, */

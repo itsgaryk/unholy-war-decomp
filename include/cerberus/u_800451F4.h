@@ -2,6 +2,7 @@
 #define U_800451F4_H
 
 #include "object.h"
+#include "world.h"
 #include "u_8009D0BC.h"
 
 /* A place in the scene where creatures appear, one at a time. It starts like an ObjectNode. */
@@ -61,4 +62,6 @@ void func_8004822C(Summon *summon);
 void func_80048330(Object *object);
 /* func_8009D514 is in u_8009D0BC.h. */
 
+void func_8004C084(Object *object);
+s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count);
 #endif

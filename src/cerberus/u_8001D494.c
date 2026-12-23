@@ -28,7 +28,7 @@ s32 func_8001E40C(ObjectNode *parent, Object *object)
         return 0;
     }
     gte_SetRotMatrix(&parent->rotation);
-    face = object->unk9E >> 1;
+    face = object->unk98.pad >> 1;
     if (face == 0) {
         object->position = parent->position;
     } else {
@@ -56,7 +56,7 @@ s32 func_8001E40C(ObjectNode *parent, Object *object)
     } else {
         VEC_SUB(&object->unk40, &parent->unk40, &part->unk40);
     }
-    if (object->unk9E & 1) {
+    if (object->unk98.pad & 1) {
         func_8009E338((MATRIX *)&object->rotation, &object->turn);
     }
     if ((object->nodeFlags & NODE_DELETE) || (part->kind == 0 && (part->nodeFlags & NODE_DELETE))) {
