@@ -1404,12 +1404,16 @@ s32 func_80049510(Object *object, Object *other, Vec3 *step)
     return first;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80049888);
-#else
-/* What is left: two words, the load of spheres comes after the sum for first. The branches on solid
- * are equal here: the original uses solid for something that both ways do alike, and has all three
- * values of the loop in one block. The loop around the test of solid sets the registers. */
+/* Whether an emitter is of kind 0x12, or of the first twelve with 3 in bits 2 to 5 of unk52. */
+#define TEST_SOLID(emitter, solid)                                                      \
+    do {                                                                                \
+        solid = 0;                                                                      \
+        if ((emitter)->unk53 == 0x12                                                    \
+            || ((u32)(emitter)->unk53 < 12 && (((emitter)->unk52 >> 2) & 0xF) == 3)) {  \
+            solid = 1;                                                                  \
+        }                                                                               \
+    } while (0)
+
 void func_80049888(Object *object, SoundEmitter *emitter)
 {
     Vec3 delta;
@@ -1419,22 +1423,24 @@ void func_80049888(Object *object, SoundEmitter *emitter)
     delta.z = object->velocity.z - ((HitSphere *)emitter)->step.z;
     if (func_80048E4C(object, &emitter->position, &delta, emitter->unk5A)) {
         s32 when;
-        s32 solid = 0;
+        s32 solid;
         s32 hit;
         HitSphere *sphere;
         s32 first;
 
+        /* The second do-while is needed to match: probably one macro was used in another. */
         do {
-            if (emitter->unk53 == 0x12
-                || ((u32)emitter->unk53 < 12 && ((emitter->unk52 >> 2) & 0xF) == 3)) {
-                solid = 1;
-            }
+            TEST_SOLID(emitter, solid);
         } while (0);
-        first = object->unkA2 + 1;
-        hit = -1;
+        /* The original works out solid and then does the same either way: the compiler merged the
+         * two branches, but only after it had given solid a register. */
         if (solid) {
+            first = object->unkA2 + 1;
+            hit = -1;
             sphere = object->spheres;
         } else {
+            first = object->unkA2 + 1;
+            hit = -1;
             sphere = object->spheres;
         }
         do {
@@ -1453,7 +1459,6 @@ void func_80049888(Object *object, SoundEmitter *emitter)
         }
     }
 }
-#endif
 
 /* A corner of the part of a face that is still in question. */
 typedef struct FaceCorner {
