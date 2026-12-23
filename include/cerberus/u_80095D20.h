@@ -24,7 +24,6 @@ typedef struct {
 
 extern char *D_800DE6CC;  /* name of the save file */
 extern char D_800DE6FC[]; /* "*" */
-extern s8 D_800E0AFA;     /* the player whose controller works the menus */
 
 /* Unnamed library functions. */
 void func_800C1470(s32 arg0);

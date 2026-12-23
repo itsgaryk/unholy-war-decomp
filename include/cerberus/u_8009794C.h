@@ -26,9 +26,6 @@ extern u32 *D_800DE834;  /* the decoded slice */
 extern u32 *D_800DE838;  /* the frame as read from the disc */
 extern s32 D_8011BFC8;   /* the disc interrupt has been put off */
 
-extern u16 D_800E0AF8[];
-extern u8 D_800E0AFE;
-extern u8 D_800E0AFF;
 
 /* Unnamed library functions. */
 void func_800C150C(void);
