@@ -18,24 +18,6 @@ extern MATRIX g_worldToView;
 extern Vec3 g_eyePosition;
 extern SVECTOR g_eyeDirection;    /* from the part, in its own axes */
 
-/* How a face is painted. The words go into the drawing packets as they are. */
-typedef struct {
-    u32 flags;
-    u32 color;
-    union {
-        u32 uv[4]; /* around the face: the last two change places in a packet */
-        struct {   /* for a texture that moves or that is laid out by the vertices */
-            u8 left;
-            u8 top;
-            u8 right;
-            u8 bottom;
-            u32 page;
-            u8 scrollX;
-            u8 scrollY;
-        } area;
-    } u;
-} Material;
-
 /* Color word of a packet: the primitive shows what is behind it. */
 #define PACKET_BLEND 0x2000000
 
@@ -55,14 +37,6 @@ typedef struct {
 #define MATERIAL_MOVES 0x1E000
 #define FACE_CHECK_SIDE 0x40000 /* set while drawing */
 #define MATERIAL_CORNERS (MATERIAL_SHINY | MATERIAL_VERTEX_UVS | MATERIAL_MOVES)
-
-/* One face of a model. */
-typedef struct {
-    Material *material;
-    u16 vertices[4];
-    s32 distance; /* of its plane from the origin. Bit 0: seen from both sides */
-    SVECTOR normal; /* pad moves the face towards the back */
-} ModelFace;
 
 /* A POLY_FT4, by words. */
 typedef struct {
