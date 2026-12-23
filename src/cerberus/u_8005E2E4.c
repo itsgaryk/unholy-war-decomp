@@ -509,12 +509,12 @@ s32 GetPieceMoveCost(CellRef *from, CellRef *to, Mover *mover)
             }
             count = func_80078604(to, -1);
             if (count != 0) {
-                cost = (mover->info->power << 12) * ((count + 1) >> 1) + 1;
+                cost = (mover->info->movement << 12) * ((count + 1) >> 1) + 1;
             }
             cost += 0x1000;
         }
         if (steps == mover->leader->distance) {
-            cost += mover->info->power << 12;
+            cost += mover->info->movement << 12;
         }
 done:
         return cost;
@@ -570,8 +570,8 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
             s32 i;
             MapPos pos;
 
-            mover->cost = power->cost + power->costPerStep * (s16)power->unk18;
-            mover->distance = (s16)power->unk18;
+            mover->cost = power->cost + power->costPerStep * (s16)power->range;
+            mover->distance = (s16)power->range;
             other.side = mover->side;
             other.leader = mover;
             other.from = mover->from;

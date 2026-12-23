@@ -16,7 +16,7 @@ s32 func_80071BFC(void)
 {
     s32 result = 0;
 
-    if (D_8011BE5C.unk03 < 0 || D_8011BE5C.state == 2 || (g_flags & 0x400000)) {
+    if (D_8011BE5C.phase < 0 || D_8011BE5C.state == 2 || (g_flags & 0x400000)) {
         result = 1;
     }
     return result;
@@ -162,7 +162,7 @@ s32 func_800728D4(Object *object, s32 event, void *arg)
 
                 GET_CELL_OWNER(mover->to, &side, &unit);
                 piece = &D_8011C1C8.teams[side].units[unit];
-                if (piece->unk01 == 0) {
+                if (piece->overloadTurns == 0) {
                     s32 health = piece->health;
                     s32 damage = (u32)mover->unk2C >> 16;
                     s32 score;
@@ -860,11 +860,11 @@ s32 func_8007459C(Object *object, s32 event, void *arg)
                     flags = 2;
                     if (cell->distance != 0) {
                         flags = mover->flags & 1;
-                        if (flags != 0 && mover->info->power >= cell->distance >> 12) {
+                        if (flags != 0 && mover->info->movement >= cell->distance >> 12) {
                             flags |= 2;
                         }
                     }
-                    if ((flags & 3) == 1 && D_8011C1C8.state.highlight == 1) {
+                    if ((flags & 3) == 1 && D_8011C1C8.state.actionsLeft == 1) {
                         if (score > 0) {
                             score >>= 1;
                         } else {
@@ -1211,7 +1211,7 @@ s32 func_800766FC(Object *object, s32 event, void *arg)
 
                 GET_CELL_OWNER(mover->to, &side, &unit);
                 piece = &D_8011C1C8.teams[side].units[unit];
-                if (piece->unk01 == 0) {
+                if (piece->overloadTurns == 0) {
                     s32 health = piece->health;
                     s32 damage = (u32)mover->unk2C >> 16;
                     s32 score;
@@ -1409,7 +1409,7 @@ s32 func_80077BC0(Object *object, s32 event, void *arg)
 
                 GET_CELL_OWNER(mover->to, &side, &unit);
                 piece = &D_8011C1C8.teams[side].units[unit];
-                if (piece->health < piece->maxHealth && piece->unk01 == 0 && piece->unk02 <= 0) {
+                if (piece->health < piece->maxHealth && piece->overloadTurns == 0 && piece->insaneTurns <= 0) {
                     s32 score = ((piece->maxHealth - piece->health * 2) << 12) / piece->maxHealth *
                                 D_800DE8EC[piece->character].unk3E;
 
@@ -1432,7 +1432,7 @@ void func_80077E70(TeamUnit *unit, s32 side, s32 index)
     MapPos pos;
 
     func_8003C8F4(&unit->position, &pos);
-    if (unit->unk02 != 0 && unit->health > 0) {
+    if (unit->insaneTurns != 0 && unit->health > 0) {
         if (D_8011BDAC[side][index] == NULL) {
             D_8011BDAC[side][index] = func_8003C678(&pos, 9);
         }
@@ -1440,7 +1440,7 @@ void func_80077E70(TeamUnit *unit, s32 side, s32 index)
         D_8011BDAC[side][index]->nodeFlags |= NODE_DELETE;
         D_8011BDAC[side][index] = NULL;
     }
-    if (unit->unk01 != 0 && unit->health > 0) {
+    if (unit->overloadTurns != 0 && unit->health > 0) {
         if (D_8011B7B8[side][index] == NULL) {
             D_8011B7B8[side][index] = func_8003C678(&pos, 10);
         }
@@ -1511,11 +1511,11 @@ __inline__ void func_800782DC(void)
 __inline__ s32 func_8007836C(s32 side)
 {
     Team *team = &D_8011C1C8.teams[side];
-    s32 income = team->home.pos.x != -1 ? 10 : 0;
+    s32 income = team->base.pos.x != -1 ? 10 : 0;
     s32 i;
 
     for (i = 0; i < TEAM_UNITS; i++) {
-        MapPos *pos = &D_8011C1C8.state.sources[i];
+        MapPos *pos = &D_8011C1C8.state.aurSites[i];
 
         if (pos->x != -1) {
             s32 holder = func_8003CBEC(side, pos); /* the unit, then its character */
@@ -1538,7 +1538,7 @@ void func_8007845C(s32 side)
 {
     s32 income = func_8007836C(side);
 
-    D_8011C1C8.teams[side].unk04 += income;
+    D_8011C1C8.teams[side].aur += income;
     D_8011C1C8.teams[side].totals[TOTAL_AUR] += income;
     func_800782DC();
 }

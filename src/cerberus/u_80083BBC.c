@@ -665,7 +665,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
 
                         GET_CELL_OWNER(&pos, &side, &unit);
                         piece = &D_8011C1C8.teams[side].units[unit];
-                        if (piece->unk02 <= 0) {
+                        if (piece->insaneTurns <= 0) {
                             s32 score =
                                 ((mover->unit->maxHealth - mover->unit->health) << 12) + 0xA000;
 

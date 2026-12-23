@@ -50,17 +50,17 @@ void DrawMarkedPiecesHud(s8 shown)
     func_8004045C(&sheets[1], 0, &picture);
     DRAW_CENTRED(x, y, mode);
     y += 18;
-    if (D_8011C1C8.state.highlight != 0) {
+    if (D_8011C1C8.state.actionsLeft != 0) {
         if (g_hudFadeFrames == 0) {
             if (g_hudFlashFrames != 0 && --g_hudFlashFrames != 0) {
                 s32 level;
 
                 if (g_hudFlashFrames >= 3) {
-                    func_8004045C(&sheets[2], D_8011C1C8.state.highlight, &picture);
+                    func_8004045C(&sheets[2], D_8011C1C8.state.actionsLeft, &picture);
                     DRAW_CENTRED(x, y, 0);
                     level = (7 - g_hudFlashFrames) * 255 / 4;
                 } else {
-                    func_8004045C(&sheets[2], D_8011C1C8.state.highlight - 1, &picture);
+                    func_8004045C(&sheets[2], D_8011C1C8.state.actionsLeft - 1, &picture);
                     DRAW_CENTRED(x, y, 0);
                     level = g_hudFlashFrames * 85;
                 }
@@ -71,11 +71,11 @@ void DrawMarkedPiecesHud(s8 shown)
                 }
                 DRAW_CENTRED(x, y, 2);
             } else {
-                func_8004045C(&sheets[2], D_8011C1C8.state.highlight - 1, &picture);
+                func_8004045C(&sheets[2], D_8011C1C8.state.actionsLeft - 1, &picture);
                 DRAW_CENTRED(x, y, mode);
             }
         } else {
-            func_8004045C(&sheets[2], D_8011C1C8.state.highlight - 1, &picture);
+            func_8004045C(&sheets[2], D_8011C1C8.state.actionsLeft - 1, &picture);
             DRAW_CENTRED(x, y, mode);
         }
     }

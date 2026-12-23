@@ -556,7 +556,7 @@ void func_8003A394(s32 side, s32 entry, FightHealth *health)
 
     health->health = unit->health;
     health->maxHealth = unit->maxHealth;
-    health->unk04 = health->unk06 = unit->unk0A;
+    health->unk04 = health->unk06 = unit->maxEnergy;
 }
 
 /* The piece that fights for a side. */
@@ -579,7 +579,7 @@ s8 func_8003A414(s32 side, FightHealth *health)
     unit = GetFighter(side);
     health->health = unit->health;
     health->maxHealth = unit->maxHealth;
-    health->unk04 = health->unk06 = unit->unk0A;
+    health->unk04 = health->unk06 = unit->maxEnergy;
     return 1;
 }
 
@@ -590,6 +590,6 @@ void func_8003A538(s32 side, FightHealth *health)
 
     unit->health = health->health;
     unit->maxHealth = health->maxHealth;
-    unit->unk06 = health->unk04;
-    unit->unk0A = health->unk06;
+    unit->energy = health->unk04;
+    unit->maxEnergy = health->unk06;
 }

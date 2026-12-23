@@ -27,10 +27,10 @@ typedef struct {
     s8 index; /* which of the three that a character has */
     s8 unit;
     s8 unk02;
-    s8 unk03;
+    s8 step;
     s8 unk04;
     s16 text; /* the message that says what happened, or why it can't be used. NO_TEXT for none */
-    s16 unk08;
+    s16 frame;
     u8 unk0A[6];
     s32 side;
     MapPos pos; /* of the unit */
@@ -144,7 +144,7 @@ extern TeamUnit *D_800DE98C;
 extern char D_800DE62C[]; /* the format of the cost */
 extern s32 D_800C983C[];  /* by Power.target: the text that says what to choose */
 extern char D_800E0930[];
-extern MapPos D_800DE8CC; /* where the power is used */
+extern MapPos g_cursorCell; /* where the power is used */
 
 s32 func_8007E290(s32 step);
 s32 func_8007E9D8(s32 arg);

@@ -3,9 +3,9 @@
 
 #include "types.h"
 
-extern s8 D_800DDDBC; /* the answer to the question whether to give a piece up, -1 before it */
+extern s8 g_retireAnswer; /* the answer to the question whether to give a piece up, -1 before it */
 
-void func_8006F3AC(void);
+void UpdateTurn(void);
 
 /* Functions of other areas that no header declares yet. */
 void func_80095C98(s32 player);

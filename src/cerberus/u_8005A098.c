@@ -477,7 +477,7 @@ void func_8005B0D4(void)
     g_time++;
     if (!(g_flags & 0x49C1BEE0) && !(g_flags2 & 0x7C0000)) {
         if (g_flags & 2) {
-            func_8006F3AC();
+            UpdateTurn();
         } else if (!(g_flags & 0x4000) && D_800DDD30 != 0) {
             func_80059F00();
             if (g_unkBA >= -1) {

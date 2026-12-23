@@ -108,29 +108,29 @@ typedef struct {
 
 /* What the game keeps of a match in strategy mode. It is saved as a whole (func_80079D40). */
 typedef struct {
-    s8 highlight; /* highlight the units with a bit in both masks */
+    s8 actionsLeft; /* highlight the units with a bit in both masks */
     s8 side;      /* whose turn it is? Negative before the first */
-    u16 unk02;
+    u16 turn;
     s16 unk04;
-    s16 unk06;
-    u16 first;  /* a bit for each unit */
-    u16 second; /* a bit for each unit */
+    s16 mapNumber;
+    u16 movedUnits;  /* a bit for each unit */
+    u16 poweredUnits; /* a bit for each unit */
     CellOwner owners[MAP_SIZE][MAP_SIZE]; /* the same indices as the cells */
     s32 unk32C[2][4];
     CellEffect effects[20];
-    MapPos sources[TEAM_UNITS]; /* cells that give their owner income (func_8007836C) */
+    MapPos aurSites[TEAM_UNITS]; /* cells that give their owner income (func_8007836C) */
 } MatchState;
 
 /* A piece. */
 typedef struct {
     s8 number; /* tells it from others of its character, 0 to 19 */
-    s8 unk01;
-    s8 unk02; /* turns that it can't do anything? */
+    s8 overloadTurns;
+    s8 insaneTurns; /* turns that it can't do anything? */
     u8 character;
     u16 heading;
-    s16 unk06;
+    s16 energy;
     s16 health; /* 0 or less: gone */
-    s16 unk0A; /* unk06 to maxHealth go in and out of a fight (func_8003A414, func_8003A538) */
+    s16 maxEnergy; /* unk06 to maxHealth go in and out of a fight (func_8003A414, func_8003A538) */
     s16 maxHealth;
     s16 unk0E; /* a random number (func_800A8E20) */
     Object *object;
@@ -141,7 +141,7 @@ typedef struct {
 typedef struct {
     MapPos pos;
     Object *object;
-} Home;
+} Base;
 
 enum {
     TOTAL_WARRIORS, /* that the side has had */
@@ -158,9 +158,9 @@ typedef struct {
     u8 current; /* index into units */
     u8 unk01;
     u16 characters; /* a bit for each one that the side can still place */
-    s32 unk04; /* AUR, what there is to spend. It grows by the income of the turn (func_8007845C) */
+    s32 aur; /* AUR, what there is to spend. It grows by the income of the turn (func_8007845C) */
     s32 totals[3]; /* for the results: TOTAL_ */
-    Home home;
+    Base base;
 } TeamHeader;
 
 /* The same members as TeamHeader, and then what is not saved. */
@@ -168,9 +168,9 @@ typedef struct {
     u8 current; /* index into units */
     u8 unk01;
     u16 characters; /* a bit for each one that the side can still place */
-    s32 unk04;
+    s32 aur;
     s32 totals[3]; /* for the results: TOTAL_ */
-    Home home;
+    Base base;
     TeamUnit units[TEAM_SLOTS]; /* from TEAM_UNITS on: cleared when a match is loaded */
 } Team;
 
@@ -196,19 +196,19 @@ typedef struct {
     s16 amount;
 } TerrainRule;
 
-/* What it takes to use the special power of a piece: Team.unk04 pays for it. */
+/* What it takes to use the special power of a piece: Team.aur pays for it. */
 typedef struct {
     u8 unk00[0x14];
     s16 cost;
     s16 costPerStep;
-    u16 unk18;
+    u16 range;
 } PowerCost;
 
 /* What a character is worth as a piece: an array at D_800DE980, indexed by TeamUnit.character. */
 typedef struct {
-    s16 power;
+    s16 movement;
     u8 unk02[2];
-    s16 distance; /* of the camera from its model, 0x1000 for the usual (func_8006CC2C) */
+    s16 distance; /* of the camera from its model, 0x1000 for the usual (UpdateSummonPick) */
     s16 unk06; /* may enter terrain with effect 7 (func_8003FB30) */
     PowerCost special;
     TerrainRule terrain[16]; /* by MapCell.terrain */
@@ -249,7 +249,7 @@ typedef struct {
     s32 valueStore[0x10];
 } SelectState;
 
-/* Where the view of the map goes: func_8006F3AC sets it each frame, without a place when it stays. */
+/* Where the view of the map goes: UpdateTurn sets it each frame, without a place when it stays. */
 typedef struct {
     Vec3 *to;
     s16 pitch;
@@ -264,10 +264,10 @@ typedef struct {
     Object *objects[6];
 } MoveMarks;
 
-/* What a turn waits for: TurnState.state. The names are guesses from func_8006F3AC. */
+/* What a turn waits for: TurnState.state. The names are guesses from UpdateTurn. */
 enum {
     TURN_CHOOSE = 1, /* the player points at a piece or the home */
-    TURN_PICK_NEW,   /* a character for a new piece (func_8006CC2C) */
+    TURN_PICK_NEW,   /* a character for a new piece (UpdateSummonPick) */
     TURN_MOVE,       /* the piece walks to a cell */
     TURN_START = 5,  /* the turn of a side begins */
     TURN_POWER,      /* the special power of the piece */
@@ -282,24 +282,24 @@ enum {
 /* What the player whose turn it is does at the moment. */
 typedef struct {
     s8 state; /* TURN_ */
-    s8 unk01;
-    s8 unk02;
-    s8 unk03;
-    s8 unk04;
-    s8 unk05;
-    s8 unk06;
-    s8 unk07;
-    s8 unk08;
-    s8 unk09;
-    s8 unk0A;
-    s8 unk0B;
+    s8 action;
+    s8 choices;
+    s8 phase;
+    s8 shownSide;
+    s8 shownCharacter;
+    s8 baseAction;
+    s8 loading;
+    s8 cursorSide;
+    s8 cursorUnit;
+    s8 cursorKind;
+    s8 cursorBase;
     s32 unk0C;
     ViewGoal goal;
     s32 viewTime; /* how long the view takes to get there (func_80031220) */
     u8 unk20[0x34]; /* D_8011BE7C and D_8011BE90 */
     s8 markSound;    /* also D_8011BEB0: the sound that plays with the marks, -1 for none */
     MoveMarks marks; /* also D_8011BEB4 */
-    u8 unk88[0x28];  /* D_8011BEE4 to D_8011BEEC */
+    u8 unk88[0x28];  /* g_summonPick to D_8011BEEC */
     TeamUnit *unit; /* also D_8011BF0C, which most functions name by itself */
 } TurnState;
 
@@ -318,7 +318,7 @@ extern SelectState g_selectStates[];
 extern Object *D_8011BDAC[2][TEAM_UNITS];
 extern Object *D_8011B7B8[2][TEAM_UNITS];
 extern Object *D_8011B704[2];
-extern Object *D_8011BF10[TEAM_UNITS]; /* for MatchState.sources */
+extern Object *D_8011BF10[TEAM_UNITS]; /* for MatchState.aurSites */
 extern Object *D_80123738[20];         /* for MatchState.effects */
 
 #endif
