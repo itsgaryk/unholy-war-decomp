@@ -134,4 +134,73 @@ INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_8006082C", D_80018C8C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80062C0C);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_800632F4);
+#else
+/* What is left: 2 words: in the counting loop the original loads flags before shifting 1. */
+void func_800632F4(s32 player, s8 *list, s32 *values)
+{
+    SelectState *state = &D_800E06FC[player];
+    s32 first;
+    s32 left;
+    s32 n;
+
+    state->unk07 = 0;
+    state->current = 0;
+    D_800DE7A0 = -1;
+    state->unk02 = 0;
+    state->values = NULL;
+    if ((s32)list == 3) {
+        state->flags = (1 << state->count) - 1;
+        return;
+    }
+    n = 0;
+    state->count = 0;
+    state->flags = 0;
+    if ((s32)list == 0) {
+        left = 7;
+        first = 0;
+    } else if ((s32)list == 1) {
+        left = 7;
+        first = 7;
+    } else if ((s32)list == 2) {
+        left = 14;
+        first = 0;
+    } else {
+        state->values = state->valueStore;
+        first = *list;
+        left = 16;
+        while (first != -1 && left-- != 0) {
+            state->flags |= 1 << n;
+            state->characters[n] = first;
+            state->values[n] = *values;
+            list++;
+            state->count++;
+            first = *list;
+            n++;
+            values++;
+        }
+        return;
+    }
+    while (left-- != 0) {
+        state->flags |= 1 << n;
+        state->characters[n++] = first++;
+        state->count++;
+    }
+    if (SCRATCH_FLAGS & 0x2000) {
+        if ((s32)list != 1) {
+            state->flags |= 1 << n;
+            state->characters[n] = 14;
+            n++;
+            state->count++;
+        }
+    }
+    if (SCRATCH_FLAGS & 0x4000) {
+        if ((s32)list != 0) {
+            state->flags |= 1 << n;
+            state->characters[n] = 15;
+            state->count++;
+        }
+    }
+}
+#endif

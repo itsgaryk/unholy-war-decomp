@@ -19,6 +19,8 @@ void func_80037384(s32 xy, s32 a, s32 b, s32 c);
 void func_800374C0(s32 xy, s32 a, s32 b, s32 c);
 void func_80037600(s32 a, s32 value);
 void func_80037624(void);
+void func_80037644(s32 a, s32 b);
+void func_80037710(s32 colour);
 s32 func_80038504(s32 key);
 
 #endif
