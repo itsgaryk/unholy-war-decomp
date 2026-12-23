@@ -1,0 +1,10 @@
+// Names given by this project. Add one line per symbol, in address order.
+LoadExecutable = 0x80010594; // type:func
+main = 0x800107B8; // type:func
+OnVSync = 0x80010A04; // type:func
+g_sectorBuffer = 0x80016008; // size:0x4
+g_gamePath = 0x8001600C; // size:0x4
+g_demoPath = 0x80016010; // size:0x4
+g_loadTimeout = 0x80016018; // size:0x4
+g_args = 0x8001601C; // size:0x8
+g_exeHeader = 0x80018468; // size:0x88

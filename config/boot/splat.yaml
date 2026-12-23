@@ -1,0 +1,49 @@
+name: The Unholy War (SLUS-00676), boot
+sha1: 7281d0ed6a79376822314b88bc4194cde3738c61
+options:
+  basename: boot
+  target_path: disc/SLUS_006.76
+  base_path: ../..
+  platform: psx
+  compiler: PSYQ
+  asm_path: build/boot/asm
+  src_path: src/boot
+  build_path: build/boot/obj
+  asset_path: build/boot/assets
+  ld_script_path: build/boot/boot.ld
+  undefined_funcs_auto_path: build/boot/undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/boot/undefined_syms_auto.txt
+  symbol_addrs_path:
+    - config/boot/symbols.sdk.txt
+    - config/boot/symbols.game.txt
+  generated_asm_macros_directory: build/boot/include
+  find_file_boundaries: false
+  gp_value: 0x80016000
+  use_legacy_include_asm: false
+  generated_c_preamble: "#include \"common.h\""
+  migrate_rodata_to_functions: true
+  disassemble_all: true
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+  section_order: [".rodata", ".text", ".data", ".sdata", ".sbss", ".bss"]
+  ld_bss_is_noload: false
+  subalign: 4
+  ld_align_section_vram_end: false
+  ld_align_segment_vram_end: false
+  disasm_unknown: true
+segments:
+  - [0x0, header]
+  - name: main
+    type: code
+    start: 0x800
+    vram: 0x80010000
+    subsegments:
+      - [0x800, .rodata, main]
+      - [0x824, rodata, sdk]
+      - [0xD94, c, main]
+      - [0x121C, asm, sdk]
+      - [0x5270, data, sdk]
+      - [0x6800, sdata, main]
+  - [0x7000]

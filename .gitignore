@@ -1,0 +1,18 @@
+# Everything taken or generated from the game stays out of the repository.
+/disc/
+/build/
+/.tools/
+/expected/
+/permuter/
+*.bin
+*.cue
+*.iso
+*.exe
+*.EXE
+*.PKG
+*.STR
+*.XA
+*.rar
+*.elf
+*.o
+__pycache__/

@@ -1,0 +1,92 @@
+# Matching functions
+
+The goal is C that the original compiler turns into the original bytes, and that a programmer on the
+original team could have written. How work is divided and merged is in
+[docs/WORKFLOW.md](docs/WORKFLOW.md).
+
+## Commands
+
+Run `make setup`, `make extract DISC=...` and `make` once first (see the README).
+
+| Command | What it does |
+|---|---|
+| `make` | The gate: rebuilds both executables and compares them with the originals |
+| `make progress` | The gate, then updates `progress/functions.csv` and the README |
+| `P tools/decomp.py list [unit]` | Functions that are not C yet, smallest first |
+| `P tools/decomp.py draft <function>` | A first draft from m2c |
+| `P tools/decomp.py match [unit\|function]` | Compile and compare. The inner loop. |
+| `P tools/decomp.py diff <function>` | Original and compiled code side by side |
+| `P tools/decomp.py asm <function>` | The original assembly |
+| `P tools/decomp.py xref <name\|address>` | Functions that use a function or variable |
+| `P tools/decomp.py rules [unit]` | Checks the source rules |
+
+`P` is `.tools/venv/bin/python`.
+
+## The compiler
+
+GCC 2.7.2 with `-O2 -G8 -mcpu=4000`, then Sony's assembler ASPSX 2.21 (emulated by maspsx). This is
+settled, so do not change flags to fix a mismatch:
+
+- `-mcpu=4000` decides instruction order. Without it, short functions match and longer ones are off
+  by a few swapped instructions and delay slots.
+- GCC 2.7.2 was told apart from 2.6.3 on 445 raw drafts: 13 functions match only with 2.7.2, none
+  only with 2.6.3. GCC 2.8 and later fail on simple functions.
+- ASPSX 2.21 shows in `ori` for small constants and in `lui/addiu/addu $at` for indexed globals.
+- Sony's libraries are PSY-Q 4.2 and were built with other tools. They stay assembly.
+
+## Files
+
+- A unit is one source file, `src/cerberus/u_<address>.c`, with its header in
+  `include/cerberus/`. Unit boundaries come from which functions share `$gp` variables: only the
+  file that defines a small variable reaches it through `$gp`. Boundaries between two such groups
+  are a guess. Moving one is fine: edit `config/cerberus/splat.yaml` and `config/units.csv`. Rename a
+  unit when its purpose is clear.
+- Functions stay in address order. `INCLUDE_ASM` stands in for one that is not C yet: replace it
+  with the C.
+- Keep a function that does not match yet as a draft. It is not built or counted:
+
+  ```c
+  #ifndef NON_MATCHING
+  INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003A648);
+  #else
+  /* What is left: ... */
+  void func_8003A648(void) { ... }
+  #endif
+  ```
+
+- **Variables reached through `$gp`** are defined at the top of the unit that owns them (`s32
+  D_800DE93C;`, no `extern`, no value). All others are only declared `extern` in the owning unit's
+  header. The data itself still comes from the generated assembly.
+- `include/sdk.h` holds the Sony library declarations that are used.
+- Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
+  Run `make` after a rename.
+
+## Names and layout
+
+Unknown things keep their address: `func_8001D090`, `D_800DE93C`, `unk1C` for a struct member at
+offset 0x1C. Rename on evidence, such as a string, a library call or what the code plainly does. Mark
+a guess as one in a comment.
+
+| Kind | Style |
+|---|---|
+| Function | `VerbNoun` |
+| Global | `g_lowerCamel` |
+| Struct type | `UpperCamel`; Sony's types keep their names |
+| Member, local, parameter | `lowerCamel` |
+| Constant, enum value | `UPPER_SNAKE` |
+
+Four spaces, braces of functions on their own line and others at the end of the line, C89, at most
+100 columns, `/* */` comments. No original source survives, so this style is our choice.
+
+## Rules
+
+`decomp.py rules` checks what it can. A function that breaks one is a draft, whatever its bytes.
+
+- One definition per type and one declaration per global, in a header.
+- Typed struct members, never an offset added to a byte pointer.
+- No tricks to steer the compiler: stray `volatile`, empty blocks, `do { } while (0)`, dummy
+  variables, `+ 0`, pinned registers. A trick that works is a hint about the real source.
+- No inline assembly, unless the original was: GTE macros go in a shared header.
+  A function that was wholly assembly is listed in `config/original_asm.csv` (`address,reason`).
+- Keep the original's bugs and label them `/* BUG: ... */`.
+- Each local variable has one meaning and a name that says it.

@@ -1,0 +1,25 @@
+# The byte-exact build needs the game, so it runs on contributors' machines. CI checks the rest.
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Source rules
+        run: python3 tools/decomp.py rules
+      - name: README progress
+        run: python3 tools/progress.py --check
+      - name: No game files
+        run: |
+          if git ls-files | grep -iE '\.(bin|cue|iso|exe|pkg|str|xa|rar|zip|elf|o|s|tim|vab|vag|seq|dat|76)$|^(disc|build)/'; then
+            echo "Game files or generated files are committed." && exit 1
+          fi
+          if git ls-files -z | xargs -0 grep -IlE '^\s*/\* [0-9A-F]+ 80[0-9A-F]{6} [0-9A-F]{8} \*/'; then
+            echo "Generated disassembly is committed." && exit 1
+          fi

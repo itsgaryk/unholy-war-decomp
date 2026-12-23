@@ -1,0 +1,4 @@
+// Names given by this project. Add one line per symbol, in address order.
+__SN_ENTRY_POINT = 0x8001D054; // type:func
+__main = 0x8001D088; // type:func
+main = 0x8009A1CC; // type:func
