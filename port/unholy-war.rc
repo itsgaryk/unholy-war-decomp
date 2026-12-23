@@ -1,0 +1,2 @@
+/* Puts unholy-war.manifest into the program: 1 is the program's own manifest, 24 the kind. */
+1 24 "unholy-war.manifest"
