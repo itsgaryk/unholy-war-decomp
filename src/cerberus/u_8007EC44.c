@@ -4,8 +4,14 @@
 #include "u_8007EC44.h"
 #include "scratch.h"
 #include "u_80037384.h"
+#include "u_80098270.h"
+#include "u_8002F7F4.h"
+#include "u_8004D55C.h"
 
 s32 D_800DE634;
+s32 D_800DE638;
+Object *D_800DE7D0;
+Object *D_800DE7D4;
 s32 D_800DE63C;
 s32 D_800DE640;
 s32 D_800DE648;
@@ -22,8 +28,8 @@ s32 D_800DE66C;
 s32 D_800DE670;
 s32 D_800DE674;
 s32 D_800DE678;
-Model *D_800DE7D8[2];
-Model *D_800DE7E8;
+Object *D_800DE7D8[2];
+Object *D_800DE7E8;
 s32 D_800DE9A0;
 
 void func_8007EC44(s32 id)
@@ -167,9 +173,9 @@ void func_8007F3E4(s32 to, s32 from)
     if (anim != -1) {
         func_8002F238(D_800DE7E8, 0, anim);
         if (loop != 0) {
-            D_800DE7E8->animSpeed = 0x100;
+            D_800DE7E8->unk84 = 0x100;
         } else {
-            D_800DE7E8->animSpeed = 0xC0;
+            D_800DE7E8->unk84 = 0xC0;
         }
         D_800DE7E8->flags |= 0x400000;
     }
@@ -188,11 +194,11 @@ void func_8007F7B0(void)
     func_8002F238(D_800DE7E8, 0, 3);
     D_800DE9A0 = 2;
     D_800DE7E8->flags &= ~0x400000;
-    func_8005CBDC(D_800DE8E0, 4, D_800DE7E8);
+    func_8005CBDC(D_800DE8E0, 4);
     if (D_800DE690 != NULL) {
-        D_800DE7E8->unk38 = 0;
-        D_800DE7E8->unk34 = (D_800DE690->x << 12) / 10;
-        D_800DE7E8->unk3C = (D_800DE690->z << 12) / 10;
+        D_800DE7E8->position.y = 0;
+        D_800DE7E8->position.x = (D_800DE690->x << 12) / 10;
+        D_800DE7E8->position.z = (D_800DE690->z << 12) / 10;
     }
 }
 #endif
@@ -261,7 +267,77 @@ void func_8007FD24(s32 menu)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007FEC4);
 
+/* Sets the screen up: the view, the two warriors on show and the callbacks. */
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_80081688);
+#else
+/* What is left: the original reads model->heading back from memory for func_8009ED08 (here the stored 0 is reused), and its second model block ends with a jump that zeroes the pointer, as an inlined helper returning it would. */
+void func_80081688(void)
+{
+    Object *model;
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        D_800DE7D8[i] = NULL;
+    }
+    func_8003427C();
+    D_800DE988->unkA0 = 0x100;
+    D_800DE988->unkA2 = 0x100;
+    D_800DE988->unkA4 = 0x100;
+    func_80038E54();
+    D_800DE988->unk52 |= 1;
+    func_80098F48(&D_80124764.red, 0, 0x24);
+    D_80124818 = 0x7FFFF000;
+    func_8005F01C(&D_80124764, func_8005F124(&D_80124764));
+    model = func_800518CC(D_800DE7D0);
+    if (model != NULL) {
+        model->position = D_80124780;
+        model->position.x = model->position.x;
+        model->position.y += 0x5000;
+        model->position.z = model->position.z;
+        model->lastPosition = model->position;
+        model->heading = 0;
+        func_8009ED08(&model->rotation, 0, model->heading);
+        model->unk74 = model->unk76 = model->unk78 = model->unk7A = 0x180;
+        model->unkB8 = 0;
+        model->flags |= 0x500;
+        model->unk90 = -1;
+        D_800DE7D8[0] = model;
+    }
+    model = func_800518CC(D_800DE7D4);
+    if (model != NULL) {
+        model->position = D_80124780;
+        model->position.x = model->position.x;
+        model->position.y = model->position.y;
+        model->position.z -= 0x800;
+        model->lastPosition = model->position;
+        model->heading = 0;
+        func_8009ED08(&model->rotation, 0, model->heading);
+        model->unk74 = model->unk76 = model->unk78 = model->unk7A = 0x180;
+        model->unkB8 = 0;
+        model->flags |= 0x500;
+        model->unk90 = -1;
+        D_800DE7D8[1] = model;
+    }
+    model->nodeFlags |= 1;
+    D_800DE7E8 = model;
+    D_800DE988->unkA8 = 2;
+    D_800DE988->unkA9 = 0;
+    D_800DE988->unkAA = 0x2A;
+    D_800DE988->unkB0 = 0x4B;
+    D_800DE988->unkB1 = 0x2A;
+    D_800DE988->unkB2 = 7;
+    D_800DE638 = 1;
+    D_800DE8FC = -1;
+    D_80124834 = func_8007FEC4;
+    D_80124830 = func_80081B7C;
+    func_80031210(0);
+    D_8011DFC0 = 0;
+    D_8011DFC4 = 0;
+    g_scratch.flags = (g_scratch.flags | 0x10) & ~0x7000;
+    func_8005E9FC(&D_800DE7EC, 7, 0x70000, 0x7F003F);
+}
+#endif
 
 void func_8008199C(void)
 {
