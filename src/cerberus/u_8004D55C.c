@@ -178,7 +178,7 @@ placed:
     }
     object->flags &= ~0x2000;
     if ((object->flags & 0x4000004) != 0x4000000) {
-        func_8002F3C4(object);
+        AdvanceAnimation(object);
     }
 }
 
@@ -352,7 +352,7 @@ s32 func_8004E540(Object *object, SoundEmitter *emitter, s32 time)
         data->mover.effects[2].time = time;
         break;
     default:
-        func_8005A74C(emitter, time);
+        TriggerEmitter(emitter, time);
         break;
     }
     return 0;
@@ -723,7 +723,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
         }
         if (!(object->flags & 0x10) ||
             D_800C9170[((WarriorData *)object->data)->side->character](object, 10, (s32)step) < 0) {
-            func_800525D4(object, step, data->unk12);
+            FaceVelocity(object, step, data->unk12);
         }
         data->unk12 = length;
         if ((object->flags & 0x4020) == 0x20) {
@@ -816,7 +816,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
                     }
                     object->unkBA = turn & 0xFFF;
                 } else {
-                    object->unkBA = func_800524D0(0, object->unkBA, lean * 2);
+                    object->unkBA = StepAngle(0, object->unkBA, lean * 2);
                 }
                 func_8009E4B4(&object->rotation, &object->rotation, object->unkBA);
             }
@@ -961,7 +961,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
     if (!(g_flags & 0x80)) {
         if (data->unk10 > 0) {
             if (--data->unk10 == 0 && (object->flags & 0x10)) {
-                func_800526F0(&((WarriorData *)object->data)->unk4A8);
+                DismissEffect(&((WarriorData *)object->data)->unk4A8);
             }
         }
         if (data->unk0A != 0 && --data->unk0A == 0) {
@@ -973,7 +973,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
     }
     pickup = data->effects[6].unk00;
     if (pickup != NULL && (object->flags & 0x10) && pickup->unk4C == NULL && pickup->timer != 0) {
-        func_8005273C(object, pickup, data);
+        ApplyPickup(object, pickup, data);
     }
     if (data->unk08 != 0 && --data->unk08 == 0) {
         result = 1;

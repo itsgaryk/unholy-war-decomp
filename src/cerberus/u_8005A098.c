@@ -21,18 +21,18 @@
 #include "u_8002F7F4.h"
 
 /* The three functions before this file, from the address in its name on, are in u_8005944C.c: they
- * do not reach D_800DE8C4 through $gp. */
-s8 D_800DE77C;
-s8 D_800DE8C4;
-SoundEmitter *D_800DE780;
-s16 D_800DE784;
-s16 D_800DE786;
-u8 D_800DE9BC;
+ * do not reach g_pendingEventCount through $gp. */
+s8 g_eventCount;
+s8 g_pendingEventCount;
+SoundEmitter *g_activeEmitters;
+s16 g_titleFrames;
+s16 g_titleSound;
+u8 g_fadeState;
 
-__inline__ void func_8005A328(s32 a, s32 b, s32 c)
+__inline__ void PostEvent(s32 a, s32 b, s32 c)
 {
-    if (D_800DE77C < 40) {
-        D_800E03F4[D_800DE77C++] = a | ((b + 1) << 12) | (c << 24);
+    if (g_eventCount < 40) {
+        g_events[g_eventCount++] = a | ((b + 1) << 12) | (c << 24);
     }
 }
 
@@ -50,7 +50,7 @@ __inline__ void func_8005A328(s32 a, s32 b, s32 c)
         } \
     } while (0)
 
-s32 func_8005A37C(u32 first, u32 second)
+s32 TwoCharId(u32 first, u32 second)
 {
     if (first == '_' || second == '_') {
         return 0;
@@ -60,9 +60,9 @@ s32 func_8005A37C(u32 first, u32 second)
     return first * 62 + second + 1;
 }
 
-s8 func_8005A444(s32 *ids, s32 count)
+s8 MatchEvents(s32 *ids, s32 count)
 {
-    s8 known = D_800DE77C;
+    s8 known = g_eventCount;
     s8 result;
     s32 i;
     s32 left;
@@ -77,7 +77,7 @@ s8 func_8005A444(s32 *ids, s32 count)
             if (id != 0) {
                 *ids = id;
                 left = known;
-                entry = D_800E03F4;
+                entry = g_events;
                 do {
                     found = *entry++;
                     if (id == (found & 0xFFF)) {
@@ -93,7 +93,7 @@ s8 func_8005A444(s32 *ids, s32 count)
     return 0;
 }
 
-__inline__ void func_8005A4E4(SoundEmitter *emitter)
+__inline__ void PlayEmitterSound(SoundEmitter *emitter)
 {
     SfxSample *sample = SoundSample(emitter);
     s32 voice = emitter->voice;
@@ -105,7 +105,7 @@ __inline__ void func_8005A4E4(SoundEmitter *emitter)
     emitter->voice = (emitter->voice & ~0xFF) | channel;
 }
 
-__inline__ void func_8005A5A4(SoundEmitter *emitter)
+__inline__ void StopEmitterSound(SoundEmitter *emitter)
 {
     u32 voice = (u8)emitter->voice;
 
@@ -121,7 +121,7 @@ void func_8005A640(void)
     SoundEmitter *next;
     s32 voice;
 
-    for (emitter = D_800DE780; emitter != NULL; emitter = next) {
+    for (emitter = g_activeEmitters; emitter != NULL; emitter = next) {
         next = emitter->next;
         /* The match needs this loop: perhaps a macro. */
         do {
@@ -129,22 +129,22 @@ void func_8005A640(void)
                 (emitter->sound + 0x1000000) >> 24 == 1) {
                 voice = (u8)emitter->voice;
                 if (voice < 8) {
-                    func_8005A5A4(emitter);
+                    StopEmitterSound(emitter);
                 }
             }
-            D_800DE780 = emitter->next;
+            g_activeEmitters = emitter->next;
             emitter->next = NOT_LISTED;
         } while (0);
     }
 }
 
-void func_8005A74C(SoundEmitter *emitter, s32 time)
+void TriggerEmitter(SoundEmitter *emitter, s32 time)
 {
     if (time == 0) {
         emitter->unk5C = 0;
         if (emitter->next == NOT_LISTED) {
-            emitter->next = D_800DE780;
-            D_800DE780 = emitter;
+            emitter->next = g_activeEmitters;
+            g_activeEmitters = emitter;
         }
     } else if (time < 0) {
         if (emitter->unk53 != 10 || ((emitter->voice >> 16) & 0x3FFF)) {
@@ -155,30 +155,30 @@ void func_8005A74C(SoundEmitter *emitter, s32 time)
         } else if (g_world->unk52 & 1) {
             emitter->unk5C = 0;
             if (emitter->next == NOT_LISTED) {
-                emitter->next = D_800DE780;
-                D_800DE780 = emitter;
+                emitter->next = g_activeEmitters;
+                g_activeEmitters = emitter;
             }
         }
         emitter->unk52 &= ~0x40;
     } else {
-        func_8004CF94((s32)emitter, time);
+        AddHitPair((s32)emitter, time);
     }
 }
 
-void func_8005A864(void)
+void UpdateEmitters(void)
 {
     SoundEmitter *emitter;
     SoundEmitter *next;
     SoundEmitter *previous;
 
-    if (D_800DE8C4 != 0) {
-        s32 *id = D_8011DCC4;
-        s32 count = D_800DE8C4;
+    if (g_pendingEventCount != 0) {
+        s32 *id = g_pendingEvents;
+        s32 count = g_pendingEventCount;
 
         do {
-            D_800E03F4[D_800DE77C++] = *id++;
+            g_events[g_eventCount++] = *id++;
         } while (--count != 0);
-        D_800DE8C4 = 0;
+        g_pendingEventCount = 0;
     }
     for (emitter = (SoundEmitter *)g_world->unk84; emitter != NULL; emitter = next) {
         HitSphere sphere;
@@ -218,8 +218,8 @@ void func_8005A864(void)
                         if (func_80048364(&sphere, (Object *)other, &step, &reach, NULL)) {
                             other->unk5C = 0;
                             if (other->next == NOT_LISTED) {
-                                other->next = D_800DE780;
-                                D_800DE780 = other;
+                                other->next = g_activeEmitters;
+                                g_activeEmitters = other;
                             }
                             other->unk52 &= ~0x40;
                         }
@@ -229,7 +229,7 @@ void func_8005A864(void)
         }
     }
     previous = NULL;
-    for (emitter = D_800DE780; emitter != NULL; emitter = next) {
+    for (emitter = g_activeEmitters; emitter != NULL; emitter = next) {
         s32 wait = emitter->unk5C;
         s32 repeats = wait >> 16;
 
@@ -242,12 +242,12 @@ void func_8005A864(void)
                     s32 voice = (u8)emitter->voice;
 
                     if (voice < 8) {
-                        func_8005A5A4(emitter);
+                        StopEmitterSound(emitter);
                     }
                 }
             } while (0);
             if (previous == NULL) {
-                D_800DE780 = emitter->next;
+                g_activeEmitters = emitter->next;
             } else {
                 previous->next = emitter->next;
             }
@@ -282,9 +282,9 @@ finish:
 
                     repeats = ((sound + 0x1000000) >> 24) - 1;
                     if (emitter->unk53 != 10) {
-                        func_8005A328(sound & 0xFFF, emitter->unk53, ((sound >> 12) & 0xF) - 1);
+                        PostEvent(sound & 0xFFF, emitter->unk53, ((sound >> 12) & 0xF) - 1);
                     } else if (repeats == 0 && ((sound >> 16) & 0xFF) == 0) {
-                        func_8005A4E4(emitter);
+                        PlayEmitterSound(emitter);
                     } else {
                         s32 volume = (emitter->voice >> 16) & 0x3FFF;
 
@@ -340,36 +340,36 @@ finish:
     }
 }
 
-void func_8005AFEC(s32 colour)
+void StartScreenFade(s32 colour)
 {
-    D_800DE9BD = FADE_STEPS;
+    g_fadeFrames = FADE_STEPS;
     g_fadeColor = colour;
-    D_800DE9BC = 2;
+    g_fadeState = 2;
 }
 
-void func_8005B010(void)
+void UpdateFade(void)
 {
-    if (D_800DE9BD != 0) {
-        D_800DE9BD--;
-        D_800DE9BE = (D_800DE9BD << 12) / FADE_STEPS;
+    if (g_fadeFrames != 0) {
+        g_fadeFrames--;
+        g_fadeLevel = (g_fadeFrames << 12) / FADE_STEPS;
         if (g_fadeColor == 0) {
-            DrawRect(0, 0xF00140, D_800DE9BE | 0x30000, 0xFFFFFF);
+            DrawRect(0, 0xF00140, g_fadeLevel | 0x30000, 0xFFFFFF);
         } else {
-            DrawRect(0, 0xF00140, D_800DE9BE | 0x20000, g_fadeColor);
+            DrawRect(0, 0xF00140, g_fadeLevel | 0x20000, g_fadeColor);
         }
     } else {
-        D_800DE9BC = 0;
+        g_fadeState = 0;
     }
 }
 
 /* One turn of the main loop: runs what the game's flags ask for, or a frame of the fight. */
-void func_8005B0D4(void)
+void RunGameTurn(void)
 {
     if ((s8)UpdatePauseMenu()) {
         FlushSfxQueue();
         return;
     }
-    D_800DE77C = 0;
+    g_eventCount = 0;
     if (g_flags2 & 0x100000) {
         AskRetry();
         return;
@@ -404,13 +404,13 @@ void func_8005B0D4(void)
     } else if (g_flags & 0x800000) {
         func_8003E730();
     }
-    if (D_800DE9BC == 1) {
+    if (g_fadeState == 1) {
         BeginFrame();
         CopyShownFrame(0x1000);
         if (g_fadeColor == 0) {
-            DrawRect(0, 0xF00140, D_800DE9BE | 0x30000, 0xFFFFFF);
+            DrawRect(0, 0xF00140, g_fadeLevel | 0x30000, 0xFFFFFF);
         } else {
-            DrawRect(0, 0xF00140, D_800DE9BE | 0x20000, g_fadeColor);
+            DrawRect(0, 0xF00140, g_fadeLevel | 0x20000, g_fadeColor);
         }
         EndFrame();
         return;
@@ -448,15 +448,15 @@ void func_8005B0D4(void)
             g_levelPackage->unk52 &= ~1;
             if (D_800DDD30 != 0 && !(g_flags & 0x40002)) {
                 func_80031210(0);
-                D_800DE9BD = FADE_STEPS;
+                g_fadeFrames = FADE_STEPS;
                 g_fadeColor = 0;
-                D_800DE9BC = 2;
+                g_fadeState = 2;
             }
             if (g_flags & 0x8000000) {
                 PickRandomFighters();
             }
         }
-    } else if ((g_flags & 0x1000000) && (s8)func_80058524()) {
+    } else if ((g_flags & 0x1000000) && (s8)LoadNextFighter()) {
         func_80031210(0);
         g_flags = (g_flags & ~0x1000000) | 0x20;
     }
@@ -470,7 +470,7 @@ void func_8005B0D4(void)
     STACK_TO_SCRATCHPAD();
     func_80033848();
     STACK_FROM_SCRATCHPAD();
-    func_8005A864();
+    UpdateEmitters();
     func_80038F14();
     FlushSfxQueue();
     func_80021CC8();
@@ -479,7 +479,7 @@ void func_8005B0D4(void)
         if (g_flags & 2) {
             UpdateTurn();
         } else if (!(g_flags & 0x4000) && D_800DDD30 != 0) {
-            func_80059F00();
+            UpdatePickupSpawns();
             if (g_unkBA >= -1) {
                 g_unkBA--;
             }
@@ -487,24 +487,24 @@ void func_8005B0D4(void)
     }
 }
 
-void func_8005B718(void)
+void DrawLevelTitle(void)
 {
     s32 x;
 
     FillScreen(0);
-    if (D_800DE784 == 0) {
-        D_800DE786 = StartBankSfx(D_800DE8BC, 2, -1, -1);
+    if (g_titleFrames == 0) {
+        g_titleSound = StartBankSfx(D_800DE8BC, 2, -1, -1);
     }
-    if (++D_800DE784 < 30) {
-        x = D_800DE784 * 260 / 30 - 100;
+    if (++g_titleFrames < 30) {
+        x = g_titleFrames * 260 / 30 - 100;
     } else {
         x = 160;
     }
     func_8009D7E8();
     DrawString((x & 0xFFFF) | 0x780000, (s32)D_800DDCF4, 1, (s32)g_fontSheets);
-    if (D_800DE784 >= 31) {
-        if (D_800DE784 < 60) {
-            x = -((D_800DE784 - 30) * 260) / 30 + 420;
+    if (g_titleFrames >= 31) {
+        if (g_titleFrames < 60) {
+            x = -((g_titleFrames - 30) * 260) / 30 + 420;
         } else {
             x = 160;
         }
@@ -512,45 +512,45 @@ void func_8005B718(void)
     }
 }
 
-void func_8005B874(void)
+void DrawGameFrame(void)
 {
     s32 i;
     Camera *window;
 
     for (i = 0, window = g_cameras; i < 1; i++, window++) {
         g_drawCamera = window;
-        if (D_800DE9BC == 3) {
-            CopyShownFrame(D_800DE9BE);
+        if (g_fadeState == 3) {
+            CopyShownFrame(g_fadeLevel);
         } else if (window->unkD0 != NULL) {
             window->unkD0(window);
         }
         if (g_flags & 0x10000) {
             if (!(g_flags & 0x40000)) {
-                func_8005B718();
+                DrawLevelTitle();
             }
         } else {
             if (!(g_flags & 0x40000)) {
-                D_800DE784 = 0;
-                if (D_800DE786 != -1) {
-                    StopSfx(D_800DE8BC, 2, D_800DE786);
-                    D_800DE786 = -1;
+                g_titleFrames = 0;
+                if (g_titleSound != -1) {
+                    StopSfx(D_800DE8BC, 2, g_titleSound);
+                    g_titleSound = -1;
                 }
             }
             if (window->unkCC != NULL) {
                 window->unkCC(window);
             }
         }
-        if (D_800DE9BC == 2) {
-            if (D_800DE9BD != 0) {
-                D_800DE9BD--;
-                D_800DE9BE = (D_800DE9BD << 12) / FADE_STEPS;
+        if (g_fadeState == 2) {
+            if (g_fadeFrames != 0) {
+                g_fadeFrames--;
+                g_fadeLevel = (g_fadeFrames << 12) / FADE_STEPS;
                 if (g_fadeColor == 0) {
-                    DrawRect(0, 240 << 16 | 320, D_800DE9BE | 0x30000, 0xFFFFFF);
+                    DrawRect(0, 240 << 16 | 320, g_fadeLevel | 0x30000, 0xFFFFFF);
                 } else {
-                    DrawRect(0, 240 << 16 | 320, D_800DE9BE | 0x20000, g_fadeColor);
+                    DrawRect(0, 240 << 16 | 320, g_fadeLevel | 0x20000, g_fadeColor);
                 }
             } else {
-                D_800DE9BC = 0;
+                g_fadeState = 0;
             }
         }
     }

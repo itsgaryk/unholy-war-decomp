@@ -33,7 +33,7 @@ typedef struct {
     s8 side;
     s8 other;
     s16 time; /* frames left */
-    s8 unk04; /* the files of the fighter are still being loaded (func_80057E64) */
+    s8 unk04; /* the files of the fighter are still being loaded (LoadBorrowedCharacter) */
     s16 heading;
     Vec3 from; /* the view as the fighter sees it */
     Vec3 to;
@@ -47,7 +47,7 @@ extern s32 D_800DE8D0; /* colour of the marked cell */
 extern s32 D_800DE758;
 
 /* Functions of other areas that no header declares yet. */
-s32 func_80057E64(s32 side, s32 second);
+s32 LoadBorrowedCharacter(s32 side, s32 second);
 void UpdateStatusMarks(TeamUnit *unit, s32 side, s32 index);
 void MoveStatusMarks(Object *object, s32 side, s32 index);
 void UpdateComputer(s32 mode, s32 *flags);

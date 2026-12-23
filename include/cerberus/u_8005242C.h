@@ -22,23 +22,23 @@ typedef struct ScenePlace {
 
 #define PLACE_START 0x1A
 
-/* Where func_80052964 puts an object. */
+/* Where PickStartPoint puts an object. */
 typedef struct {
     ScenePlace *place;
     Object *near; /* without a place: near this object, but not too near */
 } StartPlace;
 
-s32 func_80052964(StartPlace *start, Vec3 *position, s32 pass);
-void func_80052BDC(Object *object, Object *near, s32 kind);
-void func_80052E60(Object *object, Vec3 *to, s32 frames);
-void func_8005273C(Object *object, Object *pickup, MoverData *data);
-void func_8005242C(Object *object);
-void func_80052454(Object *object, Object **from, Object **to);
-void func_800526F0(Object **slot);
+s32 PickStartPoint(StartPlace *start, Vec3 *position, s32 pass);
+void PlaceAtStart(Object *object, Object *near, s32 kind);
+void WarpWarrior(Object *object, Vec3 *to, s32 frames);
+void ApplyPickup(Object *object, Object *pickup, MoverData *data);
+void UnlinkObject(Object *object);
+void MoveObjectToList(Object *object, Object **from, Object **to);
+void DismissEffect(Object **slot);
 void func_8009EB70(RotMatrix *rotation, s16 angle);
-void func_80052548(Object *object, s16 target, s32 step);
+void TurnObjectTowards(Object *object, s16 target, s32 step);
 
-/* func_800526F0 inlined, as other units have it. */
+/* DismissEffect inlined, as other units have it. */
 static __inline__ void ReleaseObject(Object **slot)
 {
     if (*slot != NULL) {
@@ -66,6 +66,6 @@ static __inline__ s16 TurnTowards(s16 current, s16 target, s16 range)
     return target;
 }
 
-void func_800525D4(Object *object, Vec3 *velocity, s32 maxTurn);
+void FaceVelocity(Object *object, Vec3 *velocity, s32 maxTurn);
 
 #endif

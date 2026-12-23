@@ -872,7 +872,7 @@ void func_8001F84C(Object *object)
 #define LINK_AFTER(last, object)                                              \
     do {                                                                      \
         if ((last) == NULL) {                                                 \
-            D_800DE8F0 = (object);                                            \
+            g_objects = (object);                                            \
         } else {                                                              \
             (last)->next = (object);                                          \
         }                                                                     \
@@ -889,9 +889,9 @@ void func_8001FA94(void)
     ReadControllers(0);
     STACK_TO_SCRATCHPAD();
     last = NULL;
-    func_8004CFD8();
+    TestHits();
     STACK_FROM_SCRATCHPAD();
-    object = D_800DE8F0;
+    object = g_objects;
     held = NULL;
     if (object != NULL) {
 draw:
@@ -1205,7 +1205,7 @@ void func_8002100C(Object *object)
 {
     s32 brightness;
 
-    func_8002F3C4(object);
+    AdvanceAnimation(object);
     if (object->unk4C != NULL) {
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = object->unk7A;
@@ -1269,7 +1269,7 @@ void func_800211B0(ObjectNode *node, ObjectNode *parent)
         }
     } else if (node->kind == 3) {
         if (node->unk53 < 12) {
-            func_8005A74C((SoundEmitter *)node, -1);
+            TriggerEmitter((SoundEmitter *)node, -1);
         }
     }
 }

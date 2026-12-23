@@ -553,7 +553,7 @@ void FindPlans(Mover *mover)
     s32 k;
 
     if (mover->unit->object == NULL) {
-        g_match.teams[mover->side].aur -= D_800DE8EC[mover->unit->character].unk3E;
+        g_match.teams[mover->side].aur -= g_characters[mover->unit->character].unk3E;
     }
     if (mover->unit->object == NULL) {
         mover->flags = 0;
@@ -571,7 +571,7 @@ void FindPlans(Mover *mover)
         mover->flags |= 2;
     }
     if (mover->unit->object == NULL) {
-        g_match.teams[mover->side].aur += D_800DE8EC[mover->unit->character].unk3E;
+        g_match.teams[mover->side].aur += g_characters[mover->unit->character].unk3E;
     }
     mover->distance = 0;
     mover->to = (CellRef *)mover->leader->from;
@@ -784,7 +784,7 @@ void UpdateComputer(s32 player, s32 *flags)
                 g_planUnit->object->unkC8->flags &= ~1;
             }
             g_match.teams[g_match.state.side].aur -=
-                D_800DE8EC[g_planUnit->character].unk3E;
+                g_characters[g_planUnit->character].unk3E;
             func_8003C8F4(&g_cameras[0].view.to, &pos);
             func_8003C8F4(&g_planUnit->position, &other);
             if (!SAME_CELL(&pos, &other)) {

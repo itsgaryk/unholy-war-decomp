@@ -3,8 +3,8 @@
 
 #include "object.h"
 
-extern Object *D_800DE8F0;
+extern Object *g_objects;
 
-void func_8005240C(Object *object);
+void LinkObject(Object *object);
 
 #endif

@@ -7,7 +7,7 @@
 #include "world.h"
 
 extern World D_800DFEAC;
-extern Object *D_800DE8F0; /* the objects in the scene, */
+extern Object *g_objects; /* the objects in the scene, */
 extern Object *D_800DE928; /* and other lists of them */
 extern Object *D_800DE930;
 extern Object *D_800DE9C8;

@@ -24,7 +24,7 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
 
 void func_800442D8(Object *object, Weapon *weapon);
 void func_800443A4(Object *object, Weapon *weapon);
-s32 func_800524D0(s16 target, s16 current, s16 range);
+s32 StepAngle(s16 target, s16 current, s16 range);
 s32 func_800407A4(Object *owner, Attack *attack, Object *target);
 s8 func_800423F4(Object *projectile);
 void func_8004130C(Object *projectile, s8 bounce);

@@ -591,10 +591,10 @@ s32 func_8002CF00(s32 side)
     } else if (g_flags & 0xC00) {
         return 0;
     } else {
-        Object *object = func_800572CC(side);
+        Object *object = GetSideObject(side);
 
         if (object != NULL) {
-            Object *other = func_800572CC(1 - side);
+            Object *other = GetSideObject(1 - side);
 
             func_8002CCB4(object, other);
             if (g_time >= 15 && !(g_flags & 0x11C073E0) && other != NULL && object->unk91 != 3) {

@@ -1,11 +1,11 @@
 #include "common.h"
 #include "u_8002F398.h"
 
-s32 D_800DE71C;
+s32 g_animEventCount;
 
-void func_8002F398(s32 value)
+void QueueAnimEvent(s32 value)
 {
-    D_800DFE30[D_800DE71C++] = value;
+    g_animEvents[g_animEventCount++] = value;
 }
 
 /* The frame and the animation of the first part. */
@@ -17,7 +17,7 @@ void func_8002F398(s32 value)
                                : (object)->unkA4.array[0] & 0xFF0)
 
 /* Moves the animations of an object on by its speed (unk84) and starts what waits in the list. */
-void func_8002F3C4(Object *object)
+void AdvanceAnimation(Object *object)
 {
     s32 frame;
     Anim *anim;
@@ -37,8 +37,8 @@ void func_8002F3C4(Object *object)
         }
         for (channel = 0; channel < count; channel++) {
             GET_ANIM_PLACE(object, channel, &frame, &anim);
-            for (i = 0; i < D_800DE71C; i++) {
-                s32 id = D_800DFE30[i];
+            for (i = 0; i < g_animEventCount; i++) {
+                s32 id = g_animEvents[i];
                 Anim *next = ((Anim **)object->unk7C)[id];
 
                 if (next != NULL && ((next->tracks[1][channel].flags & 8) ||
@@ -90,5 +90,5 @@ void func_8002F3C4(Object *object)
             SET_CHANNEL(object, channel, 0xFFF, frame << 12);
         }
     }
-    D_800DE71C = 0;
+    g_animEventCount = 0;
 }

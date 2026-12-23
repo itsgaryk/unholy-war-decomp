@@ -35,7 +35,7 @@ void func_8003427C(void)
     if (object != NULL) {                                                     \
         do {                                                                  \
             next = object->next;                                              \
-            func_80052454(object, &list, NULL);                               \
+            MoveObjectToList(object, &list, NULL);                               \
             func_80051C98(object);                                            \
         } while ((object = next) != NULL);                                    \
         list = NULL;                                                          \
@@ -47,11 +47,11 @@ void func_800342E8(void)
     Object *object;
     Object *next;
 
-    for (object = D_800DE8F0; object != NULL; object = next) {
+    for (object = g_objects; object != NULL; object = next) {
         next = object->next;
         if (!(object->flags & 0x10)) {
             func_80045930(object);
-            func_8005242C(object);
+            UnlinkObject(object);
             func_80051C98(object);
         }
     }
@@ -106,7 +106,7 @@ void func_80034544(void)
         for (i = 0; i < 7; i++) {
             for (emitter = g_world->unk68[i]; emitter != NULL; emitter = (SoundEmitter *)((ObjectNode *)emitter)->unk00) {
                 if ((emitter->unk52 & 0x80) && (u8)emitter->unk53 < 12) {
-                    func_8005A74C(emitter, -1);
+                    TriggerEmitter(emitter, -1);
                 }
             }
         }

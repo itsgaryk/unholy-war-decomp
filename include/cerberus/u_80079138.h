@@ -157,6 +157,6 @@ void HidePowerModel(s32 index);
 void func_80031220(View *view, s32 time);
 void func_8003BCD0(s32 side);
 void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken);
-Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot);
+Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot);
 
 #endif

@@ -237,17 +237,17 @@ void UpdateIntroScreen(void)
         SetImageBank(0, g_imageBank);
         BuildSheets(g_loadingScreen.sheets, 1, 0);
         g_loadingScreen.current = 0;
-        func_8005AFEC(0);
+        StartScreenFade(0);
         g_loadingScreen.time = 0;
     }
     BeginFrame();
     LoadBackground((u32 *)g_backgroundPicture);
     DrawLoadingPrompts(g_cameras);
-    if (D_800DE9BD != 0) {
-        func_8005B010();
+    if (g_fadeFrames != 0) {
+        UpdateFade();
     }
     EndFrame();
-    if (D_800DE9BD == 0) {
+    if (g_fadeFrames == 0) {
         ReadControllers(1);
         if (PRESSED(0) & PAD_CROSS) {
             QueueBankSfx(g_menuSounds, 2);
@@ -264,7 +264,7 @@ void UpdateIntroScreen(void)
                 FadeOutScreen(0);
                 g_flags2 &= ~0x200000;
                 if (g_flags & 0x8000) {
-                    func_8005AFEC(0);
+                    StartScreenFade(0);
                     while (!(s8)IsReadDone()) {
                     }
                     g_backgroundPicture = g_loadedFile + GetFileOffset(0);
@@ -367,10 +367,10 @@ void UpdateBriefingScreen(void)
         D_8011DFC0.from = NULL;
         D_8011DFC0.to = NULL;
         g_flags = (g_flags | 0x10) & ~0x17040;
-        func_8005AFEC(0);
+        StartScreenFade(0);
         g_loadingScreen.time = 0;
     }
-    if (D_800DE9BD == 0) {
+    if (g_fadeFrames == 0) {
         if (PRESSED(0) & PAD_CROSS) {
             QueueBankSfx(g_menuSounds, 2);
             FlushSfxQueue();

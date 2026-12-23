@@ -54,6 +54,6 @@ void func_80021CC8(void);
 void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags);
 
 /* Functions of other areas that no header declares yet. */
-void func_8005B874(void);
+void DrawGameFrame(void);
 
 #endif

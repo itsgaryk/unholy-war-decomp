@@ -17,7 +17,7 @@ void func_8001FC9C(ObjectNode *node);
 void func_8002009C(ObjectNode *parent);
 void func_80020318(Object *object);
 void ReadControllers(s32 a);
-void func_8002F3C4(Object *object);
+void AdvanceAnimation(Object *object);
 void func_80020600(ObjectNode *node, s32 track);
 void func_80020A70(Object *object);
 void func_8002100C(Object *object);

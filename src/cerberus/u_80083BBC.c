@@ -65,14 +65,14 @@ void UpdateSwallower(Object *object)
     Swallower *own = data->unk4C0;
     s8 pressed;
 
-    func_80056108(object, data);
+    UpdateWarriorState(object, data);
     if (object->unk4C != NULL || own->times[data->side->side][8] != 0) {
         data->flags &= ~0xA;
     }
-    func_80056DDC(object, data);
+    UpdateWarriorWeapons(object, data);
     pressed = (u32)data->flags >> 2 & 1;
     if (object->unk91 != 3 && data->unk3F8 == 0) {
-        Object *other = func_800572CC(1 - data->side->side);
+        Object *other = GetSideObject(1 - data->side->side);
 
         if (object->unk4C != NULL) {
             WarriorData *enemy;
@@ -130,7 +130,7 @@ void UpdateSwallower(Object *object)
             }
         } else if (other != NULL && other->unk4C == NULL) {
             if ((own->unk35 == 0 || --own->unk35 == 0) && pressed &&
-                !func_80057278(1 - data->side->side)) {
+                !IsSideDefeated(1 - data->side->side)) {
                 if (data->energy < 250) {
                     data->flags |= 0x80;
                 } else {
@@ -168,7 +168,7 @@ swallow:
             }
         }
     }
-    func_80056C10(object, data);
+    UpdateWarriorEnergy(object, data);
 }
 
 void MoveSwallower(Object *object)
@@ -176,8 +176,8 @@ void MoveSwallower(Object *object)
     WarriorData *data = object->data;
     Swallower *own = data->unk4C0;
 
-    func_80055474(object, data);
-    func_80055C3C(object, data);
+    UpdateWarriorInput(object, data);
+    ReadAttackButtons(object, data);
     if (data->unk3F8 == 0) {
         if (own->times[data->side->side][8] != 0) {
             if (own->times[data->side->side][8] > 0) {
@@ -189,7 +189,7 @@ void MoveSwallower(Object *object)
             if (own->times[data->side->side][8] == 0) {
                 object->velocity.x = object->velocity.y = object->velocity.z = 0;
             } else {
-                Object *other = func_800572CC(1 - data->side->side);
+                Object *other = GetSideObject(1 - data->side->side);
 
                 if (other != NULL) {
                     Vec3 delta;
@@ -234,7 +234,7 @@ void MoveSwallower(Object *object)
                     unk20 = data->mover.move.unk20;
                     data->mover.move.unk14 = data->mover.move.unk18 = unk14 * 8;
                     data->mover.move.unk28 = data->mover.move.unk20 = unk28 * 8;
-                    func_800552C4(object, data);
+                    ApplyInput(object, data);
                     data->mover.move.unk14 = unk14;
                     data->mover.move.unk28 = unk28;
                     data->mover.move.unk18 = unk18;
@@ -245,7 +245,7 @@ void MoveSwallower(Object *object)
             }
         }
     }
-    func_800552C4(object, data);
+    ApplyInput(object, data);
 }
 
 /* What holds the warrior. The match needs the read through a pointer to the member. */
@@ -421,7 +421,7 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, 0);
+            HandleDefaultEvent(object, event, 0);
             D_8011DCB4[data->side->side] = MoveSwallower;
             D_801246DC[data->side->side] = UpdateSwallower;
             own->times[data->side->side][8] = 0;
@@ -465,7 +465,7 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
         }
         break;
     case 3:
-        func_800539F8(object, event, arg);
+        HandleDefaultEvent(object, event, arg);
         LeaveHolder(object, data);
         break;
     case 8:
@@ -504,7 +504,7 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -628,7 +628,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, 0, 0);
+            HandleDefaultEvent(object, 0, 0);
             FillData((u8 *)burrow, 0, sizeof(Chase));
         } else {
             LinkedNode *node = arg;
@@ -678,7 +678,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -764,7 +764,7 @@ s32 func_800869F4(Object *object, WarriorData *data)
                 target = data->opponent;
                 SET_CHASE_STATE(&own->chase, 3, 90 + NextRandom() % 210);
             } else if (data->other != NULL && data->otherDistance <= 0x13FFF &&
-                       func_80059EF4(data->other) == 2 &&
+                       GetPickupSlot(data->other) == 2 &&
                        FixedMul(data->otherDistance, data->otherDistance, 12) < distance) {
                 target = data->other;
             } else if (distance <= 0x18FFF) {
@@ -842,7 +842,7 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, 0, 0);
+            HandleDefaultEvent(object, 0, 0);
             FillData((u8 *)burrow, 0, sizeof(Chase));
             FillData((u8 *)&burrow->others, 0, sizeof(burrow->others));
         } else {
@@ -894,7 +894,7 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }

@@ -78,7 +78,7 @@ s8 RunFrame(void)
     SCRATCHPAD->ticks;
     g_lastFrameTicks = SCRATCHPAD->ticks;
     start = GET_TIME();
-    func_8005B0D4();
+    RunGameTurn();
     g_updateDuration = GET_TIME() - start;
     if (g_flags & 0x40000000) {
         return 0;

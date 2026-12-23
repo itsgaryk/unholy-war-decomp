@@ -11,7 +11,7 @@
 
 Object *D_800DE948;
 
-Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot)
+Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
 {
     Weapon *weapon = slot->weapon;
     Attack *attack;

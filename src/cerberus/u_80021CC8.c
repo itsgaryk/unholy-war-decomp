@@ -134,7 +134,7 @@ void func_80021CC8(void)
     DRAW_LIST(D_800DE928, D_800DE9C8, func_8002100C);
     DRAW_LIST(D_800DE930, D_800DE9CC, func_80020318);
     STACK_FROM_SCRATCHPAD();
-    func_8005B874();
+    DrawGameFrame();
     EndFrame();
 }
 

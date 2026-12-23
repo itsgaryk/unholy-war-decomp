@@ -31,6 +31,6 @@ void func_80043ABC(WeaponSlot *slot, s32 count, Object *object, Object *other);
 void func_800A7FF4(Mover *mover, s32 score);
 s32 func_800A81B0(Mover *mover);
 void func_80036D84(void *object, void *source, s32 (*place)(), ...);
-void func_80052E60(Object *object, Vec3 *to, s32 frames);
+void WarpWarrior(Object *object, Vec3 *to, s32 frames);
 
 #endif

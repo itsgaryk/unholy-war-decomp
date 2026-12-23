@@ -135,9 +135,9 @@ void func_8002FBD4(ObjectChannel *channel, Object *target, s32 always)
             turn = 0;
         }
     }
-    tilt = func_800524D0((s16)tilt, channel->tilt, channel->unk08);
+    tilt = StepAngle((s16)tilt, channel->tilt, channel->unk08);
     LIMIT_TURN(tilt, channel->maxTilt);
-    turn = func_800524D0((s16)turn, channel->turn, channel->unk08);
+    turn = StepAngle((s16)turn, channel->turn, channel->unk08);
     LIMIT_TURN(turn, channel->maxTurn);
     channel->tilt = tilt;
     channel->turn = turn;
@@ -977,13 +977,13 @@ follow:
         moved = !(g_flags & 0x20002000);
         if (g_flags & 2) {
             if (!(s8)func_8003C788(&view->to)) {
-                view->to = func_800572CC(D_800DE94C)->position;
+                view->to = GetSideObject(D_800DE94C)->position;
             }
             if ((s8)IsMapBusy()) {
                 moved = 0;
             }
-        } else if (func_800572CC(D_800DE94C) != NULL) {
-            view->to = func_800572CC(D_800DE94C)->position;
+        } else if (GetSideObject(D_800DE94C) != NULL) {
+            view->to = GetSideObject(D_800DE94C)->position;
         }
         map = (MapView *)func_8003C714(D_800DE94C);
         if (moved) {

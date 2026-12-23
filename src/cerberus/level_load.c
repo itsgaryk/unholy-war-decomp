@@ -114,7 +114,7 @@ s8 UpdateLevelLoad(void)
                 LoadMapAssets();
             } else {
                 LoadSelectAssets();
-                func_80059488();
+                LoadPickups();
             }
             LoadSurfaceEffects();
             func_800433AC();

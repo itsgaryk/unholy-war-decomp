@@ -70,7 +70,7 @@ typedef struct {
 
 /* What an object that watches one of the counters keeps from offset 0xB0. */
 typedef struct {
-    s32 condition; /* for func_8005A444; without one the object shows itself while the test fails */
+    s32 condition; /* for MatchEvents; without one the object shows itself while the test fails */
     s32 change;    /* 0 to set the counter or test for equality, else to add or compare */
     s32 value;
 } CounterTrigger;
@@ -108,7 +108,7 @@ extern SceneData *g_sceneData;
 
 /* Functions of other areas. */
 void func_8003083C(Object *object, s32 direction);
-s8 func_8005A444();
+s8 MatchEvents();
 
 Object *func_80035204(Object *source);
 void func_8009EB70(RotMatrix *matrix, s16 angle);
@@ -122,7 +122,7 @@ void func_80040340(void);
 void func_80046A1C(void);
 void func_80048250(void);
 void func_80059338(void);
-void func_8005944C(void);
+void UnloadFighters(void);
 void SetViewRect(s32 x, s32 y, s32 width, s32 height);
 
 void StopAllSfx(void);

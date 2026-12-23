@@ -57,10 +57,10 @@ typedef struct {
 /* The animation data an object's unk7C points to, and where in it the object is. */
 typedef struct Anim {
     s8 counts[6]; /* of each of tracks; [1] is also that of the words in Object.unkA4.array */
-    u8 flags; /* 0x08: see func_80057334 */
+    u8 flags; /* 0x08: see BindAnimTracks */
     u8 unk07;
     s32 frameCount;
-    KeyTrack *tracks[6]; /* a part names its own in each (func_80057334) */
+    KeyTrack *tracks[6]; /* a part names its own in each (BindAnimTracks) */
 } Anim;
 
 /* A key of a value that follows a curve. */

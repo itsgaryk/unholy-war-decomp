@@ -1,24 +1,24 @@
 #include "common.h"
 #include "u_8004CF94.h"
 
-s32 D_800DE770;
+s32 g_hitPairCount;
 
-void func_8004CF94(s32 first, s32 second)
+void AddHitPair(s32 first, s32 second)
 {
-    if (D_800DE770 < PAIR_LIST_LENGTH) {
-        D_800E01C4[D_800DE770].first = first;
-        D_800E01C4[D_800DE770].second = second;
-        D_800DE770++;
+    if (g_hitPairCount < PAIR_LIST_LENGTH) {
+        g_hitPairs[g_hitPairCount].first = first;
+        g_hitPairs[g_hitPairCount].second = second;
+        g_hitPairCount++;
     }
 }
 
 /* Tests all pairs of objects, and each object and the emitters, for hits. */
-void func_8004CFD8(void)
+void TestHits(void)
 {
     Object *object;
 
-    for (object = D_800DE8F0; object != NULL; object = object->next) {
-        D_800DE770 = 0;
+    for (object = g_objects; object != NULL; object = object->next) {
+        g_hitPairCount = 0;
         if (!(object->flags & 0x2000)) {
             func_8004CAE8(object);
             if (!(object->flags & 0x2000)) {
@@ -121,15 +121,15 @@ void func_8004CFD8(void)
                 }
             }
         }
-        if (D_800DE770 != 0) {
-            Pair *pair = D_800E01C4;
+        if (g_hitPairCount != 0) {
+            Pair *pair = g_hitPairs;
 
             do {
                 if (object->unkA2 >= pair->second && pair->first != 0) {
-                    func_8005A74C((SoundEmitter *)pair->first, 0);
+                    TriggerEmitter((SoundEmitter *)pair->first, 0);
                 }
                 pair++;
-            } while (--D_800DE770 != 0);
+            } while (--g_hitPairCount != 0);
         }
     }
 }

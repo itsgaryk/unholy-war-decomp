@@ -361,10 +361,10 @@ void UpdateDasher(Object *object)
     WarriorData *data = object->data;
     Dasher *own = data->unk4C0;
 
-    func_80056108(object, data);
+    UpdateWarriorState(object, data);
     if (data->unk3F8 == 0) {
         if (own->state == 0) {
-            func_80056DDC(object, data);
+            UpdateWarriorWeapons(object, data);
             if (data->unk474[2] != NULL) {
                 own->object = data->unk474[2];
                 own->state = 1;
@@ -386,7 +386,7 @@ void UpdateDasher(Object *object)
             own->state = 0;
         }
     }
-    func_80056C10(object, data);
+    UpdateWarriorEnergy(object, data);
 }
 
 s32 ThinkDasher(Object *object, WarriorData *data)
@@ -513,7 +513,7 @@ s32 HandleDasherEvent(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, 0);
+            HandleDefaultEvent(object, event, 0);
             D_801246DC[data->side->side] = UpdateDasher;
             FillData((u8 *)own, 0, sizeof(Chase));
         } else {
@@ -526,7 +526,7 @@ s32 HandleDasherEvent(Object *object, s32 event, void *arg)
         break;
     case 3:
     case 5:
-        func_800539F8(object, event, arg);
+        HandleDefaultEvent(object, event, arg);
         if (own->state == 1) {
             data->unk3D6 = 0;
             data->flags &= ~0x100;
@@ -545,7 +545,7 @@ s32 HandleDasherEvent(Object *object, s32 event, void *arg)
         if (own->state == 2) {
             return 0xFFFF000E;
         }
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     case 18:
         if (arg != NULL) {
             s32 sector;
@@ -562,7 +562,7 @@ s32 HandleDasherEvent(Object *object, s32 event, void *arg)
     case 19:
         break;
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -606,17 +606,17 @@ void UpdateCharger(Object *object)
         WarriorData *data = object->data;
         Charger *own;
 
-        func_80056108(object, data);
-        func_80056DDC(object, data);
+        UpdateWarriorState(object, data);
+        UpdateWarriorWeapons(object, data);
         own = data->unk4C0;
         if (object->unk91 == 3 || data->unk3F8 != 0) {
             if (!(data->flags & 0x40000)) {
                 StopCharge(object, data, own, 1);
             }
-            func_80056C10(object, data);
+            UpdateWarriorEnergy(object, data);
         } else if (own->flags & CHARGE_FULL) {
             data->mover.input |= 0xF000;
-            func_80056C10(object, data);
+            UpdateWarriorEnergy(object, data);
             if (!(g_time & 3)) {
                 Object *trail = func_80035204(own->models[1]);
 
@@ -627,7 +627,7 @@ void UpdateCharger(Object *object)
                 }
             }
         } else {
-            func_80056C10(object, data);
+            UpdateWarriorEnergy(object, data);
             if (own->flags & CHARGE_STARTED) {
                 s32 i = 1 << ((object->unk84 >> 7) - 1);
 
@@ -658,11 +658,11 @@ void ChargeUp(Object *object)
 {
     WarriorData *data = object->data;
 
-    func_80055474(object, data);
+    UpdateWarriorInput(object, data);
     if (data->unk3F8 == 0) {
         Charger *own = data->unk4C0;
 
-        func_80055C3C(object, data);
+        ReadAttackButtons(object, data);
         if ((data->flags & 4) && (own->flags & CHARGE_READY)) {
             if (!(own->flags & CHARGE_FULL)) {
                 s32 level;
@@ -686,8 +686,8 @@ void ChargeUp(Object *object)
                 if (data->mover.input & 0xF000) {
                     Vec3 direction;
 
-                    func_80054F5C(&direction, data->mover.input);
-                    func_800525D4(object, &direction, data->mover.unk12);
+                    ButtonsToDirection(&direction, data->mover.input);
+                    FaceVelocity(object, &direction, data->mover.unk12);
                 }
                 data->mover.input &= ~(D_800DE6BC[3] | 0xF000);
                 if (own->time >= 15) {
@@ -702,33 +702,33 @@ void ChargeUp(Object *object)
                 if (data->energy >= 15) {
                     data->energy -= 15;
                     if (data->mover.input & 0xF000) {
-                        func_80054F5C(&object->velocity, data->mover.input);
+                        ButtonsToDirection(&object->velocity, data->mover.input);
                     }
-                    func_800525D4(object, &object->velocity, data->mover.unk12);
+                    FaceVelocity(object, &object->velocity, data->mover.unk12);
                     object->velocity.x = -FixedMul(data->mover.move.unk14 * 3,
                                                    Sine(object->heading) >> 2, 12);
                     object->velocity.z = -FixedMul(data->mover.move.unk14 * 3,
                                                    Sine(0x400 - object->heading) >> 2, 12);
                     data->mover.input |= 0xF000;
                     data->mover.input &= ~D_800DE6BC[3];
-                    func_800552C4(object, data);
+                    ApplyInput(object, data);
                     data->flags |= 0x40000;
                 } else {
                     StopCharge(object, data, own, 0);
                     data->mover.input = 0;
-                    func_800552C4(object, data);
+                    ApplyInput(object, data);
                     data->flags |= 0x80;
                 }
             } else {
                 data->mover.input = ~D_800DE6BC[3];
-                func_800552C4(object, data);
+                ApplyInput(object, data);
             }
             data->flags &= ~0xE;
             return;
         }
         StopCharge(object, data, own, !(data->flags & 4));
     }
-    func_800552C4(object, data);
+    ApplyInput(object, data);
 }
 
 /* Whether a charge would get to a target: sets the flag that makes func_80024AB8 only ask. */
@@ -781,7 +781,7 @@ s32 ThinkCharger(Object *object, WarriorData *data)
             /* fall through */
         case 0:
             if (target == NULL) {
-                if (data->other != NULL && func_80059EF4(data->other) != 5) {
+                if (data->other != NULL && GetPickupSlot(data->other) != 5) {
                     SET_CHASE(&own->chase, 4, 0, target = data->other, 0);
                 } else if (busy != 0 || (data->energy < data->side->maxEnergy >> 2 &&
                                          own->chase.nodes.count != 0)) {
@@ -927,7 +927,7 @@ end:
              (delta.x == target->position.x - object->position.x &&
               delta.z == target->position.z - object->position.z) ||
              FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) > 0xE1000) &&
-            (!(buttons & 0xF000) || IS_SAME_WAY(object->heading, func_80054F5C(&delta, buttons)))) {
+            (!(buttons & 0xF000) || IS_SAME_WAY(object->heading, ButtonsToDirection(&delta, buttons)))) {
             buttons |= D_800DE6BC[1];
         }
         if (HAS_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
@@ -989,7 +989,7 @@ s32 HandleChargerEvent(Object *object, s32 event, void *arg)
     case 4:
     case 5:
     case 9:
-        func_800539F8(object, event, arg);
+        HandleDefaultEvent(object, event, arg);
         StopCharge(object, data, own, 1);
         break;
     case 8: {
@@ -1011,7 +1011,7 @@ s32 HandleChargerEvent(Object *object, s32 event, void *arg)
         }
         break;
     case 11: {
-        s32 buttons = func_800539F8(object, event, arg);
+        s32 buttons = HandleDefaultEvent(object, event, arg);
 
         if (own->flags & CHARGE_FULL) {
             buttons &= ~D_800DE6BC[3];
@@ -1065,7 +1065,7 @@ s32 HandleChargerEvent(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -1288,7 +1288,7 @@ s32 HandleShrinkerEvent(Object *object, s32 event, void *arg)
         break;
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, 0);
+            HandleDefaultEvent(object, event, 0);
             D_801246DC[data->side->side] = UpdateShrinker;
             own->log.place = data->side->side != 1 ? 2 : 0;
             own->log.yOffset = 2;
@@ -1361,7 +1361,7 @@ s32 HandleShrinkerEvent(Object *object, s32 event, void *arg)
                     taken = piece->health;
                 }
                 value = ((piece->maxHealth - (piece->health - taken)) << 12) / piece->maxHealth *
-                            D_800DE8EC[piece->character].unk3E * 3 >>
+                            g_characters[piece->character].unk3E * 3 >>
                         1;
                 self = mover->unit;
                 taken += self->health;
@@ -1371,7 +1371,7 @@ s32 HandleShrinkerEvent(Object *object, s32 event, void *arg)
                 taken -= self->health;
                 if (taken != 0) {
                     value += (taken << 12) / self->maxHealth *
-                             D_800DE8EC[self->character].unk3E;
+                             g_characters[self->character].unk3E;
                 }
                 func_800A7FF4(mover, value);
             }
@@ -1379,7 +1379,7 @@ s32 HandleShrinkerEvent(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -1388,10 +1388,10 @@ void UpdateShrinker(Object *object)
 {
     WarriorData *data = object->data;
 
-    func_80056108(object, data);
-    func_80056DDC(object, data);
+    UpdateWarriorState(object, data);
+    UpdateWarriorWeapons(object, data);
     UpdateShrinks(data);
-    func_80056C10(object, data);
+    UpdateWarriorEnergy(object, data);
 }
 
 s32 func_80068F90(Object *object, Object *other)
@@ -1623,7 +1623,7 @@ s32 HandleHopperEvent(Object *object, s32 event, void *arg)
         func_800401DC(own->log.sheets, 5);
         break;
     case 6: {
-        s32 result = func_800539F8(object, event, arg);
+        s32 result = HandleDefaultEvent(object, event, arg);
 
         if ((result & 0xFFFF) == 8 && own->hover < HOVER_RISE) {
             result = 0xFFFF000C;
@@ -1632,7 +1632,7 @@ s32 HandleHopperEvent(Object *object, s32 event, void *arg)
     }
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, 0);
+            HandleDefaultEvent(object, event, 0);
             data->side->flags |= 0x20;
             own->log.place = data->side->side != 1 ? 2 : 0;
             own->log.yOffset = -1;
@@ -1658,19 +1658,19 @@ s32 HandleHopperEvent(Object *object, s32 event, void *arg)
                 delta.y = found[0]->position.y - object->position.y;
                 delta.z = found[0]->position.z - object->position.z;
                 if (func_8003524C(delta.x, delta.y, delta.z) < 0x32000) {
-                    func_800525D4(object, &delta, data->mover.unk12);
+                    FaceVelocity(object, &delta, data->mover.unk12);
                     return 0;
                 }
             }
         }
         break;
     case 3:
-        func_800539F8(object, event, arg);
+        HandleDefaultEvent(object, event, arg);
         data->side->flags &= ~0x20;
         break;
     case 11: {
         s8 held = data->flags & 1;
-        s32 buttons = func_800539F8(object, event, arg);
+        s32 buttons = HandleDefaultEvent(object, event, arg);
 
         if (g_flags & 2) {
             return buttons;
@@ -1811,7 +1811,7 @@ s32 HandleHopperEvent(Object *object, s32 event, void *arg)
                         value -= piece->health >> 1;
                     }
                     value = ((piece->maxHealth - value) << 12) / piece->maxHealth *
-                                D_800DE8EC[piece->character].unk3E >>
+                                g_characters[piece->character].unk3E >>
                             1;
                     if (mover->unk16 & 8) {
                         value *= 2;
@@ -1823,7 +1823,7 @@ s32 HandleHopperEvent(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -1833,10 +1833,10 @@ void UpdateCarrier(Object *object)
     WarriorData *data = object->data;
     Carrier *own = data->unk4C0;
 
-    func_80056108(object, data);
+    UpdateWarriorState(object, data);
     if (data->unk3F8 == 0) {
         if (own->state == 0) {
-            func_80056DDC(object, data);
+            UpdateWarriorWeapons(object, data);
             if (data->unk474[1] != NULL) {
                 own->object = data->unk474[1];
                 own->state = 1;
@@ -1859,7 +1859,7 @@ void UpdateCarrier(Object *object)
             own->state = 0;
         }
     }
-    func_80056C10(object, data);
+    UpdateWarriorEnergy(object, data);
 }
 
 s32 ThinkCarrier(Object *object, WarriorData *data)
@@ -2017,7 +2017,7 @@ s32 HandleCarrierEvent(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, 0);
+            HandleDefaultEvent(object, event, 0);
             D_801246DC[data->side->side] = UpdateCarrier;
             FillData((u8 *)own, 0, sizeof(Chase));
             FillData((u8 *)&own->others, 0, sizeof(own->others));
@@ -2033,7 +2033,7 @@ s32 HandleCarrierEvent(Object *object, s32 event, void *arg)
         break;
     case 3:
     case 5:
-        func_800539F8(object, event, arg);
+        HandleDefaultEvent(object, event, arg);
         if (own->state == 1) {
             data->unk3D6 = 0;
             data->flags &= ~0x100;
@@ -2052,7 +2052,7 @@ s32 HandleCarrierEvent(Object *object, s32 event, void *arg)
         if (own->state == 2) {
             return 0xFFFF000E;
         }
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     case 18:
         if (arg != NULL) {
             s32 sector;
@@ -2094,7 +2094,7 @@ s32 HandleCarrierEvent(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }

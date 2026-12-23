@@ -19,7 +19,7 @@ typedef struct {
 typedef struct {
     s16 unk00;
     s16 heading;
-    s16 unk04; /* taken off the heading where the pad is read (func_80054F5C) */
+    s16 unk04; /* taken off the heading where the pad is read (ButtonsToDirection) */
     s16 unk06;
     s32 screen; /* the distance for gte_SetGeomScreen */
     Vec3 from;  /* x alone is the distance, in a view that moves to another place */
@@ -55,7 +55,7 @@ typedef struct {
     u32 range; /* how far it sees from the front plane */
     s32 unkB8;
     u8 unkBC[0x10];
-    void (*unkCC)(void *window); /* called each frame by func_8005B874, */
+    void (*unkCC)(void *window); /* called each frame by DrawGameFrame, */
     void (*unkD0)(void *window); /* this one first */
 } Camera;
 

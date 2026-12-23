@@ -9,10 +9,10 @@
 
 #define FADE_STEPS 15
 
-extern u8 D_800DE9BD; /* steps left of the fade */
-extern s16 D_800DE9BE;
+extern u8 g_fadeFrames; /* steps left of the fade */
+extern s16 g_fadeLevel;
 extern s32 g_fadeColor; /* colour faded to, 0 for none */
-extern s32 D_800E03F4[];
+extern s32 g_events[];
 
 /* Functions of other areas that no header declares yet. */
 void UpdateFightFrame(void);
@@ -25,13 +25,13 @@ void func_80033848(void);
 void func_80021CC8(void);
 void UpdateLoadGameScreen(void);
 
-void func_8005A21C(Object *object);
+void UpdatePickup(Object *object);
 s32 func_8005A2F0(s32 unused, Object *object);
-void func_8005A328(s32 a, s32 b, s32 c);
-s32 func_8005A37C(u32 first, u32 second);
-void func_8005A864(void);
-void func_8005AFEC(s32 colour);
-void func_8005B010(void);
+void PostEvent(s32 a, s32 b, s32 c);
+s32 TwoCharId(u32 first, u32 second);
+void UpdateEmitters(void);
+void StartScreenFade(s32 colour);
+void UpdateFade(void);
 void func_8005BA58(void);
 void func_8005BAC0(void);
 
@@ -49,14 +49,14 @@ typedef struct SoundEmitter {
     u8 flags;
     u8 unk52;
     s8 unk53;
-    s16 unk54; /* sizes of a box around position (func_80059800) */
+    s16 unk54; /* sizes of a box around position (PickEmitterPoint) */
     s16 unk56;
     s16 unk58;
     s16 unk5A; /* 5 bits below the unit of positions */
     u32 unk5C;
     u32 sound; /* 12 bits: index of the sample */
     s32 voice; /* the low byte: 0xFF for none */
-    struct SoundEmitter *next; /* in D_800DE780, or NOT_LISTED */
+    struct SoundEmitter *next; /* in g_activeEmitters, or NOT_LISTED */
 } SoundEmitter;
 
 #define NOT_LISTED ((SoundEmitter *)-1)
@@ -80,16 +80,16 @@ static __inline__ SfxSample *SoundSample(SoundEmitter *emitter)
 extern u8 D_800DDCF4[];
 extern s16 g_levelId;
 extern SfxBank *g_selectSounds;
-extern s8 D_800DE8C4;    /* entries in D_8011DCC4 */
-extern s32 D_8011DCC4[]; /* ids of sounds to play? (func_8005A098) */
+extern s8 g_pendingEventCount;    /* entries in g_pendingEvents */
+extern s32 g_pendingEvents[]; /* ids of sounds to play? (CollectPickup) */
 
-void func_8005A4E4(SoundEmitter *emitter);
-void func_8005A5A4(SoundEmitter *emitter);
+void PlayEmitterSound(SoundEmitter *emitter);
+void StopEmitterSound(SoundEmitter *emitter);
 void func_8005A640(void);
-void func_8005A74C(SoundEmitter *emitter, s32 time);
+void TriggerEmitter(SoundEmitter *emitter, s32 time);
 
-void func_8005B718(void);
+void DrawLevelTitle(void);
 
-extern u8 D_800DE9BC;
+extern u8 g_fadeState;
 
 #endif
