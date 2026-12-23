@@ -15,8 +15,8 @@ typedef struct {
     u8 unk2E[2];
     Vec3 target;
     u8 unk3C[0x28];
-    s32 unk64;
-    u8 unk68[0x2C];
+    Vec3 unk64;
+    u8 unk70[0x24];
     s32 unk94;
     u8 unk98[0x2A];
     u8 unkC2;

@@ -127,6 +127,13 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - A store to a local whose address is taken stays before a load through a pointer to a plain value,
   but not before a load of a struct member: the original read the member through its own pointer.
 - `break` with a store inside a `do { } while` loop keeps byte loads from moving out of the loop.
+- A run of direct accesses (`lui`, then `lb sym`) between ones through a register: that part was an
+  inline function, even one as small as `*count += change`.
+- `extern T name[]`, used as `name[0]`, is loaded again after each store and mixes direct and register
+  addresses. A bit test with `sllv` and `and`, not `srav` and `andi 1`, has an unsigned mask.
+- `if (!(flag = f() == 7) || ...)` with an `s8` flag keeps a register of its own for the test.
+- Compare the branch targets first: a store that belongs inside the `if` looks like a scheduling
+  difference.
 - Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
   Run `make` after a rename.
 

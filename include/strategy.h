@@ -71,6 +71,8 @@ typedef struct {
         (to)[1] = cell_->faces[1];                                            \
     } while (0)
 
+#define SAME_CELL(a, b) ((a)->x == (b)->x && (a)->y == (b)->y)
+
 /* Who holds a cell. */
 typedef struct {
     s8 side; /* 0 or 1, anything else for nobody */
@@ -201,7 +203,8 @@ typedef struct {
 /* What a character is worth as a piece: an array at D_800DE980, indexed by TeamUnit.character. */
 typedef struct {
     s16 power;
-    u8 unk02[4];
+    u8 unk02[2];
+    s16 distance; /* of the camera from its model, 0x1000 for the usual (func_8006CC2C) */
     s16 unk06; /* may enter terrain with effect 7 (func_8003FB30) */
     PowerCost special;
     TerrainRule terrain[16]; /* by MapCell.terrain */
@@ -256,7 +259,11 @@ typedef struct {
     s8 unk0A;
     s8 unk0B;
     s32 unk0C;
-    s32 unk10;
+    Vec3 *unk10;
+    u8 unk14[8];
+    s32 unk1C;
+    u8 unk20[0x90]; /* D_8011BE7C to D_8011BEEC: not known yet whether they are members too */
+    TeamUnit *unit; /* also D_8011BF0C, which most functions name by itself */
 } TurnState;
 
 extern TurnState D_8011BE5C;
