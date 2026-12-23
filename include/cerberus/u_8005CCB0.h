@@ -65,7 +65,9 @@ extern u8 D_80123DD8[]; /* counters, 0 to 99 */
 
 /* What a scene keeps loaded. */
 typedef struct {
-    s32 unk0;
+    u8 unk0[2];
+    s8 musicFile;
+    s8 musicChannel;
     struct {
         s16 period; /* frames between two spawns, less one */
         s16 unk2;

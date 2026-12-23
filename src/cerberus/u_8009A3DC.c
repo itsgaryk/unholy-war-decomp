@@ -700,11 +700,32 @@ void func_8009B4E0(LoadedBank *bank, s32 base, s32 kind)
     }
 }
 
-#define RELOCATE(member, base)                          \
-    do {                                                \
-        if ((member) != 0) {                            \
-            (member) = (base) + (member);               \
-        }                                               \
+#define RELOCATE(member, base)              \
+    if ((member) != 0) {                    \
+        (member) = (base) + (member);       \
+    }
+
+/* What every kind of node starts with. */
+#define RELOCATE_LINKS(node, base)          \
+    RELOCATE((node)->next, base)            \
+    RELOCATE((node)->unk04, base)           \
+    RELOCATE((node)->child, base)
+
+#define RELOCATE_OBJECT(object, base)       \
+    do {                                    \
+        RELOCATE((object)->unk00, base)     \
+        RELOCATE((object)->unk04, base)     \
+        RELOCATE((object)->children, base)  \
+        RELOCATE((object)->unk5C, base)     \
+    } while (0)
+
+#define SET_IDENTITY(matrix)                    \
+    do {                                        \
+        *(s32 *)&(matrix)->m[0][0] = 0x1000;    \
+        *(s32 *)&(matrix)->m[1][1] = 0x1000;    \
+        *(s32 *)&(matrix)->m[0][2] = 0;         \
+        *(s32 *)&(matrix)->m[2][0] = 0;         \
+        (matrix)->m[2][2] = 0x1000;             \
     } while (0)
 
 /* Turns the offsets of an object in a package into addresses. */
@@ -722,10 +743,7 @@ void func_8009BA04(PackedObject *object, Package *package, ImageBank *bank)
     s32 channels;
     s32 sprites;
 
-    RELOCATE(object->unk00, package->base);
-    RELOCATE(object->unk04, package->base);
-    RELOCATE(object->children, package->base);
-    RELOCATE(object->unk5C, package->base);
+    RELOCATE_OBJECT(object, package->base);
     if (object->sprites != 0) {
         object->sprites = package->base + object->sprites;
         if ((object->flags & 0x12) != 0x10) {
@@ -792,4 +810,142 @@ void func_8009BA04(PackedObject *object, Package *package, ImageBank *bank)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009BCDC);
+/* Turns the offsets of a loaded level into addresses, those of its objects included. */
+void func_8009BCDC(Package *package, ImageBank *bank)
+{
+    PackedLevel *level;
+    PackedSector *sector;
+    PackedObject *object;
+    PackedGround *ground;
+    PackedItem *box;
+    PackedItem *image;
+    PackedEmitter *emitter;
+    PackedSprite *sprite;
+    PackedPath *path;
+    s32 *entry;
+    s32 address; /* what the entries count from, then an item of a list */
+    s32 i;
+    s32 j;
+
+    package->x = package->y = package->z = 0;
+    SET_IDENTITY(&package->rotation);
+    RELOCATE(package->child, package->base);
+    RELOCATE(package->objects, package->base);
+    RELOCATE(package->ground, package->base);
+    for (i = 0; i < 7; i++) {
+        RELOCATE(package->emitters[i], package->base);
+    }
+    RELOCATE(package->boxes, package->base);
+    RELOCATE(package->images, package->base);
+    RELOCATE(package->unk8C, package->base);
+    RELOCATE(package->unk90, package->base);
+    RELOCATE(package->unk94, package->base);
+    RELOCATE(package->unk98, package->base);
+    if (package->level != 0) {
+        package->level = package->base + package->level;
+        level = (PackedLevel *)package->level;
+        if (level->heads != 0) {
+            level->heads = package->base + level->heads;
+            if (level->middles != 0) {
+                level->middles = package->base + level->middles;
+                i = level->middleCount;
+                address = level->heads + level->headCount * 16;
+                entry = (s32 *)level->middles;
+                do {
+                    *entry = address + *entry * 2;
+                    entry++;
+                } while (--i != 0);
+            }
+            if (level->lasts != 0) {
+                level->lasts = package->base + level->lasts;
+                i = level->lastCount;
+                address = level->middles + level->middleCount * 4;
+                entry = (s32 *)level->lasts;
+                do {
+                    *entry = address + *entry * 2;
+                    entry++;
+                } while (--i != 0);
+            }
+        }
+        sector = level->sectors;
+        i = level->count;
+        do {
+            sector->unk04 = package->base + sector->unk04;
+            sector->unk08 = package->base + sector->unk08;
+            sector->unk0C = package->base + sector->unk0C;
+            sector->unk10 = package->base + sector->unk10;
+            sector++;
+        } while (--i != 0);
+        RELOCATE(level->unk04, package->base);
+        RELOCATE(level->unk08, package->base);
+    }
+    package->unk9C = 0;
+    object = (PackedObject *)package->objects;
+    while (object != NULL) {
+        func_8009BA04(object, package, bank);
+        object = (PackedObject *)object->unk00;
+    }
+    ground = (PackedGround *)package->ground;
+    while (ground != NULL) {
+        RELOCATE_LINKS(ground, package->base);
+        RELOCATE(ground->unk5C, package->base);
+        if (ground->sprites != 0) {
+            ground->sprites = package->base + ground->sprites;
+            if (ground->unk56 > 0 && (ground->flags & 0x12) != 0x10) {
+                sprite = (PackedSprite *)ground->sprites;
+                j = ground->spriteCount;
+                do {
+                    sprite->sheet = bank->unk1C + sprite->sheet * 0x18;
+                    sprite++;
+                } while (--j != 0);
+            }
+        }
+        RELOCATE(ground->unk60, package->base);
+        ground = (PackedGround *)ground->next;
+    }
+    box = (PackedItem *)package->boxes;
+    while (box != NULL) {
+        RELOCATE_LINKS(box, package->base);
+        box = (PackedItem *)box->next;
+    }
+    for (j = 0; j < 7; j++) {
+        emitter = (PackedEmitter *)package->emitters[j];
+        while (emitter != NULL) {
+            RELOCATE_LINKS(emitter, package->base);
+            if (emitter->kind == 15 || emitter->kind == 25) {
+                RELOCATE(emitter->unk5C, package->base);
+                RELOCATE(emitter->unk68, package->base);
+            }
+            emitter = (PackedEmitter *)emitter->next;
+        }
+    }
+    image = (PackedItem *)package->images;
+    while (image != NULL) {
+        image->image = bank->unk1C + image->image * 0x18;
+        RELOCATE(image->unk58, package->base);
+        RELOCATE_LINKS(image, package->base);
+        if (image->flags & 0x8000) {
+            if (image->path != -1) {
+                image->path = package->base + image->path;
+                path = (PackedPath *)image->path;
+                RELOCATE(path->data, package->base);
+            }
+        }
+        image = (PackedItem *)image->next;
+    }
+    address = package->unk8C;
+    while (address != 0) {
+        RELOCATE_LINKS((PackedItem *)address, package->base);
+        address = ((PackedItem *)address)->next;
+    }
+    address = package->unk94;
+    while (address != 0) {
+        RELOCATE_LINKS((PackedItem *)address, package->base);
+        address = ((PackedItem *)address)->next;
+    }
+    address = package->unk90;
+    while (address != 0) {
+        RELOCATE_LINKS((PackedItem *)address, package->base);
+        address = ((PackedItem *)address)->next;
+    }
+}
