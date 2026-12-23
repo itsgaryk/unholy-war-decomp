@@ -353,7 +353,8 @@ s32 func_8009F800(void)
     return ++SCRATCHPAD->ticks;
 }
 
-/* A corner of a face that is cut into four: like an SVECTOR, with texture coordinates in the pad. */
+/* A corner of a face that is cut into four: like an SVECTOR, with texture coordinates in the
+ * pad. */
 typedef struct {
     s16 x;
     s16 y;
@@ -378,7 +379,8 @@ typedef union {
 
 #define MAX_SPLITS 6
 
-/* The macros in a do-while were loops in the original too: no instruction moves into or out of them. */
+/* The macros in a do-while were loops in the original too: no instruction moves into or out of
+ * them. */
 /* The point halfway between two corners. */
 #define SET_HALFWAY(to, a, b)              \
     (to)->x = ((a)->x + (b)->x) >> 1;      \
@@ -496,7 +498,8 @@ typedef union {
         END_PACKET(packet, 12);                                                                    \
     } while (0)
 
-/* Cuts a face into quarters and draws them: for a face with a texture and a colour at each corner. */
+/* Cuts a face into quarters and draws them: for a face with a texture and a colour at each
+ * corner. */
 void func_8009F828(SplitCorner *from, u32 *colors, ScreenPoint *points)
 {
     SplitCorner corners[4];
@@ -654,7 +657,8 @@ void func_800A0CFC(SplitCorner *from, u32 *colors, ScreenPoint *points)
         END_PACKET(packet, 8);                                                                     \
     } while (0)
 
-/* Cuts a face into quarters and draws them: the same with a colour at each corner, without a texture. */
+/* Cuts a face into quarters and draws them: the same with a colour at each corner, without a
+ * texture. */
 void func_800A2018(SplitCorner *from, u32 *colors, ScreenPoint *points)
 {
     SplitCorner corners[4];
@@ -797,7 +801,8 @@ void func_800A32C4(SplitCorner *from, u32 *colors, ScreenPoint *points)
 #define SPLIT_POINTS ((ScreenPoint *)SPLIT_CORNERS - 4)
 #define FACE_CORNER(i) (*(SplitCorner *)&((ModelVertex **)SCRATCHPAD->corners)[i]->position)
 
-/* The colour of a corner of a packet without the code, and its texture coordinates as one number. */
+/* The colour of a corner of a packet without the code, and its texture coordinates as one
+ * number. */
 #define PACKET_COLOR(r) (*(u32 *)&(r) & 0xFFFFFF)
 #define PACKET_UV(u) (*(u16 *)&(u))
 
@@ -827,8 +832,8 @@ void func_800A32C4(SplitCorner *from, u32 *colors, ScreenPoint *points)
         SCRATCHPAD->done = 1;                                             \
     }
 
-/* Looks at the packet that was made last, for a face near the camera. Cuts the face into smaller ones
- * if a corner is too near or if it is too large for the hardware. */
+/* Looks at the packet that was made last, for a face near the camera. Cuts the face into smaller
+ * ones if a corner is too near or if it is too large for the hardware. */
 void func_800A43B8(void)
 {
     SCRATCHPAD->done = 0;
@@ -1085,8 +1090,8 @@ s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
     return total;
 }
 
-/* What a cell is to a side: 0x04 held by it, 0x10 held by the other, 0x08 its home, 0x20 the home of
- * the other, 0x80 next to its home, 0x40 a source of income. */
+/* What a cell is to a side: 0x04 held by it, 0x10 held by the other, 0x08 its home, 0x20 the home
+ * of the other, 0x80 next to its home, 0x40 a source of income. */
 s32 func_800A5CB4(s32 side, MapPos *pos)
 {
     MapPos home;
@@ -1201,8 +1206,8 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
     }
     for (side = 0; side < 2; side++) {
         D_8011DCF4[side][0].unit = -1;
-        /* BUG: only the first TEAM_UNITS pieces have steps. The others read the next side's, or what
-         * comes after the cell. */
+        /* BUG: only the first TEAM_UNITS pieces have steps. The others read the next side's, or
+         * what comes after the cell. */
         for (i = 0, unit = D_8011C5B4[side].units; i < TEAM_SLOTS; i++, unit++) {
             if (unit->health > 0 && unit->object != NULL) {
                 time = cell->steps[side][i] << 12;

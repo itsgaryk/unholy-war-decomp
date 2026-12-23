@@ -15,11 +15,12 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
 s16 func_8002BB58(Vec3 *direction, s32 *buttons);
 
 /* A step on the way that the computer player walks. */
-typedef struct {
+typedef struct PathStep {
     Vec3 position;
     u8 flags;
     u8 sector;
-    u16 count; /* of the first one: how many there are */
+    u16 count; /* of the first one: how many there are. In Level.nodes: the side of the way that the
+                * corner is on, 0 or 1 */
 } PathStep;
 
 extern PathStep D_800DF7F0[];
@@ -157,9 +158,10 @@ typedef struct LinkedNode {
     u8 unk04[0x30];
     Vec3 position;
     u8 unk40[0x1D];
-    u8 unk5D;
-    u8 unk5E;
-    u8 unk5F[9];
+    u8 unk5D; /* the least answer to GET_ANSWER of an object that can use it */
+    u8 unk5E; /* its sector */
+    struct LinkedNode *partner; /* where one comes out that goes there */
+    u8 unk64[4];
     struct LinkedNode *next;
 } LinkedNode;
 

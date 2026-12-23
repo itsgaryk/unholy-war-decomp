@@ -137,18 +137,6 @@ void func_80021CC8(void)
     func_800993E4();
 }
 
-/* VEC_SUB without the loop. */
-#define VEC_SUB_PLAIN(to, a, b)                                               \
-    {                                                                         \
-        (to)->x = (a)->x - (b)->x;                                            \
-        (to)->y = (a)->y - (b)->y;                                            \
-        (to)->z = (a)->z - (b)->z;                                            \
-    }
-#define CROSS_XZ(a, b) (FixedMul((a)->x, (b)->z, 12) - FixedMul((a)->z, (b)->x, 12))
-#define SQUARE_XZ(v) (FixedMul((v)->x, (v)->x, 12) + FixedMul((v)->z, (v)->z, 12))
-#define LENGTH_XZ(v)                                                          \
-    (SQUARE_XZ(v) < 0 ? SquareRoot12((u32)SQUARE_XZ(v) >> 2) << 1 : SquareRoot12(SQUARE_XZ(v)))
-
 /* Moves the end of a path, and notes what it comes past on the way. */
 void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
 {
@@ -173,13 +161,13 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
         found = 0;
         if (D_800DF010[i].kind < 0) {
             found = STEP_END;
-        } else if (D_800DF010[i].unk04 != NULL) {
+        } else if (D_800DF010[i].passage != NULL) {
             if (D_800DF010[i].kind > 0) {
                 found = STEP_SECTOR;
-                if (D_800DF010[i].unk04->sector != 0xFF) {
+                if (D_800DF010[i].passage->sectors[0] != 0xFF) {
                     found |= STEP_LAST;
                 }
-            } else if ((D_800DE988->level->sectors + D_800DF010[i].unk04->sector)->flags & 6) {
+            } else if ((D_800DE988->level->sectors + D_800DF010[i].passage->sectors[0])->flags & 6) {
                 found = STEP_SECTOR;
             }
         }
@@ -224,7 +212,7 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
             if (found && flags) {
                 D_800DE9D0[tracer->count].flags = found;
                 if (D_800DF010[i].kind == 0) {
-                    D_800DE9D0[tracer->count].sector = D_800DF010[i].unk04->sector;
+                    D_800DE9D0[tracer->count].sector = D_800DF010[i].passage->sectors[0];
                 } else {
                     D_800DE9D0[tracer->count].sector = D_800DF010[i].sector;
                 }
@@ -252,13 +240,13 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
     } else {
         if (D_800DF010[last].kind < 0) {
             flags |= STEP_END;
-        } else if (D_800DF010[last].unk04 != NULL) {
+        } else if (D_800DF010[last].passage != NULL) {
             if (D_800DF010[last].kind > 0) {
                 flags |= STEP_SECTOR;
-                if (D_800DF010[last].unk04->sector != 0xFF) {
+                if (D_800DF010[last].passage->sectors[0] != 0xFF) {
                     flags |= STEP_LAST;
                 }
-            } else if ((D_800DE988->level->sectors + D_800DF010[last].unk04->sector)->flags & 6) {
+            } else if ((D_800DE988->level->sectors + D_800DF010[last].passage->sectors[0])->flags & 6) {
                 flags |= STEP_SECTOR;
             }
         }
