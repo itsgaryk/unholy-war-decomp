@@ -951,7 +951,7 @@ s32 TakeComputerButtons(s32 side)
     return buttons;
 }
 
-void InitSpu(void)
+void SpuInit(void)
 {
     _SpuInit(0);
 }

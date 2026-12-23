@@ -107,6 +107,7 @@ s8 RunTitleScreen(void)
     s32 frames;
     s8 choice;
     u32 now;
+    s32 header;
     s32 level;
 
     LoadSavedGame(1);
@@ -136,8 +137,8 @@ s8 RunTitleScreen(void)
         }
     }
     SetSoundBankSlot(7);
-    OpenMusic((s32)g_fileData + GetFileOffset(g_nextFile++),
-                  (s32)g_fileData + GetFileOffset(g_nextFile++), 0, &g_titleMusic);
+    header = (s32)g_fileData + GetFileOffset(g_nextFile++);
+    OpenMusic(header, (s32)g_fileData + GetFileOffset(g_nextFile++), 0, &g_titleMusic);
     FORGET_MUSIC();
     g_loadedFile = (s32)(g_loadBuffer + 0x26800);
     g_fileTable = (PkgEntry *)g_loadedFile;
@@ -333,6 +334,8 @@ __inline__ void StartValueChange(s32 value)
 /* Loads the menu again after a game, at the screen where the player left it. */
 void ReturnToMenu(s32 screen)
 {
+    s32 header;
+
     ReadPackageFile(4, g_loadBuffer + 0x26800, 1);
     SetSoundBankSlot(7);
     TransferSamples(g_loadBuffer + (GetFileOffset(0) + 0x26800), GetFileSize(0));
@@ -342,8 +345,8 @@ void ReturnToMenu(s32 screen)
     while (!IsSampleTransferDone()) {
     }
     SetSoundBankSlot(7);
-    OpenMusic((s32)g_fileData + GetFileOffset(g_nextFile++),
-                  (s32)g_fileData + GetFileOffset(g_nextFile++), 0, &g_titleMusic);
+    header = (s32)g_fileData + GetFileOffset(g_nextFile++);
+    OpenMusic(header, (s32)g_fileData + GetFileOffset(g_nextFile++), 0, &g_titleMusic);
     FORGET_MUSIC();
     g_menuState = 1;
     g_menuTransition = 2;

@@ -13,8 +13,7 @@ void Mixer_Update(void)
 {
 }
 
-/* SpuRead is SpuWrite: the game uploads its samples with it. */
-u32 SpuRead(u8 *addr, u32 size)
+u32 SpuWrite(u8 *addr, u32 size)
 {
     PORT_TODO();
     return size;
@@ -32,12 +31,12 @@ s32 SpuIsTransferCompleted(s32 flag)
     return 1;
 }
 
-void SpuInit(void)
+void SsUtReverbOff(void)
 {
     PORT_TODO();
 }
 
-void SpuInitHot(void)
+void SsUtReverbOn(void)
 {
     PORT_TODO();
 }

@@ -503,8 +503,6 @@ typedef struct {
     s32 feedback;
 } SpuReverbAttr;
 
-void SpuInit(void);
-void SpuInitHot(void);
 void _SpuInit(s32 hot);
 void SpuQuit(void);
 void SpuSetKey(s32 on_off, u32 voice_bit);
@@ -515,7 +513,7 @@ s32 SpuSetReverbModeParam(SpuReverbAttr *attr);
 s32 SpuClearReverbWorkArea(s32 mode);
 s32 SpuSetTransferMode(s32 mode);
 u32 SpuSetTransferStartAddr(u32 addr);
-u32 SpuRead(u8 *addr, u32 size);
+u32 SpuWrite(u8 *addr, u32 size);
 s32 SpuIsTransferCompleted(s32 flag);
 
 /* libsnd */
@@ -538,6 +536,8 @@ void SsSeqStop(s16 seq_access_num);
 void SsSeqPause(s16 seq_access_num);
 void SsSeqReplay(s16 seq_access_num);
 void SsSeqSetVol(s16 seq_access_num, s16 voll, s16 volr);
+void SsUtReverbOff(void);
+void SsUtReverbOn(void);
 s16 SsUtSetReverbType(s16 type);
 void SsUtSetReverbDepth(s16 ldepth, s16 rdepth);
 
