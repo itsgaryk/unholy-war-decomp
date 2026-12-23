@@ -18,6 +18,7 @@
 #include "u_8009A3DC.h"
 #include "u_8009CAB8.h"
 #include "u_8009CC78.h"
+#include "u_80099C40.h"
 
 /* Counts down the time of each button, and starts it for the ones that have just been pressed. */
 static __inline__ s8 UpdateTimers(s8 *timers, s32 now, s32 before)
@@ -248,7 +249,7 @@ void func_80082D90(void)
     func_800993E4();
     if (D_800DE9BD == 0) {
         func_8005D1B4(1);
-        if (PRESSED(0) & 0x40) {
+        if (PRESSED(0) & PAD_CROSS) {
             func_8005CBDC(D_800DE8E4, 2);
             func_8005CA00();
             if (D_800C9F84.time < 75) {
@@ -370,7 +371,7 @@ void func_8008310C(void)
         D_800C9F84.time = 0;
     }
     if (D_800DE9BD == 0) {
-        if (PRESSED(0) & 0x40) {
+        if (PRESSED(0) & PAD_CROSS) {
             func_8005CBDC(D_800DE8E4, 2);
             func_8005CA00();
             if (D_800C9F84.time < 75) {

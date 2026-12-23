@@ -1,4 +1,5 @@
 #include "common.h"
+#include "u_80099C40.h"
 #include "u_8002F7F4.h"
 #include "u_8003A648.h"
 #include "u_800539F8.h"
@@ -549,7 +550,7 @@ void func_800AA370(Mover *mover)
     s32 k;
 
     if (mover->unit->object == NULL) {
-        D_8011C1C8.teams[mover->side].unk04 -= ((Side *)D_800DE8EC)[mover->unit->character].unk3E;
+        D_8011C1C8.teams[mover->side].unk04 -= D_800DE8EC[mover->unit->character].unk3E;
     }
     if (mover->unit->object == NULL) {
         mover->flags = 0;
@@ -567,7 +568,7 @@ void func_800AA370(Mover *mover)
         mover->flags |= 2;
     }
     if (mover->unit->object == NULL) {
-        D_8011C1C8.teams[mover->side].unk04 += ((Side *)D_800DE8EC)[mover->unit->character].unk3E;
+        D_8011C1C8.teams[mover->side].unk04 += D_800DE8EC[mover->unit->character].unk3E;
     }
     mover->distance = 0;
     mover->to = (CellRef *)mover->leader->from;
@@ -782,7 +783,7 @@ void func_800AAC54(s32 player, s32 *flags)
                 D_800DE8A8->object->unkC8->flags &= ~1;
             }
             D_8011C1C8.teams[D_8011C1C8.state.side].unk04 -=
-                ((Side *)D_800DE8EC)[D_800DE8A8->character].unk3E;
+                D_800DE8EC[D_800DE8A8->character].unk3E;
             func_8003C8F4(&D_80124764[0].view.to, &pos);
             func_8003C8F4(&D_800DE8A8->position, &other);
             if (!SAME_CELL(&pos, &other)) {
@@ -935,7 +936,7 @@ void func_800ABEAC(Object *object, s32 side)
                 object->unk40.y = to.y - object->position.y;
                 object->unk40.z = to.z - object->position.z;
             }
-            D_800DDD00[side] |= 0xA000;
+            D_800DDD00[side] |= PAD_LEFT | PAD_RIGHT;
         }
     }
 }

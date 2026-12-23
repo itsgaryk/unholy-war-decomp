@@ -207,7 +207,7 @@ void func_800632F4(s32 player, s8 *list, s32 *values)
     D_800DE7A0 = -1;
     state->unk02 = 0;
     state->values = NULL;
-    if ((s32)list == 3) {
+    if (list == SELECT_ALL) {
         state->flags = (1 << state->count) - 1;
         return;
     }

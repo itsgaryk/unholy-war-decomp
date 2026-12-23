@@ -207,8 +207,8 @@ s32 func_80079318(MapPos *pos, s32 side, s32 character)
     if (index >= TEAM_UNITS) {
         return -1;
     }
-    unit->health = unit->maxHealth = ((Side *)D_800DE8EC)[character].maxHealth;
-    unit->unk06 = unit->unk0A = ((Side *)D_800DE8EC)[character].maxEnergy;
+    unit->health = unit->maxHealth = D_800DE8EC[character].maxHealth;
+    unit->unk06 = unit->unk0A = D_800DE8EC[character].maxEnergy;
     index = unit - team->units;
     unit->character = character;
     unit->heading = side << 11;

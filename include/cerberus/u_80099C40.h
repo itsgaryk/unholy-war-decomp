@@ -26,6 +26,16 @@ void func_80099C80(void);
 s32 func_80099CA0(s32 port);
 s32 func_80099DEC(s32 port);
 s32 func_80099E18(s32 port);
+
+/* Bits of the buttons that func_80099E18 returns. */
+#define PAD_TRIANGLE 0x10
+#define PAD_CIRCLE 0x20
+#define PAD_CROSS 0x40
+#define PAD_SQUARE 0x80
+#define PAD_UP 0x1000
+#define PAD_RIGHT 0x2000
+#define PAD_DOWN 0x4000
+#define PAD_LEFT 0x8000
 u32 func_80099E38(u32 now, s32 *remaining);
 
 #endif

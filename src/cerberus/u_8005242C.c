@@ -25,7 +25,7 @@
 s32 D_800DE93C;
 u8 *D_800DE774;
 u8 *D_800DE778;
-u8 *D_800DE8EC;
+Side *D_800DE8EC;
 Tint *D_800DE8DC;
 
 /* An effect at a place, not moving yet. */
@@ -1783,7 +1783,7 @@ void func_80057010(s32 side, FighterInfo *info)
         }
         __builtin_memcpy(&info->unk0C, (s32 *)state->shotCosts, 6);
     } else {
-        Side *sides = (Side *)D_800DE8EC;
+        Side *sides = D_800DE8EC;
         s32 character = D_800E03E9[side];
 
         info->character = character;
@@ -1928,7 +1928,7 @@ void func_8005754C(s32 side, s32 character)
 
     D_800DE91C = 0;
     D_800DE8F8 = (PkgEntry *)(D_800DE944 = FighterMemory(side));
-    *fighter = ((Side *)D_800DE8EC)[character];
+    *fighter = D_800DE8EC[character];
     /* i is reused for which of the two sound files it is. */
     i = (g_flags & 0x400002) == 2;
     if (FileSize(i + 3) > 0) {
@@ -2172,7 +2172,7 @@ void func_80058194(Object **objects, s32 side)
         object->flags |= 0x10000000;
         object->nodeFlags |= 8;
         if (object->unkC8 != NULL) {
-            Side *fighter = (Side *)D_800DE8EC + side;
+            Side *fighter = D_800DE8EC + side;
 
             object->unkC8->unk54.word = D_8011D62C[fighter->sheet].id;
             object->unkC8->unk5C = fighter->unk38;
@@ -2551,6 +2551,6 @@ void func_80059338(void)
     g_flags |= 0x80000;
     D_800DE774 = &D_800DE944[func_8009CED0(++D_800DE91C)];
     D_800DE778 = &D_800DE944[func_8009CED0(++D_800DE91C)];
-    D_800DE8EC = &D_800DE944[func_8009CED0(++D_800DE91C)];
+    D_800DE8EC = (Side *)&D_800DE944[func_8009CED0(++D_800DE91C)];
     D_800DE91C += 16;
 }

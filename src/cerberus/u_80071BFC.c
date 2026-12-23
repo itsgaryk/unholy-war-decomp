@@ -171,7 +171,7 @@ s32 func_800728D4(Object *object, s32 event, void *arg)
                         damage = health;
                     }
                     score = (((piece->maxHealth >> 1) - (health - damage)) << 12) /
-                            piece->maxHealth * ((Side *)D_800DE8EC)[piece->character].unk3E;
+                            piece->maxHealth * D_800DE8EC[piece->character].unk3E;
                     if (score > 0) {
                         func_800A7FF4(mover, score);
                     }
@@ -834,8 +834,8 @@ s32 func_8007459C(Object *object, s32 event, void *arg)
                     (mover->unk2C = func_8007E144(&pos, &mover->cost)) != 0) {
                     s32 damage = (u32)mover->unk2C >> 16;
                     s32 score = -((mover->unit->health << 12) /
-                                  ((Side *)D_800DE8EC)[mover->unit->character].maxHealth) *
-                                ((Side *)D_800DE8EC)[mover->unit->character].unk3E;
+                                  D_800DE8EC[mover->unit->character].maxHealth) *
+                                D_800DE8EC[mover->unit->character].unk3E;
                     MapCell *cell;
                     s32 flags;
                     MapPos *hit = &D_80123E3C[D_800DE914];
@@ -848,8 +848,8 @@ s32 func_8007459C(Object *object, s32 event, void *arg)
 
                         hit--;
                         piece = GetHitPiece(hit, damage, &side, &lost);
-                        value = (lost << 12) / ((Side *)D_800DE8EC)[piece->character].maxHealth *
-                               ((Side *)D_800DE8EC)[piece->character].unk3E;
+                        value = (lost << 12) / D_800DE8EC[piece->character].maxHealth *
+                               D_800DE8EC[piece->character].unk3E;
                         if (side == mover->side) {
                             score -= value;
                         } else {
@@ -1220,7 +1220,7 @@ s32 func_800766FC(Object *object, s32 event, void *arg)
                         damage = health;
                     }
                     score = (((piece->maxHealth >> 1) - (health - damage)) << 12) /
-                            piece->maxHealth * ((Side *)D_800DE8EC)[piece->character].unk3E;
+                            piece->maxHealth * D_800DE8EC[piece->character].unk3E;
                     if (score > 0) {
                         func_800A7FF4(mover, score);
                     }
@@ -1411,7 +1411,7 @@ s32 func_80077BC0(Object *object, s32 event, void *arg)
                 piece = &D_8011C1C8.teams[side].units[unit];
                 if (piece->health < piece->maxHealth && piece->unk01 == 0 && piece->unk02 <= 0) {
                     s32 score = ((piece->maxHealth - piece->health * 2) << 12) / piece->maxHealth *
-                                ((Side *)D_800DE8EC)[piece->character].unk3E;
+                                D_800DE8EC[piece->character].unk3E;
 
                     if (score > 0) {
                         func_800A7FF4(mover, score);

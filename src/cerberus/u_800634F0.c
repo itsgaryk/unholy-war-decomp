@@ -1363,7 +1363,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
                     taken = piece->health;
                 }
                 value = ((piece->maxHealth - (piece->health - taken)) << 12) / piece->maxHealth *
-                            ((Side *)D_800DE8EC)[piece->character].unk3E * 3 >>
+                            D_800DE8EC[piece->character].unk3E * 3 >>
                         1;
                 self = mover->unit;
                 taken += self->health;
@@ -1373,7 +1373,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
                 taken -= self->health;
                 if (taken != 0) {
                     value += (taken << 12) / self->maxHealth *
-                             ((Side *)D_800DE8EC)[self->character].unk3E;
+                             D_800DE8EC[self->character].unk3E;
                 }
                 func_800A7FF4(mover, value);
             }
@@ -1813,7 +1813,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
                         value -= piece->health >> 1;
                     }
                     value = ((piece->maxHealth - value) << 12) / piece->maxHealth *
-                                ((Side *)D_800DE8EC)[piece->character].unk3E >>
+                                D_800DE8EC[piece->character].unk3E >>
                             1;
                     if (mover->unk16 & 8) {
                         value *= 2;

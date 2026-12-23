@@ -24,7 +24,7 @@ void func_8006CA3C(s32 side, Team *team)
 
     panel.portrait = D_8011BEE4[side + 1];
     panel.side = side;
-    stats = &((Side *)D_800DE8EC)[panel.portrait];
+    stats = &D_800DE8EC[panel.portrait];
     panel.visible = panel.unk06 = stats->maxHealth;
     panel.unk0A = 0;
     panel.flags = 0;
@@ -43,7 +43,7 @@ void func_8006CA3C(s32 side, Team *team)
         func_80037384(XY(160, 80), (s32) "UNAVAILABLE", 9, (s32)D_8011BF38);
         D_800DE994 = 0x80404040;
     }
-    sprintf(text, "Cost: %d", ((Side *)D_800DE8EC)[panel.portrait].unk3E);
+    sprintf(text, "Cost: %d", D_800DE8EC[panel.portrait].unk3E);
     func_80037384(XY(160, 186), (s32)text, 9, (s32)D_8011BF38);
     D_800DE994 = 0;
     func_80037AD8(16);
@@ -101,7 +101,7 @@ void func_8006CC2C(s32 side, Team *team)
         } while (!(allowed & (1 << current)));
         D_8011BEE4[side + 1] = current;
     }
-    cost = ((Side *)D_800DE8EC)[current].unk3E;
+    cost = D_800DE8EC[current].unk3E;
     before = current;
     D_8011BE5C.unk02 = 0;
     if (((team->characters >> current) & 1) && team->unk04 >= cost) {
@@ -725,7 +725,7 @@ void func_8006F2AC(s32 side, s32 index)
     s32 value;
 
     func_8005CBDC(D_800DE9B0, 18);
-    value = ((Side *)D_800DE8EC)[D_8011C1C8.teams[side].units[index].character].unk3E >> 1;
+    value = D_800DE8EC[D_8011C1C8.teams[side].units[index].character].unk3E >> 1;
     D_8011C1C8.teams[side].unk04 += value;
     D_8011C1C8.teams[side].totals[TOTAL_AUR] += value;
     func_8003DF18(&D_8011C1C8.teams[side].units[index], side, index, 0);

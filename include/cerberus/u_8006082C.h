@@ -36,6 +36,9 @@ extern u8 D_8011D64C[];
 s32 func_8004045C(u8 *bank, s32 index, Picture **picture);
 void func_80062078(s32 kind, s32 step, s32 offset);
 void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite);
+/* As the list: every character that the player already has in it. */
+#define SELECT_ALL ((s8 *)3)
+
 void func_800632F4(s32 player, s8 *list, s32 *values);
 
 #endif
