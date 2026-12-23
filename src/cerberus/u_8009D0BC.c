@@ -2,6 +2,7 @@
 #include "u_8009D0BC.h"
 #include "sdk.h"
 #include "u_8005CCB0.h"
+#include "fixed.h"
 #include "u_8009A3DC.h"
 
 u32 D_800DE92C;
@@ -47,10 +48,6 @@ void func_8009D164(void)
     SpuSetKey(0, 0xFF0000);
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D0BC", func_8009D188);
-#else
-/* What is left: the 12-bit fixed-point multiply reads lo before hi, probably an assembly macro in the original. */
 void func_8009D188(u16 voice, u16 pan)
 {
     SpuVoiceAttr attr;
@@ -70,16 +67,11 @@ void func_8009D188(u16 voice, u16 pan)
     sfx->right = 0x1000 - sfx->left;
     attr.voice = 1 << (voice + 16);
     attr.mask = 3;
-    attr.volume.left = ((long long)sfx->level * sfx->left) >> 12;
-    attr.volume.right = ((long long)sfx->level * sfx->right) >> 12;
+    attr.volume.left = FixedMul(sfx->level, sfx->left, 12);
+    attr.volume.right = FixedMul(sfx->level, sfx->right, 12);
     SpuSetVoiceAttr(&attr);
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D0BC", func_8009D278);
-#else
-/* What is left: the 12-bit fixed-point multiply reads lo before hi, probably an assembly macro in the original. */
 void func_8009D278(u16 voice, u16 level)
 {
     SpuVoiceAttr attr;
@@ -89,11 +81,10 @@ void func_8009D278(u16 voice, u16 level)
     sfx->level = (level * 0x3FFF) >> 8;
     attr.voice = 1 << (voice + 16);
     attr.mask = 3;
-    attr.volume.left = ((long long)sfx->level * sfx->left) >> 12;
-    attr.volume.right = ((long long)sfx->level * sfx->right) >> 12;
+    attr.volume.left = FixedMul(sfx->level, sfx->left, 12);
+    attr.volume.right = FixedMul(sfx->level, sfx->right, 12);
     SpuSetVoiceAttr(&attr);
 }
-#endif
 
 void func_8009D330(u16 voice, s32 frequency)
 {
@@ -134,10 +125,6 @@ s32 func_8009D420(u16 channel)
     return SpuGetKeyStatus(1 << (channel + 16)) == SPU_ON;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D0BC", func_8009D450);
-#else
-/* What is left: the 12-bit fixed-point multiply reads lo before hi, probably an assembly macro in the original. */
 void func_8009D450(u16 voice)
 {
     SpuVoiceAttr attr;
@@ -150,11 +137,10 @@ void func_8009D450(u16 voice)
     sfx->level = 0;
     attr.voice = bit;
     attr.mask = 3;
-    attr.volume.left = ((long long)sfx->level * sfx->left) >> 12;
-    attr.volume.right = ((long long)sfx->level * sfx->right) >> 12;
+    attr.volume.left = FixedMul(sfx->level, sfx->left, 12);
+    attr.volume.right = FixedMul(sfx->level, sfx->right, 12);
     SpuSetVoiceAttr(&attr);
 }
-#endif
 
 void func_8009D514(SfxBank *bank)
 {

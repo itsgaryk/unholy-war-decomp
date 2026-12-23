@@ -20,18 +20,17 @@ typedef struct {
         (to)->z = (a)->z + (b)->z;                                            \
     } while (0)
 
-/* The 64-bit product a * b, shifted right. It is inline assembly in the original: the compiler reads
- * the high half first for a 64-bit multiply in C, and the game reads the low half first. */
-static __inline__ s32 FixedMul(s32 a, s32 b, s32 shift)
-{
-    u32 low;
-    s32 high;
-    s32 result;
-
-    __asm__ volatile("mult %2,%3\n\tmflo %0\n\tmfhi %1" : "=r"(low), "=r"(high) : "r"(a), "r"(b));
-    result = low >> shift;
-    result |= high << (32 - shift);
-    return result;
-}
+/* The 64-bit product a * b, shifted right. One block of inline assembly in the original: all of its
+ * uses, over 800 of them, have these six instructions in a row. */
+#define FixedMul(a, b, shift)                                                                      \
+    ({                                                                                             \
+        s32 low_ = (a);                                                                            \
+        s32 high_ = (b);                                                                           \
+        __asm__ volatile("mult %2,%3\n\tmflo %0\n\tmfhi %1\n\t"                                   \
+                         "srl %0,%0,%4\n\tsll %1,%1,%5\n\tor %0,%0,%1"                            \
+                         : "=r"(low_), "=r"(high_)                                                 \
+                         : "r"(low_), "r"(high_), "n"(shift), "n"(32 - (shift)));                  \
+        low_;                                                                                      \
+    })
 
 #endif

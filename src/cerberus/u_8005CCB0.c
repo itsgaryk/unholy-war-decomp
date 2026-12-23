@@ -218,25 +218,25 @@ void func_8005DA04(void)
     D_800DE8E4 = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C)));
 }
 
+/* Free a sound effect bank and forget it. */
+#define FREE_SOUNDS(bank)    \
+    do {                     \
+        func_8009D514(bank); \
+        (bank) = NULL;       \
+    } while (0)
+
 void func_8005DB14(void)
 {
     func_8005944C();
-    func_8009D514(D_800DE8BC);
-    D_800DE8BC = NULL;
+    FREE_SOUNDS(D_800DE8BC);
     func_8004029C();
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DB54);
-#else
-/* What is left: the original loads the argument after moving the stack pointer. */
 void func_8005DB54(void)
 {
-    func_8009D514(D_800DE8E4);
-    D_800DE8E4 = NULL;
+    FREE_SOUNDS(D_800DE8E4);
     func_80040340();
 }
-#endif
 
 void func_8005DB8C(void)
 {
@@ -281,10 +281,6 @@ void func_8005DC6C(Object *object)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DCCC);
-#else
-/* What is left: the two calls to func_8003083C are not fully merged into one. */
 /* Keeps an effect's state in step with the object it belongs to. */
 void func_8005DCCC(Object *object)
 {
@@ -302,17 +298,12 @@ void func_8005DCCC(Object *object)
             object->flags |= 0x200;
         }
         object->flags |= 0x4000;
-        if (!(owner->flags & 0x20000)) {
-            func_8003083C(object, 1);
-        } else {
-            func_8003083C(object, -1);
-        }
+        func_8003083C(object, (owner->flags & 0x20000) ? -1 : 1);
         if ((owner->flags & 0x404000) == 0x400000 && (object->flags & 0x4000)) {
             owner->flags |= 0x4000;
         }
     }
 }
-#endif
 
 void func_8005DDEC(void)
 {

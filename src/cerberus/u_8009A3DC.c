@@ -96,13 +96,9 @@ void func_8009A92C(MusicHandle *music)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A978);
-#else
-/* What is left: register allocation of the clamp. */
 void func_8009A978(s16 volume)
 {
-    s32 level;
+    s16 level;
     s32 scaled;
 
     scaled = (volume * 0x7F) >> 12;
@@ -115,7 +111,6 @@ void func_8009A978(s16 volume)
     D_80117C44.fullVolume = level;
     D_80117C44.volume = level;
 }
-#endif
 
 s32 func_8009A9C4(void)
 {
@@ -134,10 +129,6 @@ void func_8009ADD4(s32 stereo)
     D_80117C44.flags |= 0x40;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009AE1C);
-#else
-/* What is left: the voice count is zero-extended, but sdk.h declares SsSetReservedVoice with a signed char. */
 void func_8009AE1C(u8 voices)
 {
     SsInit();
@@ -146,7 +137,6 @@ void func_8009AE1C(u8 voices)
     SsSetReservedVoice(voices);
     SsStart();
 }
-#endif
 
 void func_8009AE70(void)
 {
@@ -154,11 +144,6 @@ void func_8009AE70(void)
     SsQuit();
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009AE98);
-#else
-/* What is left: the frame list pointer is loaded after the sheet address is stored, which shifts
- * two registers. */
 /* Turns the offsets in an animation file into addresses and points its frames at the current
  * image bank. */
 void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
@@ -171,7 +156,6 @@ void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
     s32 slot;
     s32 value;
     s32 offset;
-    ImageBank *current;
     BankEntry *entry;
 
     file->sequences = base + file->sequences;
@@ -186,11 +170,10 @@ void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
             frames = *((u8 *)frame - 4);
             while (frames-- != 0) {
                 if (*frame != -1) {
-                    current = D_800DE920;
                     part = ((u32)*frame >> 3) & 0x1FF;
                     entry = &bank->entries[part];
                     for (slot = 0; slot < 5; slot++) {
-                        if (current == D_8011DDB4[slot]) {
+                        if (D_800DE920 == D_8011DDB4[slot]) {
                             break;
                         }
                     }
@@ -213,7 +196,6 @@ void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
         sequence++;
     } while (--count != 0);
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009AFD4);
 

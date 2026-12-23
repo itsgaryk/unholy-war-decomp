@@ -73,6 +73,7 @@ GCC 2.7.2 with one changed number (below) and `-O2 -G8 -mcpu=8000`, then Sony's 
   instruction across the edge of a loop, so a load or store that will not stay in place often means a macro.
 - Inline functions that answer yes or no return `s8`; that keeps the extra register copy before the branch.
 - `mult`, `mflo`, `mfhi`, `srl`, `sll`, `or` is `FixedMul(a, b, shift)`; a 64-bit C multiply doesn't match.
+- Plain `char` was unsigned in the original build and is signed in ours, so write `u8`.
 - Take the address of an attack before its member (`WEAPON_ATTACK(weapon)->damage`):
   `weapon->attacks[level].damage` swaps the operands of the `addu`.
 - Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
@@ -101,7 +102,7 @@ Four spaces, braces of functions on their own line and others at the end of the 
 
 - One definition per type and one declaration per global, in a header.
 - Typed struct members, never an offset added to a byte pointer.
-- No tricks to steer the compiler: stray `volatile`, empty blocks, `do { } while (0)`, dummy
+- No tricks to steer the compiler: stray `volatile`, empty blocks, empty `do { } while (0)`, dummy
   variables, `+ 0`, pinned registers. A trick that works is a hint about the real source.
 - No inline assembly, unless the original was: GTE macros go in a shared header.
   A function that was wholly assembly is listed in `config/original_asm.csv` (`address,reason`).
