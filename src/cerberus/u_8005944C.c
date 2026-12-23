@@ -21,6 +21,9 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005944C", func_800599B8);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005944C", func_80059DAC);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005944C", func_80059EF4);
+s16 func_80059EF4(Object *object)
+{
+    return object->unkC2;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005944C", func_80059F00);

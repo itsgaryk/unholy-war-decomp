@@ -30,9 +30,57 @@ void func_80052454(Object *object, Object **from, Object **to)
     }
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800524D0);
+#else
+/* What is left: register use and the order of the tests. func_80052548 is probably func_800524D0 inlined; no signature tried gives either. */
+s32 func_800524D0(s16 wanted, s16 current, s16 step)
+{
+    s32 limit;
+    s32 distance;
 
+    limit = step >> 1;
+    if (current != 0x1000 && limit < 0x800) {
+        distance = (limit + (wanted - current)) & 0xFFF;
+        if (step < distance) {
+            if (((distance - limit) & 0xFFF) > 0x800) {
+                return (current - limit) & 0xFFF;
+            }
+            return (current + limit) & 0xFFF;
+        }
+    }
+    return wanted;
+}
+#endif
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80052548);
+#else
+/* What is left: register use and the order of the tests. func_80052548 is probably func_800524D0 inlined; no signature tried gives either. */
+void func_80052548(Object *object, s16 target, s32 step)
+{
+    s16 heading = object->heading;
+    s32 limit;
+    s32 distance;
+
+    object->targetHeading = target;
+    if (heading != 0x1000) {
+        limit = (s16)step >> 1;
+        if (limit < 0x800) {
+            distance = (limit + (target - heading)) & 0xFFF;
+            if ((s16)(step * 2) < distance) {
+                if (((distance - limit) & 0xFFF) > 0x800) {
+                    object->heading = (heading - limit) & 0xFFF;
+                } else {
+                    object->heading = (heading + limit) & 0xFFF;
+                }
+                return;
+            }
+        }
+    }
+    object->heading = target;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800525D4);
 

@@ -93,7 +93,12 @@ s32 func_8004345C(Weapon *weapon)
     return WEAPON_ATTACK(weapon)->kind;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043488);
+Object *func_80043488(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
+
+    return data->owner;
+}
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004349C);
@@ -134,9 +139,26 @@ u8 func_80043518(Object *projectile)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043548);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043604);
+Weapon *func_80043604(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043618);
+    return data->weapon;
+}
+
+s32 func_80043618(Object *object, Weapon *weapon)
+{
+    Attack *attack = WEAPON_ATTACK(weapon);
+
+    if (attack->unk00_7) {
+        return !(object->flags & 0x20);
+    }
+    if (attack->unk2E != 0) {
+        return (object->flags & 0x20)
+               && object->position.y - object->unkC8->position.y >= attack->unk2E << 12;
+    }
+    return 1;
+}
 
 s32 func_800436B0(Weapon *weapon)
 {
@@ -204,7 +226,24 @@ s32 func_80043834(Object *projectile)
     return PROJECTILE_ATTACK(data)->unk00_22;
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004386C);
+#else
+/* What is left: the weapon is loaded late, as in func_8004349C. An inline function taking the
+ * weapon and the level leaves 3 words different, but changes include/object.h. */
+s32 func_8004386C(Object *object)
+{
+    if (object->unk92 == OBJECT_PROJECTILE) {
+        ProjectileData *data = object->data;
+        Attack *attack = PROJECTILE_ATTACK(data);
+
+        if (attack->unk00_7 && attack->unk14 == 0) {
+            return attack->kind;
+        }
+    }
+    return -1;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800438DC);
 
