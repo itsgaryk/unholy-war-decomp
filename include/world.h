@@ -167,12 +167,8 @@ typedef struct {
     CVECTOR unkA8;
     CVECTOR unkAC;
     CVECTOR unkB0;
-    void *unkB4;
-    void *unkB8;
-    void *unkBC;
-    void *unkC0;
-    s32 unkC4;
-    void *unkC8;
+    Vec3 least; /* the box around everything (func_80036D84) */
+    Vec3 most;
     Level *level;
 } World;
 
