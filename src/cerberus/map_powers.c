@@ -35,7 +35,7 @@ typedef struct {
     s32 cost;
 } PowerPrompt;
 
-static PowerPrompt g_powerPrompt;
+FILE_STATIC PowerPrompt g_powerPrompt;
 TeamUnit *g_targetUnit;
 
 

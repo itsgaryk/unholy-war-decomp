@@ -38,7 +38,11 @@ void func_8005D8DC(void);
 void UpdateLoadGameScreen(void);
 void ShowMemoryCardWarning(void);
 void LoadSavedGame(s8 merge);
-void SetScenarioId();
+#ifdef PORT
+void SetScenarioId(s16 value);
+#else
+void SetScenarioId(); /* the match needs it without the parameter */
+#endif
 void OpenMusic(s32 header, s32 body, s32 a, MusicHandle *music);
 
 #endif

@@ -16,10 +16,10 @@ s32 g_nextAmbientScale;
 s16 g_litRadius;
 s32 g_lightBrightness; /* brightness of the lights */
 s32 g_ambientBrightness; /* and of the ambient light, */
-static CVECTOR g_flatLitSource; /* its colour, */
+FILE_STATIC CVECTOR g_flatLitSource; /* its colour, */
 s32 g_flatLitGrey; /* and what it makes of 0x808080 */
-static SVECTOR g_everywhereLight;
-static SVECTOR g_flatSurfaceLight;
+FILE_STATIC SVECTOR g_everywhereLight;
+FILE_STATIC SVECTOR g_flatSurfaceLight;
 
 /* One part of the ambient light, which is never negative. */
 #define GET_AMBIENT(to, value, member)                                                             \

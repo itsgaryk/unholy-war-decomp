@@ -5,6 +5,7 @@
 #include "card_screens.h"
 #include "movie.h"
 
+#ifndef PORT /* the port has it in port_gte.h */
 /* PSY-Q's gte_SetGeomOffset: the screen position of the projection centre. */
 #define gte_SetGeomOffset(r1, r2) \
     __asm__ volatile( \
@@ -15,6 +16,7 @@
         : \
         : "r"(r1), "r"(r2) \
         : "$12", "$13")
+#endif
 
 #define HEAP_START ((u8 *)0x801258B0)
 #define HEAP_SIZE 0xD8750

@@ -18,13 +18,13 @@
 #include "u_8005CCB0.h"
 #include "game_turn.h"
 
-static PingPong g_headingPulse;
+FILE_STATIC PingPong g_headingPulse;
 s8 g_lastChoiceSide;
 s8 g_lastChoiceEntry;
-static s8 g_survivorCount;  /* how many characters the winner has left */
-static s16 g_winnerTotalCost; /* the cost of all that the winner had */
-static s16 g_survivorPercent; /* the part of it that is left, in percent */
-static PingPong g_rankPulse;
+FILE_STATIC s8 g_survivorCount;  /* how many characters the winner has left */
+FILE_STATIC s16 g_winnerTotalCost; /* the cost of all that the winner had */
+FILE_STATIC s16 g_survivorPercent; /* the part of it that is left, in percent */
+FILE_STATIC PingPong g_rankPulse;
 
 void RememberLastChoice(s32 index)
 {

@@ -1,4 +1,5 @@
-# The byte-exact build needs the game, so it runs on contributors' machines. CI checks the rest.
+# The byte-exact build needs the game, so it runs on contributors' machines. CI checks the rest and
+# builds the port, which needs no game files until it is started.
 name: checks
 on:
   push:
@@ -23,3 +24,32 @@ jobs:
           if git ls-files -z | xargs -0 grep -IlE '^\s*/\* [0-9A-F]+ 80[0-9A-F]{6} [0-9A-F]{8} \*/'; then
             echo "Generated disassembly is committed." && exit 1
           fi
+  port:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for Windows and Linux
+        run: tools/port/build.sh
+      - name: Self-test on Linux
+        run: build/port/linux/unholy-war --self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: port-windows
+          path: |
+            build/port/windows/unholy-war.exe
+            build/port/windows/SDL3.dll
+          if-no-files-found: error
+          retention-days: 7
+  port-windows:
+    needs: port
+    strategy:
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: port-windows
+      - name: Self-test on Windows, ten times as the addresses could be taken by chance
+        shell: bash
+        run: for i in 1 2 3 4 5 6 7 8 9 10; do ./unholy-war.exe --self-test || exit 1; done

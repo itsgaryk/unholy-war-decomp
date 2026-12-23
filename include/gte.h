@@ -7,6 +7,9 @@
  * only place for inline assembly. Add a macro here when a function needs a missing one.
  */
 
+#ifdef PORT
+#include "port_gte.h" /* the same macros as C functions, in port/ */
+#else
 /* Load */
 #define gte_ldv0(r0) \
     __asm__ volatile( \
@@ -509,6 +512,8 @@
         : \
         : "r"(r0) \
         : "$12", "$13", "$14", "memory")
+
+#endif /* PORT */
 
 /* Matrix product, to = a * b. Leaves a in the coprocessor. The do-while is needed
  * to match MakeRotationYX. */

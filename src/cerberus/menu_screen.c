@@ -18,7 +18,7 @@
 s32 g_menuLoaded;
 /* Name guessed. */
 s32 g_hurryState;
-static Object *g_loadedModels[2]; /* the two characters as loaded */
+FILE_STATIC Object *g_loadedModels[2]; /* the two characters as loaded */
 s32 g_menuState;
 s32 g_menuLine;
 s32 g_lastMenuLine;
@@ -35,7 +35,7 @@ s32 g_menuClock;
 s8 g_cyclePreviousPicture; /* the pictures of the first two levels (cycle, random) */
 s8 g_cyclePicture;
 s8 g_randomPicture;
-static s8 g_pictureFrames[2]; /* how long they have been shown */
+FILE_STATIC s8 g_pictureFrames[2]; /* how long they have been shown */
 PingPong g_linePulse;
 s32 g_selectAnimTime;
 s32 g_nextAnim;
@@ -46,7 +46,7 @@ s32 g_moveStartZ;
 s32 g_moveEndZ;
 s32 g_moveStartX;
 s32 g_moveEndX;
-static Object *g_shownModels[2]; /* the two characters on show */
+FILE_STATIC Object *g_shownModels[2]; /* the two characters on show */
 s32 g_modelPartCounts[2];
 Object *g_movingModel;
 s32 g_modelMoveState;

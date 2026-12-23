@@ -68,8 +68,15 @@ void _96_remove(void);
 /* libc and libc2 */
 typedef s32 jmp_buf[12];
 
+#ifdef PORT /* the system's own needs a larger jmp_buf: port/setjmp.c */
+#define setjmp Game_SetJmp
+#define longjmp Game_LongJmp
+s32 setjmp(jmp_buf env) __attribute__((returns_twice));
+void longjmp(jmp_buf env, s32 val) __attribute__((noreturn));
+#else
 s32 setjmp(jmp_buf env);
 void longjmp(jmp_buf env, s32 val);
+#endif
 s32 printf(const char *format, ...);
 s32 sprintf(char *buf, const char *format, ...);
 char *strcpy(char *dst, const char *src);

@@ -32,6 +32,7 @@ Plan *g_bestPlan;     /* and what to do with it */
 /* Leaves the search when it takes longer than a frame. */
 #define CHECK_TIME()                                                          \
     do {                                                                      \
+        LET_TICKS_PASS();                                                     \
         if (SCRATCHPAD->ticks - g_searchTicks >= 2) {                            \
             if (!RunFrame() || !(g_flags & 2)) {               \
                 longjmp(g_searchAbort, -1);                                      \

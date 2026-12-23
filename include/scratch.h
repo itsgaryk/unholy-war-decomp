@@ -60,6 +60,20 @@ typedef struct {
  * for the store of a read-modify-write. g_scratch puts the address in a register first. */
 #define SCRATCHPAD ((Scratch *)0x1F800000)
 
+/* Nothing interrupts the game in the port, so the ticks are counted only in Sony's functions and here:
+ * WAIT_TICK in a loop that does nothing but wait for them, LET_TICKS_PASS in work that looks at them. */
+#ifdef PORT
+#include "port_wait.h"
+#define WAIT_TICK() Port_Wait()
+#define LET_TICKS_PASS() Port_Update()
+#else
+#define WAIT_TICK()
+#define LET_TICKS_PASS()
+#endif
+
+#ifdef PORT
+#include "port_stack.h" /* the macros below, without moving the real stack */
+#else
 /* Moves the stack to the scratchpad and back. Inline assembly in the original too. */
 #define USE_SCRATCH_STACK(saved)                       \
     __asm__ volatile("move %0,$29\n\tmove $29,%1" \
@@ -95,6 +109,7 @@ typedef struct {
     } while (0)
 #define STACK_FROM_SAVED_SCRATCH()                                            \
     __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->savedStack))
+#endif /* PORT */
 
 extern Scratch g_scratch;
 

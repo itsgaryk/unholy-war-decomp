@@ -73,6 +73,10 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
   assembler reaches `symbol+offset` that way only for a static. Write it as one at file level, under its
   `D_` address name (a static inside a function gets a made-up name that the generated data can't place).
   Two units must never use the same static name: the linker would merge them without an error.
+  Write `FILE_STATIC` instead of `static` there, for the port.
+- The port ([docs/PORT.md](docs/PORT.md)) compiles these files too, with `PORT` defined. Use
+  `#ifdef PORT` in `src/` only when a macro in a header can't do it, and say why. A loop that waits for
+  the ticks has `WAIT_TICK()` in it.
 - `include/sdk.h` holds the Sony library declarations that are used.
 - Shared types: `include/object.h` (objects, weapons, attacks, warriors, sides), `include/scratch.h`
   (scratchpad), `include/gte.h` (coprocessor macros), `include/fixed.h` (`Vec3`, `FixedMul`). Run
