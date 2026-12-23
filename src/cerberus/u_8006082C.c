@@ -109,7 +109,66 @@ void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite)
 }
 #endif
 
+#define PICTURE_WIDTH(picture) \
+    (((picture)->flags & 0x1F400) ? (picture)->right - (picture)->left + 1 : (picture)->width)
+
+/* Draws the two-part heading of a screen: the parts slide in one after the other. */
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80062078);
+#else
+/* What is left: 10 words: before each func_800374C0 the original loads the picture pointer ahead of building xy, and the first branch on kind keeps a nop in its delay slot. */
+void func_80062078(s32 kind, s32 step, s32 offset)
+{
+    Picture *picture;
+    s32 y;
+    s32 first;
+    s32 second;
+    s32 x;
+
+    if (step < 25) {
+        y = 100;
+    } else if (step < 32) {
+        y = 100 - (step - 25) * (60 - offset) / 7;
+    } else {
+        y = offset + 40;
+    }
+    if (kind == 0) {
+        first = !(g_scratch.flags & 2) << 2;
+        second = 1;
+    } else {
+        if (g_scratch.flags & 2) {
+            second = 3;
+            first = 2;
+        } else {
+            second = 3;
+            first = 5;
+            if (g_scratch.flags & 8) {
+                first = D_800C9FA4 + 6;
+            }
+        }
+    }
+    func_8004045C(D_8011D64C, first, &picture);
+    x = PICTURE_WIDTH(picture);
+    func_8004045C(D_8011D64C, second, &picture);
+    x += 8 + PICTURE_WIDTH(picture);
+    x = 0xA0 - (x >> 1);
+    func_8004045C(D_8011D64C, first, &picture);
+    if (step < 15) {
+        func_80061ED8(step, x, y, (s32)picture);
+    } else {
+        func_800374C0((u16)x | (y << 16), 0, (s32)picture, 2);
+    }
+    if (step >= 10) {
+        x += 8 + PICTURE_WIDTH(picture);
+        func_8004045C(D_8011D64C, second, &picture);
+        if (step < 25) {
+            func_80061ED8(step - 10, x, y, (s32)picture);
+        } else {
+            func_800374C0((u16)x | (y << 16), 0, (s32)picture, 2);
+        }
+    }
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80062320);
 
