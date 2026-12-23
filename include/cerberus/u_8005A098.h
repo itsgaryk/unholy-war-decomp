@@ -17,8 +17,8 @@ extern s32 g_events[];
 /* Functions of other areas that no header declares yet. */
 void UpdateFightFrame(void);
 void UpdatePictureChoice(); /* gets a 2 that it does not read */
-void func_8003EBC8(void);
-void func_8003E730(void);
+void UpdateFightTransition(void);
+void UpdateFightIntro(void);
 void UpdateBriefingScreen(void);
 s8 UpdateDemo(void);
 void func_80033848(void);
@@ -39,7 +39,7 @@ extern SfxBank *g_levelSounds;
 
 /* A place in the scene that a sound comes from. It starts like an ObjectNode. */
 typedef struct SoundEmitter {
-    struct SoundEmitter *unk00; /* the next one of the same kind (Scene.unk68) */
+    struct SoundEmitter *unk00; /* the next one of the same kind (World.places) */
     u8 unk04[0x1C];
     RotMatrix rotation;
     Vec3 position;

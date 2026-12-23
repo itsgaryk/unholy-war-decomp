@@ -416,7 +416,7 @@ s32 CanReachObject(Object *object, Object *other, s32 targetSector)
  * apart, which is needed to match. */
 #define GET_LOCAL_CORNER(to, sector, index)                                   \
     do {                                                                      \
-        if (!((sector)->ground->flags & 0x12)) {                              \
+        if (!((sector)->ground->flags & SHAPE_TURNED)) {                              \
             (to).x = (sector)->ground->vertices[index].x << 5;                \
             (to).y = (sector)->ground->vertices[index].y << 5;                \
             (to).z = (sector)->ground->vertices[index].z << 5;                \
@@ -715,7 +715,7 @@ s8 FindSectorPath(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
         do {                                                                  \
             RotMatrix saved;                                                  \
                                                                               \
-            if (!((sector)->ground->flags & 0x12)) {                          \
+            if (!((sector)->ground->flags & SHAPE_TURNED)) {                          \
                 (to).x = (sector)->ground->vertices[index].x << 5;            \
                 (to).y = (sector)->ground->vertices[index].y << 5;            \
                 (to).z = (sector)->ground->vertices[index].z << 5;            \
@@ -1046,8 +1046,8 @@ s32 SearchPath(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec
         g_pathEdges[g_straightPathEdges].passage = current;
         GET_CORNER_2(left, sector, current->left);
         GET_CORNER_2(right, sector, current->right);
-        g_pathEdges[g_straightPathEdges].leftFlags = current->unk04[0];
-        g_pathEdges[g_straightPathEdges].rightFlags = current->unk04[1];
+        g_pathEdges[g_straightPathEdges].leftFlags = current->leftFlags;
+        g_pathEdges[g_straightPathEdges].rightFlags = current->rightFlags;
         i = level;
         do {
             Vec3 backLeft;
@@ -1078,8 +1078,8 @@ s32 SearchPath(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec
                 g_pathEdges[g_straightPathEdges].right = &backRight;
                 GET_CORNER_2(backLeft, other, back->right);
                 GET_CORNER_2(backRight, other, back->left);
-                g_pathEdges[g_straightPathEdges].leftFlags = back->unk04[1];
-                g_pathEdges[g_straightPathEdges].rightFlags = back->unk04[0];
+                g_pathEdges[g_straightPathEdges].leftFlags = back->rightFlags;
+                g_pathEdges[g_straightPathEdges].rightFlags = back->leftFlags;
                 if (g_pathEdges[g_straightPathEdges].kind > 0) {
                     g_pathEdges[g_straightPathEdges].leftFlags &= ~1;
                     g_pathEdges[g_straightPathEdges].rightFlags &= ~1;
@@ -1208,8 +1208,8 @@ void AvoidFirstObstacle(Object *object, PathStep *steps, s32 sector, s32 answer)
     passage = start->passages + start->passageCount;
     do {
         passage--;
-        AVOID_CORNER(passage->left, passage->unk04[0])
-        AVOID_CORNER(passage->right, passage->unk04[1])
+        AVOID_CORNER(passage->left, passage->leftFlags)
+        AVOID_CORNER(passage->right, passage->rightFlags)
     } while (passage != start->passages);
     if (nearest != distance) {
         VEC_SUB_PLAIN(&corner, &steps->position, &object->position);

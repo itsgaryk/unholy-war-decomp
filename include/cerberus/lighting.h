@@ -12,8 +12,8 @@
 typedef struct {
     s16 health;
     s16 maxHealth;
-    s16 unk04;
-    s16 unk06;
+    s16 energy;
+    s16 maxEnergy;
 } FightHealth;
 
 extern Light *g_activeLights[]; /* in the scratchpad, ended by NULL */

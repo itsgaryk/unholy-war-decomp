@@ -30,7 +30,7 @@ typedef struct {
     u16 clut;
 } BankFrame;
 
-/* A BankImage as func_80040348 leaves it: as frame if one of the flags 0x1F400 is set, or as sprite. */
+/* A BankImage as MakeImageSprite leaves it: as frame if one of the flags 0x1F400 is set, or as sprite. */
 typedef struct {
     s32 flags;
     u32 color;
@@ -101,7 +101,7 @@ typedef struct {
 extern Tint *D_800DE8DC;  /* added to the colour of every image, unless NULL */
 extern s16 D_800C90FE;    /* first row of the banks of kind 3 */
 
-void func_80040348(BankImage *image);
+void MakeImageSprite(BankImage *image);
 void RelocateImageBank(LoadedBank *bank, s32 base, s32 kind);
 
 #endif

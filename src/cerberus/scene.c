@@ -104,14 +104,14 @@ void StartScene(void)
         ResetSceneLighting();
         g_world->sceneStarted |= 1;
         for (i = 0; i < 7; i++) {
-            for (emitter = g_world->unk68[i]; emitter != NULL; emitter = (SoundEmitter *)((ObjectNode *)emitter)->unk00) {
+            for (emitter = g_world->places[i]; emitter != NULL; emitter = (SoundEmitter *)((ObjectNode *)emitter)->unk00) {
                 if ((emitter->unk52 & 0x80) && (u8)emitter->unk53 < 12) {
                     TriggerEmitter(emitter, -1);
                 }
             }
         }
         for (prop = g_world->props; prop != NULL; prop = prop->next) {
-            StartModelAnimation(prop->unk60, 0);
+            StartModelAnimation(prop->model, 0);
         }
         DrawAttachments((ObjectNode *)g_world, NULL, 0x84);
         g_cameras[0].range = 0x7FFFF000;
@@ -121,7 +121,7 @@ void StartScene(void)
     }
     if (!(g_flags & 0xC00)) {
         if (g_flags & 2) {
-            func_8003B394();
+            SetUpMap();
         } else {
             if (!(g_flags & 0x40000)) {
                 g_flags = (g_flags & ~0x1000) | 0x2000;

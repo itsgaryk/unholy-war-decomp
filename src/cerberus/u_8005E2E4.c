@@ -330,7 +330,7 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
 
     busy = func_8002C9FC(data, &enemy);
     if (chase->unk01 != 3 && chase->unk01 != 4 && chase->unk01 != 5 &&
-        data->energy < func_80043548(data->weapons[0].weapon)) {
+        data->energy < GetWeaponCost(data->weapons[0].weapon)) {
         SET_CHASE_STATE(chase, 3, 150 + NextRandom() % 90);
         chase->until = 0;
     }
@@ -339,7 +339,7 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
         buttons |= g_actionButtons[0];
     }
     if (!(object->flags & 0x20) && HAS_SURE_AIM(data, 1) &&
-        data->energy >= func_80043548(data->weapons[1].weapon) &&
+        data->energy >= GetWeaponCost(data->weapons[1].weapon) &&
         (u32)data->weapons[1].unk10 <= 0x1DFFF &&
         (u32)(data->weapons[1].target->position.y - object->position.y + 0x5000) <= 0xA000) {
         buttons = g_actionButtons[1];
@@ -358,7 +358,7 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
             SET_CHASE_STATE(chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
-            target = func_8002C628(object, data, chase, func_8004370C(data->weapons[0].weapon));
+            target = func_8002C628(object, data, chase, GetWeaponRange(data->weapons[0].weapon));
             if (chase->unk08 <= g_time) {
                 SET_CHASE_STATE(chase, 0, 0);
             }
@@ -375,15 +375,15 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
         case 3:
             if (!(object->flags & 0x20)) {
                 if (g_settings.unk00 != 0 && data->health < data->maxHealth && buttons == 0 &&
-                    (s8)func_80043618(object, data->weapons[2].weapon) &&
-                    data->energy >= func_80043548(data->weapons[2].weapon) &&
+                    (s8)CanFireWeapon(object, data->weapons[2].weapon) &&
+                    data->energy >= GetWeaponCost(data->weapons[2].weapon) &&
                     data->opponent != NULL && data->opponentDistance > 0x4B000 &&
                     (g_settings.unk00 == 1 || !IsShotClear(object, data->opponent))) {
                     buttons |= g_actionButtons[2];
                 } else if ((data->energy == data->side->maxEnergy &&
                             (busy >= 0 || enemy->mover.unk10 == 0)) ||
                            (IS_OPPONENT_MARKED(data, enemy) &&
-                            data->energy >= func_80043548(data->weapons[0].weapon))) {
+                            data->energy >= GetWeaponCost(data->weapons[0].weapon))) {
                     SET_CHASE_STATE(chase, 0, 0);
                     break;
                 }
@@ -394,7 +394,7 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
                 if (object->position.y - object->unkC8->position.y <= 0x13FFF &&
                     chase->unk08 >= g_time) {
                     buttons |= g_actionButtons[3];
-                    if (data->energy >= func_80043548(data->weapons[0].weapon) * 2) {
+                    if (data->energy >= GetWeaponCost(data->weapons[0].weapon) * 2) {
                         SET_CHASE_STATE(chase, 0, 0);
                     } else {
                         SET_CHASE_STATE(chase, 3, 75 + NextRandom() % 45);
@@ -406,12 +406,12 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
             }
             jump = 0;
             if (chase->unk08 >= g_time ||
-                data->energy >= func_80043548(data->weapons[0].weapon) * 2) {
+                data->energy >= GetWeaponCost(data->weapons[0].weapon) * 2) {
                 if (data->opponent != NULL &&
                     (data->opponentDistance <= 0x1DFFF ||
                      (data->opponentDistance <= 0x3BFFF && IsShotClear(object, data->opponent)))) {
                     jump = 1;
-                    if (data->energy >= func_80043548(data->weapons[0].weapon)) {
+                    if (data->energy >= GetWeaponCost(data->weapons[0].weapon)) {
                         SET_CHASE_STATE(chase, 0, 0);
                     } else if (chase->unk08 < g_time) {
                         SET_CHASE_STATE(chase, 3, 75 + NextRandom() % 45);
@@ -497,7 +497,7 @@ s32 GetPieceMoveCost(CellRef *from, CellRef *to, Mover *mover)
     if (to == NULL || to == from) {
         return 0;
     }
-    steps = func_8003D9F4(mover->from, to);
+    steps = CountCellSteps(mover->from, to);
     if (steps <= mover->leader->distance) {
         cost = 1;
         if (GetCellRefusal(to, mover->info, -1) >= 0) {
@@ -582,22 +582,22 @@ s32 HandleTransporterEvent(Object *object, s32 event, void *arg)
                 } else {
                     pos.x = other.from->x + g_neighbourSteps[i].x;
                     pos.y = other.from->y + g_neighbourSteps[i].y;
-                    if (!func_8003D2F4(&pos)) {
+                    if (!IsCellOnMap(&pos)) {
                         continue;
                     }
-                    other.index = func_8003CBEC(other.side, &pos);
+                    other.index = GetCellUnit(other.side, &pos);
                     if (other.index == NO_UNIT) {
                         continue;
                     }
                 }
                 other.unit = &g_teams[other.side].units[other.index];
                 other.info = &g_pieceInfo[other.unit->character];
-                func_8003F778(other.from, (u32 (*)())GetPieceMoveCost, (s32)&other);
+                SpreadCellDistances(other.from, (u32 (*)())GetPieceMoveCost, (s32)&other);
                 mover->from = &pos;
                 FindPlans(&other);
             }
             mover->from = other.from;
-            func_8003F778(mover->from, (u32 (*)())ComputerMoveCost, (s32)mover);
+            SpreadCellDistances(mover->from, (u32 (*)())ComputerMoveCost, (s32)mover);
         }
         break;
     }

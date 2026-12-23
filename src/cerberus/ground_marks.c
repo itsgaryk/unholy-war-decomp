@@ -31,7 +31,7 @@ void MarkGroundCells(void)
             for (y = 0; y < g_map->height; y++) {
                 pos.x = x;
                 pos.y = y - (x >> 1) - (x & 1);
-                if (func_8003D2F4(&pos) != 0) {
+                if (IsCellOnMap(&pos) != 0) {
                     GET_CELL_FACES(pos.x, pos.y, faces);
                     if (!(faces[0]->flags & 4)) {
                         for (count = 0; count < 2; count++) {
@@ -58,7 +58,7 @@ void ClearGroundCellMarks(void)
             for (y = 0; y < g_map->height; y++) {
                 ref.x = x;
                 ref.y = y - (x >> 1) - (x & 1);
-                if (func_8003D2F4(&ref) != 0) {
+                if (IsCellOnMap(&ref) != 0) {
                     GET_CELL_FACES(ref.x, ref.y, ref.faces);
                     for (i = 0; i < 2; i++) {
                         ref.faces[i]->flags &= ~6;

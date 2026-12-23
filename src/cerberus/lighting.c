@@ -144,7 +144,7 @@ void UpdateLights(void)
     *(s32 *)&g_flatLitSource = 0x808080;
     g_flatLitGrey = 0;
     light = g_world->lights;
-    SCRATCHPAD->unkB8 = 0;
+    SCRATCHPAD->activeLightCount = 0;
     g_lightBrightness = g_lightScale;
     g_ambientBrightness = g_ambientScale;
     none = 0;
@@ -165,16 +165,16 @@ void UpdateLights(void)
         }
         if (light->nodeFlags & NODE_RELIGHT) {
             light->nodeFlags &= ~NODE_RELIGHT;
-            light->unk52 |= 1;
+            light->state |= LIGHT_CHANGED;
         }
         if (light->shownRed != light->red || light->shownGreen != light->green ||
             light->shownBlue != light->blue) {
             light->shownRed = light->red;
             light->shownGreen = light->green;
             light->shownBlue = light->blue;
-            light->unk52 |= 1;
+            light->state |= LIGHT_CHANGED;
         }
-        if (light->unk52 & 1) {
+        if (light->state & LIGHT_CHANGED) {
             if (!changed) {
                 MarkLitByLight(light);
             }
@@ -189,9 +189,9 @@ void UpdateLights(void)
             }
             light->offset.x = light->offset.y = light->offset.z = 0;
         }
-        light->unk52 &= ~3;
+        light->state &= ~(LIGHT_CHANGED | LIGHT_SHINING);
         if (!(light->nodeFlags & 0x85)) {
-            light->unk52 |= 2;
+            light->state |= LIGHT_SHINING;
             switch (light->kind) {
             case 0:
                 if (light->object != NULL && (light->object->flags & 0x8000)) {
@@ -208,22 +208,22 @@ void UpdateLights(void)
                 none = 1;
                 break;
             case 1:
-                if (SCRATCHPAD->unkB8 == 3) {
-                    light->unk52 &= ~2;
+                if (SCRATCHPAD->activeLightCount == 3) {
+                    light->state &= ~LIGHT_SHINING;
                 } else {
-                    column = &g_lightColors.m[0][SCRATCHPAD->unkB8];
+                    column = &g_lightColors.m[0][SCRATCHPAD->activeLightCount];
                     SetLightColor(column, light);
-                    g_activeLights[SCRATCHPAD->unkB8++] = light;
+                    g_activeLights[SCRATCHPAD->activeLightCount++] = light;
                 }
                 break;
             }
         }
     }
     gte_SetColorMatrix(&g_lightColors);
-    g_activeLights[SCRATCHPAD->unkB8] = NULL;
+    g_activeLights[SCRATCHPAD->activeLightCount] = NULL;
     if (!none) {
         FillData((u8 *)&g_lightDirections, 0, sizeof(g_lightDirections));
-        SCRATCHPAD->unkB8 = 3;
+        SCRATCHPAD->activeLightCount = 3;
     }
     SCRATCHPAD->unk14 = 0x7FFFFFFF;
 }
@@ -233,7 +233,7 @@ void AddLight(Object *object, Light *light)
     Light *next;
     Light *previous = NULL;
 
-    light->unk52 &= ~2;
+    light->state &= ~LIGHT_SHINING;
     light->object = object;
     next = g_world->lights;
     if (light->kind != 2) {
@@ -264,10 +264,10 @@ s32 SetLightLevels(Vec3 *position, s32 radius, s32 brightness, s32 ambient, CVEC
     if (ambient < 0) {
         ambient = g_ambientScale;
     }
-    if (SCRATCHPAD->unkB8 != 0) {
-        if (SCRATCHPAD->unkB8 == 3) {
+    if (SCRATCHPAD->activeLightCount != 0) {
+        if (SCRATCHPAD->activeLightCount == 3) {
             radius = 0;
-            SCRATCHPAD->unkB9 = 3;
+            SCRATCHPAD->totalLightCount = 3;
         }
         if (brightness != g_lightBrightness) {
             g_lightBrightness = brightness;
@@ -304,12 +304,12 @@ void AddNearbyLights(void)
 {
     Vec3 distance;
     Light *light;
-    Light **used = &g_activeLights[SCRATCHPAD->unkB8];
-    s16 *column = &g_lightColors.m[0][SCRATCHPAD->unkB8];
+    Light **used = &g_activeLights[SCRATCHPAD->activeLightCount];
+    s16 *column = &g_lightColors.m[0][SCRATCHPAD->activeLightCount];
     s32 range;
 
     for (light = g_world->lights; light != NULL && light->kind == 2; light = light->next) {
-        if (light->unk52 & 2) {
+        if (light->state & LIGHT_SHINING) {
             range = light->range + g_litRadius;
             distance.x = light->position.x - light->offset.x - g_litPosition.x;
             distance.y = light->position.y - light->offset.y - g_litPosition.y;
@@ -338,13 +338,13 @@ void AddNearbyLights(void)
             }
         }
     }
-    SCRATCHPAD->unkB9 = used - g_activeLights;
-    if (SCRATCHPAD->unkB8 < SCRATCHPAD->unkB9) {
+    SCRATCHPAD->totalLightCount = used - g_activeLights;
+    if (SCRATCHPAD->activeLightCount < SCRATCHPAD->totalLightCount) {
         gte_SetColorMatrix(&g_lightColors);
     }
     *used = NULL;
-    FillData((u8 *)g_lightDirections.m[SCRATCHPAD->unkB9], 0,
-                  (u8 *)(&g_lightDirections + 1) - (u8 *)g_lightDirections.m[SCRATCHPAD->unkB9]);
+    FillData((u8 *)g_lightDirections.m[SCRATCHPAD->totalLightCount], 0,
+                  (u8 *)(&g_lightDirections + 1) - (u8 *)g_lightDirections.m[SCRATCHPAD->totalLightCount]);
 }
 
 /* Turns a vector with the matrix in the coprocessor. The registers depend on the do-while. */
@@ -369,14 +369,14 @@ s32 TurnLightsToView(s32 count)
         g_litRadius = 0;
     }
     if (count != 0) {
-        count = SCRATCHPAD->unkB9 - SCRATCHPAD->unkB8 - count;
+        count = SCRATCHPAD->totalLightCount - SCRATCHPAD->activeLightCount - count;
         if (count < 0 && (g_drawCamera->flags & 4)) {
             return -1;
         }
         MakeRotationXY(&g_viewRotation, -g_drawCamera->view.unk00, -g_drawCamera->view.heading);
         gte_SetRotMatrix(&g_viewRotation);
     }
-    if (SCRATCHPAD->unkB9 != 0) {
+    if (SCRATCHPAD->totalLightCount != 0) {
         used = g_activeLights;
         row = g_lightDirections.m[0];
         while ((light = *used++) != NULL) {
@@ -395,7 +395,7 @@ s32 TurnLightsToView(s32 count)
     do {
         SCRATCHPAD->unk14 &= 0x7FFFFFFF;
     } while (0);
-    if (SCRATCHPAD->unkB9 == SCRATCHPAD->unkB8) {
+    if (SCRATCHPAD->totalLightCount == SCRATCHPAD->activeLightCount) {
         gte_SetLightMatrix(&g_lightDirections);
     }
     g_flags |= 1;
@@ -462,7 +462,7 @@ s32 SetNearbyLightMatrix(SVECTOR *position, s32 level)
         SCRATCHPAD->unk14 = level;
         if (change < 0) {
             NEGATE_MATRIX(&g_lightDirections);
-            if (SCRATCHPAD->unkB9 == SCRATCHPAD->unkB8) {
+            if (SCRATCHPAD->totalLightCount == SCRATCHPAD->activeLightCount) {
                 gte_SetLightMatrix(&g_lightDirections);
             }
         }
@@ -472,10 +472,10 @@ s32 SetNearbyLightMatrix(SVECTOR *position, s32 level)
         GET_AMBIENT(blue, SCRATCHPAD->unk54.vz + g_everywhereLight.vz + change, vz);
         SET_AMBIENT(red, green, blue);
     }
-    if (SCRATCHPAD->unkB9 > SCRATCHPAD->unkB8) {
+    if (SCRATCHPAD->totalLightCount > SCRATCHPAD->activeLightCount) {
         change = (u32)level >> 31;
-        row = g_lightDirections.m[SCRATCHPAD->unkB8];
-        used = &g_activeLights[SCRATCHPAD->unkB8];
+        row = g_lightDirections.m[SCRATCHPAD->activeLightCount];
+        used = &g_activeLights[SCRATCHPAD->activeLightCount];
         light = *used;
         do {
             x = light->direction.vx - position->vx;
@@ -559,7 +559,7 @@ void GetUnitFightHealth(s32 side, s32 entry, FightHealth *health)
 
     health->health = unit->health;
     health->maxHealth = unit->maxHealth;
-    health->unk04 = health->unk06 = unit->maxEnergy;
+    health->energy = health->maxEnergy = unit->maxEnergy;
 }
 
 /* The piece that fights for a side. */
@@ -582,7 +582,7 @@ s8 LoadFightHealth(s32 side, FightHealth *health)
     unit = GetFighter(side);
     health->health = unit->health;
     health->maxHealth = unit->maxHealth;
-    health->unk04 = health->unk06 = unit->maxEnergy;
+    health->energy = health->maxEnergy = unit->maxEnergy;
     return 1;
 }
 
@@ -593,6 +593,6 @@ void StoreFightHealth(s32 side, FightHealth *health)
 
     unit->health = health->health;
     unit->maxHealth = health->maxHealth;
-    unit->energy = health->unk04;
-    unit->maxEnergy = health->unk06;
+    unit->energy = health->energy;
+    unit->maxEnergy = health->maxEnergy;
 }

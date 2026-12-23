@@ -114,7 +114,7 @@ void func_8004D55C(Object *object)
                     object->position.y = step.y;
                 } else {
                     if (way == 2) {
-                        func_80041238(object, (Object *)ground,
+                        SetShotHitDirection(object, (Object *)ground,
                                       (SVECTOR *)&ground->faces[object->groundIndex].normalX);
                         object->position.y += reach;
                     } else {
@@ -1041,7 +1041,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
                 continue;
             }
             if (other->kind == OBJECT_PROJECTILE) {
-                if (!(s8)func_80040A50(other, object)) {
+                if (!(s8)HasShotHit(other, object)) {
                     continue;
                 }
                 if (func_80043834(other)) {
@@ -1057,9 +1057,9 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
                         continue;
                     }
                     push = delta.x / push;
-                    damage += (0x1000 - push) * func_8004349C(other, NULL) >> 12;
+                    damage += (0x1000 - push) * GetShotDamage(other, NULL) >> 12;
                 } else {
-                    damage += func_8004349C(other, NULL);
+                    damage += GetShotDamage(other, NULL);
                 }
                 if ((object->flags & 0x10) && (((WarriorData *)object->data)->flags & 0x40000)) {
                     push = 0;

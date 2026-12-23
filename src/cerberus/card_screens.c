@@ -33,7 +33,7 @@ static inline void ShowFooter(char *message, char *action, s32 x)
         if (action != NULL) {
             DrawnImage *image;
 
-            func_8004045C(D_8011BF50, 0, &image);
+            GetSheetImage(D_8011BF50, 0, &image);
             DrawShadowedImage(XY(x, 213), 0, image, 0);
             x += IMAGE_WIDTH(image) + 4;
             x = DrawShadowedText(XY(x & 0xFFFF, 215), action, 8, g_fontSheets) + 8;

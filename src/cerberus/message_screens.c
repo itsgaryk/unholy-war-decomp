@@ -110,7 +110,7 @@ static __inline__ void DrawHits(HitLog *log, s32 x, s32 y)
         if (log->used & mask) {
             Picture *number;
 
-            if (func_8004045C(&log->sheets[mark->side + 3], mark->frame, &number) == 0) {
+            if (GetSheetImage(&log->sheets[mark->side + 3], mark->frame, &number) == 0) {
                 log->used &= ~mask;
             } else {
                 mark->frame++;
@@ -128,7 +128,7 @@ void DrawHealthBar(HitLog *log, s32 value, s32 step)
     s32 y;
     s32 left;
 
-    func_8004045C(&log->sheets[0], 0, &picture);
+    GetSheetImage(&log->sheets[0], 0, &picture);
     if (log->place == 1) {
         x = (320 - PICTURE_WIDTH(picture)) >> 1;
         y = 180;
@@ -143,14 +143,14 @@ void DrawHealthBar(HitLog *log, s32 value, s32 step)
     DrawImage((x & 0xFFFF) | (180 << 16), 0, (s32)picture, 0);
     x += 103;
     left = x;
-    func_8004045C(&log->sheets[1], 0, &picture);
+    GetSheetImage(&log->sheets[1], 0, &picture);
     do {
         DrawImage((left & 0xFFFF) | ((y + log->yOffset + 13) << 16), 0, (s32)picture, 0);
         left -= 5;
         value -= step;
     } while (value > 0);
     left -= 4;
-    func_8004045C(&log->sheets[2], 0, &picture);
+    GetSheetImage(&log->sheets[2], 0, &picture);
     DrawImage((left & 0xFFFF) | ((y + log->yOffset + 13) << 16), 0, (s32)picture, 0);
     DrawHits(log, x - 2, y + 4);
 }
@@ -177,7 +177,7 @@ void DrawLoadingPrompts(Camera *unused)
     Picture *picture;
 
     if (g_loadingScreen.time > 60) {
-        func_8004045C(&g_loadingScreen.sheets[g_loadingScreen.current], 0, &picture);
+        GetSheetImage(&g_loadingScreen.sheets[g_loadingScreen.current], 0, &picture);
         if (g_loadingScreen.time < 75) {
             s32 level = ((g_loadingScreen.time - 60) << 12) / 15;
 

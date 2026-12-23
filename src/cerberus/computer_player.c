@@ -118,12 +118,12 @@ s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover)
     if (mover->unit->object == NULL && from->x == mover->from->x && from->y == mover->from->y) {
         cost = GetCellRefusal(to, mover->info, mover->leader->unit->character) < 0 ? 1 : FAR;
     } else {
-        cost = func_8003FB30((MapPos *)from, (MapPos *)to, mover->info);
+        cost = GetStepCost((MapPos *)from, (MapPos *)to, mover->info);
         if (cost == NO_DISTANCE) {
             cost = FAR;
         } else {
             effect = mover->info->terrain[MAP_CELL(to)->terrain].effect;
-            if (cost < 0 || (func_8003CBEC(1 - mover->side, (MapPos *)from) != NO_UNIT &&
+            if (cost < 0 || (GetCellUnit(1 - mover->side, (MapPos *)from) != NO_UNIT &&
                              mover->info->unk06 == 0)) {
                 s32 over = StepsInTurn((MapPos *)from, mover->info) - 1;
 
@@ -131,11 +131,11 @@ s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover)
             }
             if (mover->info->movement == 1) {
                 if (MAP_CELL(from)->distance != 0 &&
-                    func_8003CBEC(mover->side, (MapPos *)from) != NO_UNIT) {
+                    GetCellUnit(mover->side, (MapPos *)from) != NO_UNIT) {
                     return FAR;
                 }
             } else {
-                unit = func_8003CBEC(mover->side, (MapPos *)to);
+                unit = GetCellUnit(mover->side, (MapPos *)to);
                 if (unit != NO_UNIT || effect == 7) {
                     if (cost >> 12 ==
                         mover->info->movement - StepsInTurn((MapPos *)from, mover->info)) {
@@ -144,9 +144,9 @@ s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover)
                         }
                         cost += 0x1000;
                     }
-                } else if (func_8003CBEC(1 - mover->side, (MapPos *)to) != unit &&
+                } else if (GetCellUnit(1 - mover->side, (MapPos *)to) != unit &&
                            MAP_CELL(from)->distance != 0 &&
-                           func_8003CBEC(mover->side, (MapPos *)from) != unit) {
+                           GetCellUnit(mover->side, (MapPos *)from) != unit) {
                     cost += (mover->info->movement * 3) << 12;
                 }
             }
@@ -174,7 +174,7 @@ s32 MeasureUnitStep(MapPos *from, MapPos *to, u32 piece)
         return 0;
     }
     info = &g_pieceInfo[g_match.teams[side].units[unit].character];
-    cost = func_8003FB30(from, to, info);
+    cost = GetStepCost(from, to, info);
     if (cost == NO_DISTANCE || cost < 0) {
         if ((u32)MAP_CELL(from)->distance >= FAR) {
             return cost;
@@ -185,7 +185,7 @@ s32 MeasureUnitStep(MapPos *from, MapPos *to, u32 piece)
             (GetBarrierTurns((CellRef *)to, -1) & 1)) {
             cost -= info->movement << 12;
         }
-        if (func_8003CBEC(1 - side, from) == NO_UNIT || info->unk06 != 0) {
+        if (GetCellUnit(1 - side, from) == NO_UNIT || info->unk06 != 0) {
             return cost;
         }
         cost += 0x6000;
@@ -214,7 +214,7 @@ void AddPlannedUnits(void)
                         s32 unit = AddUnit(NULL, g_match.state.side, i);
 
                         if (unit >= 0) {
-                            func_8003A700(
+                            GetCellCentre(
                                 &home,
                                 &g_match.teams[g_match.state.side].units[unit].position);
                             break;
@@ -453,17 +453,17 @@ void StartBestPlan(void)
         } else {
             g_bestPlan->unk14 = g_bestPlan->to;
             g_bestPlan->target = g_bestPlan->spawnCell;
-            func_8003C8F4(&g_planUnit->position, &g_bestPlan->to);
+            PositionToCell(&g_planUnit->position, &g_bestPlan->to);
             g_bestPlan->flags = 2;
         }
     } else {
         s16 number;
         s32 index;
 
-        func_8003CCF0();
+        ClearCursorTargets();
         g_computerStep = 2;
         GetBaseCell(&pos, g_match.state.side);
-        func_8003A700(&pos, &view.to);
+        GetCellCentre(&pos, &view.to);
         number = g_planUnit->bias;
         index = AddUnit(&g_bestPlan->spawnCell, g_match.state.side, g_planUnit->character);
         g_planUnit = &g_match.teams[g_match.state.side].units[index];
@@ -474,11 +474,11 @@ void StartBestPlan(void)
         }
     }
     g_flags &= ~0x2000;
-    func_8003C8F4(&g_cameras[0].view.to, &pos);
-    func_8003C8F4(&view.to, &other);
+    PositionToCell(&g_cameras[0].view.to, &pos);
+    PositionToCell(&view.to, &other);
     if (pos.x != other.x || pos.y != other.y) {
-        func_8003CD1C();
-        func_8003CCF0();
+        ResetCursor();
+        ClearCursorTargets();
         func_80031220(&view, 0);
     }
 }
@@ -604,7 +604,7 @@ void FindPlans(Mover *mover)
             if (unit->health > 0 && (unit->object != NULL || unit == mover->unit)) {
                 s32 flags;
 
-                func_8003C8F4(&unit->position, &pos);
+                PositionToCell(&unit->position, &pos);
                 if (unit == mover->unit) {
                     flags = mover->flags & ~3;
                 } else {
@@ -649,8 +649,8 @@ void PlanTurn(void)
             for (side = 0; side < 2; side++) {
                 for (i = 0, unit = g_match.teams[side].units; i < TEAM_UNITS; i++, unit++) {
                     if (unit->health > 0 && unit->insaneTurns <= 0) {
-                        func_8003C8F4(&unit->position, &pos);
-                        func_8003F778(&pos, MeasureUnitStep, (i << 16) | (side & 0xFFFF));
+                        PositionToCell(&unit->position, &pos);
+                        SpreadCellDistances(&pos, MeasureUnitStep, (i << 16) | (side & 0xFFFF));
                     }
                 }
             }
@@ -666,8 +666,8 @@ void PlanTurn(void)
                     mover.unit = unit;
                     mover.index = i;
                     mover.info = &g_pieceInfo[unit->character];
-                    func_8003C8F4(&unit->position, mover.from);
-                    func_8003F778(mover.from, ComputerMoveCost, (s32)&mover);
+                    PositionToCell(&unit->position, mover.from);
+                    SpreadCellDistances(mover.from, ComputerMoveCost, (s32)&mover);
                     for (j = PLANS - 1; j >= 0; j--) {
                         g_unitPlans[i][j].score = NO_SCORE;
                     }
@@ -776,8 +776,8 @@ void UpdateComputer(s32 player, s32 *flags)
             MapPos other;
 
             ClearGroundCellMarks();
-            func_8003CD1C();
-            func_8003CCF0();
+            ResetCursor();
+            ClearCursorTargets();
             QueueBankSfx(D_800DE9B0, 17);
             g_planUnit->object->nodeFlags &= ~NODE_HIDDEN;
             if (g_planUnit->object->unkC8 != NULL) {
@@ -785,8 +785,8 @@ void UpdateComputer(s32 player, s32 *flags)
             }
             g_match.teams[g_match.state.side].aur -=
                 g_characters[g_planUnit->character].unk3E;
-            func_8003C8F4(&g_cameras[0].view.to, &pos);
-            func_8003C8F4(&g_planUnit->position, &other);
+            PositionToCell(&g_cameras[0].view.to, &pos);
+            PositionToCell(&g_planUnit->position, &other);
             if (!SAME_CELL(&pos, &other)) {
                 GET_VIEW(&view)
                 view.to = g_planUnit->position;
@@ -803,14 +803,14 @@ void UpdateComputer(s32 player, s32 *flags)
             MapPos other;
 
             GET_VIEW(&view)
-            func_8003B33C(&g_match.teams[g_match.state.side]);
+            SelectLivingUnit(&g_match.teams[g_match.state.side]);
             view.to = g_match.teams[g_match.state.side].current == TEAM_UNITS
                           ? *GetBasePosition(g_match.state.side)
                           : g_match.teams[g_match.state.side]
                                 .units[g_match.teams[g_match.state.side].current]
                                 .position;
-            func_8003C8F4(&g_cameras[0].view.to, &pos);
-            func_8003C8F4(&view.to, &other);
+            PositionToCell(&g_cameras[0].view.to, &pos);
+            PositionToCell(&view.to, &other);
             if (!SAME_CELL(&pos, &other)) {
                 func_80031220(&view, 0);
                 break;
@@ -828,7 +828,7 @@ void UpdateComputer(s32 player, s32 *flags)
         if (g_turn.state == 3) {
             if (g_turn.action == 0) {
                 g_turn.action = -1;
-                func_8003A700(&g_bestPlan->spawnCell, &D_8011BF0C[0]->object->position);
+                GetCellCentre(&g_bestPlan->spawnCell, &D_8011BF0C[0]->object->position);
                 g_computerStep = 5;
                 g_computerTime = SCRATCHPAD->time + 30;
             }
@@ -836,10 +836,10 @@ void UpdateComputer(s32 player, s32 *flags)
             g_computerStep = 6;
             g_computerTime = SCRATCHPAD->time + 30;
         } else if (g_turn.state == 1 && (g_turn.action & 1)) {
-            func_8003C8F4(&g_cameras[0].view.to, &pos);
+            PositionToCell(&g_cameras[0].view.to, &pos);
             if (!SAME_CELL(&pos, &g_bestPlan->to)) {
                 GET_VIEW(&view)
-                func_8003A700(&g_bestPlan->to, &view.to);
+                GetCellCentre(&g_bestPlan->to, &view.to);
                 func_80031220(&view, 0);
                 g_computerTime = SCRATCHPAD->time + 60;
             } else if ((g_turn.action & 2) || !(g_bestPlan->flags & 1)) {
@@ -875,10 +875,10 @@ void UpdateComputer(s32 player, s32 *flags)
         if (func_800311E8() != 0) {
             break;
         }
-        func_8003C8F4(&g_cameras[0].view.to, &pos);
+        PositionToCell(&g_cameras[0].view.to, &pos);
         if (!SAME_CELL(&pos, &g_bestPlan->unk14)) {
             GET_VIEW(&view)
-            func_8003A700(&g_bestPlan->unk14, &view.to);
+            GetCellCentre(&g_bestPlan->unk14, &view.to);
             func_80031220(&view, 0);
             g_computerTime = SCRATCHPAD->time + 60;
         } else {
@@ -912,10 +912,10 @@ void SteerComputerWalk(Object *object, s32 side)
             Vec3 to;
 
             g_playerButtons[side] &= 0x40;
-            D_800DE90C = 0;
-            func_8003C8F4(&object->position, D_8011D670);
-            func_8003A700(D_8011D670, &to);
-            func_8003C1AC(&D_8011BF0C[0]->object->position);
+            g_movePathLength = 0;
+            PositionToCell(&object->position, g_movePath);
+            GetCellCentre(g_movePath, &to);
+            TrimMovePath(&D_8011BF0C[0]->object->position);
             object->unk40.x = to.x - object->position.x;
             object->unk40.y = to.y - object->position.y;
             object->unk40.z = to.z - object->position.z;
@@ -925,14 +925,14 @@ void SteerComputerWalk(Object *object, s32 side)
                 FixedMul(object->unk40.x, object->velocity.x, 12) +
                         FixedMul(object->unk40.z, object->velocity.z, 12) <
                     0) {
-                if (D_800DE90C == 0) {
-                    D_800DE90C = 0;
-                    func_8003C8F4(&D_8011BF0C[0]->position, D_8011D670);
-                    func_8003C1AC(&object->position);
+                if (g_movePathLength == 0) {
+                    g_movePathLength = 0;
+                    PositionToCell(&D_8011BF0C[0]->position, g_movePath);
+                    TrimMovePath(&object->position);
                     g_playerButtons[side] = 0x40;
                     return;
                 }
-                func_8003A700(&D_8011D670[1], &to);
+                GetCellCentre(&g_movePath[1], &to);
                 object->unk40.x = to.x - object->position.x;
                 object->unk40.y = to.y - object->position.y;
                 object->unk40.z = to.z - object->position.z;

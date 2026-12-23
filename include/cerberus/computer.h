@@ -125,8 +125,8 @@ static __inline__ s32 IsWeaponReady(WarriorData *data, s32 slot)
 {
     s32 ready = 0;
 
-    if (HAS_AIM(data, slot) && data->energy >= func_80043548(data->weapons[slot].weapon) &&
-        (u32)data->weapons[slot].unk10 < func_8004370C(data->weapons[slot].weapon)) {
+    if (HAS_AIM(data, slot) && data->energy >= GetWeaponCost(data->weapons[slot].weapon) &&
+        (u32)data->weapons[slot].unk10 < GetWeaponRange(data->weapons[slot].weapon)) {
         ready = 1;
     }
     return ready;
@@ -137,8 +137,8 @@ static __inline__ s32 IsWeaponReady(WarriorData *data, s32 slot)
     {                                                                                              \
         (ready) = 0;                                                                               \
         if (HAS_SURE_AIM(data, slot) &&                                                            \
-            (data)->energy >= func_80043548((data)->weapons[slot].weapon) &&                       \
-            (u32)(data)->weapons[slot].unk10 < func_8004370C((data)->weapons[slot].weapon)) {      \
+            (data)->energy >= GetWeaponCost((data)->weapons[slot].weapon) &&                       \
+            (u32)(data)->weapons[slot].unk10 < GetWeaponRange((data)->weapons[slot].weapon)) {      \
             (ready) = 1;                                                                           \
         }                                                                                          \
     }

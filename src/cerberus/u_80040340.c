@@ -35,7 +35,7 @@ void func_80040340(void)
 
 /* Turns the frame of an image (its first and last corner, the page and the palette) into a sprite:
  * a corner with the palette, the opposite one with the page, and the width and the height. */
-__inline__ void func_80040348(BankImage *image)
+__inline__ void MakeImageSprite(BankImage *image)
 {
     /* Nothing uses it, but the function needs its place on the stack to match. */
     s32 unused[8];
@@ -74,11 +74,11 @@ __inline__ void func_80040348(BankImage *image)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004045C);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", GetSheetImage);
 #else
 /* What is left: 11 of 210 words, 9 with ? : in ShowFrame. $t3 and $t4 are swapped (0x1F400 and the
  * mask ~0xFF): 0x1F400 comes second by a priority of 2545 to 4657, or to 2671 without the loop in
- * MIRROR, which func_80040348 needs. */
+ * MIRROR, which MakeImageSprite needs. */
 static inline s8 ShowFrame(SheetRef *sheet, DrawnImage **image, BankPart *part, s32 index)
 {
     BankFrame *frames;
@@ -87,20 +87,20 @@ static inline s8 ShowFrame(SheetRef *sheet, DrawnImage **image, BankPart *part, 
     if (((BankFrames *)part->data)->last < index) {
         do {
             (*image)->at.frame = frames[0];
-            func_80040348((BankImage *)*image);
+            MakeImageSprite((BankImage *)*image);
         } while (0);
         return 0;
     }
     do {
         (*image)->at.frame = frames[index];
-        func_80040348((BankImage *)*image);
+        MakeImageSprite((BankImage *)*image);
     } while (0);
     return 1;
 }
 
 /* Finds the image that a sheet draws with. If a part of the sheet has frames, the image is set to
  * the one with this index, or to the first one if there is none (and the answer is 0). */
-s32 func_8004045C(SheetRef *sheet, s32 index, DrawnImage **image)
+s32 GetSheetImage(SheetRef *sheet, s32 index, DrawnImage **image)
 {
     s32 *id = sheet->parts;
     s32 count;
@@ -123,7 +123,7 @@ s32 func_8004045C(SheetRef *sheet, s32 index, DrawnImage **image)
 }
 #endif
 
-s32 func_800407A4(Object *owner, Attack *attack, Object *target)
+s32 TestAttackOnTarget(Object *owner, Attack *attack, Object *target)
 {
     s32 other;
 
@@ -187,14 +187,14 @@ s32 func_800407A4(Object *owner, Attack *attack, Object *target)
     return 0;
 }
 
-s32 func_80040A04(Object *projectile, Object *target)
+s32 TestShotOnTarget(Object *projectile, Object *target)
 {
     ProjectileData *data = projectile->data;
 
-    return func_800407A4(data->owner, PROJECTILE_ATTACK(data), target);
+    return TestAttackOnTarget(data->owner, PROJECTILE_ATTACK(data), target);
 }
 
-s32 func_80040A50(Object *projectile, Object *target)
+s32 HasShotHit(Object *projectile, Object *target)
 {
     ProjectileData *data = projectile->data;
     s32 i = data->hitCount;
@@ -207,7 +207,7 @@ s32 func_80040A50(Object *projectile, Object *target)
     return 0;
 }
 
-s32 func_80040AC4(Object *projectile, Object *target, s32 when)
+s32 TestShotHit(Object *projectile, Object *target, s32 when)
 {
     s32 hit;
     ProjectileData *data;
@@ -217,12 +217,12 @@ s32 func_80040AC4(Object *projectile, Object *target, s32 when)
         return -2;
     }
     first = projectile->data;
-    hit = func_800407A4(first->owner, PROJECTILE_ATTACK(first), target);
+    hit = TestAttackOnTarget(first->owner, PROJECTILE_ATTACK(first), target);
     if (hit != 0) {
         data = projectile->data;
         if (hit > 0 && (data->unk22 & 2)) {
             if (PROJECTILE_ATTACK(data)->unk0C != 0 || PROJECTILE_ATTACK(data)->unk00_3) {
-                func_80043ABC(&data->slot, 1, projectile, target);
+                AimWeapons(&data->slot, 1, projectile, target);
                 if (data->slot.target != NULL) {
                     data->unk22 |= 4;
                 }
@@ -232,7 +232,7 @@ s32 func_80040AC4(Object *projectile, Object *target, s32 when)
             return 0;
         }
         if (target->kind == OBJECT_WARRIOR || target->kind == OBJECT_SUMMONED) {
-            if (func_8004349C(projectile, NULL) <= 0) {
+            if (GetShotDamage(projectile, NULL) <= 0) {
                 return -1;
             }
             if (!(s8)func_8004DEB4(((MoverData *)target->data)->contacts, projectile, ((ProjectileData *)projectile->data)->firedTime)) {
@@ -299,10 +299,10 @@ static __inline__ s32 KindResult(s8 kind)
         }                                                                     \
     } while (0)
 
-s32 func_80040C5C(Object *projectile, Object *target, s32 when)
+s32 ShotReactToNearby(Object *projectile, Object *target, s32 when)
 {
     if (when == -2) {
-        return func_80040AC4(projectile, target, -2);
+        return TestShotHit(projectile, target, -2);
     }
     if (when == -1) {
         if (target->unk50 == 3 && ((ProjectileData *)projectile->data)->unk20 == 0) {
@@ -317,7 +317,7 @@ s32 func_80040C5C(Object *projectile, Object *target, s32 when)
             s32 length;
 
             if (func_800437C4(projectile)) {
-                func_80041238(projectile, target, (SVECTOR *)when);
+                SetShotHitDirection(projectile, target, (SVECTOR *)when);
             }
             length = VEC_LENGTH(&projectile->velocity);
             if (length != 0) {
@@ -394,7 +394,7 @@ hit:
     return 0;
 }
 
-void func_80041238(Object *projectile, Object *target, SVECTOR *direction)
+void SetShotHitDirection(Object *projectile, Object *target, SVECTOR *direction)
 {
     struct {
         s32 pad[4];
@@ -411,7 +411,7 @@ void func_80041238(Object *projectile, Object *target, SVECTOR *direction)
 }
 
 /* Turns a shot, or for 0 only the way that it moves in this frame, back from what it hit. */
-void func_8004130C(Object *projectile, s8 bounce)
+void BounceShot(Object *projectile, s8 bounce)
 {
     ProjectileData *data = projectile->data;
     Attack *attack = PROJECTILE_ATTACK(data);
@@ -469,23 +469,23 @@ void func_8004130C(Object *projectile, s8 bounce)
     projectile->targetHeading = projectile->heading;
 }
 
-void func_800419E4(Weapon *weapon, s8 level)
+void SetWeaponLevel(Weapon *weapon, s8 level)
 {
     weapon->level = level;
 }
 
-void func_800419EC(Weapon *weapon, s16 damage)
+void SetWeaponDamage(Weapon *weapon, s16 damage)
 {
     weapon->attacks[weapon->level].damage = damage;
 }
 
-void func_80041A0C(Weapon *weapon, s16 cost)
+void SetWeaponCost(Weapon *weapon, s16 cost)
 {
     weapon->attacks[weapon->level].cost = cost;
 }
 
 /* Sends a projectile off the way it is turned, and turns its model. */
-void func_80041A2C(Object *object, Attack *attack)
+void LaunchShot(Object *object, Attack *attack)
 {
     ProjectileData *data = object->data;
     s32 speed = !(data->unk22 & 8) ? attack->unk14 : attack->unk18;
@@ -511,7 +511,7 @@ void func_80041A2C(Object *object, Attack *attack)
     }
 }
 
-void func_80041D00(Object *object, Attack *attack, s16 maxTurn)
+void HomeShot(Object *object, Attack *attack, s16 maxTurn)
 {
     ProjectileData *data = object->data;
     Vec3 distance;
@@ -554,7 +554,7 @@ void func_80041D00(Object *object, Attack *attack, s16 maxTurn)
     ((value) < 0 ? SquareRoot12((u32)(value) >> 2) << 1 : SquareRoot12(value))
 
 /* Points a shot the way it starts. */
-void func_80041EF4(Object *projectile, Attack *attack)
+void AimShot(Object *projectile, Attack *attack)
 {
     ProjectileData *data;
     Object *owner;
@@ -564,7 +564,7 @@ void func_80041EF4(Object *projectile, Attack *attack)
     projectile->heading = (projectile->heading + attack->turn) & 0xFFF;
     projectile->unkB8 = (projectile->unkB8 + attack->tilt) & 0xFFF;
     if (attack->maxTurn > 0) {
-        func_80041D00(projectile, attack, attack->maxTurn);
+        HomeShot(projectile, attack, attack->maxTurn);
     }
     data = projectile->data;
     owner = data->owner;
@@ -630,7 +630,7 @@ void func_80041EF4(Object *projectile, Attack *attack)
 }
 
 /* Lets the player of its owner steer a shot. */
-s8 func_800423F4(Object *projectile)
+s8 SteerShot(Object *projectile)
 {
     ProjectileData *data = projectile->data;
     Vec3 push; /* first the shot, for the function of the character to replace */
@@ -643,7 +643,7 @@ s8 func_800423F4(Object *projectile)
     if (g_characterHandlers[((WarriorData *)data->owner->data)->side->character](data->owner, 0xD,
                                                                         (s32)&push) == -1) {
         if (data->unk22 & 4) {
-            func_80041D00(projectile, PROJECTILE_ATTACK((ProjectileData *)projectile->data),
+            HomeShot(projectile, PROJECTILE_ATTACK((ProjectileData *)projectile->data),
                           0x1000);
             data->unk22 |= 1;
         }
@@ -664,7 +664,7 @@ s8 func_800423F4(Object *projectile)
         length = attack->unk14;
     }
     pitch = (u16)projectile->unkB8;
-    func_80041D00(projectile, attack, 0x400);
+    HomeShot(projectile, attack, 0x400);
     projectile->heading = VectorAngle(-projectile->velocity.z, -projectile->velocity.x);
     turn = (pitch - projectile->unkB8) & 0xFFF;
     if (turn != 0) {
@@ -698,7 +698,7 @@ s8 func_800423F4(Object *projectile)
 }
 
 /* Moves the timing and the way of a shot on by one frame. */
-void func_80042B1C(Object *projectile)
+void UpdateShot(Object *projectile)
 {
     ProjectileData *data;
     Weapon *weapon;
@@ -711,7 +711,7 @@ void func_80042B1C(Object *projectile)
     data = projectile->data;
     if (attack->unk00_6 && data->unkFC != 0) {
         data->unkFC = 0;
-        func_8004130C(projectile, 1);
+        BounceShot(projectile, 1);
         straight = 1;
         data->unk22 &= ~0x11;
     } else if (!(projectile->flags & 4)) {
@@ -757,13 +757,13 @@ void func_80042B1C(Object *projectile)
             }
         } else {
             straight = (data->unk22 & 0x11) == 0;
-            if ((data->unk22 & 0x19) != 8 || !func_800423F4(projectile)) {
+            if ((data->unk22 & 0x19) != 8 || !SteerShot(projectile)) {
                 if (attack->unk0C != 0 && (data->unk22 & 4)) {
-                    func_80041D00(projectile, attack, attack->unk0C);
+                    HomeShot(projectile, attack, attack->unk0C);
                     data->unk22 |= 1;
                 }
                 if (data->unk22 & 0x11) {
-                    func_80041A2C(projectile, attack);
+                    LaunchShot(projectile, attack);
                     data->unk22 &= ~0x11;
                 }
             }
@@ -784,12 +784,12 @@ void func_80042B1C(Object *projectile)
     ((ProjectileData *)projectile->data)->unkFE = ((ProjectileData *)projectile->data)->unk100;
     if (*(s32 *)attack & 0x20000 || ((*(s32 *)attack & 0x10000) && !(data->unk22 & 4))) {
         data->slot.unk06 = 0;
-        func_800438DC(&data->slot, 1, -1);
+        UpdateWeaponSlots(&data->slot, 1, -1);
         data->unk22 = (data->unk22 | 2) & ~4;
     }
 }
 
-Weapon *func_800430F4(s32 side, s32 kind)
+Weapon *LoadWeapon(s32 side, s32 kind)
 {
     Weapon *weapon;
     Object *object;
@@ -829,13 +829,13 @@ Weapon *func_800430F4(s32 side, s32 kind)
         if ((weapon->unk00 >> i) & 1) {
             weapon->parts[i] = func_80048090(side, (s32)weapon->parts[i]);
         } else if (weapon->unk00 & (8 << i)) {
-            weapon->parts[i] = func_800430F4(side, (s32)weapon->parts[i]);
+            weapon->parts[i] = LoadWeapon(side, (s32)weapon->parts[i]);
         }
     }
     return weapon;
 }
 
-void func_8004330C(Weapon *weapon)
+void FreeWeapon(Weapon *weapon)
 {
     s32 i;
 
@@ -847,20 +847,20 @@ void func_8004330C(Weapon *weapon)
             if ((weapon->unk00 >> i) & 1) {
                 func_8004822C(weapon->parts[i]);
             } else {
-                func_8004330C(weapon->parts[i]);
+                FreeWeapon(weapon->parts[i]);
             }
         }
     }
     StopBankSfx(weapon->sounds);
 }
 
-void func_800433AC(void)
+void LoadSceneWeapons(void)
 {
     s32 i;
 
     for (i = 0; i < 4; i++) {
         if (g_sceneData->unk64[i].kind != 0) {
-            g_sceneData->unk64[i].weapon = func_800430F4(-1, --g_sceneData->unk64[i].kind);
+            g_sceneData->unk64[i].weapon = LoadWeapon(-1, --g_sceneData->unk64[i].kind);
         }
     }
 }
@@ -877,19 +877,19 @@ s32 func_80043450(Weapon *weapon)
     return weapon->unk40;
 }
 
-s32 func_8004345C(Weapon *weapon)
+s32 GetWeaponKind(Weapon *weapon)
 {
     return WEAPON_ATTACK(weapon)->kind;
 }
 
-Object *func_80043488(Object *projectile)
+Object *GetShotOwner(Object *projectile)
 {
     ProjectileData *data = projectile->data;
 
     return data->owner;
 }
 
-s32 func_8004349C(Object *projectile, s32 *kind)
+s32 GetShotDamage(Object *projectile, s32 *kind)
 {
     ProjectileData *data = projectile->data;
     Attack *attack = PROJECTILE_ATTACK(data);
@@ -907,7 +907,7 @@ s32 func_800434E8(Object *projectile)
     return data->slot.weapon->unk0E;
 }
 
-s32 func_80043504(Object *projectile)
+s32 GetShotFiredTime(Object *projectile)
 {
     ProjectileData *data = projectile->data;
 
@@ -921,7 +921,7 @@ u16 func_80043518(Object *projectile)
     return PROJECTILE_ATTACK(data)->unk32;
 }
 
-__inline__ s32 func_80043548(Weapon *weapon)
+__inline__ s32 GetWeaponCost(Weapon *weapon)
 {
     s32 i;
 
@@ -936,14 +936,14 @@ __inline__ s32 func_80043548(Weapon *weapon)
     return weapon->attacks[weapon->level].cost;
 }
 
-Weapon *func_80043604(Object *projectile)
+Weapon *GetShotWeapon(Object *projectile)
 {
     ProjectileData *data = projectile->data;
 
     return data->slot.weapon;
 }
 
-s32 func_80043618(Object *object, Weapon *weapon)
+s32 CanFireWeapon(Object *object, Weapon *weapon)
 {
     Attack *attack = WEAPON_ATTACK(weapon);
 
@@ -967,7 +967,7 @@ s32 func_800436DC(Weapon *weapon)
     return WEAPON_ATTACK(weapon)->unk00_3 || WEAPON_ATTACK(weapon)->unk00_30;
 }
 
-__inline__ s32 func_8004370C(Weapon *weapon)
+__inline__ s32 GetWeaponRange(Weapon *weapon)
 {
     Attack *attack = &weapon->attacks[weapon->level];
 
@@ -977,7 +977,7 @@ __inline__ s32 func_8004370C(Weapon *weapon)
     return attack->unk14 * weapon->unk40;
 }
 
-s32 func_80043764(Weapon *weapon)
+s32 GetWeaponSpeed(Weapon *weapon)
 {
     return weapon->attacks[weapon->level].unk14;
 }
@@ -1023,7 +1023,7 @@ s32 func_8004386C(Object *object)
     return -1;
 }
 
-void func_800438DC(WeaponSlot *slots, s32 count, u32 energy)
+void UpdateWeaponSlots(WeaponSlot *slots, s32 count, u32 energy)
 {
     do {
         if (slots->unk06 != 0) {
@@ -1031,10 +1031,10 @@ void func_800438DC(WeaponSlot *slots, s32 count, u32 energy)
         }
         slots->target = NULL;
         if (slots->weapon == NULL
-            || (slots->key == 0 && (slots->unk06 != 0 || energy < func_80043548(slots->weapon)))) {
+            || (slots->key == 0 && (slots->unk06 != 0 || energy < GetWeaponCost(slots->weapon)))) {
             slots->unk10 = slots->unk14 = -1;
         } else {
-            slots->unk14 = func_8004370C(slots->weapon);
+            slots->unk14 = GetWeaponRange(slots->weapon);
             if (slots->unk14 == 0) {
                 slots->unk14 = 0x19000;
             } else {
@@ -1047,12 +1047,12 @@ void func_800438DC(WeaponSlot *slots, s32 count, u32 energy)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043ABC);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", AimWeapons);
 #else
 /* What is left: the address of the rotation is set in the delay slot of the test of pitch, here one
  * place later. The branch goes to the top of a loop in the original. The code is exact when the test
  * jumps to a label inside a do-while around the second TRANSPOSE, which is no likely source. */
-void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
+void AimWeapons(WeaponSlot *slots, s32 count, Object *object, Object *target)
 {
     Vec3 delta;
     RotMatrix inverse;
@@ -1077,7 +1077,7 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
               (!attack->unk00_7 || attack->unk14 != 0 ||
                (other = PROJECTILE_ATTACK((ProjectileData *)target->data),
                 other->unk00_7 && other->unk14 == 0)))) &&
-            func_800407A4(owner, attack, target) > 0) {
+            TestAttackOnTarget(owner, attack, target) > 0) {
             u32 length;
             s32 range;
 
@@ -1163,7 +1163,7 @@ next:
 }
 #endif
 
-s32 func_80044278(WeaponSlot *slot, s32 count, s32 key, Object **target)
+s32 GetSlotTarget(WeaponSlot *slot, s32 count, s32 key, Object **target)
 {
     if (key != 0) {
         do {
@@ -1202,7 +1202,7 @@ static __inline__ void SetShotLevel(Object *projectile, s8 level)
 }
 
 /* Makes a clone of the model of a weapon into a projectile that has just been fired. */
-void func_800444A0(Object *projectile, Weapon *weapon)
+void InitShot(Object *projectile, Weapon *weapon)
 {
     ProjectileData *data = projectile->data;
     Attack *attack;
@@ -1265,10 +1265,10 @@ void func_800444A0(Object *projectile, Weapon *weapon)
     if (attack->unk00_30) {
         data->voice = StartBankSfx(weapon->sounds, 0, -1, -1);
     }
-    func_80041EF4(projectile, attack);
+    AimShot(projectile, attack);
 }
 
-Object *func_80044830(Weapon *weapon, Object *from, Object *owner, s32 index)
+Object *CreateShot(Weapon *weapon, Object *from, Object *owner, s32 index)
 {
     Object *object = func_800518CC(weapon->models[index]);
 

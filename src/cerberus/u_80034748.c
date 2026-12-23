@@ -275,7 +275,7 @@ s8 AnimateTexture(s32 *parts, s32 time)
         } else {
             ((DrawnImage *)entry->image)->at.frame = entry->frames[frame];
         }
-        func_80040348(entry->image);
+        MakeImageSprite(entry->image);
         *parts = (*parts & 7) | (index << 3) | (step << 12) | (random << 20) | (flags << 28);
         break;
     }
@@ -470,7 +470,7 @@ void ProjectOntoFace(Ground *ground, s32 index, Vec3 *position, Vec3 *to)
         to->z = position->z - ground->position.z;
         origin = &ground->position;
         face = &ground->faces[index];
-        if (!(ground->flags & 0x12)) {
+        if (!(ground->flags & SHAPE_TURNED)) {
             s32 slope;
 
             slope = 0x40000000 / -face->normalY;
@@ -508,7 +508,7 @@ void ProjectOntoFace(Ground *ground, s32 index, Vec3 *position, Vec3 *to)
             s32 left = 2;
             s32 i;
 
-            if (!(ground->flags & 0x12)) {
+            if (!(ground->flags & SHAPE_TURNED)) {
                 vertex = &ground->vertices[face->vertices[3]];
                 for (i = 0; i < 4; i++) {
                     last = vertex;
@@ -648,7 +648,7 @@ s8 IsOverFace(Ground *ground, GroundFace *face, Vec3 *position)
     crossings = 0;
     x = (position->x - ground->position.x) >> 5;
     z = (position->z - ground->position.z) >> 5;
-    if (!(ground->flags & 0x12)) {
+    if (!(ground->flags & SHAPE_TURNED)) {
         vertex = &ground->vertices[face->vertices[3]];
         for (i = 0; i < 4; i++) {
             GroundVertex *last = vertex;
@@ -778,7 +778,7 @@ Ground *MoveOverGround(Object *object, s16 *index)
         from.vx = FACE_MIDDLE(ground, face, x);
         from.vy = FACE_MIDDLE(ground, face, y);
         from.vz = FACE_MIDDLE(ground, face, z);
-        if (ground->flags & 0x12) {
+        if (ground->flags & SHAPE_TURNED) {
             gte_ReadRotMatrix(&saved);
             gte_SetRotMatrix(&ground->rotation);
             gte_ldv0(&from);
@@ -873,15 +873,16 @@ void SnapToGround(Object *object)
             object->position.y = 0x3FFFF800;
         }
     }
-    for (other = (Ground *)g_world->props; other != NULL; other = other->unk00) {
-        if ((other->flags & 0x320) == 0x20 && !(other->nodeFlags & 0x81)) {
+    for (other = (Ground *)g_world->props; other != NULL; other = other->nextInList) {
+        if ((other->flags & (SHAPE_HAS_PARTS | SHAPE_INVISIBLE | SHAPE_SOLID)) == SHAPE_SOLID &&
+            !(other->nodeFlags & 0x81)) {
             point.x = object->position.x - other->position.x;
             point.y = object->position.y - other->position.y;
             point.z = object->position.z - other->position.z;
             distance = EstimateLength(point.x, 0, point.z) >> 5;
             if (((Prop *)other)->radius >= distance && ((Prop *)other)->radius >= -(point.y >> 5)) {
                 shape = other;
-                if (other->unk56 <= 0) {
+                if (other->vertexCount <= 0) {
                     shape = ((Prop *)other)->vertices;
                 }
                 if (shape != ground) {
@@ -890,8 +891,9 @@ void SnapToGround(Object *object)
             }
         }
     }
-    for (other = g_world->grounds; other != NULL; other = other->unk00) {
-        if ((other->flags & 0x120) == 0x20 && !(other->nodeFlags & 0x81) &&
+    for (other = g_world->grounds; other != NULL; other = other->nextInList) {
+        if ((other->flags & (SHAPE_INVISIBLE | SHAPE_SOLID)) == SHAPE_SOLID &&
+            !(other->nodeFlags & 0x81) &&
             other != ground) {
             point.x = object->position.x - other->center.x;
             point.y = object->position.y - other->center.y;

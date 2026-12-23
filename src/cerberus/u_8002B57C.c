@@ -482,7 +482,7 @@ s32 func_8002C9FC(WarriorData *data, WarriorData **opponent)
                     result = -1;
                 } else if (data->threat != NULL && data->threat->kind == OBJECT_PROJECTILE
                     && (*opponent)->side->character == 2
-                    && func_80043488(data->threat) == data->opponent
+                    && GetShotOwner(data->threat) == data->opponent
                     && data->threat->velocity.x == 0 && data->threat->velocity.z == 0) {
                     result = -1;
                 } else {
