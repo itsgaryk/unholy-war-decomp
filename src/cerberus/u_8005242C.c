@@ -1,8 +1,34 @@
 #include "common.h"
+#include "u_8004D55C.h"
+#include "u_8005240C.h"
+#include "u_8005242C.h"
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005242C);
+void func_8005242C(Object *object)
+{
+    func_80052454(object, &D_800DE8F0, NULL);
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80052454);
+void func_80052454(Object *object, Object **from, Object **to)
+{
+    Object *previous = NULL;
+    Object *other;
+
+    for (other = *from; object != other; other = other->next) {
+        previous = other;
+        if (previous->next == NULL) {
+            break;
+        }
+    }
+    if (previous != NULL) {
+        previous->next = object->next;
+    } else if (object == *from) {
+        *from = object->next;
+    }
+    if (to != NULL) {
+        object->next = *to;
+        *to = object;
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800524D0);
 
@@ -10,7 +36,14 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80052548);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800525D4);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800526F0);
+void func_800526F0(Object **slot)
+{
+    if (*slot != NULL) {
+        func_800522EC(*slot, 15);
+        (*slot)->unk91 = 11;
+        *slot = NULL;
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005273C);
 

@@ -1,4 +1,6 @@
 #include "common.h"
+#include "u_80040340.h"
+#include "u_800539F8.h"
 
 void func_80040340(void)
 {
@@ -10,9 +12,30 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004045C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800407A4);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80040A04);
+#else
+/* What is left: the owner is loaded one instruction early. */
+void func_80040A04(Object *projectile, Object *target)
+{
+    ProjectileData *data = projectile->data;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80040A50);
+    func_800407A4(data->owner, PROJECTILE_ATTACK(data), target);
+}
+#endif
+
+s32 func_80040A50(Object *projectile, Object *target)
+{
+    ProjectileData *data = projectile->data;
+    s32 i = data->hitCount;
+
+    while (i--) {
+        if (projectile->unkA2 >= data->hitTimes[i] && data->hits[i] == target) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80040AC4);
 
@@ -22,11 +45,20 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80041238);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004130C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800419E4);
+void func_800419E4(Weapon *weapon, s8 level)
+{
+    weapon->level = level;
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800419EC);
+void func_800419EC(Weapon *weapon, s16 damage)
+{
+    weapon->attacks[weapon->level].damage = damage;
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80041A0C);
+void func_80041A0C(Weapon *weapon, s16 cost)
+{
+    weapon->attacks[weapon->level].cost = cost;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80041A2C);
 
@@ -44,21 +76,61 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004330C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800433AC);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043434);
+u8 func_80043434(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043450);
+    return data->weapon->unk05;
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004345C);
+s16 func_80043450(Weapon *weapon)
+{
+    return weapon->unk40;
+}
+
+s32 func_8004345C(Weapon *weapon)
+{
+    return WEAPON_ATTACK(weapon)->kind;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043488);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004349C);
+#else
+/* What is left: the weapon is loaded late. func_80043788 has the same problem. */
+s32 func_8004349C(Object *projectile, s32 *kind)
+{
+    ProjectileData *data = projectile->data;
+    Attack *attack = PROJECTILE_ATTACK(data);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800434E8);
+    if (kind != NULL) {
+        *kind = attack->kind;
+    }
+    return attack->damage;
+}
+#endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043504);
+s32 func_800434E8(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043518);
+    return data->weapon->unk0E;
+}
+
+s32 func_80043504(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
+
+    return data->unk24;
+}
+
+u8 func_80043518(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
+
+    return PROJECTILE_ATTACK(data)->unk32;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043548);
 
@@ -66,21 +138,71 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043604);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043618);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800436B0);
+s32 func_800436B0(Weapon *weapon)
+{
+    return WEAPON_ATTACK(weapon)->unk00_3;
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800436DC);
+s32 func_800436DC(Weapon *weapon)
+{
+    return WEAPON_ATTACK(weapon)->unk00_3 || WEAPON_ATTACK(weapon)->unk00_30;
+}
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004370C);
+#else
+/* What is left: one swapped pair, the shift and the load of unk40. */
+s32 func_8004370C(Weapon *weapon)
+{
+    Attack *attack = &weapon->attacks[weapon->level];
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043764);
+    if (weapon->unk40 == 0 && attack->unk14 != 0) {
+        return 1000 << 12;
+    }
+    return attack->unk14 * weapon->unk40;
+}
+#endif
 
+s32 func_80043764(Weapon *weapon)
+{
+    return weapon->attacks[weapon->level].unk14;
+}
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043788);
+#else
+/* What is left: projectile->data is kept in $v0 instead of $a0. An inline
+ * function for the attack gives the same code. */
+s32 func_80043788(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
+    Weapon *weapon = data->weapon;
+    Attack *attack = &weapon->attacks[data->unk1C & 0xF];
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800437C4);
+    return (attack->unk22 << 16) | (u16)attack->unk20;
+}
+#endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800437FC);
+s32 func_800437C4(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043834);
+    return PROJECTILE_ATTACK(data)->unk00_6;
+}
+
+s32 func_800437FC(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
+
+    return PROJECTILE_ATTACK(data)->unk00_21;
+}
+
+s32 func_80043834(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
+
+    return PROJECTILE_ATTACK(data)->unk00_22;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004386C);
 
