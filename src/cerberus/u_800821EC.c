@@ -18,7 +18,7 @@ void func_800821EC(char *text)
     char *line;
     char *end;
 
-    func_8005CBDC((s32)D_800DE9B0, 0x16);
+    func_8005CBDC((SfxBank *)D_800DE9B0, 0x16);
     line = D_800E09A8.text;
     strcpy(line, text);
     D_800E09A8.source = line;

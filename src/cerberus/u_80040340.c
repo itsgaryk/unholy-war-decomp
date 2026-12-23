@@ -1,5 +1,6 @@
 #include "common.h"
 #include "u_80040340.h"
+#include "u_800451F4.h"
 #include "u_800539F8.h"
 
 void func_80040340(void)
@@ -137,7 +138,20 @@ u8 func_80043518(Object *projectile)
     return PROJECTILE_ATTACK(data)->unk32;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043548);
+s32 func_80043548(Weapon *weapon)
+{
+    s32 i;
+
+    if (weapon->unk0A > 0 && weapon->unk09 >= weapon->unk0A) {
+        return 0x1400;
+    }
+    for (i = 0; i < 3; i++) {
+        if ((((u16)weapon->unk00 >> i) & 1) && func_80046ABC((Summon *)weapon->limits[i])) {
+            return 0x1400;
+        }
+    }
+    return weapon->attacks[weapon->level].cost;
+}
 
 Weapon *func_80043604(Object *projectile)
 {

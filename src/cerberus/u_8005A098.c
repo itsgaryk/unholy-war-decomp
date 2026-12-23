@@ -26,7 +26,18 @@ void func_8005A21C(Object *object)
     }
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A2F0);
+#else
+/* What is left: 12 of 14 words, registers only: the original copies the second argument to $a2 and builds its constant in $a1. */
+s32 func_8005A2F0(s32 unused, Object *object)
+{
+    if (object->unk50 != 3 || object->unk53 != 0x13) {
+        return 0;
+    }
+    return (s32)object->unk60 >> 31;
+}
+#endif
 
 void func_8005A328(s32 a, s32 b, s32 c)
 {
@@ -71,7 +82,15 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A444);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A4E4);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A5A4);
+void func_8005A5A4(Object *object)
+{
+    u32 voice = (u8)object->flags;
+
+    if ((s8)func_8005C32C(SoundSample(object), voice)) {
+        func_8009D450(voice);
+    }
+    object->flags |= 0xFF;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A640);
 

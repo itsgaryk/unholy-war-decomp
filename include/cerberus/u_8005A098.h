@@ -3,6 +3,9 @@
 
 #include "object.h"
 
+#include "u_8005C068.h"
+#include "u_8009D0BC.h"
+
 #define FADE_STEPS 15
 
 extern u8 D_800DE9BD; /* steps left of the fade */
@@ -22,5 +25,29 @@ void func_8005AFEC(s32 colour);
 void func_8005B010(void);
 void func_8005BA58(void);
 void func_8005BAC0(void);
+
+/* A sound bank as loaded: the count, then the samples. */
+typedef struct {
+    u32 count;
+    SfxSample samples[1];
+} SampleTable;
+
+extern SampleTable *D_800DE918;
+
+/* The sample of a sound id, the first one if the id is out of range. */
+static __inline__ SfxSample *SoundSample(Object *object)
+{
+    SampleTable *table = D_800DE918;
+
+    if (table != NULL) {
+        u32 id = (u32)object->unk60 & 0xFFF;
+
+        if (id < table->count) {
+            return &table->samples[id];
+        }
+        return &table->samples[0];
+    }
+    return NULL;
+}
 
 #endif
