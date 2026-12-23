@@ -145,14 +145,14 @@ s32 func_80037AD8(s32 x)
     return x + PICTURE_WIDTH(button);
 }
 
-void func_80037EBC(s32 x)
+s32 func_80037EBC(s32 x)
 {
     Picture *button;
 
     func_8004045C(D_8011BF50, 0, &button);
     func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
-    func_80037384(POSITION(x, 215), (s32)D_800DDCB8, 8, (s32)D_8011BF38);
+    return func_80037384(POSITION(x, 215), (s32)D_800DDCB8, 8, (s32)D_8011BF38);
 }
 
 void func_8003814C(s32 x)

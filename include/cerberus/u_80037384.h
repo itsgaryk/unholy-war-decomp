@@ -44,7 +44,7 @@ void func_80037710(s32 colour);
 s32 func_80038504(s32 key);
 void func_80037848(s32 x);
 s32 func_80037AD8(s32 x);
-void func_80037EBC(s32 x);
+s32 func_80037EBC(s32 x);
 void func_8003814C(s32 x);
 
 #endif

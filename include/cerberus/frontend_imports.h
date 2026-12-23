@@ -15,7 +15,7 @@ extern s32 D_800DE660;
 extern s32 D_800DE9A8;
 extern s32 D_800E0994[];
 extern u8 D_8012487C[];
-extern s32 D_800DE8E0;
+extern SfxBank *D_800DE8E0;
 
 void func_8002F238(Object *object, u32 frame, s32 anim);
 void func_800572F0(s32 side, s32 character);

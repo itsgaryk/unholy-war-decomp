@@ -9,6 +9,7 @@
 #include "u_8001D088.h"
 #include "u_8005E2E4.h"
 #include "u_8007E290.h"
+#include "u_8009CAB8.h"
 
 /* Guess: one move of a character shown on the select screen. */
 typedef struct {
@@ -48,8 +49,18 @@ extern SheetEntry D_8011B454[];
 extern SheetEntry D_8011C050[];
 extern SheetEntry D_8011CDF0[];
 extern SheetEntry D_8011DFD4[];
+extern Model *D_800E0944[2][10];
 extern PingPong D_800DE7EC;
 extern s32 D_800DE694;
+extern char D_800DE698[]; /* "All" */
+extern char D_800DE69C[]; /* "%d: %s" */
+extern s8 D_800DE6A3;
+extern s8 D_800DE6A4;
+extern s8 D_800DE6A5;
+extern s8 D_800DE8B8;
+extern s8 D_800DE8C0;
+extern s8 D_800DE99C;
+extern s8 D_800DE9B8;
 extern s32 D_800DE654;
 extern s32 D_800DE8C8;
 extern s32 D_800DE8FC;
@@ -62,6 +73,9 @@ extern void (*D_80124834)();
 
 void func_8003427C(void);
 void func_80038E54(void);
+void func_80038EB0(s32 a, s32 b);
+s32 func_80038CA0(CVECTOR *color);
+s32 func_800394C8(Vec3 *position, s32 a, s32 brightness, s32 ambient, CVECTOR *color);
 void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
 void func_8007FEC4(void);
 void func_80081B7C(void);
@@ -77,6 +91,6 @@ void func_8007F8A8(void);
 void func_8007F868(void);
 void func_8007FD24(s32 menu);
 void func_8008199C(void);
-s32 func_800819D0(s32 result, s32 event, s32 step, BankImage *image);
+s32 func_800819D0(s32 frame, s32 kind, s32 speed, BankImage *image);
 
 #endif

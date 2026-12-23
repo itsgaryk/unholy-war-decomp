@@ -6,7 +6,7 @@
 /* What the player can change and unlock. It is saved on the memory card. */
 typedef struct {
     s8 unk00;
-    u8 unk01[2];
+    s8 unk01[2];
     s8 unk03;
     s8 levels[7]; /* progress: the best of all, then twice the best of two and the two */
     s8 mono;
