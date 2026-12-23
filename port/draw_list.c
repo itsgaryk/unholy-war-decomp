@@ -506,6 +506,14 @@ u32 DrawSyncCallback(void (*func)(void))
     return 0;
 }
 
+DISPENV *SetDefDispEnv(DISPENV *env, s32 x, s32 y, s32 w, s32 h)
+{
+    DISPENV new = {{x, y, w, h}};
+
+    *env = new;
+    return env;
+}
+
 /* Shows the picture that the game has finished. */
 DISPENV *PutDispEnv(DISPENV *env)
 {

@@ -231,7 +231,7 @@ s32 CdControl(u8 com, u8 *param, u8 *result)
         if (param != NULL) {
             g_position = CdPosToInt((CdlLOC *)param);
         }
-        Xa_Play(g_position, g_filterFile, g_filterChannel);
+        Xa_Play(g_position, g_filterFile, g_filterChannel, 1);
         break;
     case CdlPause:
         if (Xa_IsPlaying()) {

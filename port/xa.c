@@ -2,8 +2,9 @@
  * Music from the disc (TRACK*.XA): compressed sound in raw sectors, several pieces side by side
  * that a file and a channel number tell apart. DECOMP-304.
  *
- * The drive runs at 75 sectors a second while the music plays. A piece has every fourth sector, so
- * the sector that is playing follows from the sound that was made. Reading is a little ahead.
+ * The drive runs at 75 sectors a second while the music plays, and at 150 for a movie. A piece has every
+ * fourth sector, and the sound of a movie every eighth, so the sector that is playing follows from the
+ * sound that was made. Reading is a little ahead.
  */
 #include <math.h>
 #include <string.h>
@@ -12,7 +13,7 @@
 #include "disc.h"
 #include "host.h"
 
-#define SECTOR_SAMPLES (HOST_SOUND_RATE / 75) /* pairs of samples made while a sector passes */
+#define SECTOR_SAMPLES (HOST_SOUND_RATE / 75) /* pairs of samples made while a sector passes, at speed 1 */
 #define SECTORS_AHEAD 16
 
 /* What a raw sector tells about itself */
@@ -52,6 +53,7 @@ static s32 g_place; /* between two samples, in 1/RATE_DIVISOR */
 static s32 g_step;
 
 static s32 g_playing;
+static s32 g_speed = 1;
 static s32 g_sector; /* where it started */
 static u32 g_played; /* pairs of samples since then */
 static s32 g_nextSector;
@@ -84,9 +86,10 @@ static void MakeTaps(void)
     }
 }
 
-void Xa_Play(s32 sector, s32 file, s32 channel)
+void Xa_Play(s32 sector, s32 file, s32 channel, s32 speed)
 {
     MakeTaps();
+    g_speed = speed;
     g_sector = sector;
     g_nextSector = sector;
     g_played = 0;
@@ -113,7 +116,7 @@ s32 Xa_IsPlaying(void)
 
 s32 Xa_GetSector(void)
 {
-    return g_sector + g_played / SECTOR_SAMPLES;
+    return g_sector + g_played * g_speed / SECTOR_SAMPLES;
 }
 
 static void DecodeUnit(const u8 *group, s32 unit, s32 side, s16 out[UNIT_SAMPLES])
