@@ -17,7 +17,13 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80030D60);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80030EF0);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_800311E8);
+s16 func_800311E8(void)
+{
+    if (g_scratch.flags & 0x10) {
+        return 1;
+    }
+    return D_800DFE58;
+}
 
 void func_80031210(s16 value)
 {
