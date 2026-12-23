@@ -659,6 +659,12 @@ void PlanTurn(void)
             mover.side = side;
             mover.leader = &mover;
             mover.from = &from;
+#ifdef PORT
+            /* BUG: FindPlans can read the cost of the first unit before it is set. On the console, this
+             * is what earlier calls left on the stack: most often this address, which counts as a
+             * cost far below 0, so that the unit's way back to its base looks very good. */
+            mover.cost = (s32)&g_match.state.side;
+#endif
             for (i = 0, unit = g_match.teams[side].units; i < (u32)TEAM_SLOTS; i++, unit++) {
                 if (unit->health > 0 && unit->insaneTurns <= 0) {
                     s32 j;

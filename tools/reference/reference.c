@@ -63,6 +63,34 @@ s32 Reference_IsCallCheckTime(void)
     return Reference_GetTick() >= g_fromTick;
 }
 
+/* Each run begins with an empty memory card, and each process has its own. */
+static char g_cards[] = "/tmp/reference-XXXXXX";
+
+static void GetCardPath(char *path, size_t size, s32 isOriginal)
+{
+    snprintf(path, size, "%s/%s.mcd", g_cards, isOriginal ? "original" : "port");
+}
+
+static void RemoveCards(void)
+{
+    char path[64];
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        GetCardPath(path, sizeof(path), i);
+        unlink(path);
+    }
+    rmdir(g_cards);
+}
+
+static void ChooseCard(void)
+{
+    char path[64];
+
+    GetCardPath(path, sizeof(path), g_isOriginal);
+    setenv("UNHOLY_WAR_CARD", path, 1);
+}
+
 void Reference_Fail(const char *format, ...)
 {
     va_list args;
@@ -73,7 +101,9 @@ void Reference_Fail(const char *format, ...)
     printf(" (tick %u, meeting %u)\n", Reference_GetTick(), g_syncs);
     if (g_port > 0) {
         kill(g_port, SIGKILL);
+        waitpid(g_port, NULL, 0);
     }
+    RemoveCards();
     exit(2);
 }
 
@@ -83,10 +113,11 @@ static void __attribute__((noreturn)) Finish(void)
     char *name;
     char *names;
 
+    Match_ShowEnd();
     if (g_port > 0) {
         kill(g_port, SIGKILL);
         waitpid(g_port, NULL, 0);
-        printf("%u ticks, compared %u times: %s\n", Reference_GetTick(), g_syncs,
+        printf("%u ticks, %u meetings: %s\n", Reference_GetTick(), g_syncs,
                differs ? "DIFFERENT" : "the same");
     }
     if (g_checksCalls) {
@@ -106,6 +137,7 @@ static void __attribute__((noreturn)) Finish(void)
             Interpreter_ShowCoverage(name);
         }
     }
+    RemoveCards();
     printf("%.1f s of computing\n", (double)(clock() - g_start) / CLOCKS_PER_SEC);
     exit(differs);
 }
@@ -193,11 +225,14 @@ static void Compare(void)
 /* Both sides come here each time that the game waits or asks one of Sony's functions if something is done. */
 void Reference_Sync(void)
 {
+    static u32 comparedTick = -1;
+
     g_syncs++;
     if (g_shared == NULL) {
         if (g_isOriginal && Reference_GetTick() >= g_stopAfter) {
             Finish();
         }
+        Match_Update();
         return;
     }
     if (!g_isOriginal) {
@@ -205,6 +240,7 @@ void Reference_Sync(void)
         sem_post(&g_shared->portReady);
         while (sem_wait(&g_shared->originalReady) != 0) {
         }
+        Match_Update();
         return;
     }
     WaitForPort();
@@ -215,11 +251,16 @@ void Reference_Sync(void)
         g_reports++;
         Finish();
     }
-    Compare();
+    /* The computer player's search asks for the time often: once a tick is enough. */
+    if (Reference_GetTick() != comparedTick) {
+        comparedTick = Reference_GetTick();
+        Compare();
+    }
     if (Reference_GetTick() >= g_stopAfter) {
         Finish();
     }
     sem_post(&g_shared->originalReady);
+    Match_Update();
 }
 
 static void *MapFile(s32 file, u32 offset, u32 size, void *address)
@@ -304,6 +345,7 @@ static const char g_usage[] =
     "  --keep-going         after a difference, give the port the original's value and go on\n"
     "  --buttons FILE       buttons to press; lines of: blank, controller, names\n"
     "  --random-buttons N   press buttons by chance; N chooses which ones. An odd N never goes back in menus\n"
+    "  --computer-plays     in a strategy match against the computer, let it play the other side, too\n"
     "  --check-calls NAMES  instead, compare each call of these functions (a,b,c or all)\n"
     "  --from-tick N        begin with that at tick N\n"
     "  --max-checks N       all of the first N calls of a function, then fewer and fewer (100)\n"
@@ -349,6 +391,8 @@ int main(int argc, char **argv)
             Script_Load(argv[++i]);
         } else if (strcmp(option, "--random-buttons") == 0 && hasValue) {
             Script_SetRandom(strtoul(argv[++i], NULL, 10));
+        } else if (strcmp(option, "--computer-plays") == 0) {
+            g_computerPlays = 1;
         } else if (strcmp(option, "--check-calls") == 0 && hasValue) {
             calls = argv[++i];
         } else if (strcmp(option, "--from-tick") == 0 && hasValue) {
@@ -385,6 +429,9 @@ int main(int argc, char **argv)
         fputs(g_usage, stderr);
         return 2;
     }
+    if (mkdtemp(g_cards) == NULL) {
+        Reference_Fail("can't make a directory for the memory cards");
+    }
     Memory_Reserve();
     Disc_Open(g_options.disc);
     Memory_LoadGame();
@@ -401,6 +448,7 @@ int main(int argc, char **argv)
     } else {
         StartPort();
     }
+    ChooseCard();
     args[0] = 0;
     args[1] = 60;
     while (1) {
