@@ -268,6 +268,25 @@ typedef struct {
         }                                                                     \
     } while (0)
 
+/* The same with a mark that is kept in memory, and without the check on the screen. */
+#define GET_KEPT_FACE_OFFSET(face, side, base, flags, offset, mark)           \
+    do {                                                                      \
+        if (!((offset) & FACE_BOTH_SIDES)) {                                  \
+            (offset) = ((face)->normal.pad >> 4) + (base);                    \
+        } else if ((flags) & MATERIAL_BOTH_SIDES) {                           \
+            do {                                                              \
+                if ((side) < 0) {                                             \
+                    (offset) = (base) - ((face)->normal.pad >> 4);            \
+                    *(mark) = 0x80000000;                                     \
+                } else {                                                      \
+                    (offset) = ((face)->normal.pad >> 4) + (base);            \
+                }                                                             \
+            } while (0);                                                      \
+        } else {                                                              \
+            (offset) = ((face)->normal.pad >> 4) + (base);                    \
+        }                                                                     \
+    } while (0)
+
 /* Gives the coprocessor the color that the light falls on. `extra` is the effect of the lights near
  * the first corner; faces that don't look at it pass 0, and only the place of `color_` on the stack
  * is left of it. */
@@ -345,7 +364,7 @@ typedef struct {
  * For a face that is near: cuts it at the front, and takes its packet out of the
  * ordering table again if that didn't draw it. `next` is what the table had before.
  */
-#define CLIP_NEAR_FACE(corners, flag, color, slot, next)                     \
+#define CLIP_NEAR_FACE(corners, flag, code,  slot, next)                     \
     do {                                                                      \
         if ((flag) == 0) {                                                    \
             gte_stflg(&(flag));                                               \
@@ -355,7 +374,7 @@ typedef struct {
             if ((slot) > &SCRATCHPAD->orderingTable[200]) {                   \
                 break;                                                        \
             }                                                                 \
-            ClipNearFace(corners, flag, color);                               \
+            ClipNearFace(corners, flag, code);                                \
             if (SCRATCHPAD->done != 0) {                                      \
                 break;                                                        \
             }                                                                 \

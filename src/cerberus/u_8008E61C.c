@@ -1,8 +1,17 @@
 #include "common.h"
 #include "effects.h"
 #include "render.h"
+#include "u_8003A648.h"
+#include "u_80078CD4.h"
 #include "u_8008E61C.h"
 #include "u_8009D838.h"
+
+/*
+ * The four functions that draw the faces of a part are copies of each other. The original built them
+ * from macros. The do { } while (0) blocks in them stand for macros that we know only by their
+ * effect: the compiler moves no instruction across the edge of a loop, places the arms of an `if`
+ * by it, and gives the variables inside it a higher priority for registers.
+ */
 
 INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_8008E61C", D_8001BF1C);
 
@@ -121,17 +130,292 @@ void func_8008E61C(Material *material, ModelVertex **corners, u32 *uvs, s32 step
 }
 #endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008EB34);
-
 /* Cuts a face at the front (func_800A43B8). SCRATCHPAD->done tells if that drew it. */
-static __inline__ void ClipNearFace(ModelVertex **corners, u32 flag, u32 color)
+static __inline__ void ClipNearFace(ModelVertex **corners, u32 flag, u32 code)
 {
     SCRATCHPAD->corners = corners;
+    SCRATCHPAD->code = code;
     SCRATCHPAD->flags = flag;
-    SCRATCHPAD->code = color & 0xFC000000;
     STACK_TO_SAVED_SCRATCH();
     func_800A43B8();
     STACK_FROM_SAVED_SCRATCH();
+}
+
+/* Draws the faces of a part with light, and those that are marked in a colour of their own. */
+void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
+{
+    ModelVertex *corners[4];
+    u32 flag;
+    s32 depth;
+    s32 objectOffset = D_800DDD58->unk02;
+    u32 code; /* of the packet, with bit 31 at first for a face that is seen from behind */
+    u32 glow;
+    s32 offset; /* first the distance of the face */
+    s32 level;
+    s32 near;
+    s32 order;
+    u32 *slot;
+    u32 next;
+    u32 word;
+    u32 flags;
+    Material *material;
+
+    func_80039ACC(0);
+    SET_PART_TO_VIEW();
+    do {
+        offset = face->distance;
+        depth = g_eyeDirection.vx * face->normal.vx + g_eyeDirection.vy * face->normal.vy
+            + g_eyeDirection.vz * face->normal.vz + offset;
+        if (depth >= 0 || (offset & FACE_BOTH_SIDES)) {
+            GET_CORNERS(corners, vertices, face);
+            do {
+                gte_ldv3(corners[0], corners[1], corners[3]);
+                gte_rtpt();
+                code = 0;
+            } while (0);
+            material = face->material;
+            flags = material->flags;
+            GET_KEPT_FACE_OFFSET(face, depth, objectOffset, flags, offset, &code);
+            if ((face->normal.pad & 8) || (face->normal.pad & 4) || (face->normal.pad & 2)) {
+                if (face->normal.pad & 8) {
+                    glow = (material->color & PACKET_BLEND) | D_800DE8D0;
+                } else if (face->normal.pad & 4) {
+                    glow = (material->color & PACKET_BLEND) | D_800DE978;
+                } else if (face->normal.pad & 2) {
+                    glow = (material->color & PACKET_BLEND) | D_800DE8D4;
+                }
+                gte_stflg(&flag);
+                flag &= 0x20000;
+                if (flags & MATERIAL_TEXTURED) {
+                    TexturedQuad *packet = SCRATCHPAD->nextPrim;
+
+                    do {
+                        gte_stsxy3_ft3(packet);
+                        gte_ldv0(corners[2]);
+                        gte_rtps();
+                        do {
+                            packet->color = glow | 0x2C000000;
+                        } while (0);
+                        gte_avsz4_b();
+                        do {
+                            gte_stotz(&depth);
+                            depth <<= 2;
+                        } while (0);
+                        do {
+                            gte_stsxy(&packet->xy3);
+                        } while (0);
+                        order = (depth + offset) >> 5;
+                        depth = order;
+                        ADD_PACKET_WITH(packet, 9, order, slot, next, word);
+                        SET_FACE_UVS(packet, material, corners, flags, 2);
+                    } while (0);
+                    SCRATCHPAD->nextPrim = packet + 1;
+                    code = 0x2C000000;
+                } else {
+                    FlatQuad *packet;
+
+                    do {
+                        START_BLEND_PACKET(FlatQuad, packet, flags, word);
+                        gte_stsxy3_f3(packet);
+                        gte_ldv0(corners[2]);
+                        gte_rtps();
+                        do {
+                            packet->color = glow | 0x28000000;
+                        } while (0);
+                        gte_nop();
+                        gte_avsz4_b();
+                        do {
+                            gte_stotz(&depth);
+                            depth <<= 2;
+                        } while (0);
+                        do {
+                            gte_stsxy(&packet->xy3);
+                        } while (0);
+                        order = (depth + offset) >> 5;
+                        depth = order;
+                        ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
+                    } while (0);
+                    SCRATCHPAD->nextPrim = packet + 1;
+                    code = 0x28000000;
+                }
+            } else {
+                level = ((flags >> 24) << 4) | (code & 0x80000000);
+                near = (s8)func_80039D50(&corners[0]->position, level);
+                do {
+                    SET_FACE_COLOR(material, near && !(flags & MATERIAL_SHADED));
+                } while (0);
+                gte_stflg(&flag);
+                flag &= 0x20000;
+                if (near || (flags & MATERIAL_SHADED)) {
+                    SVECTOR *normals[4];
+
+                    do {
+                        if (!(flags & MATERIAL_SHADED)) {
+                            normals[0] = normals[1] = normals[2] = normals[3] = &face->normal;
+                        } else {
+                            normals[0] = &corners[0]->normal;
+                            normals[1] = &corners[1]->normal;
+                            normals[2] = &corners[2]->normal;
+                            normals[3] = &corners[3]->normal;
+                        }
+                    } while (0);
+                    if (flags & MATERIAL_TEXTURED) {
+                        ShadedTexturedQuad *packet = SCRATCHPAD->nextPrim;
+
+                        do {
+                            gte_stsxy3_gt3(packet);
+                            gte_ldv0(corners[2]);
+                            gte_rtps();
+                            gte_avsz4();
+                            gte_stotz(&depth);
+                            depth <<= 2;
+                            do {
+                                gte_stsxy(&packet->xy3);
+                            } while (0);
+                            order = (depth + offset) >> 5;
+                            depth = order;
+                            do {
+                                FIND_SLOT(order, slot);
+                            } while (0);
+                            if (near) {
+                                gte_ldv0(normals[0]);
+                                gte_nccs();
+                                SET_FACE_UVS(packet, material, corners, flags, 3);
+                                gte_strgb(&packet->color0);
+                                func_80039D50(&corners[1]->position, level);
+                                gte_ldv0(normals[1]);
+                                gte_nccs();
+                                gte_strgb(&packet->color1);
+                                func_80039D50(&corners[3]->position, level);
+                                gte_ldv0(normals[3]);
+                                gte_nccs();
+                                gte_strgb(&packet->color2);
+                                func_80039D50(&corners[2]->position, level);
+                                gte_ldv0(normals[2]);
+                                gte_nccs();
+                                LINK_PACKET(packet, 12, slot, next, word);
+                            } else {
+                                gte_ldv3(normals[0], normals[1], normals[3]);
+                                gte_ncct();
+                                SET_FACE_UVS(packet, material, corners, flags, 3);
+                                gte_strgb3_gt3(packet);
+                                gte_ldv0(normals[2]);
+                                gte_nccs();
+                                LINK_PACKET(packet, 12, slot, next, word);
+                            }
+                        } while (0);
+                        gte_strgb(&packet->color3);
+                        SCRATCHPAD->nextPrim = packet + 1;
+                        code = 0x3C000000;
+                    } else {
+                        ShadedQuad *packet;
+
+                        do {
+                            START_BLEND_PACKET(ShadedQuad, packet, flags, word);
+                            gte_stsxy3_ft3(packet);
+                            gte_ldv0(corners[2]);
+                            gte_rtps();
+                            gte_avsz4();
+                            gte_stotz(&depth);
+                            depth <<= 2;
+                            do {
+                                gte_stsxy(&packet->xy3);
+                            } while (0);
+                            if (near) {
+                                gte_ldv0(normals[0]);
+                                gte_nccs();
+                                order = (depth + offset) >> 5;
+                                depth = order;
+                                do {
+                                    FIND_SLOT(order, slot);
+                                } while (0);
+                                gte_strgb(&packet->color0);
+                                func_80039D50(&corners[1]->position, level);
+                                gte_ldv0(normals[1]);
+                                gte_nccs();
+                                gte_strgb(&packet->color1);
+                                func_80039D50(&corners[3]->position, level);
+                                gte_ldv0(normals[3]);
+                                gte_nccs();
+                                gte_strgb(&packet->color2);
+                                func_80039D50(&corners[2]->position, level);
+                                gte_ldv0(normals[2]);
+                                gte_nccs();
+                                LINK_PACKETS(SCRATCHPAD->nextPrim, packet, 8, slot, next, word);
+                            } else {
+                                gte_ldv3(normals[0], normals[1], normals[3]);
+                                gte_ncct();
+                                order = (depth + offset) >> 5;
+                                depth = order;
+                                do {
+                                    FIND_SLOT(order, slot);
+                                } while (0);
+                                gte_strgb3_g3(packet);
+                                gte_ldv0(normals[2]);
+                                gte_nccs();
+                                LINK_PACKETS(SCRATCHPAD->nextPrim, packet, 8, slot, next, word);
+                            }
+                        } while (0);
+                        gte_strgb(&packet->color3);
+                        SCRATCHPAD->nextPrim = packet + 1;
+                        code = 0x38000000;
+                    }
+                } else if (flags & MATERIAL_TEXTURED) {
+                    TexturedQuad *packet = SCRATCHPAD->nextPrim;
+
+                    do {
+                        gte_stsxy3_ft3(packet);
+                        gte_ldv0(corners[2]);
+                        gte_rtps();
+                        gte_avsz4();
+                        do {
+                            gte_stotz(&depth);
+                            depth <<= 2;
+                        } while (0);
+                        do {
+                            gte_stsxy(&packet->xy3);
+                        } while (0);
+                        order = (depth + offset) >> 5;
+                        depth = order;
+                        ADD_PACKET_WITH(packet, 9, order, slot, next, word);
+                        gte_ldv0(&face->normal);
+                        gte_nccs();
+                        SET_FACE_UVS(packet, material, corners, flags, 2);
+                    } while (0);
+                    gte_strgb(&packet->color);
+                    SCRATCHPAD->nextPrim = packet + 1;
+                    code = 0x2C000000;
+                } else {
+                    FlatQuad *packet;
+
+                    do {
+                        START_BLEND_PACKET(FlatQuad, packet, flags, word);
+                        gte_stsxy3_f3(packet);
+                        gte_ldv0(corners[2]);
+                        gte_rtps();
+                        gte_avsz4();
+                        do {
+                            gte_stotz(&depth);
+                            depth <<= 2;
+                        } while (0);
+                        do {
+                            gte_stsxy(&packet->xy3);
+                        } while (0);
+                        gte_ldv0(&face->normal);
+                        gte_nccs();
+                        order = (depth + offset) >> 5;
+                        depth = order;
+                        ADD_PACKETS_WITH(SCRATCHPAD->nextPrim, packet, 5, order, slot, next, word);
+                    } while (0);
+                    gte_strgb(&packet->color);
+                    SCRATCHPAD->nextPrim = packet + 1;
+                    code = 0x28000000;
+                }
+            }
+            CLIP_NEAR_FACE(corners, flag, code, slot, next);
+        }
+        face++;
+    } while (--count != 0);
 }
 
 /* Draws the faces of a part with light and keeps their colours in SCRATCHPAD->unkA8. */
@@ -166,22 +450,7 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
             gte_rtpt();
             material = face->material;
             flags = material->flags;
-            do {
-                if (!(offset & FACE_BOTH_SIDES)) {
-                    offset = (face->normal.pad >> 4) + objectOffset;
-                } else if (flags & MATERIAL_BOTH_SIDES) {
-                    do {
-                        if (depth < 0) {
-                            offset = objectOffset - (face->normal.pad >> 4);
-                            colors[3] = 0x80000000;
-                        } else {
-                            offset = (face->normal.pad >> 4) + objectOffset;
-                        }
-                    } while (0);
-                } else {
-                    offset = (face->normal.pad >> 4) + objectOffset;
-                }
-            } while (0);
+            GET_KEPT_FACE_OFFSET(face, depth, objectOffset, flags, offset, &colors[3]);
             level = ((flags >> 24) << 4) | (colors[3] & 0x80000000);
             near = (s8)func_80039D50(&corners[0]->position, level);
             do {
@@ -210,8 +479,8 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_ldv0(corners[2]);
                         gte_rtps();
                         gte_avsz4();
-                        gte_stotz(&depth);
-                        depth <<= 2;
+                        do { gte_stotz(&depth);
+                        depth <<= 2;} while (0);
                         do {
                             gte_stsxy(&packet->xy3);
                         } while (0);
@@ -263,8 +532,8 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
                         gte_ldv0(corners[2]);
                         gte_rtps();
                         gte_avsz4();
-                        gte_stotz(&depth);
-                        depth <<= 2;
+                        do { gte_stotz(&depth);
+                        depth <<= 2;} while (0);
                         do {
                             gte_stsxy(&packet->xy3);
                         } while (0);
@@ -360,7 +629,7 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
                 colors[3] |= 0x40000000;
                 SCRATCHPAD->nextPrim = packet + 1;
             }
-            CLIP_NEAR_FACE(corners, flag, colors[0], slot, next);
+            CLIP_NEAR_FACE(corners, flag, colors[0] & 0xFC000000, slot, next);
         }
         colors += 4;
         face++;
