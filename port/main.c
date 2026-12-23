@@ -103,7 +103,9 @@ int main(int argc, char **argv)
         return RunDrawTest();
     }
     if (g_options.disc == NULL) {
-        Port_Fail("%s", g_usage);
+        fputs(g_usage, stderr);
+        Port_Fail("The Unholy War needs your own disc image of the game.\n\n"
+                  "Drag its .cue file onto unholy-war.exe. Its .bin file must be in the same folder.");
     }
     Disc_Open(g_options.disc);
     Host_Open();
