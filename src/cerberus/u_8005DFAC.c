@@ -35,7 +35,8 @@ void func_8005DFAC(void)
         for (side = 0; side < D_800DDD30; side++) {
             if (g_flags & ((0x400 << side) | 0x200)) {
                 object = func_800572CC(side);
-                if (object != NULL && !(object->flags & 0x10) && (object->nodeFlags & NODE_DELETE)) {
+                if (object != NULL && !(object->flags & 0x10) &&
+                    (object->nodeFlags & NODE_DELETE)) {
                     func_800591BC(object);
                 }
             }

@@ -4,6 +4,22 @@
 #include "types.h"
 #include "u_8009A3DC.h"
 
+/* What is chosen in the menus while a game is set up. */
+typedef struct {
+    s8 unk00;
+    s8 unk01; /* 0 or 1: which of the two kinds of game (D_800DE648 - 1) */
+    s8 unk02;
+    s8 unk03;
+    u8 unk04[2]; /* the characters? 0xFF for none */
+} MenuChoices;
+
+extern MenuChoices D_800E0AE8[];
+extern s32 D_800DE638;
+extern s32 D_800DE650;
+extern s32 D_800DE684;
+extern s32 D_800DE8E8;
+
+s32 func_8009CED0(s32 index);
 
 extern s8 D_800DE808;
 extern s8 D_800DE800[4];
@@ -11,12 +27,12 @@ extern s8 D_800DE8B8;
 extern MusicHandle D_800E0AC0;
 extern MusicHandle D_800E0AD4;
 extern s32 D_800DE63C;
-extern s32 D_800DE80C;
+extern s8 *D_800DE80C; /* the choice of the menu in use, in D_800E0AE8 */
 
 void func_8008ACB0(s32 a);
 void func_8008ADB0(void);
 void func_8008BBB8(void);
-void func_8008B5E4(u8 *choice, s32 count);
+void func_8008B5E4(s8 *choice, s32 count);
 s32 func_8008DDAC(void);
 void func_8008AE30(void);
 u32 func_8008B52C(u32 previous);
