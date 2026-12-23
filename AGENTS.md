@@ -146,3 +146,12 @@ Four spaces, braces of functions on their own line and others at the end of the 
   A function that was wholly assembly is listed in `config/original_asm.csv` (`address,reason`).
 - Keep the original's bugs and label them `/* BUG: ... */`.
 - Each local variable has one meaning and a name that says it.
+
+## Before you merge
+
+`decomp.py rules` does not catch these, so check them by hand:
+
+- A block copied into several functions is one `static inline` helper, if it still matches as one.
+- A flag mask uses the header's names (`~(CARD_BUSY | CARD_SAVE)`), not a number (`~0x18`).
+- A `do { } while (0)`, self-assignment or reused variable that the match needs has a comment.
+- A bug in the original has a `/* BUG: ... */` label.
