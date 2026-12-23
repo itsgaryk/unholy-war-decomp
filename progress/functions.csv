@@ -619,7 +619,7 @@ cerberus,80089814,564,func_80089814,u_8008824C,strategy,matched
 cerberus,80089A48,3688,func_80089A48,u_8008824C,strategy,matched
 cerberus,8008A8B0,768,func_8008A8B0,u_8008824C,strategy,matched
 cerberus,8008ABB0,160,func_8008ABB0,u_8008824C,strategy,matched
-cerberus,8008AC50,96,func_8008AC50,u_8008824C,strategy,draft
+cerberus,8008AC50,96,func_8008AC50,u_8008824C,strategy,matched
 cerberus,8008ACB0,256,func_8008ACB0,u_8008ACB0,front-end,matched
 cerberus,8008ADB0,128,func_8008ADB0,u_8008ACB0,front-end,matched
 cerberus,8008AE30,20,func_8008AE30,u_8008ACB0,front-end,matched

@@ -649,12 +649,11 @@ void func_8008ABB0(Object *object)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008824C", func_8008AC50);
-#else
-/* What is left: the original loads the 1 of the result after the comparison (3 words) */
+/* Whether a step from one place to another is allowed: not at all with 0, with 1 only over a
+ * distance of 50 or more on the ground, always with any other. */
 s32 func_8008AC50(Vec3 *from, Vec3 *to, s32 step)
 {
+
     if (step == 0) {
         return 0;
     }
@@ -662,9 +661,10 @@ s32 func_8008AC50(Vec3 *from, Vec3 *to, s32 step)
         s32 x = (to->x - from->x) >> 12;
         s32 z = (to->z - from->z) >> 12;
 
-        return x * x + z * z >= 2500;
+        if (x * x + z * z < 2500) {
+            return 0;
+        }
     }
     return 1;
 }
-#endif
 
