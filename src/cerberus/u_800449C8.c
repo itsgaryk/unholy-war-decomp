@@ -29,7 +29,7 @@ Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
     delay = attack->delay;
     do {
         if (g_flags & 2) {
-            shot = func_80044830(weapon, NULL, owner, 1);
+            shot = CreateShot(weapon, NULL, owner, 1);
             shot->position = g_powerAnim.position;
             shot->lastPosition = shot->position;
             shot->unk74 = shot->unk76 = shot->unk78 = shot->unk7A = 0x500;
@@ -37,7 +37,7 @@ Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
                 PlayWeaponSound(shot, weapon, 1);
             }
         } else {
-            shot = func_80044830(weapon, object, owner, 2);
+            shot = CreateShot(weapon, object, owner, 2);
             if (shot != NULL) {
                 ProjectileData *data;
                 s32 timer;
@@ -46,7 +46,7 @@ Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
                 weapon->unk09++;
                 data = shot->data;
                 data->slot.unk06 = 0;
-                func_800438DC(&data->slot, 1, -1);
+                UpdateWeaponSlots(&data->slot, 1, -1);
                 if ((data->slot.target = slot->target) != NULL) {
                     data->unk22 |= 4;
                 }
@@ -82,7 +82,7 @@ Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
                     shot->nodeFlags |= NODE_HIDDEN;
                 } else {
                     data->slot.unk08 = NULL;
-                    func_800444A0(shot, weapon);
+                    InitShot(shot, weapon);
                     kind = attack->kind;
                     if (kind >= 8 && object->unk50 == 0 && object->flags & 0x10) {
                         AddChange(object, NULL, kind, attack->changeFrames, attack);
@@ -91,7 +91,7 @@ Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
                 delay += attack->delay;
                 if (extraCount != 0) {
                     extraCount--;
-                    extra = func_80044830(weapon, shot, owner, 0);
+                    extra = CreateShot(weapon, shot, owner, 0);
                     if (extra != NULL) {
                         MakeRotationY(&extra->rotation, extra->heading + 0x800);
                         if (attack->unk00_0) {

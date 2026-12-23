@@ -187,7 +187,7 @@ typedef struct {
     u32 unk00_2 : 1;
     u32 unk00_3 : 1;
     u32 unk00_4 : 1;
-    u32 unk00_5 : 1; /* flies up or down too (func_80041A2C) */
+    u32 unk00_5 : 1; /* flies up or down too (LaunchShot) */
     u32 unk00_6 : 1;
     u32 unk00_7 : 1;
     u32 unk00_8 : 1;
@@ -208,18 +208,18 @@ typedef struct {
     u32 unk00_29 : 1;
     u32 unk00_30 : 1;
     u32 unk00_31 : 1;
-    u16 unk04; /* bits for whom it can't hit, and for whom it can: see func_800407A4 */
+    u16 unk04; /* bits for whom it can't hit, and for whom it can: see TestAttackOnTarget */
     u16 unk06;
     s8 minCount; /* a random number in ProjectileData.unk1C: at least minCount, and up to */
-    s8 spread;   /* spread more (func_800444A0) */
+    s8 spread;   /* spread more (InitShot) */
     s16 scatter; /* how far a shot may go off to a side */
     s16 unk0C;
-    s16 maxTurn; /* towards its target (func_80041D00) */
+    s16 maxTurn; /* towards its target (HomeShot) */
     s16 turn;    /* added to the heading of a shot, */
     s16 tilt;    /* and to its pitch */
     s32 unk14;
     s32 unk18;
-    s32 push; /* added to the speed of a shot that is steered (func_800423F4) */
+    s32 push; /* added to the speed of a shot that is steered (SteerShot) */
     s16 unk20;
     s16 unk22;
     s32 gravity;
@@ -232,7 +232,7 @@ typedef struct {
     u8 unk33;
     s16 changeFrames; /* how long the MoverChange lasts that it makes, 0 for none, */
     s16 changeAmount; /* and its amount. Its kind is that of the attack (func_80045404) */
-    s16 pitch; /* below 0: aimed so that it falls on its target (func_80041EF4) */
+    s16 pitch; /* below 0: aimed so that it falls on its target (AimShot) */
     s16 unk3A;
     s16 damage;
     s16 cost; /* energy taken from WarriorData.energy (UpdateWarriorWeapons) */
@@ -255,7 +255,7 @@ typedef struct {
     u16 unk10;
     u16 unk12;
     s16 unk14; /* where a shot starts: how far ahead, */
-    s16 unk16; /* and how high (func_800444A0) */
+    s16 unk16; /* and how high (InitShot) */
     SfxBank *sounds;
     void *parts[3]; /* each a Summon or a Weapon */
     Object *models[4]; /* the last one is optional? */
@@ -266,7 +266,7 @@ typedef struct {
     s16 unk44; /* for func_80032844 */
     s16 unk46;
     u8 chances[8]; /* of each attack, for a shot that is over: the first at least as high as a
-                    * random number (func_80042B1C) */
+                    * random number (UpdateShot) */
     Attack attacks[1]; /* as many as the weapon has levels */
 } Weapon;
 
@@ -275,7 +275,7 @@ typedef struct {
 /* A weapon in use. */
 typedef struct {
     Weapon *weapon;
-    u16 key; /* names the slot in calls (func_80044278) */
+    u16 key; /* names the slot in calls (GetSlotTarget) */
     u16 unk06;
     ObjectNode *unk08; /* where the shot starts, NULL for the object itself */
     Object *target;

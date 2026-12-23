@@ -45,7 +45,7 @@ extern char D_800DDDAC[];
 extern s8 g_survivorCharacters[16];  /* the characters */
 extern s16 g_survivorCosts[16]; /* and what they cost */
 
-s32 func_8004045C(SheetRef *sheet, s32 index, Picture **picture);
+s32 GetSheetImage(SheetRef *sheet, s32 index, Picture **picture);
 void DrawScreenHeading(s32 kind, s32 step, s32 offset);
 s8 IsReadDone(void);
 void StartPictureChoice(s32 index, s32 next);

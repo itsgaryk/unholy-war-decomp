@@ -122,7 +122,7 @@ void DrawExitPrompt(s32 x)
 {
     Picture *button;
 
-    func_8004045C(&g_exitButton, 0, &button);
+    GetSheetImage(&g_exitButton, 0, &button);
     DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
     DrawShadowedText(POSITION(x, 215), (s32)g_exitText, 8, (s32)g_fontSheets);
@@ -132,11 +132,11 @@ s32 DrawSelectPrompt(s32 x)
 {
     Picture *button;
 
-    func_8004045C(&g_selectButton, 0, &button);
+    GetSheetImage(&g_selectButton, 0, &button);
     DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
     x = DrawShadowedText(POSITION(x, 215), (s32)g_selectText, 8, (s32)g_fontSheets) + 2;
-    func_8004045C(&D_8011BF78, 0, &button);
+    GetSheetImage(&D_8011BF78, 0, &button);
     DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     return x + PICTURE_WIDTH(button);
 }
@@ -145,7 +145,7 @@ s32 DrawAcceptPrompt(s32 x)
 {
     Picture *button;
 
-    func_8004045C(D_8011BF50, 0, &button);
+    GetSheetImage(D_8011BF50, 0, &button);
     DrawShadowedImage(POSITION(x, 213), 0, (s32)button, 0);
     x += PICTURE_WIDTH(button) + 2;
     return DrawShadowedText(POSITION(x, 215), (s32)g_acceptText, 8, (s32)g_fontSheets);

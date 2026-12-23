@@ -30,7 +30,7 @@ u32 NextRandom(void);
 #include "sfx_queue.h"
 void EndScene(void);
 void func_80031220(View *view, s32 time);
-s8 func_8003D2F4(MapPos *pos);
+s8 IsCellOnMap(MapPos *pos);
 s32 ShowMessage(s32 a);
 void StartScreenFade(s32 a);
 void FlushSfxQueue(void);

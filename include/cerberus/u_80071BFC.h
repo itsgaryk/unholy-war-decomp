@@ -84,7 +84,7 @@ void UnloadMapAssets(void);
 void LoadMapAssets(void);
 
 /* Functions of other areas that no header declares yet. */
-void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken);
+void KillUnit(TeamUnit *unit, s32 side, s32 index, s8 taken);
 void LoadFighterModel(Object **slots, s32 index);
 
 /* RefreshAurSites and RefreshBarriers are these two. BeginTurn has copies of them, so its file may
@@ -99,7 +99,7 @@ static __inline__ void ShowSources(void)
         MapPos *pos = &g_match.state.aurSites[i];
 
         if (pos->x != -1 && g_aurSiteObjects[i] == NULL) {
-            g_aurSiteObjects[i] = func_8003C678(pos, 0);
+            g_aurSiteObjects[i] = SpawnCellMarker(pos, 0);
         }
     }
 }
@@ -112,7 +112,7 @@ static __inline__ void ShowEffects(void)
 
     for (i = 0; i < 20; i++, effect++) {
         if (effect->turns != 0 && g_barrierObjects[i] == NULL) {
-            g_barrierObjects[i] = func_8003C678(&effect->pos, effect->side == 5 ? 7 : 8);
+            g_barrierObjects[i] = SpawnCellMarker(&effect->pos, effect->side == 5 ? 7 : 8);
         }
     }
 }

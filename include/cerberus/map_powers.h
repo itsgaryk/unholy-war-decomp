@@ -84,7 +84,7 @@ typedef struct {
     MapPos pos;
 } SetupPiece;
 
-/* A match that a map file sets up. There is one for each kind of match (func_8003B394). */
+/* A match that a map file sets up. There is one for each kind of match (SetUpMap). */
 typedef struct {
     struct {
         s32 unk00;
@@ -155,8 +155,8 @@ void HidePowerModel(s32 index);
 
 /* Functions of other areas that no header declares yet. */
 void func_80031220(View *view, s32 time);
-void func_8003BCD0(s32 side);
-void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken);
+void DeclareWinner(s32 side);
+void KillUnit(TeamUnit *unit, s32 side, s32 index, s8 taken);
 Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot);
 
 #endif

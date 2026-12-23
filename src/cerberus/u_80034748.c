@@ -275,7 +275,7 @@ s8 AnimateTexture(s32 *parts, s32 time)
         } else {
             ((DrawnImage *)entry->image)->at.frame = entry->frames[frame];
         }
-        func_80040348(entry->image);
+        MakeImageSprite(entry->image);
         *parts = (*parts & 7) | (index << 3) | (step << 12) | (random << 20) | (flags << 28);
         break;
     }

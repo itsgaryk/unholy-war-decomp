@@ -106,7 +106,7 @@ void UpdateSwapper(Object *object)
         QueueBankSfx(data->side->sounds, 5);
     }
     if (object->unk91 != 3 && data->unk3F8 == 0 && pressed) {
-        if (data->energy < func_80043548(weapon)) {
+        if (data->energy < GetWeaponCost(weapon)) {
             data->flags |= 0x80;
         } else {
             other = GetSideObject(1 - data->side->side);
@@ -118,7 +118,7 @@ void UpdateSwapper(Object *object)
                     ExchangeMotion(object, other, otherData);
                     WarpWarrior(object, &other->position, 10);
                     WarpWarrior(other, &object->position, 10);
-                    data->energy -= func_80043548(weapon);
+                    data->energy -= GetWeaponCost(weapon);
                     data->weapons[2].target = other;
                     effect = FireWeaponShots(object, object, &data->weapons[2]);
                     SEND_TO(effect, other);
@@ -150,11 +150,11 @@ s32 ThinkSwapper(Object *object, WarriorData *data)
         buttons |= D_800DE6BC[0];
     }
     if (own->swapped & 1) {
-        if (HAS_SURE_AIM(data, 1) && data->energy >= func_80043548(data->weapons[1].weapon) &&
-            (u32)data->weapons[1].unk10 < func_8004370C(data->weapons[1].weapon)) {
+        if (HAS_SURE_AIM(data, 1) && data->energy >= GetWeaponCost(data->weapons[1].weapon) &&
+            (u32)data->weapons[1].unk10 < GetWeaponRange(data->weapons[1].weapon)) {
             buttons |= D_800DE6BC[1];
         }
-    } else if (HAS_SURE_AIM(data, 1) && data->energy >= func_80043548(data->weapons[1].weapon) &&
+    } else if (HAS_SURE_AIM(data, 1) && data->energy >= GetWeaponCost(data->weapons[1].weapon) &&
                (u32)data->weapons[1].unk10 <= 0x18FFF) {
         use = data->weapons[1].target != data->other;
 
@@ -182,7 +182,7 @@ s32 ThinkSwapper(Object *object, WarriorData *data)
             buttons |= D_800DE6BC[1];
         }
     }
-    if (g_settings.unk00 != 0 && data->energy >= func_80043548(data->weapons[2].weapon) &&
+    if (g_settings.unk00 != 0 && data->energy >= GetWeaponCost(data->weapons[2].weapon) &&
         ((data->opponent != NULL && enemy->other != NULL && enemy->otherDistance <= 0x1E000) ||
          ((use = func_8002BFA4(object, data, 7, 1)) != 0 && use != 1) ||
          IS_CREATURE_NEAR(object, data, 0xC00))) {
@@ -202,7 +202,7 @@ s32 ThinkSwapper(Object *object, WarriorData *data)
             /* fall through */
         case 1:
             target =
-                func_8002C628(object, data, &own->chase, func_8004370C(data->weapons[0].weapon));
+                func_8002C628(object, data, &own->chase, GetWeaponRange(data->weapons[0].weapon));
             if (own->chase.unk08 < g_time) {
                 SET_CHASE_STATE(&own->chase, 0, 0);
             }
@@ -311,9 +311,9 @@ s32 HandleSwapperEvent(Object *object, s32 event, void *arg)
             data->weapons[1].weapon = weapon;
             ToggleEffect(data->unk4C0);
         } else if (other->kind != 5) {
-            func_80043ABC(&data->weapons[0], 3, object, other);
+            AimWeapons(&data->weapons[0], 3, object, other);
         } else if (!(own->swapped & 1)) {
-            func_80043ABC(&data->weapons[1], 1, object, other);
+            AimWeapons(&data->weapons[1], 1, object, other);
         }
         break;
     }
@@ -431,7 +431,7 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
     Vec3 delta;
 
     busy = func_8002C9FC(data, &enemy);
-    if (data->energy >= func_80043548(data->weapons[1].weapon) &&
+    if (data->energy >= GetWeaponCost(data->weapons[1].weapon) &&
         ((func_8002BFA4(object, data, 7, 0) &&
           (g_settings.unk00 == 2 || (g_settings.unk00 == 0 && !(NextRandom() & 31)) ||
            (g_settings.unk00 == 1 && !(NextRandom() & 3)))) ||
@@ -449,7 +449,7 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
         buttons |= D_800DE6BC[0];
     }
     if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
-        data->energy >= func_80043548(data->weapons[2].weapon) &&
+        data->energy >= GetWeaponCost(data->weapons[2].weapon) &&
         ((data->fullEnergyFrames != 0 && g_settings.unk00 == 2) ||
          (buttons == 0 && data->opponent != NULL && enemy->mover.unk0A == 0 &&
           (data->opponentDistance > 0x64000 ||
@@ -473,12 +473,12 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
             /* fall through */
         case 1:
             target =
-                func_8002C628(object, data, &own->chase, func_8004370C(data->weapons[0].weapon));
+                func_8002C628(object, data, &own->chase, GetWeaponRange(data->weapons[0].weapon));
             if (own->chase.unk08 >= g_time) {
                 break;
             }
             if (g_settings.unk00 == 0 || own->chase.nodes.first == NULL ||
-                func_80043548(data->weapons[2].weapon) == 0x1400 || (NextRandom() & 1)) {
+                GetWeaponCost(data->weapons[2].weapon) == 0x1400 || (NextRandom() & 1)) {
                 SET_CHASE_STATE(&own->chase, 0, 0);
                 break;
             }
@@ -618,7 +618,7 @@ s32 HandleBurrowerEvent(Object *object, s32 event, void *arg)
 
                     pos.x = mover->to->x + D_800C5F64[i].x;
                     pos.y = mover->to->y + D_800C5F64[i].y;
-                    if (func_8003D2F4(&pos) && func_8003BD90(&pos, mover->to)) {
+                    if (IsCellOnMap(&pos) && AreCellsAdjacent(&pos, mover->to)) {
                         mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                         if (mover->unk2C != 0) {
                             AddPlan(mover, &pos, mover->distance, mover->unk16 | 2, score);

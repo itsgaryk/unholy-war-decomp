@@ -50,6 +50,6 @@ s32 TakeComputerButtons(s32 side);
 
 /* Functions of other areas that no header declares yet. */
 void ClearGroundCellMarks(void);
-void func_8003CD1C(void);
+void ResetCursor(void);
 
 #endif

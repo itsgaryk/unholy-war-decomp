@@ -20,7 +20,7 @@
 #define TEAM_UNITS 10 /* on the map */
 #define TEAM_SLOTS 26 /* with the ones that the computer player thinks of placing */
 #define MAP_SIZE 20
-#define NO_UNIT 10          /* CellOwner.unit, and what func_8003CBEC returns for nobody's cell */
+#define NO_UNIT 10          /* CellOwner.unit, and what GetCellUnit returns for nobody's cell */
 #define NO_DISTANCE 0x7FFFF000 /* MapCell.distance: not reached */
 
 typedef struct {
@@ -38,7 +38,7 @@ typedef struct CellRef {
 
 /* One cell of the map. It lies on two faces of the ground. */
 typedef struct MapCell {
-    struct MapCell *next; /* in the list of cells to look at (func_8003F778), OFF_LIST when done */
+    struct MapCell *next; /* in the list of cells to look at (SpreadCellDistances), OFF_LIST when done */
     u8 unk04; /* bits: the steps not taken from here yet */
     s8 terrain; /* 0: no cell */
     s16 unk06;
@@ -176,7 +176,7 @@ typedef struct {
 } Team;
 
 /* The match being played. The original reaches the teams from the address of state.side
- * (func_8003C788, func_8003F3FC), so it is one variable. */
+ * (GetFocusPosition, UpdateTeamDisplay), so it is one variable. */
 typedef struct {
     MatchState state;
     Team teams[2];
@@ -210,7 +210,7 @@ typedef struct {
     s16 movement;
     u8 unk02[2];
     s16 distance; /* of the camera from its model, 0x1000 for the usual (UpdateSummonPick) */
-    s16 unk06; /* may enter terrain with effect 7 (func_8003FB30) */
+    s16 unk06; /* may enter terrain with effect 7 (GetStepCost) */
     PowerCost special;
     TerrainRule terrain[16]; /* by MapCell.terrain */
 } PieceInfo;
@@ -297,10 +297,10 @@ typedef struct {
     s32 unk0C;
     ViewGoal goal;
     s32 viewTime; /* how long the view takes to get there (func_80031220) */
-    u8 unk20[0x34]; /* D_8011BE7C and D_8011BE90 */
+    u8 unk20[0x34]; /* g_highlight and g_fightIntro */
     s8 markSound;    /* also g_markSound: the sound that plays with the marks, -1 for none */
     MoveMarks marks; /* also g_moveMarks */
-    u8 unk88[0x28];  /* g_summonPick to D_8011BEEC */
+    u8 unk88[0x28];  /* g_summonPick to g_unitMoves */
     TeamUnit *unit; /* also D_8011BF0C, which most functions name by itself */
 } TurnState;
 
@@ -318,7 +318,7 @@ extern SelectState g_selectStates[];
 /* Objects shown on the map, 0 if there is none. */
 extern Object *g_madnessMarks[2][TEAM_UNITS];
 extern Object *g_overloadMarks[2][TEAM_UNITS];
-extern Object *D_8011B704[2];
+extern Object *g_cursorMarks[2];
 extern Object *g_aurSiteObjects[TEAM_UNITS]; /* for MatchState.aurSites */
 extern Object *g_barrierObjects[20];         /* for MatchState.effects */
 

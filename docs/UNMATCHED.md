@@ -46,8 +46,8 @@ original before it is used there.
 | `ReadyFighter` (0x800587BC) | `u_8005242C` | Makes a fighter ready | 4 of 391 | One register, for the yes/no value of `FaceEnemy`. |
 | `func_80031B8C` (0x80031B8C) | `u_8002F7F4` | Moves the view on by one frame, easing in and out | 4 of 259 | One value is in `$v1`, not `$s0`. |
 | `LoadCharacterFiles` (0x80057A3C) | `u_8005242C` | Loads a character's files, one step at each call | 6 of 266 | Two registers swapped. About 250 forms and random changes. |
-| `func_8004045C` (0x8004045C) | `u_80040340` | Finds the image a sheet draws with | 11 of 210 | `$t3` and `$t4` are swapped. The change that would fix it breaks `func_80040348`. |
-| `func_80043ABC` (0x80043ABC) | `u_80040340` | Aims weapons at a target | 19 of 495 * | Exact only with a jump into a `do { } while (0)` block. |
+| `GetSheetImage` (0x8004045C) | `u_80040340` | Finds the image a sheet draws with | 11 of 210 | `$t3` and `$t4` are swapped. The change that would fix it breaks `MakeImageSprite`. |
+| `AimWeapons` (0x80043ABC) | `u_80040340` | Aims weapons at a target | 19 of 495 * | Exact only with a jump into a `do { } while (0)` block. |
 | `func_8004E0F0` (0x8004E0F0) | `u_8004D55C` | Tests whether an object can use a part of another | Only a jump table differs | The code is exact, but four cases of the first table go to another case's `return`. About 200 forms. |
 | `StepAngle` (0x800524D0) | `u_8005242C` | Turns a heading by a limited step | Not close | Registers and order of tests. It is probably inlined into `TurnObjectTowards`; no signature tried gives either. |
 | `TurnObjectTowards` (0x80052548) | `u_8005242C` | The same, for a warrior | Not close | As above. |

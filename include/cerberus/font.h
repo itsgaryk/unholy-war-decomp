@@ -11,7 +11,7 @@
     } else {                                                \
         (image)->at.frame = (characters)[0];                \
     }                                                       \
-    func_80040348((BankImage *)(image))
+    MakeImageSprite((BankImage *)(image))
 
 /* Finds the image that a sheet draws with and the frames of its last part. The do-while is needed
  * to match DrawString; the original was probably a macro here. */

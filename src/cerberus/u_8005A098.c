@@ -400,9 +400,9 @@ void RunGameTurn(void)
         g_flags |= 0x10040;
     }
     if (g_flags & 0x400000) {
-        func_8003EBC8();
+        UpdateFightTransition();
     } else if (g_flags & 0x800000) {
-        func_8003E730();
+        UpdateFightIntro();
     }
     if (g_fadeState == 1) {
         BeginFrame();

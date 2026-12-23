@@ -35,8 +35,8 @@ extern void (*D_8011DCC0)();
 extern void (*D_80124700)();
 
 /* Defined in u_80040340. */
-s32 func_80040C5C(Object *projectile, Object *target, s32 when);
-void func_80042B1C();
+s32 ShotReactToNearby(Object *projectile, Object *target, s32 when);
+void UpdateShot();
 
 void func_80045B54();
 s32 func_80046B54();

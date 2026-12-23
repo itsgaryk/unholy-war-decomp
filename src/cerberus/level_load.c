@@ -117,7 +117,7 @@ s8 UpdateLevelLoad(void)
                 LoadPickups();
             }
             LoadSurfaceEffects();
-            func_800433AC();
+            LoadSceneWeapons();
             func_800482A8();
             g_loadSubStep = 2;
             break;

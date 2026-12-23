@@ -51,7 +51,7 @@ static __inline__ void ChangeHealth(s32 side, s32 index, s32 amount)
 
     unit->health += amount;
     if (unit->health <= 0) {
-        func_8003DF18(unit, side, index, 1);
+        KillUnit(unit, side, index, 1);
     } else if (unit->health > unit->maxHealth) {
         unit->health = unit->maxHealth;
     }
@@ -132,11 +132,11 @@ static __inline__ void LoseHome(s32 side)
 {
     Base *home = &g_match.teams[side].base;
 
-    if (home->pos.x != -1 && func_8003CBEC(1 - side, &home->pos) != NO_UNIT) {
+    if (home->pos.x != -1 && GetCellUnit(1 - side, &home->pos) != NO_UNIT) {
         Object *object;
 
         func_80031220(NULL, 30);
-        object = func_8003C678(&home->pos, 11);
+        object = SpawnCellMarker(&home->pos, 11);
         if (object != NULL) {
             object->flags |= 0x800000;
         }
@@ -183,7 +183,7 @@ __inline__ Vec3 *GetBasePosition(s32 side)
     MapPos pos;
 
     if (GetHomeCell(side, &pos)) {
-        func_8003C4FC(&pos, &g_basePosition);
+        CellToPosition(&pos, &g_basePosition);
         return &g_basePosition;
     }
     return NULL;
@@ -198,7 +198,7 @@ s32 AddUnit(MapPos *pos, s32 side, s32 character)
     s32 index;
 
     if (pos != NULL) {
-        if (!func_8003D2F4(pos)) {
+        if (!IsCellOnMap(pos)) {
             return -1;
         }
         GET_CELL_OWNER(pos, &owner, &holder);
@@ -236,7 +236,7 @@ s32 AddUnit(MapPos *pos, s32 side, s32 character)
         TeamUnit *other;
 
         SET_CELL_OWNER(pos, side, index);
-        func_8003A700(pos, &unit->position);
+        GetCellCentre(pos, &unit->position);
         g_match.state.movedUnits &= ~(1 << index);
         g_match.state.poweredUnits &= ~(1 << index);
         used = 0;
@@ -259,7 +259,7 @@ s32 AddUnit(MapPos *pos, s32 side, s32 character)
             }
         }
         unit->number = numbers[(u32)NextRandom() % count];
-        func_8003ACA0(unit, side);
+        SpawnUnitObject(unit, side);
     }
     return index;
 }
@@ -279,7 +279,7 @@ void SetBattleEntries(s32 side, MapPos *center)
         s32 i;
 
         entry->unit = team->current;
-        func_8003C8F4(&team->units[team->current].position, &entry->pos);
+        PositionToCell(&team->units[team->current].position, &entry->pos);
         *name++ = team->units[team->current].character;
         *value++ = g_unitNames[(team->units + team->current)->character]
                              [(team->units + team->current)->number];
@@ -287,12 +287,12 @@ void SetBattleEntries(s32 side, MapPos *center)
         for (i = 0; i < 6; i++) {
             other.x = center->x + D_800C5F64[i].x;
             other.y = center->y + D_800C5F64[i].y;
-            if (func_8003D2F4(&other) && func_8003BD90(center, (CellRef *)&other)) {
-                s32 unit = func_8003CBEC(side, &other);
+            if (IsCellOnMap(&other) && AreCellsAdjacent(center, (CellRef *)&other)) {
+                s32 unit = GetCellUnit(side, &other);
 
                 if (unit != NO_UNIT && unit != team->current) {
                     entry->unit = unit;
-                    func_8003C8F4(&team->units[unit].position, &entry->pos);
+                    PositionToCell(&team->units[unit].position, &entry->pos);
                     *name++ = team->units[unit].character;
                     *value++ = g_unitNames[team->units[unit].character][team->units[unit].number];
                     entry++;
@@ -311,8 +311,8 @@ void SetBattleEntries(s32 side, MapPos *center)
 s8 CheckBaseVictory(s32 side)
 {
     LoseHome(1 - side);
-    if (func_8003DBEC(1 - side) && g_match.teams[1 - side].base.pos.x == -1) {
-        func_8003BCD0(side);
+    if (IsTeamWiped(1 - side) && g_match.teams[1 - side].base.pos.x == -1) {
+        DeclareWinner(side);
         return 1;
     }
     return 0;
@@ -353,7 +353,7 @@ void LoadMatch(SavedMatch *slots, s32 index)
         g_settings.unk00 = g_match.state.mapNumber - 1;
         g_flags |= 8;
     }
-    func_8003E0E8();
+    ReturnToMap();
 }
 
 void SaveMatch(SavedMatch *slots, s32 index)
@@ -431,7 +431,7 @@ s32 ShowMatchResults(s32 side)
     for (i = 0; i < 2; i++) {
         Base *home = &g_teams[i].base;
 
-        if (!func_8003DBEC(i) || home->pos.x != -1) {
+        if (!IsTeamWiped(i) || home->pos.x != -1) {
             break;
         }
     }
@@ -673,7 +673,7 @@ void BeginTurn(ViewGoal *goal)
 
     g_turn.cursorSide = 2;
     D_800DE94C = g_match.state.side;
-    func_8003DE30();
+    UnmarkCell();
     ClearGroundCellMarks();
     team = &g_match.teams[g_match.state.side];
     if (team->current == TEAM_UNITS) {
@@ -695,7 +695,7 @@ void BeginTurn(ViewGoal *goal)
         if (g_match.state.turn == 0 && g_flags & (4 << g_match.state.side)) {
             team = &g_match.teams[1 - g_match.state.side];
         }
-        func_8003B33C(team);
+        SelectLivingUnit(team);
         if (team->current == TEAM_UNITS) {
             if (goal->to == NULL) {
                 goal->to = GetBasePosition(g_match.state.side);
@@ -745,7 +745,7 @@ void BeginTurn(ViewGoal *goal)
         }
         ShowSources();
         ShowEffects();
-        func_8003E0E8();
+        ReturnToMap();
     } else {
         s32 index;
         s32 first;
@@ -800,7 +800,7 @@ void BeginTurn(ViewGoal *goal)
         }
         g_match.state.movedUnits = 0;
         g_match.state.poweredUnits = 0;
-        func_8003E0E8();
+        ReturnToMap();
         g_match.state.actionsLeft = 3;
         g_match.state.turn++;
         ApplyTurnEffects();
@@ -816,8 +816,8 @@ s8 FindSummonCells(s32 side)
         MapPos *home = &place->pos;
         s32 i;
 
-        if (func_8003D2F4(home) && func_8003CBEC(side, home) == NO_UNIT &&
-            func_8003CBEC(1 - side, home) == NO_UNIT) {
+        if (IsCellOnMap(home) && GetCellUnit(side, home) == NO_UNIT &&
+            GetCellUnit(1 - side, home) == NO_UNIT) {
             g_targetCells[g_targetCellCount++] = *home;
         }
         for (i = 0; i < 6; i++) {
@@ -825,8 +825,8 @@ s8 FindSummonCells(s32 side)
 
             pos.x = home->x + D_800C5F64[i].x;
             pos.y = home->y + D_800C5F64[i].y;
-            if (func_8003D2F4(&pos) && func_8003CBEC(side, &pos) == NO_UNIT &&
-                func_8003CBEC(1 - side, &pos) == NO_UNIT) {
+            if (IsCellOnMap(&pos) && GetCellUnit(side, &pos) == NO_UNIT &&
+                GetCellUnit(1 - side, &pos) == NO_UNIT) {
                 g_targetCells[g_targetCellCount++] = pos;
             }
         }
@@ -854,7 +854,7 @@ void ChangeCellHealth(MapPos *pos, s32 amount, s32 around)
 
             other.x = pos->x + D_800C5F64[i].x;
             other.y = pos->y + D_800C5F64[i].y;
-            if (func_8003D2F4(&other)) {
+            if (IsCellOnMap(&other)) {
                 GET_CELL_OWNER(&other, &side, &unit);
                 if (side != -1 && (around >= 0 || !GetBaseCell(&home, side) ||
                                    home.x != other.x || home.y != other.y)) {
@@ -912,7 +912,7 @@ s32 MadnessPower(s32 event, MapPos *pos)
 
         unit->insaneTurns = 4;
         if (g_madnessMarks[1 - g_match.state.side][g_powerUse.unit] == NULL) {
-            g_madnessMarks[1 - g_match.state.side][g_powerUse.unit] = func_8003C678(pos, 9);
+            g_madnessMarks[1 - g_match.state.side][g_powerUse.unit] = SpawnCellMarker(pos, 9);
         }
         SET_POWER_TEXT(53);
         return 0;
@@ -946,7 +946,7 @@ s32 TeleportPower(s32 event, MapPos *pos)
             SET_CELL_OWNER(&g_powerUse.pos, -1, -1);
             SET_CELL_OWNER(pos, g_match.state.side,
                            g_match.teams[g_match.state.side].current);
-            func_8003A700(pos, &D_8011BF0C[0]->position);
+            GetCellCentre(pos, &D_8011BF0C[0]->position);
             D_8011BF0C[0]->object->position = D_8011BF0C[0]->position;
             D_8011BF0C[0]->object->nodeFlags |= 0x40;
             object = GetSideObject(g_match.state.side);
@@ -984,7 +984,7 @@ s32 DestructPower(s32 event, MapPos *pos)
 
                 other.x = pos->x + D_800C5F64[i].x;
                 other.y = pos->y + D_800C5F64[i].y;
-                if (func_8003D2F4(&other) && (home.x != other.x || home.y != other.y) &&
+                if (IsCellOnMap(&other) && (home.x != other.x || home.y != other.y) &&
                     GetRelation(&other) != 0) {
                     g_targetCells[g_targetCellCount++] = other;
                 }
@@ -994,7 +994,7 @@ s32 DestructPower(s32 event, MapPos *pos)
     }
     if (event == POWER_USE) {
         ChangeCellHealth(&g_powerUse.pos, 0, -250);
-        func_8003DF18(D_8011BF0C[0], g_match.state.side,
+        KillUnit(D_8011BF0C[0], g_match.state.side,
                       g_match.teams[g_match.state.side].current, 0);
         SET_POWER_TEXT(72);
         return 0;
@@ -1044,7 +1044,7 @@ s32 OverloadPower(s32 event, MapPos *pos)
         TeamUnit *unit = &g_match.teams[g_match.state.side].units[g_powerUse.unit];
 
         if (unit->overloadTurns != 0) {
-            func_8003DF18(unit, g_match.state.side, g_powerUse.unit, 1);
+            KillUnit(unit, g_match.state.side, g_powerUse.unit, 1);
             SET_POWER_TEXT(61);
             return 0;
         }
@@ -1053,7 +1053,7 @@ s32 OverloadPower(s32 event, MapPos *pos)
         unit->maxEnergy = (unit->maxEnergy * 3 + 1) / 2;
         unit->health = unit->maxHealth;
         unit->energy = unit->maxEnergy;
-        g_overloadMarks[g_match.state.side][g_powerUse.unit] = func_8003C678(pos, 10);
+        g_overloadMarks[g_match.state.side][g_powerUse.unit] = SpawnCellMarker(pos, 10);
         SET_POWER_TEXT(56);
         return 0;
     }
@@ -1150,7 +1150,7 @@ s32 SpawnPower(s32 event, MapPos *pos)
 
                 other.x = g_powerUse.pos.x + D_800C5F64[i].x;
                 other.y = g_powerUse.pos.y + D_800C5F64[i].y;
-                if (func_8003D2F4(&other) &&
+                if (IsCellOnMap(&other) &&
                     GetCellRefusal((CellRef *)&other, g_powerUse.info, -1) <= 0) {
                     g_targetCells[g_targetCellCount++] = other;
                 }
@@ -1198,7 +1198,7 @@ s32 SpawnPower(s32 event, MapPos *pos)
                     g_powerUse.frame = 0;
                     g_powerAnim.time = 0;
                     g_powerUse.step = chance + 1;
-                    func_8003C4FC(&g_targetCells[chance], &g_powerAnim.position);
+                    CellToPosition(&g_targetCells[chance], &g_powerAnim.position);
                     FirePower();
                     func_800442D8(D_8011BF0C[0]->object,
                                   ((WarriorData *)GetSideObject(g_match.state.side)->data)
@@ -1234,13 +1234,13 @@ s32 PushPower(s32 event, MapPos *pos)
             for (i = 0; i < 6; i++) {
                 other.x = pos->x + D_800C5F64[i].x;
                 other.y = pos->y + D_800C5F64[i].y;
-                if (func_8003D2F4(&other) && (home.x != other.x || home.y != other.y) &&
+                if (IsCellOnMap(&other) && (home.x != other.x || home.y != other.y) &&
                     GetRelation(&other) < 0) {
                     MapPos next;
 
                     next.x = other.x + (other.x - pos->x);
                     next.y = other.y + (other.y - pos->y);
-                    if (func_8003D2F4(&next)) {
+                    if (IsCellOnMap(&next)) {
                         s32 side;
                         s32 index;
                         TeamUnit *unit;
@@ -1275,15 +1275,15 @@ s32 PushPower(s32 event, MapPos *pos)
             for (i = 0; i < 6; i++) {
                 other.x = g_powerUse.pos.x + D_800C5F64[i].x;
                 other.y = g_powerUse.pos.y + D_800C5F64[i].y;
-                if (func_8003D2F4(&other) && (home.x != other.x || home.y != other.y)) {
-                    s32 moved = func_8003CBEC(1 - g_match.state.side, &other);
+                if (IsCellOnMap(&other) && (home.x != other.x || home.y != other.y)) {
+                    s32 moved = GetCellUnit(1 - g_match.state.side, &other);
 
                     if (moved != NO_UNIT) {
                         CellRef next;
 
                         next.x = other.x + (other.x - g_powerUse.pos.x);
                         next.y = other.y + (other.y - g_powerUse.pos.y);
-                        if (func_8003D2F4((MapPos *)&next)) {
+                        if (IsCellOnMap((MapPos *)&next)) {
                             s32 side;
                             s32 index;
                             TeamUnit *unit;
@@ -1294,7 +1294,7 @@ s32 PushPower(s32 event, MapPos *pos)
                                               unit->character) <= 0) {
                                 SET_CELL_OWNER(&other, -1, -1);
                                 SET_CELL_OWNER(&next, 1 - g_match.state.side, moved);
-                                func_8003A700((MapPos *)&next, &unit->position);
+                                GetCellCentre((MapPos *)&next, &unit->position);
                                 unit->object->position = unit->position;
                                 unit->object->nodeFlags |= NODE_RELIGHT;
                                 MoveStatusMarks(unit->object, 1 - g_match.state.side, moved);
@@ -1329,10 +1329,10 @@ s32 TransportDropPower(s32 event, MapPos *pos)
             TeamUnit *unit = &g_match.teams[g_match.state.side].units[g_powerUse.unit];
             MapPos from;
 
-            func_8003C8F4(&unit->position, &from);
+            PositionToCell(&unit->position, &from);
             SET_CELL_OWNER(&from, -1, -1);
             SET_CELL_OWNER(pos, g_match.state.side, g_powerUse.unit);
-            func_8003A700(pos, &unit->position);
+            GetCellCentre(pos, &unit->position);
             unit->object->position = unit->position;
             unit->object->nodeFlags |= 0x40;
             if (unit == D_8011BF0C[0]) {
@@ -1389,7 +1389,7 @@ s32 PowerRangeStep(MapPos *from, MapPos *to, s32 range)
     if (to == NULL) {
         return 0;
     }
-    if (from == to || func_8003D9F4(to, &g_powerUse.pos) <= range) {
+    if (from == to || CountCellSteps(to, &g_powerUse.pos) <= range) {
         if (MAP_CELL(to)->distance == NO_DISTANCE) {
             g_reachedCells[g_reachedCount++] = *to;
         }
@@ -1404,7 +1404,7 @@ __inline__ PowerCost *BeginPowerUse(s32 side, TeamUnit *unit)
     g_powerUse.side = side;
     g_powerUse.info = &g_pieceInfo[unit->character];
     g_powerUse.cost = &g_powerUse.info->special;
-    func_8003C8F4(&unit->position, &g_powerUse.pos);
+    PositionToCell(&unit->position, &g_powerUse.pos);
     g_powerUse.unit = NO_UNIT;
     g_powerUse.power = &g_powers[unit->character][g_powerUse.index];
     return g_powerUse.cost;
@@ -1450,7 +1450,7 @@ __inline__ s32 TryPowerOnCell(MapPos *pos, s32 *cost)
                 *cost = g_powerUse.cost->cost;
                 if (pos != NULL && g_powerUse.cost->costPerStep != 0) {
                     *cost += g_powerUse.cost->costPerStep *
-                             func_8003D9F4(pos, (CellRef *)&g_powerUse.pos);
+                             CountCellSteps(pos, (CellRef *)&g_powerUse.pos);
                 }
                 if (*cost > g_match.teams[g_powerUse.side].aur) {
                     return 0;
@@ -1525,7 +1525,7 @@ s32 StepPowerUse(s32 step)
         g_promptAnswer = -1;
         BeginPowerUse(g_match.state.side, D_8011BF0C[0]);
         g_powerUse.unk02 = g_powerUse.power->target;
-        func_8003F778(&g_powerUse.pos, (u32 (*)())PowerRangeStep,
+        SpreadCellDistances(&g_powerUse.pos, (u32 (*)())PowerRangeStep,
                       D_8011BF0C[0]->character != 12 ? (s16)g_powerUse.cost->range : 1);
         g_powerPrompt.text = g_powerPromptTexts[g_powerUse.unk02];
         g_powerPrompt.cost = 0;
@@ -1543,7 +1543,7 @@ s32 StepPowerUse(s32 step)
     }
     pos = &g_cursorCell;
     if (target != -1) {
-        cell = func_8003CC64(1 << target, target == g_match.state.side);
+        cell = StoreCursorTarget(1 << target, target == g_match.state.side);
         if ((cell >> 8 & 7) == 1) {
             g_targetUnit = &g_match.teams[cell & 3].units[cell >> 2 & 0x3F];
             if ((cell & 3) == target) {
@@ -1551,23 +1551,23 @@ s32 StepPowerUse(s32 step)
             }
         }
     } else if (g_powerUse.unk02 == 3) {
-        func_8003CE9C();
+        MoveCursor();
     } else {
         pos = NULL;
     }
     cost = g_powerUse.cost->cost;
-    if (pos != NULL && func_8003D2F4(pos) && g_powerUse.cost->costPerStep != 0) {
-        cost += g_powerUse.cost->costPerStep * func_8003D9F4(pos, &g_powerUse.pos);
+    if (pos != NULL && IsCellOnMap(pos) && g_powerUse.cost->costPerStep != 0) {
+        cost += g_powerUse.cost->costPerStep * CountCellSteps(pos, &g_powerUse.pos);
     }
     if (g_promptAnswer != 0) {
         if (g_promptAnswer == 1) {
             return 2;
         }
         if (g_promptAnswer != -1 || !(g_playerButtons[g_match.state.side] & 0x40) ||
-            (g_lastPlayerButtons[g_match.state.side] & 0x40) || (pos != NULL && !func_8003D2F4(pos))) {
+            (g_lastPlayerButtons[g_match.state.side] & 0x40) || (pos != NULL && !IsCellOnMap(pos))) {
             goto show;
         }
-        answer = func_8003D9F4(&g_cursorCell, &g_powerUse.pos);
+        answer = CountCellSteps(&g_cursorCell, &g_powerUse.pos);
         if (g_powerUse.power[1].target == 0 ? (s16)g_powerUse.cost->range < answer : answer >= 2) {
             g_powerUse.text = 12;
             answer = 0;
@@ -1598,10 +1598,10 @@ s32 StepPowerUse(s32 step)
         if (pos == NULL) {
             pos = &g_powerUse.pos;
         }
-        func_8003A700(pos, &g_powerAnim.position);
+        GetCellCentre(pos, &g_powerAnim.position);
         ClearGroundCellMarks();
-        func_8003DE30();
-        func_8003CCF0();
+        UnmarkCell();
+        ClearCursorTargets();
         g_powerAnim.time = -1;
         g_powerUse.frame = 0;
         g_powerUse.step = 0;
@@ -1609,7 +1609,7 @@ s32 StepPowerUse(s32 step)
         return 1;
     }
     ClearGroundCellMarks();
-    func_8003F778(&g_powerUse.pos, (u32 (*)())PowerRangeStep, (s16)g_powerUse.cost->range);
+    SpreadCellDistances(&g_powerUse.pos, (u32 (*)())PowerRangeStep, (s16)g_powerUse.cost->range);
     MarkGroundCells();
     g_powerUse.unk02 = g_powerUse.power->target;
 show:
