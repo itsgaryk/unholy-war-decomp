@@ -6,10 +6,6 @@ void __main(void)
 {
 }
 
-#define PLANE_SIDE(plane, point)                                                    \
-    ((point).vx * (plane).x + (point).vy * (plane).y + (point).vz * (plane).z +     \
-     (plane).distance)
-
 /* Marks the cameras that see something at the position, and returns whether one does. The reach is
  * how far it extends from there, or negative for something that is always in view. */
 s32 func_8001D090(Vec3 *position, s32 reach)

@@ -35,6 +35,11 @@ typedef struct {
 /* Camera.planes. The names are a guess. */
 enum { PLANE_FRONT, PLANE_LEFT, PLANE_TOP, PLANE_RIGHT, PLANE_BOTTOM, PLANE_COUNT };
 
+/* How far a point is in front of a plane. */
+#define PLANE_SIDE(plane, point)                                                    \
+    ((point).vx * (plane).x + (point).vy * (plane).y + (point).vz * (plane).z +     \
+     (plane).distance)
+
 typedef struct {
     u8 flags; /* 1: normals is set, 2: the thing tested last is in view */
     u8 unk01;

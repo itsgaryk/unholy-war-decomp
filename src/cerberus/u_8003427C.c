@@ -113,7 +113,7 @@ void func_80034544(void)
         for (prop = D_800DE988->props; prop != NULL; prop = prop->next) {
             func_800350C4(prop->unk60, 0);
         }
-        func_8002130C(D_800DE988, 0, 0x84);
+        func_8002130C((ObjectNode *)D_800DE988, NULL, 0x84);
         D_80124764[0].range = 0x7FFFF000;
         func_8005F01C(&D_80124764[0], func_8005F124(&D_80124764[0]));
     } else {

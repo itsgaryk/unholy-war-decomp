@@ -23,7 +23,7 @@ void func_80034480(void);
 void func_80034544(void);
 
 /* Functions of other areas that no header declares yet. */
-void func_8002130C(World *world, s32 a, s32 b);
+void func_8002130C(ObjectNode *parent, Object *object, s32 flags);
 void func_8003B394(void);
 void func_80045930();
 void func_8005861C(void);
