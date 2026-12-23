@@ -42,6 +42,8 @@ extern RotMatrix g_rotationX; /* a turn around the x axis, */
 extern RotMatrix g_rotationY; /* the y axis, */
 extern RotMatrix g_rotationZ; /* and the z axis */
 extern s32 D_800DE8AC[];
+extern u16 D_800CA10C[][16]; /* how likely a character beats another, 0x1000 for sure */
+extern s16 D_800CA30C[][16]; /* what the terrain adds to that for each character */
 
 void func_8009D838(s32 x, s32 y, s32 z);
 void func_8009D924(MATRIX *m, s16 angle);
@@ -63,6 +65,8 @@ void func_8009F0D0(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ);
 void func_8009F520(RotMatrix *rotation, Turn *turn);
 s32 func_8009F800(void);
 void func_800A53C8(s32 index, s32 value);
+s32 func_800A53E4(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain);
+s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain);
 
 /* Makes a vector one unit (0x1000) long. */
 #define VEC_NORMALIZE(v)                      \
@@ -82,6 +86,6 @@ void func_800A53C8(s32 index, s32 value);
         (v)->z = FixedMul(SCRATCHPAD->normal.vz, (length), 12); \
     } while (0)
 
-s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, s32 a);
+s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last);
 
 #endif

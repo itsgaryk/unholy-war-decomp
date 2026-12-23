@@ -44,12 +44,11 @@ void func_800AA8FC(void);
 void func_800AAC14(void);
 void func_800AAC54(s32 player, s32 *flags);
 void func_800ABDCC(s32 side, s32 health);
-s32 func_800ABE70(s32 side, s32 current, s32 other, s32 step);
+s32 func_800ABE70(s32 side, s32 entry, s32 enemy, s32 terrain);
 void func_800ABEAC(Object *object, s32 side);
 s32 func_800AC118(s32 side);
 
 /* Functions of other areas that no header declares yet. */
-s32 func_800A57D0(void);
 void func_80078F34(void);
 void func_8003CD1C(void);
 

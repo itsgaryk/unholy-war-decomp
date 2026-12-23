@@ -542,7 +542,9 @@ static __inline__ Ground *GetShadowGround(ObjectNode *shadow, Object *object)
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001F108);
 #else
 /* What is left: 2 of 465 words: the branch for a shadow that is not to be seen goes to the test
- * for NULL, with 0 loaded in its delay slot, where the original goes past that with a nop. */
+ * for NULL, with 0 loaded in its delay slot, where the original goes past that with a nop.
+ * A plain || or a yes/no helper matches the branch, but then the second test of shadow goes away or
+ * a set of 0 and 1 is added. About 70 forms were tried. */
 /* Gets an object ready to be drawn: whether it is in view, its colour, and its shadow. */
 void func_8001F108(Object *object)
 {

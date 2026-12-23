@@ -3,11 +3,16 @@
 #include "scratch.h"
 #include "strategy.h"
 #include "u_80034748.h"
+#include "u_8003A648.h"
+#include "u_800539F8.h"
 #include "u_8005E2E4.h"
+#include "u_80071BFC.h"
+#include "u_800634F0.h"
 #include "u_80079138.h"
 #include "u_80083BBC.h"
 #include "u_8008824C.h"
 #include "u_8009D838.h"
+#include "u_800A8698.h"
 
 void func_8009D838(s32 x, s32 y, s32 z)
 {
@@ -362,9 +367,165 @@ void func_800A53C8(s32 index, s32 value)
     D_800DE8AC[index] = value;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A53E4);
+/* Turns the strengths of two pieces into the health (0x1000 is 1) that each loses. The stronger one
+ * may still have too little health left to finish the other. */
+#define GET_LOSSES(a, b, strength, weakness)                                                      \
+    {                                                                                             \
+        s32 lost = FixedMul(strength, 0x40000000 / (weakness), 18) * (a)->health;                 \
+                                                                                                  \
+        if (lost >> 12 < (b)->health) {                                                           \
+            weakness = (a)->health << 12;                                                         \
+        } else {                                                                                  \
+            weakness = FixedMul(weakness, 0x40000000 / (strength), 18) * (b)->health;             \
+            if ((a)->health < weakness >> 12) {                                                   \
+                weakness = (a)->health << 12;                                                     \
+            }                                                                                     \
+            lost = (b)->health << 12;                                                             \
+        }                                                                                         \
+        strength = lost;                                                                          \
+    }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A57D0);
+
+/* Works out a fight between two pieces that the computer thinks about, and takes the health that it
+ * costs from both. Returns what the first one's side gains in AUR (0x1000 is 1), less than 0 for a
+ * loss. */
+s32 func_800A53E4(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
+{
+    s32 ours = D_800CA10C[unit->character][enemy->character];
+    s32 theirs = 0x1000 - ours; /* then how much better the enemy is, then what the unit loses */
+    s32 loss;                   /* of the enemy. First what makes ours and theirs 0x1000 together */
+    s32 gain;
+
+    ours += D_800CA30C[terrain][unit->character];
+    theirs += D_800CA30C[terrain][enemy->character];
+    if (ours + theirs != 0x1000) {
+        loss = 0x1000000 / (ours + theirs);
+        ours = FixedMul(ours, loss, 12);
+        theirs = FixedMul(theirs, loss, 12);
+    }
+    theirs -= ours;
+    loss = (0x1000 - theirs) * D_800DE8EC[enemy->character].maxHealth;
+    theirs = (theirs + 0x1000) * D_800DE8EC[unit->character].maxHealth;
+    if (loss >= theirs) {
+        GET_LOSSES(unit, enemy, loss, theirs);
+    } else {
+        GET_LOSSES(enemy, unit, theirs, loss);
+    }
+    unit->health -= theirs >> 12;
+    enemy->health -= loss >> 12;
+    gain = loss / D_800DE8EC[enemy->character].maxHealth * D_800DE8EC[enemy->character].unk3E;
+    if (enemy->health <= 0) {
+        gain += 0x14000;
+    }
+    gain -= theirs / D_800DE8EC[unit->character].maxHealth * D_800DE8EC[unit->character].unk3E;
+    if (unit->health <= 0) {
+        gain -= 0x14000;
+    }
+    return gain;
+}
+
+/* Looks ahead at the fights of a piece on one kind of terrain, each named by its entry in the
+ * menus. With a piece (entry): what its side gains when it fights the given enemy and then, as long
+ * as it has health, the enemy that costs it most. Without one: tries all pieces that are left.
+ * Returns the best gain, or the entry of the best piece if there is an enemy: -1 if none
+ * of them gains. */
+s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
+{
+    MapPos pos;
+    MapPos *home;
+    PieceEntry *piece;
+    TeamUnit *unit;
+    TeamUnit *foe;
+    s32 best;
+    s32 least;
+    s32 gain;
+    s32 total;
+    s32 health;
+    s32 foeHealth;
+    s32 left;
+    u32 tried;
+    s32 i;
+
+    if (entry < 0 ||
+        (unit = &D_8011C5B4[side].units[D_8011DCF4[side][entry].unit])->health == 0) {
+        home = &pos;
+        if (!func_80079224(home, side)) {
+            home = NULL;
+        }
+        best = NO_SCORE;
+        i = entry;
+        if (i > 0) {
+            i = 0;
+        }
+        piece = &D_8011DCF4[side][i];
+        for (piece++, i++; piece->unit != -1; i++, piece++) {
+            unit = &D_8011C5B4[side].units[piece->unit];
+            if (unit->health > 0 && (home == NULL || !SAME_CELL(&piece->pos, home))) {
+                gain = func_800A57D0(side, i, enemy, terrain);
+                if (best < gain) {
+                    best = gain;
+                    entry = i;
+                }
+            }
+        }
+        if (enemy < 0) {
+            return best;
+        }
+        if (best > 0 || (home != NULL && SAME_CELL(&D_800DE924, home))) {
+            return entry;
+        }
+        return -1;
+    }
+    home = &pos;
+    health = unit->health;
+    if (!func_80079224(home, 1 - side)) {
+        home = NULL;
+    }
+    if (enemy < 0 ||
+        (foe = &D_8011C5B4[1 - side].units[D_8011DCF4[1 - side][enemy].unit])->health == 0) {
+        total = 0;
+    } else {
+        foeHealth = foe->health;
+        total = func_800A53E4(side, unit, foe, terrain);
+        foe->health = foeHealth;
+    }
+    tried = 0;
+    while (unit->health > 0) {
+        least = NO_DISTANCE;
+        i = enemy;
+        if (i >= 0) {
+            tried |= 1 << i;
+            i = 0;
+        }
+        piece = &D_8011DCF4[1 - side][i];
+        for (piece++, i++; piece->unit != -1; i++, piece++) {
+            foe = &D_8011C5B4[1 - side].units[piece->unit];
+            if (foe->health > 0 && !(tried & (1u << i)) &&
+                (home == NULL || !SAME_CELL(&piece->pos, home))) {
+                s32 oldHealth;
+                s32 result;
+
+                foeHealth = foe->health;
+                oldHealth = unit->health;
+                result = func_800A53E4(side, unit, foe, terrain);
+                foe->health = foeHealth;
+                if (result < least) {
+                    left = unit->health;
+                    least = result;
+                    enemy = i;
+                }
+                unit->health = oldHealth;
+            }
+        }
+        if (least == NO_DISTANCE) {
+            break;
+        }
+        unit->health = left;
+        total += least;
+    }
+    unit->health = health;
+    return total;
+}
 
 /* What a cell is to a side: 0x04 held by it, 0x10 held by the other, 0x08 its home, 0x20 the home of
  * the other, 0x80 next to its home, 0x40 a source of income. */
@@ -414,9 +575,348 @@ s32 func_800A5CB4(s32 side, MapPos *pos)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A5ED4);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A6C08);
+/* True when a piece can't end its turn on a cell because of what is there: ground it may not enter,
+ * or a cell next to it that func_8007B93C finds something on. */
+#define IS_CELL_BLOCKED(mover, pos)                                                                \
+    ((mover)->info->terrain[MAP_CELL(pos)->terrain].effect == 7 ||                                 \
+     ((u32)MAP_CELL(pos)->distance < 0x1000 &&                                                     \
+      func_8007B93C((CellRef *)(pos), (mover)->leader->info,                                       \
+                    (mover)->leader->unit->character) >= 0))
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A7284);
+/* Follows the way of a piece back from a cell, to the farthest cell on it where its turn can end.
+ * Puts that cell in found and the one after it in last. Without last, all cells but those that are
+ * blocked will do. Returns the distance of the cell. */
+s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
+{
+    s32 owner;
+    s32 unit;
+    s32 distance = MAP_CELL(to)->distance;
+    s32 power;
+    s32 step;
+    s32 i;
+
+    *found = *to;
+    if (last == NULL) {
+        power = 49;
+        owner = 0;
+    } else {
+        *last = *found;
+        GET_CELL_OWNER(found, &owner, &unit);
+        power = mover->info->power;
+    }
+    while (distance >> 12 > power || (power == 0 && (u32)distance >= 2) ||
+           (distance != 0 && ((u32)owner < 2 || IS_CELL_BLOCKED(mover, found)))) {
+        MapPos from;
+
+        if (last != NULL) {
+            *last = *found;
+        }
+        from = *found;
+        for (i = 0; i < 6; i++) {
+            MapPos next;
+
+            next.x = from.x + D_800C5F64[i].x;
+            next.y = from.y + D_800C5F64[i].y;
+            if (!func_8003D2F4(&next)) {
+                continue;
+            }
+            step = MAP_CELL(&next)->distance;
+            if (((step == 0 && (u32)distance >= 0x1000) || step >= 0x1000) &&
+                !func_8003BD90(&next, (CellRef *)&from)) {
+                continue;
+            }
+            if (step == distance && (u32)step < (u32)MAP_CELL(found)->distance) {
+                GET_CELL_OWNER(&next, &owner, &unit);
+                if ((u32)owner >= 2 && !IS_CELL_BLOCKED(mover, &next)) {
+                    GET_CELL_OWNER(found, &owner, &unit);
+                    if ((u32)owner < 2 || IS_CELL_BLOCKED(mover, found)) {
+                        distance = step;
+                        *found = next;
+                    }
+                }
+            } else if ((u32)step < (u32)distance) {
+                distance = step;
+                *found = next;
+            }
+        }
+        GET_CELL_OWNER(found, &owner, &unit);
+    }
+    return MAP_CELL(found)->distance;
+}
+
+/* What a source of income is worth to a side: more when it has little AUR. */
+#define INCOME_WORTH(side) ((400 - D_8011C1C8.teams[side].unk04) << 12 >> 3)
+
+/* For these two characters it counts twice. */
+#define GAINS_FROM_SOURCES(unit) ((unit)->character == 3 || (unit)->character == 10)
+
+/* Keeps a plan for a piece if it is better than the ones there are: to go towards pos, for what is
+ * at the target of the mover. Each piece has PLANS plans, at most one for each target. */
+void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
+{
+    MapPos home;
+    MapPos stop; /* the last cell of this turn */
+    MapPos next; /* and the one after it */
+    Plan *plan;
+    Plan *same;
+    Plan *worst;
+    Plan *worstIncome;
+    s32 incomes;
+    s32 factor;
+    s32 income;
+    s32 missing;
+    s32 kind;
+    s32 old; /* a member of the mover while it is changed. First the way from a cell next to pos */
+    s16 cost;
+    s16 price;
+    s16 total;
+    s32 turns;
+    s32 i;
+
+    if (score <= NO_SCORE || distance >= 0x32000) {
+        return;
+    }
+    if (distance <= 0) {
+        if (mover != mover->leader) {
+            return;
+        }
+        distance = 0;
+    }
+    cost = mover->cost;
+    price = mover->unit->object == NULL ? D_800DE8EC[mover->unit->character].unk3E : 0;
+    if (mover == mover->leader) {
+        flags &= ~0x80;
+    } else {
+        flags |= 0x80;
+        cost += mover->leader->cost;
+        price += mover->unit != mover->leader->unit && mover->leader->unit->object == NULL
+                     ? D_800DE8EC[mover->leader->unit->character].unk3E
+                     : 0;
+    }
+    total = cost + price;
+    turns = (distance - 0xFFF) >> 12;
+    if (turns <= 0) {
+        turns = 0;
+    } else {
+        turns /= mover->info->power;
+    }
+    if (D_8011C1C8.teams[mover->side].unk04 < total) {
+        income = func_8007836C(mover->side);
+        if (income == 0) {
+            return;
+        }
+        missing = total - D_8011C1C8.teams[mover->side].unk04 - 1;
+        turns += (missing + income) / income;
+    }
+    factor = 0x1000 - (turns << 10);
+    if (factor <= 0) {
+        factor = 0x200;
+    }
+    score = FixedMul(score, factor, 12);
+    if (cost != 0) {
+        score -= (cost >> 2) << 12;
+    }
+    if (!(mover->flags & 1) || distance == 0) {
+        flags &= ~1;
+    }
+    if ((distance != 0 || (flags & 0x80)) && func_80079224(&home, mover->side)) {
+        if (mover->flags & 8) {
+            if ((flags & 0x50) == 0x40) {
+                return;
+            }
+            score -= (mover->unit->health << 12) / mover->unit->maxHealth *
+                     D_800DE8EC[mover->unit->character].unk3E;
+        } else if (mover->flags & 0x40) {
+            s32 bonus = INCOME_WORTH(mover->side);
+
+            if (bonus > 0) {
+                if (GAINS_FROM_SOURCES(mover->unit)) {
+                    bonus *= 2;
+                }
+                score -= bonus + mover->unk18;
+            }
+        }
+    }
+    incomes = 0;
+    same = NULL;
+    worstIncome = NULL;
+    worst = NULL;
+    for (i = 0, plan = D_80118494[mover->leader->index]; i < PLANS; i++, plan++) {
+        if (plan->score == NO_SCORE) {
+            worst = plan;
+            break;
+        }
+        if (SAME_CELL(mover->to, &plan->target)) {
+            same = plan;
+            if (distance == 0 && SAME_CELL(&same->unk10, &same->to) &&
+                ((flags | same->flags) & 2)) {
+                if (flags & 2) {
+                    if (score >= 0) {
+                        score += plan->score;
+                    }
+                } else if (plan->score >= 0 && score >= 0) {
+                    plan->score += score;
+                }
+            }
+            if (plan->score >= score) {
+                return;
+            }
+        }
+        if (worst == NULL || plan->score < worst->score) {
+            worst = plan;
+        }
+        if ((plan->flags & 0x50) == 0x40) {
+            if (worstIncome == NULL || plan->score < worstIncome->score) {
+                worstIncome = plan;
+            }
+            incomes++;
+        }
+    }
+    plan = same;
+    if (plan == NULL) {
+        plan = worst;
+        if (plan == NULL) {
+            return;
+        }
+    }
+    kind = flags & 0x50;
+    if (kind == 0x40 && incomes == 2 && (plan->flags & 0x50) != kind) {
+        plan = worstIncome;
+    }
+    if (plan->score >= score) {
+        return;
+    }
+    if (same != NULL && plan != same) {
+        same->score = NO_SCORE;
+    }
+    if (!(flags & 0x81)) {
+        stop = *mover->from;
+        next = *pos;
+    } else {
+        if (func_800A6C08(pos, mover, &stop, &next) >> 12 < mover->info->power &&
+            !SAME_CELL(&stop, pos) && !SAME_CELL(&next, pos)) {
+            s32 least = NO_DISTANCE;
+            s32 j;
+
+            for (j = 0; j < 6; j++) {
+                MapPos near;
+                MapPos nearStop;
+                MapPos nearNext;
+
+                near.x = pos->x + D_800C5F64[j].x;
+                near.y = pos->y + D_800C5F64[j].y;
+                if (func_8003D2F4(&near) && func_8003BD90(&near, (CellRef *)pos)) {
+                    old = func_800A6C08(&near, mover, &nearStop, &nearNext);
+                    if (old != 0 && old < least) {
+                        if (SAME_CELL(&nearStop, &near)) {
+                            stop = nearStop;
+                            next = *pos;
+                            least = old;
+                        } else if (!SAME_CELL(&nearNext, pos) && old < least - 0x32000) {
+                            least = old + 0x32000;
+                            stop = nearStop;
+                            next = nearNext;
+                        }
+                    }
+                }
+            }
+        }
+        if ((flags & 2) && !SAME_CELL(mover->to, &stop) && !SAME_CELL(mover->to, &next)) {
+            next = stop;
+            flags &= ~2;
+        }
+        if (SAME_CELL(mover->from, &stop)) {
+            if (flags & 0x80) {
+                return;
+            }
+            if (func_8003CBEC(1 - mover->side, &next) == NO_UNIT ||
+                func_80078604((CellRef *)&next, mover->unit->character) != 0) {
+                flags &= ~1;
+            }
+        }
+    }
+    if (mover->leader->unit->object == NULL) {
+        old = mover->info->power;
+        mover->info->power = 0;
+        while ((u32)func_800A6C08(&stop, mover, &stop, &next) >= 2) {
+        }
+        mover->info->power = old;
+        if (SAME_CELL(mover->from, &stop) && func_8003CBEC(mover->side, &stop) != NO_UNIT) {
+            s32 start;
+            s32 j;
+
+            if (!func_8007B420(mover->side)) {
+                return;
+            }
+            if (SAME_CELL(&stop, pos) || func_8003D9F4(&stop, pos) >= 2) {
+                start = D_800DE914;
+            } else {
+                for (start = 0; start < D_800DE914; start++) {
+                    for (j = 0; j < 6; j++) {
+                        next.x = D_80123E3C[start].x + D_800C5F64[j].x;
+                        next.y = D_80123E3C[start].y + D_800C5F64[j].y;
+                        if (SAME_CELL(&next, pos)) {
+                            break;
+                        }
+                    }
+                    if (j < 6) {
+                        break;
+                    }
+                }
+            }
+            if (start < D_800DE914) {
+                stop = D_80123E3C[start];
+            } else {
+                s32 most = NO_SCORE;
+
+                old = mover->distance;
+                mover->distance = 0;
+                while (start-- != 0) {
+                    MapPos *cell = &D_80123E3C[start];
+                    s32 before;
+                    s32 gain;
+
+                    if (func_8003A648(mover->side, mover->unit->character, (CellRef *)cell) == 0) {
+                        before = func_800A5ED4(cell, mover);
+                        if (before == NO_SCORE) {
+                            before = 0;
+                        }
+                        mover->leader->unit->object = (Object *)-1;
+                        gain = func_800A5ED4(cell, mover);
+                        mover->leader->unit->object = NULL;
+                        gain -= before;
+                        if (gain > most) {
+                            most = gain;
+                            i = start;
+                        }
+                    }
+                }
+                mover->distance = old;
+                next = D_80123E3C[i];
+                stop = next;
+            }
+        }
+    }
+    plan->unk10 = stop;
+    plan->unk14 = next;
+    plan->score = score;
+    plan->cost = total;
+    if (distance == 0) {
+        plan->unk05 = 0;
+    } else {
+        plan->unk05 = turns + 1;
+        if (!(flags & 3)) {
+            plan->unk05 = turns + 2;
+        }
+    }
+    if (mover->leader->unit->object == NULL) {
+        flags &= ~1;
+        flags |= 2;
+    }
+    plan->flags = flags;
+    plan->to = *mover->leader->from;
+    plan->target = *(MapPos *)mover->to;
+}
 
 /* Rates a move towards the target of a mover, to a cell from where the target can be reached. */
 void func_800A7FF4(Mover *mover, s32 score)
@@ -440,7 +940,7 @@ void func_800A7FF4(Mover *mover, s32 score)
         best = -1;
         pos = *(MapPos *)mover->to;
         do {
-            distance = func_800A6C08(&pos, mover, &pos, 0);
+            distance = func_800A6C08(&pos, mover, &pos, NULL);
             if (func_8003D9F4(&pos, (MapPos *)mover->to) <= reach) {
                 found = pos;
                 best = distance;
@@ -471,4 +971,96 @@ void func_800A7FF4(Mover *mover, s32 score)
     func_800A7284(mover, at, distance, flags | (mover->unk16 & 0x14), score);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A81B0);
+/* Rates the use of a cell's effect by a piece that goes there. Mover.unk16 says what for (see
+ * func_800A5CB4) and loses the bits that turn out not to matter. Returns NO_SCORE if it is of
+ * no use. */
+s32 func_800A81B0(Mover *mover)
+{
+    Object *object;
+    s32 risk;
+    s32 gain;
+    s32 bonus;
+
+    if (mover->unk16 == 0) {
+        return NO_SCORE;
+    }
+    object = mover->unit->object;
+    mover->unit->object = NULL;
+    risk = func_800A5ED4((MapPos *)mover->to, mover);
+    if (risk == NO_SCORE) {
+        mover->unit->object = object;
+        return NO_SCORE;
+    }
+    mover->unit->object = (Object *)-1;
+    gain = func_800A5ED4((MapPos *)mover->to, mover);
+    mover->unit->object = object;
+    bonus = 0;
+    if ((mover->unk16 & 0x68) == 0x40) {
+        if (!(mover->unk16 & 0x14)) {
+            bonus = INCOME_WORTH(mover->side);
+            if (bonus <= 0) {
+                return NO_SCORE;
+            }
+            if (GAINS_FROM_SOURCES(mover->unit)) {
+                bonus *= 2;
+            }
+            if (gain > 0) {
+                gain = 0;
+            }
+            return bonus + gain;
+        }
+        if (mover->distance == 0) {
+            return 0;
+        }
+        mover->unk16 &= ~0x40;
+    }
+    if (mover->unk16 & 0x10) {
+        s32 owner;
+        s32 unit;
+
+        if (mover->unit->unk01 != 0) {
+            bonus = 200 << 12;
+        }
+        GET_CELL_OWNER(mover->to, &owner, &unit);
+        unit = (&D_8011C1C8.teams[owner].units[unit])->unk02;
+        if (unit > 0) {
+            bonus = bonus >= 0 ? bonus >> unit : bonus << unit;
+        }
+    } else if (mover->unk16 & 0xC) {
+        s32 owner;
+        s32 unit;
+
+        GET_CELL_OWNER(mover->to, &owner, &unit);
+        if (mover->unit->health == mover->unit->maxHealth || mover->unk16 == 8 ||
+            (D_8011C1C8.teams[owner].units[unit].character != 6 &&
+             D_8011C1C8.teams[owner].units[unit].character != 13 &&
+             (!(mover->unk16 & 8) ||
+              !(D_8011C1C8.teams[mover->side].characters & (1 << 6 | 1 << 13))))) {
+            if (mover->unk16 & 4) {
+                if (risk > 0 || (mover->unit->object != NULL && !(mover->unk16 & 8) &&
+                                 gain > 20 << 12)) {
+                    if (mover->unk18 >= 0 || (mover->flags & 8) || mover->distance == 0) {
+                        return NO_SCORE;
+                    }
+                    gain = -mover->unk18 >> 1;
+                    mover->unk16 &= ~8;
+                }
+                mover->unk16 &= ~0x40;
+            }
+            if (mover->unk16 & 8) {
+                bonus = 500 << 12;
+            }
+        } else {
+            bonus = ((mover->unit->maxHealth - mover->unit->health * 2) << 12) /
+                    mover->unit->maxHealth * D_800DE8EC[mover->unit->character].unk3E >> 1;
+            if (bonus < 0 || mover->distance == 0) {
+                return NO_SCORE;
+            }
+            mover->unk16 &= ~0x48;
+            if (gain > 0) {
+                gain = 0;
+            }
+        }
+    }
+    return bonus + gain;
+}
