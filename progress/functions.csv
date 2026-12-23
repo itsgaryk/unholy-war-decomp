@@ -657,7 +657,7 @@ cerberus,8009794C,40,func_8009794C,u_8009794C,system,matched
 cerberus,80097974,40,func_80097974,u_8009794C,system,matched
 cerberus,8009799C,316,func_8009799C,u_8009794C,system,todo
 cerberus,80097AD8,1616,func_80097AD8,u_8009794C,system,todo
-cerberus,80098128,288,func_80098128,u_80098128,system,todo
+cerberus,80098128,288,func_80098128,u_80098128,system,matched
 cerberus,80098248,40,func_80098248,u_80098128,system,matched
 cerberus,80098270,1152,func_80098270,u_80098270,system,todo
 cerberus,800986F0,1084,func_800986F0,u_80098270,system,todo
