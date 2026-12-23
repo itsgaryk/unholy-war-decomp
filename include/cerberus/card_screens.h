@@ -24,17 +24,17 @@ typedef struct {
 extern char *g_saveFileName;  /* name of the save file */
 extern char g_allFilesPattern[]; /* "*" */
 
-/* Unnamed library functions. */
-void func_800C1470(s32 arg0);
-void func_800C14BC(void);
+/* Sony's memory card library (libmcrd). */
+void MemCardInit(s32 arg0);
+void MemCardStart(void);
 
-s32 func_800C1554(s32 port);
-s32 func_800C1770(s32 port);
-s32 func_800C19F8(s32 port, char *file, s32 mode);
-void func_800C1B28(void);
-s32 func_800C1B70(void *buffer, s32 offset, s32 size);
-s32 func_800C2398(s32 port, char *name, CardFile *files, s32 *count, s32 skip, s32 max);
-s32 func_800C25B8(s32 mode, s32 *command, s32 *result);
+s32 MemCardExist(s32 port);
+s32 MemCardAccept(s32 port);
+s32 MemCardOpen(s32 port, char *file, s32 mode);
+void MemCardClose(void);
+s32 MemCardReadData(void *buffer, s32 offset, s32 size);
+s32 MemCardGetDirentry(s32 port, char *name, CardFile *files, s32 *count, s32 skip, s32 max);
+s32 MemCardSync(s32 mode, s32 *command, s32 *result);
 
 /* Functions of other areas that no header declares yet. */
 void DrawContinuePrompt(s32 a);
