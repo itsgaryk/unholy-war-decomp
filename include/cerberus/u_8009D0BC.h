@@ -24,6 +24,13 @@ typedef struct {
 
 #define SFX_VOICES 8
 
+/* Free a sound effect bank and forget it. */
+#define FREE_SOUNDS(bank)    \
+    do {                     \
+        func_8009D514(bank); \
+        (bank) = NULL;       \
+    } while (0)
+
 extern u32 D_800DE92C;
 extern SfxVoice D_80118380[SFX_VOICES];
 

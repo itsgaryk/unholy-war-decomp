@@ -31,10 +31,9 @@ s32 func_8008AC50(Vec3 *from, Vec3 *to, s32 step);
 /* Functions of other areas that no header declares yet. */
 s8 func_8003BD90(MapPos *a, CellRef *b);
 void func_80043ABC(WeaponSlot *slot, s32 count, Object *object, Object *other);
-void func_800A7FF4(Mover *mover, s32 a, s32 b);
+void func_800A7FF4(Mover *mover, s32 score);
 s32 func_800A81B0(Mover *mover);
 void func_80036D84(Vec3 *to, Vec3 *from, s32 (*accept)());
-void func_800449C8(Object *object, Object *owner, WeaponSlot *slot);
 void func_80052E60(Object *object, s32 *a, s32 b);
 
 #endif
