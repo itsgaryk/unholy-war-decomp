@@ -36,7 +36,7 @@ extern s32 D_800DDD18[2];
 extern u8 D_800DDD24[2];
 
 /* Callbacks filled in by func_8005D800. */
-extern void (*D_8011B774)();
+extern void (*D_8011B774[])(); /* the same, by Object.unk93 */
 extern s32 (*D_8011D658)();
 extern s32 (*D_8011D668)();
 extern void (*D_8011DCB0)();

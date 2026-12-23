@@ -181,7 +181,7 @@ void func_80046A1C(void)
     D_801246F0 = func_80045B54;
 }
 
-s16 func_80046A54(Object *object)
+s32 func_80046A54(Object *object)
 {
     SummonData *data = object->data;
 

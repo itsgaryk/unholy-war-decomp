@@ -66,6 +66,7 @@ typedef struct {
 
 /* Where the stack ends now. */
 #define GET_STACK(stack) __asm__ volatile("move %0,$29" : "=r"(stack))
+#define SET_STACK(stack) __asm__ volatile("move $29,%0" : : "r"(stack))
 
 /* The same around a call, with the old stack pointer kept in unkC8. */
 #define STACK_TO_SCRATCHPAD()                                                 \
@@ -100,6 +101,7 @@ extern u32 g_time;   /* 0x1F800000, compared with the times at which something e
 extern s32 g_flags;  /* 0x1F8000B0, state of the whole game, tested everywhere */
 extern s32 g_flags2; /* 0x1F8000B4 */
 extern s16 g_unkBA;  /* 0x1F8000BA, -1 for a fight outside strategy mode? (func_80059F00) */
+extern void *g_scratchStack; /* 0x1F8000C8, SCRATCHPAD->unkC8 */
 
 extern RotMatrix g_lightDirections; /* 0x1F80002C, a row for each light in use */
 extern u8 *D_8001C26C; /* the part of the scratchpad that is free while a scene is drawn */
