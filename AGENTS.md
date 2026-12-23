@@ -77,7 +77,7 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - Shared types: `include/object.h` (objects, weapons, attacks, warriors, sides), `include/scratch.h`
   (scratchpad), `include/gte.h` (coprocessor macros), `include/fixed.h` (`Vec3`, `FixedMul`). Run
   `tools/decomp.py layout` after changing a struct: it checks that every `unkXX` member is at 0xXX.
-- Reach a global that is part of a struct as a struct member (`D_800E09A8.kind`, not `D_800E09B1`). The
+- Reach a global that is part of a struct as a struct member (`g_messageBox.kind`, not `D_800E09B1`). The
   compiler orders loads and stores differently around a separate variable.
 - The original sometimes uses one local for two values in turn. A sign extension or a register that has
   no other reason is the evidence. Say what both values are in a comment.

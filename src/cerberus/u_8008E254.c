@@ -3,7 +3,7 @@
 #include "scratch.h"
 #include "u_8005C068.h"
 #include "u_8009CC78.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_8005A098.h"
 #include "u_800991D4.h"
 
@@ -47,12 +47,12 @@ void UpdatePictureChoice(void)
     if (!(g_flags2 & 0x800)) {
         while (!IsReadDone()) {
         }
-        func_80037600(D_800DE816 + 9, (s32)D_800DE818);
+        StartFileLoad(D_800DE816 + 9, (s32)D_800DE818);
         g_flags2 |= 0x800;
-        func_80037710(0);
+        FadeOutScreen(0);
         while (!IsReadDone()) {
         }
-        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+        g_backgroundPicture = g_loadedFile + GetFileOffset(0);
         func_8005AFEC(0);
     }
     ReadControllers(1);
@@ -60,8 +60,8 @@ void UpdatePictureChoice(void)
     if (pressed & 0x10) {
         QueueBankSfx(g_menuSounds, 1);
         g_flags2 &= ~0x800;
-        func_80037624();
-        func_80037710(0);
+        ForgetLoadedFile();
+        FadeOutScreen(0);
         func_8005AFEC(0);
         return;
     }
@@ -89,18 +89,18 @@ void UpdatePictureChoice(void)
     }
     FlushSfxQueue();
     if (previous != D_800DE816) {
-        func_80037624();
-        func_80037600(D_800DE816 + 9, (s32)D_800DE818);
-        func_80037710(0);
+        ForgetLoadedFile();
+        StartFileLoad(D_800DE816 + 9, (s32)D_800DE818);
+        FadeOutScreen(0);
         while (!IsReadDone()) {
         }
-        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+        g_backgroundPicture = g_loadedFile + GetFileOffset(0);
         func_8005AFEC(0);
     }
     BeginFrame();
-    LoadBackground((u32 *)D_800DE9A8);
-    func_80037AD8(0x14);
-    func_80037848(0xFA);
+    LoadBackground((u32 *)g_backgroundPicture);
+    DrawSelectPrompt(0x14);
+    DrawExitPrompt(0xFA);
     if (D_800DE9BD != 0) {
         func_8005B010();
     }

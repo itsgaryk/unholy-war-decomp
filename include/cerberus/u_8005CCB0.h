@@ -123,7 +123,7 @@ void func_80046A1C(void);
 void func_80048250(void);
 void func_80059338(void);
 void func_8005944C(void);
-void func_8005F1D0(s32 x, s32 y, s32 width, s32 height);
+void SetViewRect(s32 x, s32 y, s32 width, s32 height);
 
 void StopAllSfx(void);
 void ResumeSfx(void);

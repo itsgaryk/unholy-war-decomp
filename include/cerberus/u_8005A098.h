@@ -15,12 +15,12 @@ extern s32 g_fadeColor; /* colour faded to, 0 for none */
 extern s32 D_800E03F4[];
 
 /* Functions of other areas that no header declares yet. */
-void func_8005DFAC(void);
+void UpdateFightFrame(void);
 void UpdatePictureChoice(); /* gets a 2 that it does not read */
 void func_8003EBC8(void);
 void func_8003E730(void);
 void func_8008310C(void);
-s8 func_8008DFC8(void);
+s8 UpdateDemo(void);
 void func_80033848(void);
 void func_80021CC8(void);
 void UpdateLoadGameScreen(void);

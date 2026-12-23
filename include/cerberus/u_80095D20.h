@@ -37,7 +37,7 @@ s32 func_800C2398(s32 port, char *name, CardFile *files, s32 *count, s32 skip, s
 s32 func_800C25B8(s32 mode, s32 *command, s32 *result);
 
 /* Functions of other areas that no header declares yet. */
-void func_8003814C(s32 a);
+void DrawContinuePrompt(s32 a);
 void ReadControllers(s32 a);
 void DrawString(s32 xy, char *text, s32 a, u8 *b);
 void EndFrame(void);

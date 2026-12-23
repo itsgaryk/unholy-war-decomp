@@ -4,9 +4,9 @@
 #include "frontend_imports.h"
 #include "u_8009D838.h"
 #include "u_8005E2E4.h"
-#include "u_80078CD4.h"
+#include "ground_marks.h"
 #include "scratch.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_80040028.h"
 #include "u_8009CC78.h"
 #include "u_8005CCB0.h"
@@ -24,7 +24,7 @@
 
 /* The word that is chosen now pulses, the others are dark. */
 #define SET_CHOICE_COLOUR(choice_)                                            \
-    if (D_800E05F4.choice == (choice_)) {                                     \
+    if (g_pauseMenu.choice == (choice_)) {                                     \
         g_drawColor = GREY(level);                                             \
     } else {                                                                  \
         g_drawColor = 0x80404040;                                              \
@@ -34,32 +34,32 @@
 static __inline__ s32 AsksForPause(s32 player)
 {
     if ((g_padUnplugged[player] && !g_lastPadUnplugged[player]) || (PRESSED(player) & 0x800)) {
-        D_800E05F4.player = player;
+        g_pauseMenu.player = player;
         return 1;
     }
     return 0;
 }
 
 /* The pause menu, one frame at a time. Returns 1 while the game is paused. */
-s32 func_8005E2E4(void)
+s32 UpdatePauseMenu(void)
 {
     s32 pressed;
     s32 level;
 
     if (g_flags & 0x100) {
         ReadControllers(1);
-        if (g_padUnplugged[D_800E05F4.player]) {
-            if (g_padUnplugged[1 - D_800E05F4.player]) {
+        if (g_padUnplugged[g_pauseMenu.player]) {
+            if (g_padUnplugged[1 - g_pauseMenu.player]) {
                 pressed = 0;
             } else {
-                pressed = PRESSED(1 - D_800E05F4.player);
+                pressed = PRESSED(1 - g_pauseMenu.player);
             }
         } else {
-            pressed = PRESSED(D_800E05F4.player);
+            pressed = PRESSED(g_pauseMenu.player);
         }
         if (g_flags2 & 0x180) {
             if (pressed & 0x40) {
-                if (D_800E05F4.choice == 0) {
+                if (g_pauseMenu.choice == 0) {
                     pressed = 0x800;
                 } else {
                     pressed = 0x100;
@@ -67,7 +67,7 @@ s32 func_8005E2E4(void)
             } else {
                 if (pressed & 0x5000) {
                     QueueBankSfx(g_menuSounds, 0);
-                    D_800E05F4.choice = 1 - D_800E05F4.choice;
+                    g_pauseMenu.choice = 1 - g_pauseMenu.choice;
                 }
                 pressed = 0;
             }
@@ -78,14 +78,14 @@ s32 func_8005E2E4(void)
             if (pressed == 0x100) {
                 if (!(g_flags2 & 0x180)) {
                     QueueBankSfx(D_800DE8BC, 0);
-                    D_800E05F4.choice = 0;
+                    g_pauseMenu.choice = 0;
                     g_flags2 |= 0x80;
-                    func_8005E9FC(&D_800E05F4.pulse, 2, 0x30003, 0xFF007F);
+                    InitPingPong(&g_pauseMenu.pulse, 2, 0x30003, 0xFF007F);
                     goto paused;
                 }
                 if (!(g_flags2 & 0x100)) {
                     QueueBankSfx(D_800DE8BC, 0);
-                    D_800E05F4.choice = 0;
+                    g_pauseMenu.choice = 0;
                     g_flags2 &= ~0x80;
                     g_flags2 |= 0x100;
                     goto paused;
@@ -127,28 +127,28 @@ s32 func_8005E2E4(void)
         ResetOverlayList();
         DrawRect(0, XY(320, 240), 0x30666, 0xFFFFFF);
         if (g_flags2 & 0x100) {
-            func_80037384(XY(160, 120), (s32)"Exit game?", 9, (s32)g_fontSheets);
-            level = func_8005EA70(&D_800E05F4.pulse);
+            DrawShadowedText(XY(160, 120), (s32)"Exit game?", 9, (s32)g_fontSheets);
+            level = StepPingPong(&g_pauseMenu.pulse);
             SET_CHOICE_COLOUR(1)
-            func_80037384(XY(160, 140), (s32)D_800DDD40, 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 140), (s32)g_pauseYesText, 9, (s32)g_fontSheets);
             g_drawColor = 0;
             SET_CHOICE_COLOUR(0)
-            func_80037384(XY(160, 150), (s32)D_800DDD44, 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 150), (s32)g_pauseNoText, 9, (s32)g_fontSheets);
             g_drawColor = 0;
-            func_80037EBC(124);
+            DrawAcceptPrompt(124);
         } else if (g_flags2 & 0x80) {
-            level = func_8005EA70(&D_800E05F4.pulse);
+            level = StepPingPong(&g_pauseMenu.pulse);
             SET_CHOICE_COLOUR(0)
-            func_80037384(XY(160, 120), (s32)"Continue", 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 120), (s32)"Continue", 9, (s32)g_fontSheets);
             g_drawColor = 0;
             SET_CHOICE_COLOUR(1)
-            func_80037384(XY(160, 130), (s32)D_800DDD48, 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 130), (s32)g_pauseQuitText, 9, (s32)g_fontSheets);
             g_drawColor = 0;
-            func_80037EBC(124);
+            DrawAcceptPrompt(124);
         } else {
-            func_80037384(XY(160, 120), (s32)D_800DDD50, 9, (s32)g_fontSheets);
-            func_80037384(XY(160, 205), (s32)"Press START to resume", 9, (s32)g_fontSheets);
-            func_80037384(XY(160, 215), (s32)"Press SELECT to quit", 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 120), (s32)g_pausedText, 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 205), (s32)"Press START to resume", 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 215), (s32)"Press SELECT to quit", 9, (s32)g_fontSheets);
         }
         func_8009D798();
     }
@@ -160,7 +160,7 @@ const char D_80018B54[] = "Normal AI";
 const char D_80018B60[] = "Player 2";
 const char D_80018B6C[] = "Player 1";
 
-void func_8005E9FC(PingPong *p, s32 speed, u32 delays, u32 limits)
+void InitPingPong(PingPong *p, s32 speed, u32 delays, u32 limits)
 {
     p->min = limits;
     p->max = limits >> 16;
@@ -172,7 +172,7 @@ void func_8005E9FC(PingPong *p, s32 speed, u32 delays, u32 limits)
     p->step = (p->max - p->min + speed - 1) / speed;
 }
 
-s32 func_8005EA70(PingPong *p)
+s32 StepPingPong(PingPong *p)
 {
     s32 next;
 
@@ -233,7 +233,7 @@ s32 func_8005EA70(PingPong *p)
     } while (0)
 
 /* Works out which way the five planes face that enclose what a view of this size shows. */
-void func_8005EAF8(SVECTOR *normals, ScreenSize *size, s32 distance)
+void BuildViewPlanes(SVECTOR *normals, ScreenSize *size, s32 distance)
 {
     Vec3 p[3]; /* the eye and two corners */
     Vec3 cross; /* the normal, for GET_NORMAL */
@@ -263,15 +263,15 @@ void func_8005EAF8(SVECTOR *normals, ScreenSize *size, s32 distance)
     } while (0);
 }
 
-__inline__ void func_8005F01C(Camera *camera, s32 screen)
+__inline__ void SetCameraScreenDistance(Camera *camera, s32 screen)
 {
     if (camera->view.screen != screen) {
         camera->view.screen = screen;
-        func_8005EAF8(camera->normals, (ScreenSize *)&camera->width, screen);
+        BuildViewPlanes(camera->normals, (ScreenSize *)&camera->width, screen);
     }
 }
 
-s32 func_8005F054(Camera *camera, s16 angle)
+s32 GetScreenDistanceForAngle(Camera *camera, s16 angle)
 {
     s16 half = angle >> 1;
     s32 scale;
@@ -285,7 +285,7 @@ s32 func_8005F054(Camera *camera, s16 angle)
     return FixedMul(width, scale, 18);
 }
 
-__inline__ s32 func_8005F124(Camera *camera)
+__inline__ s32 GetDefaultScreenDistance(Camera *camera)
 {
     s32 scale;
     s32 width;
@@ -296,7 +296,7 @@ __inline__ s32 func_8005F124(Camera *camera)
 }
 
 /* Sets the part of the screen that the camera covers, and what follows from it. */
-void func_8005F1D0(s32 x, s32 y, s32 width, s32 height)
+void SetViewRect(s32 x, s32 y, s32 width, s32 height)
 {
     ScreenSize size;
 
@@ -304,16 +304,17 @@ void func_8005F1D0(s32 x, s32 y, s32 width, s32 height)
     g_cameras[0].y = y;
     g_cameras[0].width = width;
     g_cameras[0].height = height;
-    func_8005F01C(g_cameras, func_8005F124(g_cameras));
+    SetCameraScreenDistance(g_cameras, GetDefaultScreenDistance(g_cameras));
     size.width = width;
     size.height = height - 52;
-    func_8005EAF8(D_8011DF84, &size, g_cameras[0].view.screen);
+    BuildViewPlanes(D_8011DF84, &size, g_cameras[0].view.screen);
     gte_SetGeomScreen(g_cameras[0].view.screen >> 12);
 }
 
-/* The buttons that the computer holds down for the character of func_800603A0 (see computer.h).
+/* The buttons that the computer holds down for the character of HandleComputerEvent (see
+ * computer.h).
  * State 4 waits near the opponent until it moves. */
-s32 func_8005F31C(Object *object, WarriorData *data)
+s32 GetComputerButtons(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Chase *chase = data->unk4C0;
@@ -487,7 +488,7 @@ end:
 }
 
 /* Guess: what it costs a piece to go from one cell to another, or 0 if it cannot. */
-s32 func_800601F0(CellRef *from, CellRef *to, Mover *mover)
+s32 GetPieceMoveCost(CellRef *from, CellRef *to, Mover *mover)
 {
     u32 steps;
     s32 cost;
@@ -521,8 +522,8 @@ done:
     return func_800A8698(from, to, mover);
 }
 
-/* What the character of func_8005F31C does at the events of its life. */
-s32 func_800603A0(Object *object, s32 event, void *arg)
+/* What the character of GetComputerButtons does at the events of its life. */
+s32 HandleComputerEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     NodeLists *own;
@@ -557,7 +558,7 @@ s32 func_800603A0(Object *object, s32 event, void *arg)
                               ? 0
                               : 6;
         } else {
-            return func_8005F31C(object, data);
+            return GetComputerButtons(object, data);
         }
         break;
     case 19: {
@@ -591,7 +592,7 @@ s32 func_800603A0(Object *object, s32 event, void *arg)
                 }
                 other.unit = &D_8011C5B4[other.side].units[other.index];
                 other.info = &D_800DE980[other.unit->character];
-                func_8003F778(other.from, (u32 (*)())func_800601F0, (s32)&other);
+                func_8003F778(other.from, (u32 (*)())GetPieceMoveCost, (s32)&other);
                 mover->from = &pos;
                 func_800AA370(&other);
             }
@@ -606,17 +607,17 @@ s32 func_800603A0(Object *object, s32 event, void *arg)
     return -1;
 }
 
-s32 func_80060784(s32 index)
+s32 HasNoneLeft(s32 index)
 {
     return D_800E06FC[index].flags == 0;
 }
 
-s32 func_800607A8(s32 index, s32 bit)
+s32 IsCharacterOut(s32 index, s32 bit)
 {
     return ((D_800E06FC[index].flags >> bit) ^ 1) & 1;
 }
 
-void func_800607D8(s32 index)
+void RemoveChosenCharacter(s32 index)
 {
     s32 current = D_800E06FC[index].current;
     u16 flags = D_800E06FC[index].flags;

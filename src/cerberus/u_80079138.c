@@ -11,21 +11,21 @@
 #include "u_800634F0.h"
 #include "u_80071BFC.h"
 #include "u_80079138.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "u_8005944C.h"
 #include "u_8009A3DC.h"
 #include "u_800837B0.h"
 #include "u_80098270.h"
-#include "u_8006082C.h"
+#include "character_select.h"
 #include "u_8003427C.h"
 #include "u_80038CA0.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_80082498.h"
 #include "u_80083BBC.h"
 #include "u_800A8698.h"
 #include "sdk.h"
 #include "u_8006CA3C.h"
-#include "u_8007EC44.h"
+#include "menu_screen.h"
 
 s8 D_800DE7C4; /* the answer to a question: -1 none yet, 0 yes, 1 no */
 
@@ -302,7 +302,7 @@ void func_800796A8(s32 side, MapPos *center)
         *name = -1;
         entry->unit = -1;
         if (center == &D_800DE924) {
-            func_800632F4(side, names, values);
+            SetSelectableCharacters(side, names, values);
         }
         side = 1 - side;
     }
@@ -436,9 +436,9 @@ s32 func_80079F08(s32 side)
         }
     }
     if (i == 2) {
-        func_80037384(XY(160, 120), "Tie Match", 1, g_fontSheets);
+        DrawShadowedText(XY(160, 120), "Tie Match", 1, g_fontSheets);
         if (++D_800C91B0.time >= 90) {
-            func_8003814C(120);
+            DrawContinuePrompt(120);
             D_800C91B0.time = 90;
             if ((NEWLY_HELD(0) & 0x40) || (NEWLY_HELD(1) & 0x40)) {
                 D_800C91B0.time = 0;
@@ -506,7 +506,7 @@ s32 func_80079F08(s32 side)
         }
         D_800C91B0.score = score;
         D_800C91B0.step = 1;
-        func_8005E9FC(&D_800C91B0.pulse, 7, 0x30003, 0xFF007F);
+        InitPingPong(&D_800C91B0.pulse, 7, 0x30003, 0xFF007F);
     }
     time = D_800C91B0.time += D_800C91B0.step;
     if (time < 30) {
@@ -515,7 +515,7 @@ s32 func_80079F08(s32 side)
     } else {
         func_80038EB0(0x800, 0x800);
     }
-    func_80062078(side, time, -8);
+    DrawScreenHeading(side, time, -8);
     value = 68;
     for (j = 0; j < 3; j++, value += 44) {
         start = D_800C91B0.starts[j];
@@ -525,7 +525,7 @@ s32 func_80079F08(s32 side)
             } else {
                 x = 160;
             }
-            func_80037384(POSITION(x, value - 1), D_800C91B0.titles[j], 9, g_fontSheets);
+            DrawShadowedText(POSITION(x, value - 1), D_800C91B0.titles[j], 9, g_fontSheets);
             start += 15;
             if (time >= start) {
                 row = value + 12;
@@ -536,7 +536,7 @@ s32 func_80079F08(s32 side)
                     s32 nowWidth;
                     u32 colour;
 
-                    func_80037384(XY(100, row - 1), func_800609E8(i), 10, g_fontSheets);
+                    DrawShadowedText(XY(100, row - 1), GetSideName(i), 10, g_fontSheets);
                     all = D_8011C5B4[i].totals[j];
                     now = D_800C91B0.totals[i][j];
                     if (D_800C91B0.largest[j] != 0) {
@@ -571,14 +571,14 @@ s32 func_80079F08(s32 side)
                     } else {
                         sprintf(text, D_800DDE60, all);
                     }
-                    func_80037384(POSITION(allWidth + 120, row - 1), text, 8, g_fontSheets);
+                    DrawShadowedText(POSITION(allWidth + 120, row - 1), text, 8, g_fontSheets);
                 }
             } else {
                 row = value + 16;
                 for (i = 0; i < 2; i++, row += 12) {
                     /* BUG: start has been moved on already, so the names stay off the screen. */
                     x = (time - start) * 250 / 15 - 150;
-                    func_80037384(POSITION(x, row - 1), func_800609E8(i), 10, g_fontSheets);
+                    DrawShadowedText(POSITION(x, row - 1), GetSideName(i), 10, g_fontSheets);
                 }
             }
         }
@@ -612,7 +612,7 @@ s32 func_80079F08(s32 side)
         if (time < 180) {
             x = (time - 165) * 320 / 15 - 160;
         } else {
-            value = func_8005EA70(&D_800C91B0.pulse);
+            value = StepPingPong(&D_800C91B0.pulse);
             g_drawColor = GREY(value);
         }
         for (value = 0; value < sizeof(ranks) / sizeof(ranks[0]); value++) {
@@ -621,7 +621,7 @@ s32 func_80079F08(s32 side)
             }
         }
         sprintf(text, "%s VICTORY", ranks[value].name);
-        func_80037384(POSITION(x, 196), text, 9, g_fontSheets);
+        DrawShadowedText(POSITION(x, 196), text, 9, g_fontSheets);
         g_drawColor = 0;
     }
     if (time > 186) {
@@ -630,7 +630,7 @@ s32 func_80079F08(s32 side)
             D_800E08F8.type = -1;
         }
         D_800C91B0.time = 187;
-        func_8003814C(120);
+        DrawContinuePrompt(120);
         if ((NEWLY_HELD(0) & 0x40) || (NEWLY_HELD(1) & 0x40)) {
             if (D_800E08F8.type != -1 && !IsMusicStopped()) {
                 StopMusic();
@@ -674,7 +674,7 @@ void func_8007ACEC(ViewGoal *goal)
     D_8011BE5C.unk08 = 2;
     D_800DE94C = D_8011C1C8.state.side;
     func_8003DE30();
-    func_80078F34();
+    ClearGroundCellMarks();
     team = &D_8011C1C8.teams[D_8011C1C8.state.side];
     if (team->current == TEAM_UNITS) {
         D_8011BF0C[0] = NULL;
@@ -1599,7 +1599,7 @@ s32 func_8007E290(s32 step)
             pos = &D_800E090C.pos;
         }
         func_8003A700(pos, &D_8011DFB0.position);
-        func_80078F34();
+        ClearGroundCellMarks();
         func_8003DE30();
         func_8003CCF0();
         D_8011DFB0.time = -1;
@@ -1608,9 +1608,9 @@ s32 func_8007E290(s32 step)
         D_800E090C.power[-1].handler(POWER_SHOW, &D_800DE8CC);
         return 1;
     }
-    func_80078F34();
+    ClearGroundCellMarks();
     func_8003F778(&D_800E090C.pos, (u32 (*)())func_8007DD14, (s16)D_800E090C.cost->unk18);
-    func_80078CD4();
+    MarkGroundCells();
     D_800E090C.unk02 = D_800E090C.power->target;
 show:
     D_800DE7C8.text = D_800C983C[D_800E090C.unk02];
@@ -1681,7 +1681,7 @@ s32 func_8007EBAC(s32 player)
 
 void func_8007EBD4(s32 index)
 {
-    Object *model = D_800DE7D8[index];
+    Object *model = g_shownModels[index];
 
     if (model != NULL) {
         model->nodeFlags &= ~1;
@@ -1690,7 +1690,7 @@ void func_8007EBD4(s32 index)
 
 void func_8007EC0C(s32 index)
 {
-    Object *model = D_800DE7D8[index];
+    Object *model = g_shownModels[index];
 
     if (model != NULL) {
         model->nodeFlags |= 1;

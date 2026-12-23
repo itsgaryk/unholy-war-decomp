@@ -2,7 +2,7 @@
 #define U_8003A648_H
 
 #include "object.h"
-#include "u_80078CD4.h"
+#include "ground_marks.h"
 #include "u_8005E2E4.h"
 
 /* A piece moving on its own, one for each side. */
@@ -60,7 +60,7 @@ s32 func_8003C788(Vec3 *position);
 
 extern TeamUnit *D_8011BF0C[];
 extern Object *D_8011B724;
-extern void *D_800DE9B0; /* also in u_800821EC.h */
+extern void *D_800DE9B0; /* also in message_box.h */
 s8 func_8003C8F4(Vec3 *position, MapPos *cell);
 s8 func_8003BD90(MapPos *from, CellRef *to);
 void func_8003697C();

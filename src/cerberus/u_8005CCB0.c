@@ -316,7 +316,7 @@ void UpdateCounterObject(Object *object)
 s32 func_8005D800(void)
 {
     func_80034750();
-    func_8005F1D0(0, 0, 320, 240);
+    SetViewRect(0, 0, 320, 240);
     D_8011D668 = func_8005DC64;
     D_8011D658[0] = func_8005DC64;
     D_8011DCB0 = func_8005DB8C;

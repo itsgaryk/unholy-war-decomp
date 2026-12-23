@@ -49,7 +49,7 @@ void func_800ABEAC(Object *object, s32 side);
 s32 func_800AC118(s32 side);
 
 /* Functions of other areas that no header declares yet. */
-void func_80078F34(void);
+void ClearGroundCellMarks(void);
 void func_8003CD1C(void);
 
 #endif

@@ -3,7 +3,7 @@
 #include "render.h"
 #include "u_80034748.h"
 #include "u_8003A648.h"
-#include "u_80078CD4.h"
+#include "ground_marks.h"
 #include "u_8008E61C.h"
 #include "u_8009D838.h"
 
@@ -181,9 +181,9 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                 if (face->normal.pad & 8) {
                     glow = (material->color & PACKET_BLEND) | D_800DE8D0;
                 } else if (face->normal.pad & 4) {
-                    glow = (material->color & PACKET_BLEND) | D_800DE978;
+                    glow = (material->color & PACKET_BLEND) | g_pulsingMarkColour;
                 } else if (face->normal.pad & 2) {
-                    glow = (material->color & PACKET_BLEND) | D_800DE8D4;
+                    glow = (material->color & PACKET_BLEND) | g_fadingMarkColour;
                 }
                 gte_stflg(&flag);
                 flag &= 0x20000;
@@ -1909,7 +1909,7 @@ void func_800957C4(s32 colour)
         }
         if (g_cardMenu.labels[i].unk00 != -1) {
             sprintf(text, D_800DE6D4, g_cardMenu.labels[i].unk00 - 199,
-                    func_80038504(g_cardMenu.labels[i].unk00));
+                    FindText(g_cardMenu.labels[i].unk00));
             DrawString(SCREEN_XY(x, y), text, 1, D_8011BF48);
             if (g_cardMenu.labels[i].round < 0) {
                 sprintf(text, "Completed");
@@ -1918,7 +1918,7 @@ void func_800957C4(s32 colour)
             }
             y += 10;
             DrawString(SCREEN_XY(x, y), text, 1, D_8011BF48);
-            func_80060A04(g_cardMenu.labels[i].unk04, (s32 *)names);
+            GetOpponentNames(g_cardMenu.labels[i].unk04, (s32 *)names);
             y += 10;
             g_drawColor = 0x80803C3C;
             DrawString(SCREEN_XY(x, y), names[0], 1, D_8011BF48);
@@ -1937,7 +1937,7 @@ void func_800957C4(s32 colour)
 /* Closes the memory card's screen. */
 void func_800959F4(void)
 {
-    func_80037624();
+    ForgetLoadedFile();
     if ((g_flags2 & 4) && (g_flags2 & 0x440000)) {
         g_flags |= 0x40;
     }
@@ -1947,16 +1947,16 @@ void func_800959F4(void)
         }
     } else {
         if (g_flags & 0x8000) {
-            func_80037600(0x21, g_loadBuffer + 0x26800);
+            StartFileLoad(0x21, g_loadBuffer + 0x26800);
         }
         if (!(g_flags2 & 0x40000)) {
-            func_80037710(0);
+            FadeOutScreen(0);
         }
         func_8005AFEC(0);
         if (g_flags & 0x8000) {
             while (!IsReadDone()) {
             }
-            D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+            g_backgroundPicture = g_loadedFile + GetFileOffset(0);
             ReadControllers(1);
         }
     }

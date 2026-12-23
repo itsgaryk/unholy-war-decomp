@@ -1,7 +1,7 @@
 #include "common.h"
 #include "u_8002F7F4.h"
 #include "u_8003427C.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_80038560.h"
 #include "u_80038CA0.h"
 #include "u_8003A648.h"
@@ -10,9 +10,9 @@
 #include "u_800539F8.h"
 #include "u_8005BAE0.h"
 #include "u_8005CCB0.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "u_80082498.h"
-#include "u_8008ACB0.h"
+#include "menu_control.h"
 #include "u_80098270.h"
 #include "u_800991D4.h"
 #include "u_8009A3DC.h"
@@ -48,11 +48,11 @@ s32 func_80082498(s32 index)
         s32 flags = g_flags2;
         char *text;
 
-        D_800E09A8.kind = 0;
-        D_800E09A8.answer = NULL;
+        g_messageBox.kind = 0;
+        g_messageBox.answer = NULL;
         text = D_800C9DF0[index];
         g_flags2 = flags | 2;
-        func_800821EC(text);
+        OpenMessageBox(text);
         shown = 1;
     } else {
         shown = 0;
@@ -62,13 +62,13 @@ s32 func_80082498(s32 index)
 
 void func_80082510(s32 index, s32 kind, s8 *answer)
 {
-    D_800E09A8.kind = 2;
-    D_800E09A8.choice = kind;
-    D_800E09A8.answer = answer;
+    g_messageBox.kind = 2;
+    g_messageBox.choice = kind;
+    g_messageBox.answer = answer;
     g_flags |= 0x20000000;
     g_flags2 &= ~2;
     *answer = -1;
-    func_800821EC(D_800C9DF0[index]);
+    OpenMessageBox(D_800C9DF0[index]);
 }
 
 s32 func_80082598(void)
@@ -76,7 +76,7 @@ s32 func_80082598(void)
     s32 result = 0;
 
     if (g_flags & 0x20000000) {
-        result = D_800E09A8.kind == 2;
+        result = g_messageBox.kind == 2;
     }
     return result;
 }
@@ -206,10 +206,10 @@ void func_80082A88(Camera *unused)
                 g_drawColor = GREY(value);
             }
             button = (Picture *)D_8011BF50[0].id;
-            func_800374C0(XY(200, 213), 0, (s32)button, 2);
+            DrawShadowedImage(XY(200, 213), 0, (s32)button, 2);
             value = PICTURE_WIDTH(button) + 202;
             value = (value & 0xFFFF) | (215 << 16);
-            func_80037384(value, (s32) "Continue", 8, (s32)g_fontSheets);
+            DrawShadowedText(value, (s32) "Continue", 8, (s32)g_fontSheets);
         }
         g_drawColor = 0;
     }
@@ -226,11 +226,11 @@ void func_80082D90(void)
             g_fileData = g_loadBuffer + 0x42000;
         }
         ReadPackageFile(index + 0x3E, g_fileData, 0);
-        func_80037710(0);
+        FadeOutScreen(0);
         while (!(s8)IsReadDone()) {
         }
-        D_800DE998 = (s32)g_fileData;
-        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+        g_loadedFile = (s32)g_fileData;
+        g_backgroundPicture = g_loadedFile + GetFileOffset(0);
         LoadVramArea(g_fileData + GetFileOffset(2), 13, 1);
         g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(1));
         RelocateImageBankAs((s32)g_imageBank, 13);
@@ -241,7 +241,7 @@ void func_80082D90(void)
         D_800C9F84.time = 0;
     }
     BeginFrame();
-    LoadBackground((u32 *)D_800DE9A8);
+    LoadBackground((u32 *)g_backgroundPicture);
     func_80082A88(g_cameras);
     if (D_800DE9BD != 0) {
         func_8005B010();
@@ -257,17 +257,17 @@ void func_80082D90(void)
             } else {
                 D_800C9F84.current = -1;
                 func_800401DC(D_800C9F84.sheets, 1);
-                func_80037624();
+                ForgetLoadedFile();
                 if (g_flags & 0x8000) {
-                    func_80037600(0x21, (s32)(g_loadBuffer + 0x26800));
+                    StartFileLoad(0x21, (s32)(g_loadBuffer + 0x26800));
                 }
-                func_80037710(0);
+                FadeOutScreen(0);
                 g_flags2 &= ~0x200000;
                 if (g_flags & 0x8000) {
                     func_8005AFEC(0);
                     while (!(s8)IsReadDone()) {
                     }
-                    D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+                    g_backgroundPicture = g_loadedFile + GetFileOffset(0);
                 }
                 if (g_flags2 & 0x4000000) {
                     g_flags2 &= ~0x4000000;
@@ -305,7 +305,7 @@ void func_8008310C(void)
         }
         g_fileData = g_loadBuffer + 0x42000;
         ReadPackageFile(0x24, g_fileData, 0);
-        func_80037710(0);
+        FadeOutScreen(0);
         while (!(s8)IsReadDone()) {
         }
         LoadVramArea(g_fileData + GetFileOffset(2), 11, 1);
@@ -316,8 +316,8 @@ void func_8008310C(void)
         func_8003517C(&D_800C9F84.object, 1, 0);
         g_fileData += GetFileOffset(2);
         ReadPackageFile(level + 0x25, g_fileData, 1);
-        D_800DE998 = (s32)g_fileData;
-        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+        g_loadedFile = (s32)g_fileData;
+        g_backgroundPicture = g_loadedFile + GetFileOffset(0);
         g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(1));
         if (level == 0) {
             LoadVramArea(g_fileData + GetFileOffset(2), 12, 1);
@@ -385,7 +385,7 @@ void func_8008310C(void)
                 g_flags2 &= ~0x4000000;
                 if (g_flags2 & 0x8000000) {
                     g_flags2 &= ~0x8000000;
-                    func_8008ADB0();
+                    CloseMenuMusic();
                 } else {
                     CloseMusic(&D_8011B7A4);
                 }
@@ -399,8 +399,8 @@ void func_8008310C(void)
                 if (D_800C9F84.sheets[1].id != 0) {
                     func_800401DC(&D_800C9F84.sheets[1], 1);
                 }
-                func_80037624();
-                func_80037710(0);
+                ForgetLoadedFile();
+                FadeOutScreen(0);
                 g_flags = (g_flags & ~0x10) | 0x10000;
                 if (g_flags2 & 0x40000) {
                     g_levelId = func_8003C768() + 1;
@@ -417,5 +417,5 @@ void func_8008310C(void)
 
 void func_80083788(void)
 {
-    LoadBackground((u32 *)D_800DE9A8);
+    LoadBackground((u32 *)g_backgroundPicture);
 }

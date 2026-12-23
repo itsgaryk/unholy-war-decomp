@@ -2,55 +2,56 @@
 #include "fixed.h"
 #include "frontend_imports.h"
 #include "u_8009CC78.h"
-#include "u_8007EC44.h"
+#include "menu_screen.h"
 #include "scratch.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_80098270.h"
 #include "u_8002F7F4.h"
 #include "u_8004D55C.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "u_80099C40.h"
 #include "u_8009CAB8.h"
 #include "u_8009D0BC.h"
-#include "u_8008ACB0.h"
+#include "menu_control.h"
 #include "u_80082498.h"
 
-s32 D_800DE634;
-s32 D_800DE638;
-static Object *D_800DE7D0[2]; /* the two characters as loaded */
-s32 D_800DE63C;
-s32 D_800DE640;
+s32 g_menuLoaded;
+/* Name guessed. */
+s32 g_hurryState;
+static Object *g_loadedModels[2]; /* the two characters as loaded */
+s32 g_menuState;
+s32 g_menuLine;
 s32 D_800DE644;
-s32 D_800DE648;
-s32 D_800DE654;
-s32 D_800DE658;
-s32 D_800DE65C;
-s32 D_800DE660;
-s32 D_800DE668;
-s32 D_800DE680;
+s32 g_menuScreen;
+s32 g_menuTransition;
+s32 g_warLevel;
+s32 g_lockedNoticeShown;
+s32 g_mapScrollRow;
+s32 g_playerSetup;
+s32 g_lineMoveFrames;
 s32 D_800DE68C;
-Move *D_800DE690;
-s32 D_800DE694;
-s8 D_800DE6A3; /* the pictures of the first two levels (cycle, random) */
-s8 D_800DE6A4;
-s8 D_800DE6A5;
-static s8 D_800DE6A6[2]; /* how long they have been shown */
-PingPong D_800DE7EC;
-s32 D_800DE8C8;
-s32 D_800DE8E8;
-s32 D_800DE8FC;
-s32 D_800DE910;
-s32 D_800DE974;
-s32 D_800DE66C;
-s32 D_800DE670;
-s32 D_800DE674;
-s32 D_800DE678;
-static Object *D_800DE7D8[2]; /* the two characters on show */
-s32 D_800DE7E0[2];
-Object *D_800DE7E8;
-s32 D_800DE9A0;
+Move *g_modelMove;
+s32 g_menuClock;
+s8 g_cyclePreviousPicture; /* the pictures of the first two levels (cycle, random) */
+s8 g_cyclePicture;
+s8 g_randomPicture;
+static s8 g_pictureFrames[2]; /* how long they have been shown */
+PingPong g_linePulse;
+s32 g_selectAnimTime;
+s32 g_nextAnim;
+s32 g_currentAnim;
+s32 g_appearAnimTime;
+s32 g_menuAppeared;
+s32 g_moveStartZ;
+s32 g_moveEndZ;
+s32 g_moveStartX;
+s32 g_moveEndX;
+static Object *g_shownModels[2]; /* the two characters on show */
+s32 g_modelPartCounts[2];
+Object *g_movingModel;
+s32 g_modelMoveState;
 
-void func_8007EC44(s32 id)
+void FreeMenuSheets(s32 id)
 {
     s32 sound = 0;
 
@@ -69,21 +70,21 @@ void func_8007EC44(s32 id)
         break;
     }
     if (sound != 0) {
-        func_800401DC(D_8011CDD8[id], sound);
+        func_800401DC(g_menuSheets[id], sound);
     }
-    D_800DE648 = -1;
+    g_menuScreen = -1;
 }
 
-void func_8007ECE4(void)
+void CloseMenuScreens(void)
 {
     s32 sound;
     s32 id;
 
-    D_800DE634 = 0;
+    g_menuLoaded = 0;
     g_flags &= ~0x10;
     func_80034480();
     sound = 0;
-    id = D_800DE648;
+    id = g_menuScreen;
     switch (id) {
     case 1:
         sound = 0x3F;
@@ -99,16 +100,16 @@ void func_8007ECE4(void)
         break;
     }
     if (sound != 0) {
-        func_800401DC(D_8011CDD8[id], sound);
+        func_800401DC(g_menuSheets[id], sound);
     }
-    D_800DE648 = -1;
-    func_80037624();
+    g_menuScreen = -1;
+    ForgetLoadedFile();
     func_800401DC(D_8012487C, 6);
-    D_800DE63C = 0;
+    g_menuState = 0;
 }
 
 /* Loads the pictures, characters and sounds of the screens. */
-void func_8007EDC8(void)
+void LoadMenuFiles(void)
 {
     s32 screen;
     s32 i;
@@ -116,7 +117,7 @@ void func_8007EDC8(void)
     Object *object;
     u8 *bank;
 
-    D_800DE634 = 1;
+    g_menuLoaded = 1;
     g_nextFile = 30;
     g_fileData = g_loadBuffer + 0x5000;
     ReadPackageFile(30, g_fileData, 1);
@@ -133,21 +134,21 @@ void func_8007EDC8(void)
     RelocateImageBankAs((s32)g_imageBank, 6);
     SetImageBank(4, g_imageBank);
     BuildSheets((SheetRef *)D_8012487C, 6, 0);
-    D_8011CDD8[0] = (SheetEntry *)D_8012487C;
+    g_menuSheets[0] = (SheetEntry *)D_8012487C;
     g_nextFile = 1;
     for (i = 0; i < 2; i++) {
         object = (Object *)(g_fileData + GetFileOffset(g_nextFile));
         RelocateObjectFile(object, g_imageBank);
-        RelocateModels((s32 *)(g_fileData + GetFileOffset(g_nextFile + 1)), D_800E0944[i], 10);
-        D_800DE7E0[i] = 0;
+        RelocateModels((s32 *)(g_fileData + GetFileOffset(g_nextFile + 1)), g_modelParts[i], 10);
+        g_modelPartCounts[i] = 0;
         for (j = 0; j < 10; j++) {
-            if (D_800E0944[i][j] == NULL) {
+            if (g_modelParts[i][j] == NULL) {
                 break;
             }
-            D_800DE7E0[i]++;
+            g_modelPartCounts[i]++;
         }
-        object->unk7C = D_800E0944[i];
-        D_800DE7D0[i] = object;
+        object->unk7C = g_modelParts[i];
+        g_loadedModels[i] = object;
         g_nextFile += 2;
     }
     for (i = 1; i < 5; i++) {
@@ -156,10 +157,10 @@ void func_8007EDC8(void)
         g_nextFile++;
     }
     D_800DE8E0 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
-    func_8008ACB0(screen);
+    OpenMenuMusic(screen);
 }
 
-void func_8007F0B4(s32 menu)
+void LoadMenuSheets(s32 menu)
 {
     s32 index;
     s32 file;
@@ -167,52 +168,52 @@ void func_8007F0B4(s32 menu)
     ReadPackageFile(menu + 0x1F, g_loadBuffer + 0x26800, 0);
     switch (menu) {
     case 1:
-        D_8011CDD8[1] = D_8011CDF0;
+        g_menuSheets[1] = g_playersMenuSheet;
         index = 0x3F;
         break;
     case 2:
-        D_8011CDD8[2] = D_8011B454;
+        g_menuSheets[2] = g_levelsMenuSheet;
         index = 0x52;
         break;
     case 3:
-        D_8011CDD8[3] = D_8011DFD4;
+        g_menuSheets[3] = g_optionsMenuSheet;
         index = 0x1B;
         break;
     case 4:
-        D_8011CDD8[4] = D_8011C050;
+        g_menuSheets[4] = g_mapsMenuSheet;
         index = 0x2B;
         break;
     }
     file = D_800E0994[menu];
     g_imageBank = (ImageBank *)file;
     SetImageBank(0, (ImageBank *)file);
-    BuildSheets(D_8011CDD8[menu], index, 0);
+    BuildSheets(g_menuSheets[menu], index, 0);
 }
 
 /* Moves the character on show on: starts the wanted animation, fades it and turns it. */
-void func_8007F1E0(void)
+void UpdateMenuModel(void)
 {
-    Object *model = D_800DE7D8[0];
+    Object *model = g_shownModels[0];
     s32 time;
     s32 size;
 
-    if (D_800DE638 == 2) {
+    if (g_hurryState == 2) {
         model->unk84 = 0x200;
-        D_800DE638 = 3;
+        g_hurryState = 3;
     }
-    if (D_800DE8E8 != -1) {
+    if (g_nextAnim != -1) {
         model->flags &= ~0x400000;
-        func_8002F238(model, 0, D_800DE8E8);
-        D_800DE8FC = D_800DE8E8;
-        D_800DE8E8 = -1;
+        func_8002F238(model, 0, g_nextAnim);
+        g_currentAnim = g_nextAnim;
+        g_nextAnim = -1;
     }
-    D_800DE644 = D_800DE640;
-    time = func_8002F164(D_800DE7D8[0]);
+    D_800DE644 = g_menuLine;
+    time = func_8002F164(g_shownModels[0]);
     if (time >= 0xE66) {
         model->unk84 = 0x80;
     }
-    if (D_800DE9A8 == 0 && D_800DE8FC >= 1 && D_800DE8FC <= 6) {
-        if (D_800DE8FC & 1) {
+    if (g_backgroundPicture == 0 && g_currentAnim >= 1 && g_currentAnim <= 6) {
+        if (g_currentAnim & 1) {
             if (time < 0xC00) {
                 size = 0;
             } else {
@@ -230,19 +231,19 @@ void func_8007F1E0(void)
         }
         func_80038EB0(size, size);
     }
-    if (time >= 0x1000 && D_800DE8FC != 7) {
-        D_800DE7D8[0]->flags |= 0x400000;
-        D_800DE638 = 0;
+    if (time >= 0x1000 && g_currentAnim != 7) {
+        g_shownModels[0]->flags |= 0x400000;
+        g_hurryState = 0;
         model->unk84 = 0x80;
-        if (D_800DE654 == 1) {
-            D_800DE654 = 2;
+        if (g_menuTransition == 1) {
+            g_menuTransition = 2;
         }
     }
-    if (time >= 0xE66 && D_800DE8FC == -1 && D_800DE910 == -2) {
-        D_800DE910 = 0;
+    if (time >= 0xE66 && g_currentAnim == -1 && g_appearAnimTime == -2) {
+        g_appearAnimTime = 0;
     }
-    if (time >= 0x1000 && D_800DE8FC == -1) {
-        D_800DE8E8 = 7;
+    if (time >= 0x1000 && g_currentAnim == -1) {
+        g_nextAnim = 7;
         return;
     }
     if (D_800DE68C != 0) {
@@ -254,43 +255,43 @@ void func_8007F1E0(void)
 }
 
 /* Starts the move of the character from one place of the menu to another. */
-void func_8007F3E4(s32 to, s32 from)
+void StartModelMove(s32 to, s32 from)
 {
     s32 anim = -1;
     s32 loop;
     s32 i = 0;
-    s32 group = D_800DE648 - 1;
+    s32 group = g_menuScreen - 1;
 
     while (1) {
-        D_800DE690 = &D_800C9850[group][i];
-        if (D_800DE690->from == -1) {
+        g_modelMove = &g_modelMoves[group][i];
+        if (g_modelMove->from == -1) {
             break;
         }
-        if (D_800DE690->from == from && D_800DE690->to == to) {
-            anim = D_800DE690->anim;
-            D_800DE9A0 = 1;
-            D_800DE66C = D_800DE690->startZ;
-            D_800DE670 = D_800DE690->z;
-            D_800DE674 = D_800DE690->startX;
-            D_800DE678 = D_800DE690->x;
-            loop = D_800DE690->loop;
+        if (g_modelMove->from == from && g_modelMove->to == to) {
+            anim = g_modelMove->anim;
+            g_modelMoveState = 1;
+            g_moveStartZ = g_modelMove->startZ;
+            g_moveEndZ = g_modelMove->z;
+            g_moveStartX = g_modelMove->startX;
+            g_moveEndX = g_modelMove->x;
+            loop = g_modelMove->loop;
             if (loop == 0) {
-                D_800DE680 = 6;
+                g_lineMoveFrames = 6;
             } else {
-                D_800DE680 = 8;
+                g_lineMoveFrames = 8;
             }
             break;
         }
         i++;
     }
     if (anim != -1) {
-        func_8002F238(D_800DE7E8, 0, anim);
+        func_8002F238(g_movingModel, 0, anim);
         if (loop != 0) {
-            D_800DE7E8->unk84 = 0x100;
+            g_movingModel->unk84 = 0x100;
         } else {
-            D_800DE7E8->unk84 = 0xC0;
+            g_movingModel->unk84 = 0xC0;
         }
-        D_800DE7E8->flags |= 0x400000;
+        g_movingModel->flags |= 0x400000;
     }
 }
 
@@ -311,7 +312,7 @@ static __inline__ s32 MoveEvenly(s32 t, s32 from, s32 to)
 
 /* Where something moving from `from` to `to` (tenths) is at time t of 0..0x1000: it speeds up over
  * the first third, moves evenly, and slows down over the last third. */
-s32 func_8007F500(s32 t, s32 from, s32 to)
+s32 EaseInOut(s32 t, s32 from, s32 to)
 {
     s32 endEven;
     s32 rampUp;
@@ -344,17 +345,17 @@ s32 func_8007F500(s32 t, s32 from, s32 to)
     return result;
 }
 
-void func_8007F7B0(void)
+void StartModelGesture(void)
 {
     Move *move;
 
-    func_8002F238(D_800DE7E8, 0, 3);
-    D_800DE9A0 = 2;
-    D_800DE7E8->flags &= ~0x400000;
+    func_8002F238(g_movingModel, 0, 3);
+    g_modelMoveState = 2;
+    g_movingModel->flags &= ~0x400000;
     QueueBankSfx(D_800DE8E0, 4);
-    move = D_800DE690;
+    move = g_modelMove;
     if (move != NULL) {
-        Object *model = D_800DE7E8;
+        Object *model = g_movingModel;
 
         model->position.x = (move->x << 12) / 10;
         model->position.y = 0;
@@ -362,45 +363,45 @@ void func_8007F7B0(void)
     }
 }
 
-void func_8007F868(void)
+void StopModelMove(void)
 {
-    D_800DE9A0 = 0;
-    D_800DE7E8->flags &= ~0x400000;
-    func_8002F238(D_800DE7E8, 0, 0);
+    g_modelMoveState = 0;
+    g_movingModel->flags &= ~0x400000;
+    func_8002F238(g_movingModel, 0, 0);
 }
 
 /* Moves the character along, and ends its move. */
-void func_8007F8A8(void)
+void StepModelMove(void)
 {
-    s32 t = func_8002F164(D_800DE7E8);
+    s32 t = func_8002F164(g_movingModel);
 
-    if (D_800DE9A0 != 1 && D_800DE9A0 != 3) {
+    if (g_modelMoveState != 1 && g_modelMoveState != 3) {
         return;
     }
     if (t >= 0x1000) {
-        if (D_800DE9A0 == 1) {
-            D_800DE7E8->position.x = MoveEvenly(0x1000, D_800DE674, D_800DE678);
-            D_800DE7E8->position.z = func_8007F500(0x1000, D_800DE66C, D_800DE670);
+        if (g_modelMoveState == 1) {
+            g_movingModel->position.x = MoveEvenly(0x1000, g_moveStartX, g_moveEndX);
+            g_movingModel->position.z = EaseInOut(0x1000, g_moveStartZ, g_moveEndZ);
         }
-        D_800DE9A0 = 0;
-        D_800DE7E8->flags &= ~0x400000;
-        func_8002F238(D_800DE7E8, 0, 0);
-    } else if (D_800DE9A0 == 1) {
-        D_800DE7E8->position.x = MoveEvenly(t, D_800DE674, D_800DE678);
-        D_800DE7E8->position.z = func_8007F500(t, D_800DE66C, D_800DE670);
+        g_modelMoveState = 0;
+        g_movingModel->flags &= ~0x400000;
+        func_8002F238(g_movingModel, 0, 0);
+    } else if (g_modelMoveState == 1) {
+        g_movingModel->position.x = MoveEvenly(t, g_moveStartX, g_moveEndX);
+        g_movingModel->position.z = EaseInOut(t, g_moveStartZ, g_moveEndZ);
     }
 }
 
 /* Puts the camera and the second character where the menu starts. */
-void func_8007FA38(void)
+void PlaceMenuModel(void)
 {
     Move *move;
 
-    if (D_800DE7D8[0] != NULL) {
-        D_800DE7D8[0]->nodeFlags |= 1;
+    if (g_shownModels[0] != NULL) {
+        g_shownModels[0]->nodeFlags |= 1;
     }
-    if (D_800DE7D8[1] != NULL) {
-        D_800DE7D8[1]->nodeFlags &= ~1;
+    if (g_shownModels[1] != NULL) {
+        g_shownModels[1]->nodeFlags &= ~1;
     }
     g_cameras[0].view.to.x = g_cameras[0].view.to.y = g_cameras[0].view.to.z = 0;
     g_cameras[0].view.from.x = 0;
@@ -408,11 +409,11 @@ void func_8007FA38(void)
     g_cameras[0].view.from.z = 0;
     func_80030D60(&g_cameras[0].view);
     g_cameras[0].view.heading = 0x800;
-    move = &D_800C9850[D_800DE648 - 1][0];
-    D_800DE690 = move;
-    D_800DE7E8->position.x = MoveEvenly(0x1000, 0, move->startX);
-    D_800DE7E8->position.z = func_8007F500(0x1000, 0, move->startZ);
-    D_800DE690 = NULL;
+    move = &g_modelMoves[g_menuScreen - 1][0];
+    g_modelMove = move;
+    g_movingModel->position.x = MoveEvenly(0x1000, 0, move->startX);
+    g_movingModel->position.z = EaseInOut(0x1000, 0, move->startZ);
+    g_modelMove = NULL;
 }
 
 /* Looks a picture of a sheet up. */
@@ -426,18 +427,18 @@ static __inline__ void DrawCursor(s32 menu, s32 first, s32 x, s32 y, s32 shade)
     s32 image;
 
     frame = first + (NextRandom() & 7);
-    GET_PICTURE(D_8011CDD8[menu], frame, &image);
+    GET_PICTURE(g_menuSheets[menu], frame, &image);
     next = frame + 8;
     DrawImage(POSITION(x, y), 0, image, 2);
     g_drawColor = GREY(shade);
-    GET_PICTURE(D_8011CDD8[menu], next, &image);
+    GET_PICTURE(g_menuSheets[menu], next, &image);
     DrawImage(POSITION(x, y), 0, image, 2);
     g_drawColor = 0;
 }
 
-void func_8007FB5C(s32 menu)
+void DrawMenuPointer(s32 menu)
 {
-    s32 pulse = D_800DE694 % 400;
+    s32 pulse = g_menuClock % 400;
     s32 x;
     s32 y;
     s32 first;
@@ -448,7 +449,7 @@ void func_8007FB5C(s32 menu)
         pulse = 400 - pulse;
     }
     shade = pulse + 0x30;
-    choice = D_800DE640;
+    choice = g_menuLine;
     if (menu == 1) {
         x = 0;
         y = choice * 21 + 125;
@@ -471,9 +472,9 @@ void func_8007FB5C(s32 menu)
     DrawCursor(menu, first, x, y, shade);
 }
 
-void func_8007FD24(s32 menu)
+void DrawMenuMarker(s32 menu)
 {
-    s32 pulse = D_800DE694 % 400;
+    s32 pulse = g_menuClock % 400;
     s32 x;
     s32 shade;
     s32 y;
@@ -486,7 +487,7 @@ void func_8007FD24(s32 menu)
     shade = pulse + 0x30;
     if (menu == 1) {
         x = 99;
-        choice = D_800DE640;
+        choice = g_menuLine;
         y = choice * 20 + 139;
         if (choice == 2) {
             x = 101;
@@ -495,7 +496,7 @@ void func_8007FD24(s32 menu)
         first = 47;
     } else if (menu == 2) {
         x = 99;
-        choice = D_800DE640;
+        choice = g_menuLine;
         first = 66;
         y = choice * 17 + 129;
     } else if (menu == 3) {
@@ -507,13 +508,13 @@ void func_8007FD24(s32 menu)
 /* The index of the level at a place of the menu that shows two rows of two at a time. */
 static __inline__ s32 LevelAt(s32 row, s32 column)
 {
-    return (D_800DE660 + row) * 2 + column;
+    return (g_mapScrollRow + row) * 2 + column;
 }
 
 /* The next three were macros in the original: the compiler moves nothing across their loops. */
 #define RESET_COLOR()                                                                              \
     do {                                                                                           \
-        g_drawColor = 0;                                                                            \
+        g_drawColor = 0;                                                                           \
     } while (0)
 
 /* Breaks a text at a space, and draws the second word 12 lines further down. */
@@ -521,25 +522,25 @@ static __inline__ s32 LevelAt(s32 row, s32 column)
     do {                                                                                           \
         y -= 12;                                                                                   \
         *(space) = 0;                                                                              \
-        func_80037384(POSITION(x, y), (s32)(text), 9, (s32)g_fontSheets);                            \
+        DrawShadowedText(POSITION(x, y), (s32)(text), 9, (s32)g_fontSheets);                       \
         y += 12;                                                                                   \
         *(space) = ' ';                                                                            \
-        func_80037384(POSITION(x, y), (s32)((space) + 1), 9, (s32)g_fontSheets);                     \
+        DrawShadowedText(POSITION(x, y), (s32)((space) + 1), 9, (s32)g_fontSheets);                \
     } while (0)
 
-/* `space` is a variable of the caller: func_8007FEC4 has the level in it before. */
+/* `space` is a variable of the caller: DrawMenu has the level in it before. */
 #define DRAW_NAME(name, x, y, space)                                                               \
     do {                                                                                           \
         space = (s32)strchr(name, ' ');                                                            \
         if (space != 0) {                                                                          \
             DRAW_TWO_LINES(name, (char *)space, x, y);                                             \
         } else {                                                                                   \
-            func_80037384(POSITION(x, y), (s32)(name), 9, (s32)g_fontSheets);                        \
+            DrawShadowedText(POSITION(x, y), (s32)(name), 9, (s32)g_fontSheets);                   \
         }                                                                                          \
     } while (0)
 
 /* Draws the menu: 1 is the choice of players, 2 the levels of a war, 3 the options, 4 the maps. */
-void func_8007FEC4(void)
+void DrawMenu(void)
 {
     s32 names[2];
     s32 image;
@@ -554,88 +555,88 @@ void func_8007FEC4(void)
     char *text;
     s32 count;
 
-    if (D_800DE9A8 != 0) {
-        LoadBackground(D_800DE9A8);
+    if (g_backgroundPicture != 0) {
+        LoadBackground(g_backgroundPicture);
     } else {
         func_800394C8(NULL, 0, -1, -1, NULL);
         DrawViewportGradient(func_80038CA0(&g_world->unkA8), func_80038CA0(&g_world->unkB0));
     }
-    if (D_800DE648 == 1) {
-        pulse = D_800DE694 % 400;
-        D_800DE694 += 15;
+    if (g_menuScreen == 1) {
+        pulse = g_menuClock % 400;
+        g_menuClock += 15;
         if (pulse > 200) {
             pulse = 400 - pulse;
         }
         shade = pulse + 48;
         menu = 1;
-        if (D_800DE8C0 != 0) {
+        if (g_allPlayersCheat != 0) {
             DrawString(POSITION(304, 200), (s32) "All players", 2, (s32)g_fontSheets);
         }
-        if (D_800DE99C != 0) {
+        if (g_allLevelsCheat != 0) {
             DrawString(POSITION(304, 210), (s32) "All levels", 2, (s32)g_fontSheets);
         }
-        if (D_800DE668 == 0 || D_800DE668 == 2 || D_800DE668 == 6) {
-            GET_PICTURE(D_8011CDD8[menu], 20, &image);
+        if (g_playerSetup == 0 || g_playerSetup == 2 || g_playerSetup == 6) {
+            GET_PICTURE(g_menuSheets[menu], 20, &image);
             DrawImage(POSITION(47, 73), 0, image, 0);
             if (g_flags2 & 0x2000) {
-                GET_PICTURE(D_8011CDD8[menu], 21, &image);
+                GET_PICTURE(g_menuSheets[menu], 21, &image);
                 DrawImage(POSITION(47, 94), 0, image, 0);
             }
-            text = (char *)func_800609E8(0);
-        } else if (D_800DE668 == 1 || D_800DE668 == 3 || D_800DE668 == 5) {
-            GET_PICTURE(D_8011CDD8[menu], 22, &image);
+            text = (char *)GetSideName(0);
+        } else if (g_playerSetup == 1 || g_playerSetup == 3 || g_playerSetup == 5) {
+            GET_PICTURE(g_menuSheets[menu], 22, &image);
             DrawImage(POSITION(47, 73), 0, image, 0);
             if (g_flags2 & 0x4000) {
-                GET_PICTURE(D_8011CDD8[menu], 23, &image);
+                GET_PICTURE(g_menuSheets[menu], 23, &image);
                 DrawImage(POSITION(47, 94), 0, image, 0);
             }
-            text = (char *)func_800609E8(1);
+            text = (char *)GetSideName(1);
         } else {
-            GET_PICTURE(D_8011CDD8[menu], 17, &image);
+            GET_PICTURE(g_menuSheets[menu], 17, &image);
             DrawImage(POSITION(52, 72), 0, image, 0);
             if (g_flags2 & 0x2000) {
-                GET_PICTURE(D_8011CDD8[menu], 18, &image);
+                GET_PICTURE(g_menuSheets[menu], 18, &image);
                 DrawImage(POSITION(119, 87), 0, image, 0);
             }
             if (g_flags2 & 0x4000) {
-                GET_PICTURE(D_8011CDD8[menu], 19, &image);
+                GET_PICTURE(g_menuSheets[menu], 19, &image);
                 DrawImage(POSITION(44, 87), 0, image, 0);
             }
-            text = D_800DE698;
+            text = g_allText;
         }
-        func_80060A04(g_settings.unk01[1], names);
+        GetOpponentNames(g_settings.unk01[1], names);
         g_drawColor = 0x80803C3C;
         DrawString(POSITION(88, 60), (s32)text, 9, (s32)g_fontSheets);
         DrawString(POSITION(88, 122), names[0], 9, (s32)g_fontSheets);
         g_drawColor = 0;
-        if (D_800DE668 == 1 || D_800DE668 == 2 || D_800DE668 == 8) {
-            GET_PICTURE(D_8011CDD8[menu], 27, &image);
+        if (g_playerSetup == 1 || g_playerSetup == 2 || g_playerSetup == 8) {
+            GET_PICTURE(g_menuSheets[menu], 27, &image);
             DrawImage(POSITION(190, 73), 0, image, 0);
             if (g_flags2 & 0x2000) {
-                GET_PICTURE(D_8011CDD8[menu], 28, &image);
+                GET_PICTURE(g_menuSheets[menu], 28, &image);
                 DrawImage(POSITION(190, 94), 0, image, 0);
             }
-            text = (char *)func_800609E8(0);
-        } else if (D_800DE668 == 0 || D_800DE668 == 3 || D_800DE668 == 7) {
-            GET_PICTURE(D_8011CDD8[menu], 29, &image);
+            text = (char *)GetSideName(0);
+        } else if (g_playerSetup == 0 || g_playerSetup == 3 || g_playerSetup == 7) {
+            GET_PICTURE(g_menuSheets[menu], 29, &image);
             DrawImage(POSITION(190, 73), 0, image, 0);
             if (g_flags2 & 0x4000) {
-                GET_PICTURE(D_8011CDD8[menu], 30, &image);
+                GET_PICTURE(g_menuSheets[menu], 30, &image);
                 DrawImage(POSITION(190, 94), 0, image, 0);
             }
-            text = (char *)func_800609E8(1);
+            text = (char *)GetSideName(1);
         } else {
-            GET_PICTURE(D_8011CDD8[menu], 24, &image);
+            GET_PICTURE(g_menuSheets[menu], 24, &image);
             DrawImage(POSITION(194, 72), 0, image, 0);
             if (g_flags2 & 0x2000) {
-                GET_PICTURE(D_8011CDD8[menu], 25, &image);
+                GET_PICTURE(g_menuSheets[menu], 25, &image);
                 DrawImage(POSITION(187, 87), 0, image, 0);
             }
             if (g_flags2 & 0x4000) {
-                GET_PICTURE(D_8011CDD8[menu], 26, &image);
+                GET_PICTURE(g_menuSheets[menu], 26, &image);
                 DrawImage(POSITION(262, 87), 0, image, 0);
             }
-            text = D_800DE698;
+            text = g_allText;
         }
         g_drawColor = 0x803C3C80;
         DrawString(POSITION(232, 60), (s32)text, 9, (s32)g_fontSheets);
@@ -650,36 +651,36 @@ void func_8007FEC4(void)
                 x += 2;
                 y -= 2;
             }
-            if (D_800DE640 == i) {
+            if (g_menuLine == i) {
                 g_drawColor = GREY(shade);
-                GET_PICTURE(D_8011CDD8[menu], j + 1, &image);
+                GET_PICTURE(g_menuSheets[menu], j + 1, &image);
                 DrawImage(POSITION(x, y), 0, image, 2);
                 g_drawColor = 0;
-                GET_PICTURE(D_8011CDD8[menu], j, &image);
+                GET_PICTURE(g_menuSheets[menu], j, &image);
                 DrawImage(POSITION(x, y), 0, image, 2);
             }
         }
-        if (D_800DE9A0 >= 2) {
-            func_8007FD24(1);
-            func_8007FB5C(1);
+        if (g_modelMoveState >= 2) {
+            DrawMenuMarker(1);
+            DrawMenuPointer(1);
         }
-    } else if (D_800DE648 == 3) {
-        pulse = D_800DE694 % 400;
-        D_800DE694 += 15;
+    } else if (g_menuScreen == 3) {
+        pulse = g_menuClock % 400;
+        g_menuClock += 15;
         if (pulse > 200) {
             pulse = 400 - pulse;
         }
         shade = pulse + 48;
         menu = 3;
-        if (D_800DE640 == 4) {
+        if (g_menuLine == 4) {
             g_drawColor = GREY(shade);
-            GET_PICTURE(D_8011CDD8[menu], 2, &image);
+            GET_PICTURE(g_menuSheets[menu], 2, &image);
             DrawImage(POSITION(102, 178), 0, image, 2);
             g_drawColor = 0;
-            GET_PICTURE(D_8011CDD8[menu], 1, &image);
+            GET_PICTURE(g_menuSheets[menu], 1, &image);
             DrawImage(POSITION(102, 178), 0, image, 2);
         }
-        GET_PICTURE(D_8011CDD8[menu], 3, &image);
+        GET_PICTURE(g_menuSheets[menu], 3, &image);
         x = 179;
         y = 65;
         count = (s16)(g_settings.unk0C / 455);
@@ -696,77 +697,77 @@ void func_8007FEC4(void)
         if (g_settings.mono) {
             frame = 4;
         }
-        GET_PICTURE(D_8011CDD8[menu], frame, &image);
+        GET_PICTURE(g_menuSheets[menu], frame, &image);
         DrawImage(POSITION(194, 102), 0, image, 0);
-        if (D_800DE9A0 >= 2) {
-            func_8007FD24(3);
-            func_8007FB5C(3);
+        if (g_modelMoveState >= 2) {
+            DrawMenuMarker(3);
+            DrawMenuPointer(3);
         }
-    } else if (D_800DE648 == 2) {
+    } else if (g_menuScreen == 2) {
         char title[40];
 
-        pulse = D_800DE694 % 400;
-        D_800DE694 += 15;
+        pulse = g_menuClock % 400;
+        g_menuClock += 15;
         if (pulse > 200) {
             pulse = 400 - pulse;
         }
         shade = pulse + 48;
         menu = 2;
-        if (D_800DE9B8 != 0) {
+        if (g_allMapsCheat != 0) {
             DrawString(POSITION(304, 200), (s32) "All maps", 2, (s32)g_fontSheets);
-        } else if (g_settings.levels[g_settings.unk03] < D_800DE658 - 1) {
+        } else if (g_settings.levels[g_settings.unk03] < g_warLevel - 1) {
             g_drawColor = 0x80202080;
         }
-        frame = D_800DE658 * 3;
+        frame = g_warLevel * 3;
         x = 51;
-        GET_PICTURE(D_8011CDD8[menu], frame, &image);
+        GET_PICTURE(g_menuSheets[menu], frame, &image);
         DrawImage(POSITION(x, 67), 0, image, 0);
         x += PICTURE_WIDTH((Picture *)image);
-        GET_PICTURE(D_8011CDD8[menu], frame + 1, &image);
+        GET_PICTURE(g_menuSheets[menu], frame + 1, &image);
         DrawImage(POSITION(x, 54), 0, image, 0);
         x += PICTURE_WIDTH((Picture *)image);
-        GET_PICTURE(D_8011CDD8[menu], frame + 2, &image);
+        GET_PICTURE(g_menuSheets[menu], frame + 2, &image);
         DrawImage(POSITION(x, 67), 0, image, 0);
         g_drawColor = 0;
-        sprintf(title, D_800DE69C, D_800DE658 + 1, func_80038504(D_800DE658 + 200));
-        func_80037384(POSITION(160, 90), (s32)title, 9, (s32)g_fontSheets);
-        func_80060A04(g_settings.unk03, names);
+        sprintf(title, g_levelTitleFormat, g_warLevel + 1, FindText(g_warLevel + 200));
+        DrawShadowedText(POSITION(160, 90), (s32)title, 9, (s32)g_fontSheets);
+        GetOpponentNames(g_settings.unk03, names);
         y = 67;
-        if (g_settings.levels[1] >= D_800DE658) {
-            GET_PICTURE(D_8011CDD8[menu], 36, &image);
+        if (g_settings.levels[1] >= g_warLevel) {
+            GET_PICTURE(g_menuSheets[menu], 36, &image);
             DrawImage(POSITION(52, 68), 0, image, 0);
         }
-        if (g_settings.levels[2] >= D_800DE658) {
-            GET_PICTURE(D_8011CDD8[menu], 37, &image);
+        if (g_settings.levels[2] >= g_warLevel) {
+            GET_PICTURE(g_menuSheets[menu], 37, &image);
             DrawImage(POSITION(52, 89), 0, image, 0);
         }
-        if (g_settings.levels[3] >= D_800DE658) {
-            GET_PICTURE(D_8011CDD8[menu], 38, &image);
+        if (g_settings.levels[3] >= g_warLevel) {
+            GET_PICTURE(g_menuSheets[menu], 38, &image);
             DrawImage(POSITION(59, 80), 0, image, 0);
         }
-        text = (char *)func_800609E8(0);
+        text = (char *)GetSideName(0);
         g_drawColor = 0x80803C3C;
         DrawString(POSITION(88, 56), (s32)text, 9, (s32)g_fontSheets);
         DrawString(POSITION(88, 114), names[0], 9, (s32)g_fontSheets);
         g_drawColor = 0;
-        if (g_settings.levels[4] >= D_800DE658) {
-            GET_PICTURE(D_8011CDD8[menu], 39, &image);
+        if (g_settings.levels[4] >= g_warLevel) {
+            GET_PICTURE(g_menuSheets[menu], 39, &image);
             DrawImage(POSITION(251, 68), 0, image, 0);
         }
-        if (g_settings.levels[5] >= D_800DE658) {
-            GET_PICTURE(D_8011CDD8[menu], 40, &image);
+        if (g_settings.levels[5] >= g_warLevel) {
+            GET_PICTURE(g_menuSheets[menu], 40, &image);
             DrawImage(POSITION(251, 89), 0, image, 0);
         }
-        if (g_settings.levels[6] >= D_800DE658) {
-            GET_PICTURE(D_8011CDD8[menu], 41, &image);
+        if (g_settings.levels[6] >= g_warLevel) {
+            GET_PICTURE(g_menuSheets[menu], 41, &image);
             DrawImage(POSITION(238, 80), 0, image, 0);
         }
-        text = (char *)func_800609E8(1);
+        text = (char *)GetSideName(1);
         g_drawColor = 0x803C3C80;
         DrawString(POSITION(232, 56), (s32)text, 9, (s32)g_fontSheets);
         DrawString(POSITION(232, 114), names[1], 9, (s32)g_fontSheets);
         g_drawColor = 0;
-        if (D_800DE65C != 0) {
+        if (g_lockedNoticeShown != 0) {
             char *lines[4] = {
                 "To play this War against the AI,",
                 "you must first complete all",
@@ -778,11 +779,11 @@ void func_8007FEC4(void)
             DrawRectOutline(POSITION(24, 138), POSITION(272, 64), 0x202080);
             y = 145;
             for (i = 0; i < 4U; i++, y += 14) {
-                func_80037384(POSITION(160, y), (s32)lines[i], 9, (s32)g_fontSheets);
+                DrawShadowedText(POSITION(160, y), (s32)lines[i], 9, (s32)g_fontSheets);
             }
             return;
         }
-        i = D_800DE640;
+        i = g_menuLine;
         frame = i + 42;
         switch (i) {
         case 0:
@@ -803,7 +804,7 @@ void func_8007FEC4(void)
             break;
         }
         g_drawColor = GREY(shade);
-        GET_PICTURE(D_8011CDD8[menu], frame + 4, &image);
+        GET_PICTURE(g_menuSheets[menu], frame + 4, &image);
         if (i == 0) {
             DrawImage(POSITION(x + 13, y - 2), 0, image, 2);
         } else if (i == 1) {
@@ -812,32 +813,32 @@ void func_8007FEC4(void)
             DrawImage(POSITION(x, y), 0, image, 2);
         }
         g_drawColor = 0;
-        GET_PICTURE(D_8011CDD8[menu], frame, &image);
+        GET_PICTURE(g_menuSheets[menu], frame, &image);
         DrawImage(POSITION(x, y), 0, image, 2);
-        if (D_800DE9A0 >= 2) {
-            func_8007FD24(2);
-            func_8007FB5C(2);
+        if (g_modelMoveState >= 2) {
+            DrawMenuMarker(2);
+            DrawMenuPointer(2);
         }
-    } else if (D_800DE648 == 4) {
+    } else if (g_menuScreen == 4) {
         s32 cursorRow;
         s32 cursorColumn;
 
-        if (D_800DE6A4 == -1) {
-            D_800DE6A4 = func_8008B52C(-1);
-            D_800DE6A3 = func_8008B52C(D_800DE6A4);
+        if (g_cyclePicture == -1) {
+            g_cyclePicture = PickRandomMap(-1);
+            g_cyclePreviousPicture = PickRandomMap(g_cyclePicture);
         }
-        if (D_800DE6A5 == -1) {
-            D_800DE6A5 = func_8008B52C(-1);
+        if (g_randomPicture == -1) {
+            g_randomPicture = PickRandomMap(-1);
         }
-        pulse = D_800DE694 % 120;
-        D_800DE694 += 3;
+        pulse = g_menuClock % 120;
+        g_menuClock += 3;
         if (pulse > 60) {
             pulse = 120 - pulse;
         }
         shade = pulse + 98;
         menu = 4;
-        cursorRow = D_800DE640 / 2;
-        cursorColumn = D_800DE640 % 2;
+        cursorRow = g_menuLine / 2;
+        cursorColumn = g_menuLine % 2;
         for (i = 0; i < 2; i++) {
             for (j = 0; j < 2; j++) {
                 s32 step;
@@ -848,46 +849,46 @@ void func_8007FEC4(void)
                 step = j;
                 step = step * 4 + j;
                 y = j * 84 - step + 55;
-                if (frame >= D_800DE8B8) {
+                if (frame >= g_menuItemCount) {
                     continue;
                 }
-                if (cursorRow == i + D_800DE660 - 1 && cursorColumn == j) {
+                if (cursorRow == i + g_mapScrollRow - 1 && cursorColumn == j) {
                     g_drawColor = GREY(shade);
                 }
                 if (frame == 0) {
-                    if (D_800DE6A6[0] < 30) {
-                        s32 level = (30 - D_800DE6A6[0]) * 127 / 30;
+                    if (g_pictureFrames[0] < 30) {
+                        s32 level = (30 - g_pictureFrames[0]) * 127 / 30;
 
-                        GET_PICTURE(D_8011CDD8[4], D_800DE6A3, &image);
+                        GET_PICTURE(g_menuSheets[4], g_cyclePreviousPicture, &image);
                         g_drawColor = GREY(level);
                         DrawImage(POSITION(x, y), 0, image, 2);
                         level = 127 - level;
                         g_drawColor = GREY(level);
                     }
-                    GET_PICTURE(D_8011CDD8[4], D_800DE6A4, &image);
+                    GET_PICTURE(g_menuSheets[4], g_cyclePicture, &image);
                     DrawImage(POSITION(x, y), 0, image, 2);
-                    if (++D_800DE6A6[0] == 60) {
-                        D_800DE6A6[0] = 0;
-                        D_800DE6A3 = D_800DE6A4;
-                        D_800DE6A4 = func_8008B52C(D_800DE6A4);
+                    if (++g_pictureFrames[0] == 60) {
+                        g_pictureFrames[0] = 0;
+                        g_cyclePreviousPicture = g_cyclePicture;
+                        g_cyclePicture = PickRandomMap(g_cyclePicture);
                     }
                 } else {
                     if (frame == 1) {
-                        GET_PICTURE(D_8011CDD8[4], D_800DE6A5, &image);
-                        if (++D_800DE6A6[1] == 3) {
-                            D_800DE6A6[1] = 0;
-                            D_800DE6A5 = func_8008B52C(D_800DE6A5);
+                        GET_PICTURE(g_menuSheets[4], g_randomPicture, &image);
+                        if (++g_pictureFrames[1] == 3) {
+                            g_pictureFrames[1] = 0;
+                            g_randomPicture = PickRandomMap(g_randomPicture);
                         }
                     } else {
-                        if (frame == 16 && D_800DE8B8 == 17 && (g_flags2 & 0x10000)) {
+                        if (frame == 16 && g_menuItemCount == 17 && (g_flags2 & 0x10000)) {
                             frame = 17;
                         }
-                        GET_PICTURE(D_8011CDD8[4], frame - 2, &image);
+                        GET_PICTURE(g_menuSheets[4], frame - 2, &image);
                     }
                     DrawImage(POSITION(x, y), 0, image, 0);
                 }
                 RESET_COLOR();
-                if (cursorRow == i + D_800DE660 - 1) {
+                if (cursorRow == i + g_mapScrollRow - 1) {
                     y += 62;
                     if (cursorColumn == j) {
                         char *name;
@@ -898,27 +899,27 @@ void func_8007FEC4(void)
                         } else if (frame == 1) {
                             name = "Random Level";
                         } else {
-                            name = (char *)func_80038504(frame - 2);
+                            name = (char *)FindText(frame - 2);
                         }
                         DRAW_NAME(name, left, y, frame);
                     }
                 }
             }
         }
-        GET_PICTURE(D_8011CDD8[menu], 18, &image);
+        GET_PICTURE(g_menuSheets[menu], 18, &image);
         DrawImage(POSITION(54, 67), 0, image, 0);
         DrawImage(POSITION(55, 146), 0, image, 0);
-        GET_PICTURE(D_8011CDD8[menu], 19, &image);
+        GET_PICTURE(g_menuSheets[menu], 19, &image);
         DrawImage(POSITION(261, 67), 0, image, 0);
         DrawImage(POSITION(262, 146), 0, image, 0);
         x = 54;
         y = 54;
         frame = 20;
         for (i = 0; i < 2; i++) {
-            if (cursorRow == D_800DE660 - 1 && cursorColumn == i) {
+            if (cursorRow == g_mapScrollRow - 1 && cursorColumn == i) {
                 g_drawColor = GREY(shade);
             }
-            GET_PICTURE(D_8011CDD8[menu], frame, &image);
+            GET_PICTURE(g_menuSheets[menu], frame, &image);
             DrawImage(POSITION(x, y), 0, image, 0);
             g_drawColor = 0;
             y += 79;
@@ -927,28 +928,28 @@ void func_8007FEC4(void)
         y = 54;
         frame = 21;
         for (i = 0; i < 2; i++) {
-            if (cursorRow == D_800DE660 && cursorColumn == i) {
+            if (cursorRow == g_mapScrollRow && cursorColumn == i) {
                 g_drawColor = GREY(shade);
             }
-            GET_PICTURE(D_8011CDD8[menu], frame, &image);
+            GET_PICTURE(g_menuSheets[menu], frame, &image);
             DrawImage(POSITION(x, y), 0, image, 0);
             g_drawColor = 0;
             y += 79;
         }
-        if (D_800DE660 >= 2) {
+        if (g_mapScrollRow >= 2) {
             g_drawColor = GREY(shade);
-            GET_PICTURE(D_8011CDD8[menu], 23, &image);
+            GET_PICTURE(g_menuSheets[menu], 23, &image);
             DrawImage(POSITION(19, 121), 0, image, 2);
             g_drawColor = 0;
-            GET_PICTURE(D_8011CDD8[menu], 22, &image);
+            GET_PICTURE(g_menuSheets[menu], 22, &image);
             DrawImage(POSITION(19, 121), 0, image, 2);
         }
-        if (D_800DE660 < (D_800DE8B8 - 1) / 2) {
+        if (g_mapScrollRow < (g_menuItemCount - 1) / 2) {
             g_drawColor = GREY(shade);
-            GET_PICTURE(D_8011CDD8[menu], 25, &image);
+            GET_PICTURE(g_menuSheets[menu], 25, &image);
             DrawImage(POSITION(284, 121), 0, image, 2);
             g_drawColor = 0;
-            GET_PICTURE(D_8011CDD8[menu], 24, &image);
+            GET_PICTURE(g_menuSheets[menu], 24, &image);
             DrawImage(POSITION(284, 121), 0, image, 2);
         }
     }
@@ -977,17 +978,17 @@ static __inline__ Object *ShowModel(s32 index, Object *type, s32 x, s32 y, s32 z
     func_8009ED08(&model->rotation, 0, model->heading);
     model->flags |= 0x500;
     model->unk90 = -1;
-    D_800DE7D8[index] = model;
+    g_shownModels[index] = model;
     return model;
 }
 
-void func_80081688(void)
+void SetUpMenuScene(void)
 {
     Object *model;
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        D_800DE7D8[i] = NULL;
+        g_shownModels[i] = NULL;
     }
     func_8003427C();
     g_world->unkA0.vx = 0x100;
@@ -997,80 +998,80 @@ void func_80081688(void)
     g_world->unk52 |= 1;
     FillData((u8 *)&g_cameras[0].view, 0, sizeof(View));
     D_80124818 = 0x7FFFF000;
-    func_8005F01C(g_cameras, func_8005F124(g_cameras));
-    ShowModel(0, D_800DE7D0[0], 0, 0x5000, 0);
-    model = ShowModel(1, D_800DE7D0[1], 0, 0, -0x800);
+    SetCameraScreenDistance(g_cameras, GetDefaultScreenDistance(g_cameras));
+    ShowModel(0, g_loadedModels[0], 0, 0x5000, 0);
+    model = ShowModel(1, g_loadedModels[1], 0, 0, -0x800);
     model->nodeFlags |= 1;
-    D_800DE7E8 = model;
+    g_movingModel = model;
     g_world->unkA8.r = 2;
     g_world->unkA8.g = 0;
     g_world->unkA8.b = 0x2A;
     g_world->unkB0.r = 0x4B;
     g_world->unkB0.g = 0x2A;
     g_world->unkB0.b = 7;
-    D_800DE638 = 1;
-    D_800DE8FC = -1;
-    D_80124834 = func_8007FEC4;
-    D_80124830 = func_80081B7C;
+    g_hurryState = 1;
+    g_currentAnim = -1;
+    D_80124834 = DrawMenu;
+    D_80124830 = DrawMenuPrompts;
     func_80031210(0);
     D_8011DFC0.from = NULL;
     D_8011DFC0.to = NULL;
     g_flags = (g_flags | 0x10) & ~0x7000;
-    func_8005E9FC(&D_800DE7EC, 7, 0x70000, 0x7F003F);
+    InitPingPong(&g_linePulse, 7, 0x70000, 0x7F003F);
 }
 
-void func_8008199C(void)
+void ContinueModelGesture(void)
 {
-    if (D_800DE9A0 == 2) {
-        D_800DE9A0 = 3;
-        D_800DE7E8->flags |= 0x400000;
+    if (g_modelMoveState == 2) {
+        g_modelMoveState = 3;
+        g_movingModel->flags |= 0x400000;
     }
 }
 
 /* Picks the frame of an animated picture on this screen, or the brightness of a menu line. */
-s32 func_800819D0(s32 frame, s32 kind, s32 speed, BankImage *image)
+s32 AnimateMenuImage(s32 frame, s32 kind, s32 speed, BankImage *image)
 {
     s32 result = frame;
 
     if (kind == 2 || kind == 3 || kind == 4) {
-        if (D_800DE974 == 0 || D_800DE654 != 0) {
+        if (g_menuAppeared == 0 || g_menuTransition != 0) {
             return 0;
         }
         if (kind == 2) {
-            result = D_800DE640 == 0;
+            result = g_menuLine == 0;
         } else if (kind == 3) {
-            result = D_800DE640 == 1;
+            result = g_menuLine == 1;
         } else if (kind == 4) {
-            result = D_800DE640 == 2;
+            result = g_menuLine == 2;
         } else {
             return result;
         }
         if (result == 1) {
-            image->red = image->green = image->blue = func_8005EA70(&D_800DE7EC);
+            image->red = image->green = image->blue = StepPingPong(&g_linePulse);
         } else {
             image->red = image->green = image->blue = 0x7F;
         }
     } else if (kind == 0x10) {
-        if (D_800DE8FC == 7 && D_800DE8C8 >= 0) {
-            D_800DE8C8++;
-            result = FixedMul(D_800DE8C8, speed, 16);
+        if (g_currentAnim == 7 && g_selectAnimTime >= 0) {
+            g_selectAnimTime++;
+            result = FixedMul(g_selectAnimTime, speed, 16);
             if (result == 15) {
-                D_800DE8C8 = -1;
+                g_selectAnimTime = -1;
             }
         } else {
             result = 0;
         }
     } else if (kind == 0xF) {
-        if (D_800DE974 != 0) {
+        if (g_menuAppeared != 0) {
             result = 14;
-        } else if (D_800DE910 < 0) {
+        } else if (g_appearAnimTime < 0) {
             result = 0;
         } else {
-            D_800DE910++;
-            result = FixedMul(D_800DE910, speed, 16);
+            g_appearAnimTime++;
+            result = FixedMul(g_appearAnimTime, speed, 16);
             if (result == 14) {
-                D_800DE974 = 1;
-                D_800DE910--;
+                g_menuAppeared = 1;
+                g_appearAnimTime--;
             }
         }
     }
@@ -1078,45 +1079,45 @@ s32 func_800819D0(s32 frame, s32 kind, s32 speed, BankImage *image)
 }
 
 /* Draws which buttons do something on this screen. */
-void func_80081B7C(void)
+void DrawMenuPrompts(void)
 {
     s32 grey;
     s32 x;
 
-    if (D_800DE648 == 1) {
-        grey = D_800DE640 != 2;
-    } else if (D_800DE648 == 3) {
-        if (D_800DE640 == 3 || D_800DE640 == 4) {
+    if (g_menuScreen == 1) {
+        grey = g_menuLine != 2;
+    } else if (g_menuScreen == 3) {
+        if (g_menuLine == 3 || g_menuLine == 4) {
             grey = 0;
         } else {
             grey = 1;
         }
-    } else if (D_800DE648 == 2) {
-        if (D_800DE65C != 0) {
-            func_8003814C(0x78);
+    } else if (g_menuScreen == 2) {
+        if (g_lockedNoticeShown != 0) {
+            DrawContinuePrompt(0x78);
             return;
         }
-        if (D_800DE640 == 2 || D_800DE640 == 3) {
+        if (g_menuLine == 2 || g_menuLine == 3) {
             grey = 0;
         } else {
             grey = 1;
         }
     } else {
         grey = 0;
-        if (D_800DE648 != 4 && (D_800DE974 == 0 || D_800DE654 != 0)) {
+        if (g_menuScreen != 4 && (g_menuAppeared == 0 || g_menuTransition != 0)) {
             return;
         }
     }
     if (grey == 0) {
-        x = func_80037EBC(0x62);
+        x = DrawAcceptPrompt(0x62);
     } else {
-        x = func_80037AD8(0x58);
+        x = DrawSelectPrompt(0x58);
     }
-    func_80037848(x + 8);
+    DrawExitPrompt(x + 8);
 }
 
 /* Draws the message box, and closes it on a button. The pad moves between the two answers. */
-void func_80081C60(void)
+void UpdateMessageBox(void)
 {
     s32 x;
     s32 y;
@@ -1126,80 +1127,80 @@ void func_80081C60(void)
     if (!(g_flags & 0x20000000) && !(g_flags2 & 2)) {
         return;
     }
-    if (D_800E09A8.source == NULL) {
-        if (D_800E09A8.answer != NULL) {
-            *D_800E09A8.answer = D_800E09A8.choice;
+    if (g_messageBox.source == NULL) {
+        if (g_messageBox.answer != NULL) {
+            *g_messageBox.answer = g_messageBox.choice;
         }
         g_flags &= ~0x20000000;
         g_flags2 &= ~2;
         return;
     }
-    if (g_time > D_800E09A8.openTime) {
+    if (g_time > g_messageBox.openTime) {
         if (g_flags & 0x20000000) {
-            s32 pressed = NEWLY_HELD(D_800E09A8.player);
+            s32 pressed = NEWLY_HELD(g_messageBox.player);
 
-            if ((pressed & 0x9F0) && (D_800E09A8.kind != 2 || (pressed & PAD_CROSS))) {
-                D_800E09A8.source = NULL;
+            if ((pressed & 0x9F0) && (g_messageBox.kind != 2 || (pressed & PAD_CROSS))) {
+                g_messageBox.source = NULL;
                 return;
             }
-        } else if (D_800E09A8.openTime + 60 < g_time ||
-                   (NEWLY_HELD(D_800E09A8.player) & ~0x800)) {
-            D_800E09A8.source = NULL;
+        } else if (g_messageBox.openTime + 60 < g_time ||
+                   (NEWLY_HELD(g_messageBox.player) & ~0x800)) {
+            g_messageBox.source = NULL;
             return;
         }
     }
-    x = D_800E09A8.x;
-    y = D_800E09A8.y;
+    x = g_messageBox.x;
+    y = g_messageBox.y;
     x -= 2;
     y -= 2;
     DrawRect(POSITION(x, y),
-                  POSITION((u16)(D_800E09A8.width + 4), D_800E09A8.height + 4), 0x1000, 0);
+                  POSITION((u16)(g_messageBox.width + 4), g_messageBox.height + 4), 0x1000, 0);
     x++;
     y++;
     DrawRect(POSITION(x, y),
-                  POSITION((u16)(D_800E09A8.width + 2), D_800E09A8.height + 2), 0x1000,
-                  D_800E09A8.player == 0 ? 0x803C3C : 0x3C3C80);
+                  POSITION((u16)(g_messageBox.width + 2), g_messageBox.height + 2), 0x1000,
+                  g_messageBox.player == 0 ? 0x803C3C : 0x3C3C80);
     x++;
     y++;
-    DrawRect(POSITION(x, y), POSITION(D_800E09A8.width, D_800E09A8.height), 0x1000, 0);
-    x += D_800E09A8.width >> 1;
-    y += D_800E09A8.lineHeight >> 1;
-    if (D_800E09A8.player == 0) {
+    DrawRect(POSITION(x, y), POSITION(g_messageBox.width, g_messageBox.height), 0x1000, 0);
+    x += g_messageBox.width >> 1;
+    y += g_messageBox.lineHeight >> 1;
+    if (g_messageBox.player == 0) {
         g_drawColor = 0x80803C3C;
     } else {
         g_drawColor = 0x803C3C80;
     }
-    if (D_800E09A8.kind == 2) {
-        if (NEWLY_HELD(D_800E09A8.player) & (PAD_UP | PAD_DOWN)) {
+    if (g_messageBox.kind == 2) {
+        if (NEWLY_HELD(g_messageBox.player) & (PAD_UP | PAD_DOWN)) {
             QueueBankSfx(g_menuSounds, 0);
-            D_800E09A8.choice = 1 - D_800E09A8.choice;
+            g_messageBox.choice = 1 - g_messageBox.choice;
         }
-        for (i = 0; i < D_800E09A8.lineCount - 2; i++) {
-            DrawString(POSITION(x, y), (s32)D_800E09A8.lines[i], 9, (s32)D_8011BF48);
-            y += D_800E09A8.lineHeight;
+        for (i = 0; i < g_messageBox.lineCount - 2; i++) {
+            DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)D_8011BF48);
+            y += g_messageBox.lineHeight;
         }
         g_drawColor = 0;
-        shade = func_8005EA70(&D_800E09A8.pulse);
-        if (D_800E09A8.choice == 0) {
+        shade = StepPingPong(&g_messageBox.pulse);
+        if (g_messageBox.choice == 0) {
             g_drawColor = GREY(shade);
         } else {
             g_drawColor = 0x80404040;
         }
-        DrawString(POSITION(x, y), (s32)D_800E09A8.lines[i], 9, (s32)D_8011BF48);
+        DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)D_8011BF48);
         i++;
-        y += D_800E09A8.lineHeight;
-        if (D_800E09A8.choice == 1) {
+        y += g_messageBox.lineHeight;
+        if (g_messageBox.choice == 1) {
             g_drawColor = GREY(shade);
         } else {
             g_drawColor = 0x80404040;
         }
-        DrawString(POSITION(x, y), (s32)D_800E09A8.lines[i], 9, (s32)D_8011BF48);
+        DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)D_8011BF48);
         g_drawColor = 0;
-        func_80037EBC(0x7C);
+        DrawAcceptPrompt(0x7C);
     } else {
-        for (i = 0; i < D_800E09A8.lineCount; i++) {
-            DrawString(POSITION(x, y), (s32)D_800E09A8.lines[i], 9, (s32)D_8011BF48);
-            y += D_800E09A8.lineHeight;
+        for (i = 0; i < g_messageBox.lineCount; i++) {
+            DrawString(POSITION(x, y), (s32)g_messageBox.lines[i], 9, (s32)D_8011BF48);
+            y += g_messageBox.lineHeight;
         }
         g_drawColor = 0;
     }

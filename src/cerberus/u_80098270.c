@@ -2,7 +2,7 @@
 #include "u_80098270.h"
 #include "scratch.h"
 #include "u_8001D088.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_80040028.h"
 #include "u_800991D4.h"
 #include "font.h"

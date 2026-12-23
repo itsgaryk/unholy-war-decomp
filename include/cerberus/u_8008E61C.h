@@ -14,12 +14,12 @@ void func_80095C98(s32 player);
 void func_80095CDC(s32 player);
 
 /* Functions of other areas. Their own headers give some of these other types. */
-void func_80037624(void);
-s32 func_80038504(s32 key);
+void ForgetLoadedFile(void);
+s32 FindText(s32 key);
 void FlushSfxQueue(void);
 void QueueBankSfx(SfxBank *bank, s32 program);
 void ReadControllers(s32 a);
-void func_80060A04(s32 index, s32 *out);
+void GetOpponentNames(s32 index, s32 *out);
 s8 IsReadDone(void);
 s32 GetFileOffset(s32 index);
 s32 DrawString(s32 position, char *text, u32 style, SheetRef *sheet);

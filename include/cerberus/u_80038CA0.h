@@ -3,7 +3,7 @@
 
 #include "fixed.h"
 #include "strategy.h"
-#include "u_8006082C.h"
+#include "character_select.h"
 #include "render.h"
 #include "u_800A8698.h"
 #include "world.h"

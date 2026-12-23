@@ -8,7 +8,7 @@
 #include "u_800634F0.h"
 #include "u_80071BFC.h"
 #include "u_80079138.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "u_80098270.h"
 #include "u_8009CC78.h"
 

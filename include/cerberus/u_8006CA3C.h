@@ -18,8 +18,8 @@ typedef struct {
  * then the character shown for each side. */
 extern s8 D_8011BEE4[];
 extern Object *D_8011BEE8[]; /* the model of that character */
-extern s8 D_800DE955;
-extern s8 D_800DE956; /* frames until func_8006C520 has faded in or out */
+extern s8 g_hudFlashFrames;
+extern s8 g_hudFadeFrames; /* frames until DrawMarkedPiecesHud has faded in or out */
 extern char D_800DDDC8[];
 extern char D_800DDDD0[];
 extern char D_800DDDD8[];
@@ -78,6 +78,6 @@ s8 func_8006EBF4(Team *team, PieceInfo **info);
 void func_8006F2AC(s32 side, s32 index);
 
 /* Functions of other areas that no header declares yet. */
-void func_80078CD4(void);
+void MarkGroundCells(void);
 
 #endif

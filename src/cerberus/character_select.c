@@ -1,9 +1,9 @@
 #include "common.h"
 #include "scratch.h"
 #include "frontend_imports.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_8005E2E4.h"
-#include "u_8006082C.h"
+#include "character_select.h"
 #include "u_80082498.h"
 #include "settings.h"
 #include "u_80038CA0.h"
@@ -18,27 +18,27 @@
 #include "u_8005CCB0.h"
 #include "u_8005A098.h"
 
-static PingPong D_800DE790;
-s8 D_800DE7A0;
-s8 D_800DE7A4;
-static s8 D_800DE7A8;  /* how many characters the winner has left */
-static s16 D_800DE7AC; /* the cost of all that the winner had */
-static s16 D_800DE7B0; /* the part of it that is left, in percent */
-static PingPong D_800DE7B4;
+static PingPong g_headingPulse;
+s8 g_lastChoiceSide;
+s8 g_lastChoiceEntry;
+static s8 g_survivorCount;  /* how many characters the winner has left */
+static s16 g_winnerTotalCost; /* the cost of all that the winner had */
+static s16 g_survivorPercent; /* the part of it that is left, in percent */
+static PingPong g_rankPulse;
 
-void func_8006082C(s32 index)
+void RememberLastChoice(s32 index)
 {
-    D_800DE7A0 = index;
-    D_800DE7A4 = D_800E06FC[index].current;
+    g_lastChoiceSide = index;
+    g_lastChoiceEntry = D_800E06FC[index].current;
 }
 
-void func_8006085C(s32 *a, s32 *b)
+void GetRememberedChoice(s32 *a, s32 *b)
 {
-    *a = D_800DE7A0;
-    *b = D_800DE7A4;
+    *a = g_lastChoiceSide;
+    *b = g_lastChoiceEntry;
 }
 
-s32 func_80060874(s32 index)
+s32 GetCurrentChoice(s32 index)
 {
     return D_800E06FC[index].current;
 }
@@ -53,7 +53,7 @@ static __inline__ s32 PickCharacter(SelectState *state)
 }
 
 /* Picks two characters at random, not the same one twice and not two of the special ones. */
-void func_80060898(void)
+void PickRandomFighters(void)
 {
     s32 first;
     s32 second;
@@ -70,12 +70,14 @@ void func_80060898(void)
     func_80058DD8(1, 0);
 }
 
-s32 func_800609E8(s32 index)
+/* Name guessed. */
+s32 GetSideName(s32 index)
 {
-    return D_800C9168[index];
+    return g_sideNames[index];
 }
 
-void func_80060A04(s32 index, s32 *out)
+/* Name guessed. */
+void GetOpponentNames(s32 index, s32 *out)
 {
     if (index < 4) {
         out[0] = D_800C9160;
@@ -105,7 +107,7 @@ void func_80060A04(s32 index, s32 *out)
     }
 
 /* Draws the characters that a player can choose from, down one edge of the screen. */
-void func_80060A7C(s32 side)
+void DrawCharacterList(s32 side)
 {
     SelectState *state;
     Picture *frame;
@@ -225,7 +227,7 @@ void func_80060A7C(s32 side)
 }
 
 /* One frame of a player's choice of a character. */
-void func_80061140(s32 side)
+void UpdateCharacterChoice(s32 side)
 {
     SelectState *state = &D_800E06FC[side];
     s8 list[0x10];
@@ -240,7 +242,7 @@ void func_80061140(s32 side)
     if (!(g_flags & (0x400 << side))) {
         if (state->unk02 != 0) {
             state->unk02--;
-            func_80060A7C(side);
+            DrawCharacterList(side);
         }
         func_80058DD8(side, 1);
         return;
@@ -347,23 +349,24 @@ void func_80061140(s32 side)
     } else {
         state->unk04--;
     }
-    func_80060A7C(side);
+    DrawCharacterList(side);
 }
 
 /* What the button that was just drawn does. */
-#define DRAW_ACTION(text)                                                     \
-    func_80037384(POSITION(x + PICTURE_WIDTH(picture) + 4, y + 2), (s32)text, 8, (s32)g_fontSheets)
+#define DRAW_ACTION(text)                                                                          \
+    DrawShadowedText(POSITION(x + PICTURE_WIDTH(picture) + 4, y + 2), (s32)text, 8,                \
+                     (s32)g_fontSheets)
 
 /* The button that a sheet of g_fontSheets shows, and what it does. */
 #define DRAW_BUTTON(sheet, text)                                              \
     do {                                                                      \
         func_8004045C(sheet, 0, &picture);                                    \
-        func_800374C0(POSITION(x, y), 0, (s32)picture, 0);                    \
+        DrawShadowedImage(POSITION(x, y), 0, (s32)picture, 0);                    \
         DRAW_ACTION(text);                                                    \
     } while (0)
 
 /* One frame of the choice of characters. Returns 1 once both fighters are there. */
-s8 func_800616A0(s8 open)
+s8 UpdateCharacterSelect(s8 open)
 {
     Picture *picture;
     SelectState *shown = NULL;
@@ -387,8 +390,8 @@ s8 func_800616A0(s8 open)
     if (!open && shown == NULL) {
         return 0;
     }
-    if (D_800DE790.speed == 0) {
-        func_8005E9FC(&D_800DE790, 7, 0x30003, 0xFF007F);
+    if (g_headingPulse.speed == 0) {
+        InitPingPong(&g_headingPulse, 7, 0x30003, 0xFF007F);
     }
     /* Below, x is first how far the slide has got and then a position, and y is a shade before it
      * is a height: needed to match. */
@@ -398,7 +401,7 @@ s8 func_800616A0(s8 open)
         func_8004045C(&D_800E06BC[3], 0, &picture);
         if (shown->unk02 >= 24) {
             x = (320 - PICTURE_WIDTH(picture)) >> 1;
-            y = func_8005EA70(&D_800DE790);
+            y = StepPingPong(&g_headingPulse);
         } else {
             x = shown->unk02 - 17;
             y = x * 127 / 7;
@@ -406,7 +409,7 @@ s8 func_800616A0(s8 open)
                 (((320 - PICTURE_WIDTH(picture)) >> 1) + PICTURE_WIDTH(picture)) * x / 7;
         }
         g_drawColor = GREY(y);
-        func_800374C0(POSITION(x, 70), 0, (s32)picture, 2);
+        DrawShadowedImage(POSITION(x, 70), 0, (s32)picture, 2);
         g_drawColor = 0;
         if (shown->unk02 >= 24) {
             x = 84;
@@ -415,7 +418,7 @@ s8 func_800616A0(s8 open)
             x = x * 184 / 7 - 100;
         }
         func_8004045C(&g_fontSheets[3], 0, &picture);
-        func_800374C0(POSITION(x, 156), 0, (s32)picture, 0);
+        DrawShadowedImage(POSITION(x, 156), 0, (s32)picture, 0);
         y = 156;
         DRAW_ACTION("Select Character");
         y += PICTURE_HEIGHT(picture) + 4;
@@ -424,11 +427,11 @@ s8 func_800616A0(s8 open)
         DRAW_BUTTON(&g_fontSheets[6], "Character Info");
         if (g_flags & 0x40000) {
             y += PICTURE_HEIGHT(picture) + 4;
-            DRAW_BUTTON(&g_fontSheets[4], D_800DDD7C);
+            DRAW_BUTTON(&g_fontSheets[4], g_retreatText);
         }
     }
     for (i = 0; i < 2; i++) {
-        func_80061140(i);
+        UpdateCharacterChoice(i);
     }
     if (!(g_flags & 0xC00)) {
         for (i = 0; i < 2; i++) {
@@ -447,7 +450,7 @@ s8 func_800616A0(s8 open)
     return 0;
 }
 
-void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite)
+void DrawConvergingImage(s32 step, s32 x, s32 y, s32 sprite)
 {
     /* How far the pictures have come, then their grey. The original has one variable for both. */
     s32 t = (step << 12) / 15;
@@ -475,7 +478,7 @@ void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite)
 }
 
 /* Draws the two-part heading of a screen: the parts slide in one after the other. */
-void func_80062078(s32 kind, s32 step, s32 offset)
+void DrawScreenHeading(s32 kind, s32 step, s32 offset)
 {
     Picture *picture;
     s32 y;
@@ -506,24 +509,24 @@ void func_80062078(s32 kind, s32 step, s32 offset)
     x = 0xA0 - (x >> 1);
     func_8004045C(D_8011D64C, first, &picture);
     if (step < 15) {
-        func_80061ED8(step, x, y, (s32)picture);
+        DrawConvergingImage(step, x, y, (s32)picture);
     } else {
-        func_800374C0((u16)x | (y << 16), 0, (s32)picture, 2);
+        DrawShadowedImage((u16)x | (y << 16), 0, (s32)picture, 2);
     }
     if (step >= 10) {
         x += 8 + PICTURE_WIDTH(picture);
         func_8004045C(D_8011D64C, second, &picture);
         if (step < 25) {
-            func_80061ED8(step - 10, x, y, (s32)picture);
+            DrawConvergingImage(step - 10, x, y, (s32)picture);
         } else {
-            func_800374C0((u16)x | (y << 16), 0, (s32)picture, 2);
+            DrawShadowedImage((u16)x | (y << 16), 0, (s32)picture, 2);
         }
     }
 }
 
 /* Shows what the winner has left: the pieces one after the other, then their part of all that the
  * player had, then a word for it. True when the player has seen it. */
-s8 func_80062320(s32 side, SelectState *state)
+s8 UpdateSurvivorsScreen(s32 side, SelectState *state)
 {
     char text[24];
     s32 time = state->unk02;
@@ -536,39 +539,39 @@ s8 func_80062320(s32 side, SelectState *state)
     s32 x; /* also a count of pictures and the brightness */
     s32 y; /* also the part in percent, the brightness and an index into ranks */
 
-    func_80062078(side, time, 0);
+    DrawScreenHeading(side, time, 0);
     if (time >= 32) {
         if (time < 39) {
             x = (time - 32) * 180 / 7 - 20;
         } else {
             x = 160;
         }
-        func_80037384(POSITION(x, 78), (s32)"Survivors", 9, (s32)g_fontSheets);
+        DrawShadowedText(POSITION(x, 78), (s32)"Survivors", 9, (s32)g_fontSheets);
     }
     if (time >= 39) {
         perRow = 7;
         gap = 8;
-        if (D_800DE7A8 >= 8) {
+        if (g_survivorCount >= 8) {
             x = 7;
-            if (D_800DE7A8 >= 15) {
+            if (g_survivorCount >= 15) {
                 x = 8;
                 perRow = 8;
                 gap = 7;
             }
         } else {
-            x = D_800DE7A8;
+            x = g_survivorCount;
         }
         picture = (Picture *)D_800E0600[4].id;
         x = 160 + ((x * PICTURE_WIDTH(picture) + (x - 1) * gap) >> 1) + gap;
         y = 98;
         total = 0;
-        for (i = 0; i < D_800DE7A8; i++) {
+        for (i = 0; i < g_survivorCount; i++) {
             if (i == perRow) {
-                x = D_800DE7A8 - i;
+                x = g_survivorCount - i;
                 x = 160 + ((x * PICTURE_WIDTH(picture) + (x - 1) * gap) >> 1) + gap;
                 y += PICTURE_HEIGHT(picture) + 8;
             }
-            character = D_800E07BC[i];
+            character = g_survivorCharacters[i];
             if (time < i * 15 + 39) {
                 break;
             }
@@ -582,48 +585,48 @@ s8 func_80062320(s32 side, SelectState *state)
                 DrawImage(POSITION(x, y), 0, (s32)picture, 0);
                 break;
             }
-            total += D_800E07CC[i];
+            total += g_survivorCosts[i];
             DrawImage(POSITION(x, y), 0, (s32)picture, 0);
         }
-        if (time >= 54 && time < D_800DE7A8 * 15 + 54) {
-            sprintf(text, "%04d/%04d", total, D_800DE7AC);
-            if (time > D_800DE7A8 * 15 + 39) {
+        if (time >= 54 && time < g_survivorCount * 15 + 54) {
+            sprintf(text, "%04d/%04d", total, g_winnerTotalCost);
+            if (time > g_survivorCount * 15 + 39) {
                 s32 since = time - 39;
 
-                x = 128 - ((since - D_800DE7A8 * 15) << 7) / 15;
+                x = 128 - ((since - g_survivorCount * 15) << 7) / 15;
                 g_drawColor = GREY(x);
             }
-            func_80037384(XY(160, 192), (s32)text, 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 192), (s32)text, 9, (s32)g_fontSheets);
             g_drawColor = 0;
         }
-        if (time >= D_800DE7A8 * 15 + 39) {
-            if (time < D_800DE7A8 * 15 + 54) {
+        if (time >= g_survivorCount * 15 + 39) {
+            if (time < g_survivorCount * 15 + 54) {
                 s32 since = time - 39;
 
-                x = (since - D_800DE7A8 * 15) * 320 / 15 - 160;
+                x = (since - g_survivorCount * 15) * 320 / 15 - 160;
                 sprintf(text, D_800DDD84);
-                func_80037384(POSITION(x, 192), (s32)text, 9, (s32)g_fontSheets);
-            } else if (time < D_800DE7A8 * 15 + 99) {
-                y = (total * 100 + D_800DE7AC - 1) / D_800DE7AC;
+                DrawShadowedText(POSITION(x, 192), (s32)text, 9, (s32)g_fontSheets);
+            } else if (time < g_survivorCount * 15 + 99) {
+                y = (total * 100 + g_winnerTotalCost - 1) / g_winnerTotalCost;
                 if (y <= 0) {
                     y = 1;
-                } else if (y == 100 && D_800DE7B0 != y) {
+                } else if (y == 100 && g_survivorPercent != y) {
                     y = 99;
                 }
-                if (time > D_800DE7A8 * 15 + 84) {
+                if (time > g_survivorCount * 15 + 84) {
                     s32 since = time - 84;
 
-                    x = 128 - ((since - D_800DE7A8 * 15) << 7) / 15;
+                    x = 128 - ((since - g_survivorCount * 15) << 7) / 15;
                     g_drawColor = GREY(x);
                 } else {
-                    y = y * (time - D_800DE7A8 * 15 - 54) / 30;
+                    y = y * (time - g_survivorCount * 15 - 54) / 30;
                 }
                 sprintf(text, D_800DDD8C, y);
-                func_80037384(XY(160, 192), (s32)text, 9, (s32)g_fontSheets);
+                DrawShadowedText(XY(160, 192), (s32)text, 9, (s32)g_fontSheets);
                 g_drawColor = 0;
             }
         }
-        if (time > D_800DE7A8 * 15 + 84) {
+        if (time > g_survivorCount * 15 + 84) {
             struct {
                 s32 part; /* up to this one */
                 char *name;
@@ -643,28 +646,28 @@ s8 func_80062320(s32 side, SelectState *state)
             };
 
             x = 160;
-            if (time < D_800DE7A8 * 15 + 99) {
+            if (time < g_survivorCount * 15 + 99) {
                 s32 since = time - 84;
 
-                x = (since - D_800DE7A8 * 15) * 320 / 15 - 160;
+                x = (since - g_survivorCount * 15) * 320 / 15 - 160;
             } else {
-                y = func_8005EA70(&D_800DE7B4);
+                y = StepPingPong(&g_rankPulse);
                 g_drawColor = GREY(y);
             }
             for (y = 0; y < sizeof(ranks) / sizeof(ranks[0]); y++) {
-                if (ranks[y].part >= D_800DE7B0) {
+                if (ranks[y].part >= g_survivorPercent) {
                     break;
                 }
             }
             sprintf(text, "%s VICTORY", ranks[y].name);
-            func_80037384(POSITION(x, 192), (s32)text, 9, (s32)g_fontSheets);
+            DrawShadowedText(POSITION(x, 192), (s32)text, 9, (s32)g_fontSheets);
             g_drawColor = 0;
         }
     }
     state->unk02 += state->unk04;
-    if (state->unk02 >= D_800DE7A8 * 15 + 99) {
-        func_8003814C(120);
-        state->unk02 = D_800DE7A8 * 15 + 99;
+    if (state->unk02 >= g_survivorCount * 15 + 99) {
+        DrawContinuePrompt(120);
+        state->unk02 = g_survivorCount * 15 + 99;
         if ((NEWLY_HELD(0) & PAD_CROSS) || (NEWLY_HELD(1) & PAD_CROSS)) {
             state->unk02 = 0;
             return 1;
@@ -681,16 +684,16 @@ s8 func_80062320(s32 side, SelectState *state)
 #define NONE_LEFT(player) (D_800E06FC[player].flags == 0)
 #define IS_OUT(player, entry) (((D_800E06FC[player].flags >> (entry)) ^ 1) & 1)
 
-/* The same as func_8006085C. */
+/* The same as GetRememberedChoice. */
 static __inline__ void GetLastChoice(s32 *side, s32 *entry)
 {
-    *side = D_800DE7A0;
-    *entry = D_800DE7A4;
+    *side = g_lastChoiceSide;
+    *entry = g_lastChoiceEntry;
 }
 
 /* What follows a fight, one frame at a time: the next choice of characters or the final result.
  * True when all is over. */
-s8 func_80062C0C(void)
+s8 UpdateFightAftermath(void)
 {
     s32 side;
     s32 entry;
@@ -698,7 +701,7 @@ s8 func_80062C0C(void)
     WarriorData *data;
 
     if (g_flags & 2) {
-        return func_80079F08(D_800DE7A0);
+        return func_80079F08(g_lastChoiceSide);
     }
     if (g_flags & 0x40000) {
         Object *object;
@@ -778,46 +781,46 @@ s8 func_80062C0C(void)
             if (lastSide != -1 && IS_OUT(lastSide, lastEntry)) {
                 lastSide = -1;
             }
-            D_800DE7AC = 0;
-            D_800DE7A8 = 0;
+            g_winnerTotalCost = 0;
+            g_survivorCount = 0;
             left = 0;
             for (i = 0, character = state->characters; i < state->count; i++, character++) {
                 cost = D_800DE8EC[*character].unk3E;
-                D_800DE7AC += cost;
+                g_winnerTotalCost += cost;
                 if (!IS_OUT(side, i) &&
                     (i != D_800E06FC[side].current || data->health > 0)) {
                     if (side == lastSide && i == lastEntry) {
                         cost = (cost * data->health + data->maxHealth - 1) / data->maxHealth;
                     }
-                    D_800E07BC[D_800DE7A8] = *character;
+                    g_survivorCharacters[g_survivorCount] = *character;
                     left += cost;
-                    D_800E07CC[D_800DE7A8] = cost;
-                    D_800DE7A8++;
+                    g_survivorCosts[g_survivorCount] = cost;
+                    g_survivorCount++;
                 }
             }
-            if (left == D_800DE7AC) {
-                D_800DE7B0 = 100;
+            if (left == g_winnerTotalCost) {
+                g_survivorPercent = 100;
             } else {
-                D_800DE7B0 = left * 100 / D_800DE7AC;
-                if (D_800DE7B0 <= 0) {
-                    D_800DE7B0 = 1;
-                } else if (D_800DE7B0 >= 100) {
-                    D_800DE7B0 = 99;
+                g_survivorPercent = left * 100 / g_winnerTotalCost;
+                if (g_survivorPercent <= 0) {
+                    g_survivorPercent = 1;
+                } else if (g_survivorPercent >= 100) {
+                    g_survivorPercent = 99;
                 }
             }
             state->unk04 = 1;
-            func_8005E9FC(&D_800DE7B4, 7, 0x30003, 0xFF007F);
+            InitPingPong(&g_rankPulse, 7, 0x30003, 0xFF007F);
         }
-        if (func_80062320(side, state)) {
+        if (UpdateSurvivorsScreen(side, state)) {
             g_flags2 |= 0x100000;
             return 1;
         }
         return 0;
     }
-    func_80037384(XY(160, 120), (s32)"Tie Match", 1, (s32)g_fontSheets);
+    DrawShadowedText(XY(160, 120), (s32)"Tie Match", 1, (s32)g_fontSheets);
     state = D_800E06FC;
     if (++state->unk02 >= 90) {
-        func_8003814C(120);
+        DrawContinuePrompt(120);
         state->unk02 = 90;
         if ((NEWLY_HELD(0) & PAD_CROSS) || (NEWLY_HELD(1) & PAD_CROSS)) {
             state->unk02 = 0;
@@ -831,7 +834,7 @@ s8 func_80062C0C(void)
 /* Nothing uses this text. It must have been in code that the compiler left out. */
 const char D_80018CA4[] = "Hold X to jump";
 
-void func_800632F4(s32 player, s8 *list, s32 *values)
+void SetSelectableCharacters(s32 player, s8 *list, s32 *values)
 {
     SelectState *state = &D_800E06FC[player];
     s32 first;
@@ -840,7 +843,7 @@ void func_800632F4(s32 player, s8 *list, s32 *values)
 
     state->unk07 = 0;
     state->current = 0;
-    D_800DE7A0 = -1;
+    g_lastChoiceSide = -1;
     state->unk02 = 0;
     state->values = NULL;
     if (list == SELECT_ALL) {

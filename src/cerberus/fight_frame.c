@@ -3,12 +3,12 @@
 #include "u_800539F8.h"
 #include "u_800634F0.h"
 #include "u_8005A098.h"
-#include "u_8005DFAC.h"
+#include "fight_frame.h"
 
-s8 D_800DDD34;
+s8 g_choiceLoopVoice;
 
 /* One frame of a fight. */
-void func_8005DFAC(void)
+void UpdateFightFrame(void)
 {
     SelectPanel info;
     s32 side;
@@ -16,7 +16,7 @@ void func_8005DFAC(void)
 
     if ((g_flags & 0x202) == 2) {
         func_8006D6F8();
-        func_80081C60();
+        UpdateMessageBox();
         return;
     }
     if (!(g_flags & 0x8200) && g_levelId < 200) {
@@ -27,7 +27,7 @@ void func_8005DFAC(void)
             }
         }
         if (g_flags & 0x8000000) {
-            func_80037384(XY(300, 210), D_800DDD38, 10, g_fontSheets);
+            DrawShadowedText(XY(300, 210), g_demoText, 10, g_fontSheets);
         }
     }
     func_8009D7E8();
@@ -43,14 +43,14 @@ void func_8005DFAC(void)
         }
         if (!(g_flags & 0x8000000)) {
             if (g_flags & 0x200) {
-                if (func_80062C0C()) {
+                if (UpdateFightAftermath()) {
                     g_flags &= ~0x200;
                 }
             } else {
-                if (D_800DDD34 == -1) {
-                    D_800DDD34 = StartBankSfx(D_800DE950, 2, -1, -1);
+                if (g_choiceLoopVoice == -1) {
+                    g_choiceLoopVoice = StartBankSfx(D_800DE950, 2, -1, -1);
                 }
-                if (func_800616A0(1)) {
+                if (UpdateCharacterSelect(1)) {
                     g_flags |= 0x1000000;
                 }
             }
@@ -64,10 +64,10 @@ void func_8005DFAC(void)
                 }
             }
         }
-        if (!(g_flags & 0x1000000) && D_800DDD34 != -1) {
-            StopSfx(D_800DE950, 2, D_800DDD34);
-            D_800DDD34 = -1;
+        if (!(g_flags & 0x1000000) && g_choiceLoopVoice != -1) {
+            StopSfx(D_800DE950, 2, g_choiceLoopVoice);
+            g_choiceLoopVoice = -1;
         }
-        func_800616A0(0);
+        UpdateCharacterSelect(0);
     }
 }

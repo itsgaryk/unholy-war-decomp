@@ -2,7 +2,7 @@
 #include "settings.h"
 #include "gte.h"
 #include "u_8002F7F4.h"
-#include "u_80037384.h"
+#include "ui_common.h"
 #include "u_8003A648.h"
 #include "u_800539F8.h"
 #include "u_8005CCB0.h"
@@ -10,7 +10,7 @@
 #include "u_8006CA3C.h"
 #include "u_80071BFC.h"
 #include "u_80079138.h"
-#include "u_800821EC.h"
+#include "message_box.h"
 #include "u_80082498.h"
 #include "u_8009D838.h"
 #include "u_800A8698.h"
@@ -35,17 +35,17 @@ void func_8006CA3C(s32 side, Team *team)
     }
     func_8006409C(&panel, D_8011BEE4[0], 70, 136);
     sprintf(text, "Player %d  -  Summon Warrior", side + 1);
-    func_80037384(XY(160, 20), (s32)text, 9, (s32)g_fontSheets);
+    DrawShadowedText(XY(160, 20), (s32)text, 9, (s32)g_fontSheets);
     sprintf(text, "You have %d AUR", team->unk04);
-    func_80037384(XY(160, 30), (s32)text, 9, (s32)g_fontSheets);
+    DrawShadowedText(XY(160, 30), (s32)text, 9, (s32)g_fontSheets);
     if (!((team->characters >> panel.portrait) & 1)) {
-        func_80037384(XY(160, 80), (s32) "UNAVAILABLE", 9, (s32)g_fontSheets);
+        DrawShadowedText(XY(160, 80), (s32) "UNAVAILABLE", 9, (s32)g_fontSheets);
         g_drawColor = 0x80404040;
     }
     sprintf(text, "Cost: %d", D_800DE8EC[panel.portrait].unk3E);
-    func_80037384(XY(160, 186), (s32)text, 9, (s32)g_fontSheets);
+    DrawShadowedText(XY(160, 186), (s32)text, 9, (s32)g_fontSheets);
     g_drawColor = 0;
-    func_80037AD8(16);
+    DrawSelectPrompt(16);
 }
 
 /* A place at a distance from where a view looks from, a little above the middle of it. */
@@ -119,7 +119,7 @@ void func_8006CC2C(s32 side, Team *team)
                 QueueBankSfx(D_800DE9B0, 17);
                 current = -1;
                 D_8011BE5C.state = TURN_PLACE;
-                func_80078F34();
+                ClearGroundCellMarks();
                 func_80079224(&D_8011CFEC[D_800DE9C4++], D_8011C1C8.state.side);
                 for (i = 0; i < 6; i++) {
                     MapPos pos;
@@ -130,7 +130,7 @@ void func_8006CC2C(s32 side, Team *team)
                         D_8011CFEC[D_800DE9C4++] = pos;
                     }
                 }
-                func_80078CD4();
+                MarkGroundCells();
             } else {
                 func_80082498(0x8000000B);
             }
@@ -240,13 +240,13 @@ void func_8006D530(void)
     while ((end = strchr(text, '\n')) != NULL) {
         if (text != end) {
             *end = '\0';
-            func_80037384(XY(160, y), (s32)text, 1, (s32)D_8011BF48);
+            DrawShadowedText(XY(160, y), (s32)text, 1, (s32)D_8011BF48);
             *end = '\n';
         }
         y += 9;
         text = end + 1;
     }
-    func_80037384(XY(160, y), (s32)text, 1, (s32)D_8011BF48);
+    DrawShadowedText(XY(160, y), (s32)text, 1, (s32)D_8011BF48);
     g_drawColor = 0;
 }
 
@@ -271,7 +271,7 @@ void func_8006D530(void)
 #define DRAW_BUTTON(x, icon, picture)                                         \
     {                                                                         \
         func_8004045C((u8 *)&g_fontSheets[icon], 0, &(picture));                \
-        func_800374C0(POSITION(x, 213), 0, (s32)(picture), 0);                \
+        DrawShadowedImage(POSITION(x, 213), 0, (s32)(picture), 0);                \
     }
 
 /* The match needs the loop that runs once. */
@@ -303,30 +303,31 @@ void func_8006D6F8(void)
             TextSize size;
 
             func_80038EB0(0x800, 0x800);
-            sprintf(text, "Scenario %d: %s", func_8003C768() - 199, func_80038504(func_8003C768()));
-            func_80037384(XY(160, 40), (s32)text, 9, (s32)g_fontSheets);
+            sprintf(text, "Scenario %d: %s", func_8003C768() - 199, FindText(func_8003C768()));
+            DrawShadowedText(XY(160, 40), (s32)text, 9, (s32)g_fontSheets);
             func_8009D7E8();
             if (g_settings.unk03 != 0) {
                 func_8006D530();
             }
-            func_80060A04(g_settings.unk03, names);
+            GetOpponentNames(g_settings.unk03, names);
             sprintf(text, "%s (%s) goes first", names[D_8011C1C8.state.side],
-                    func_800609E8(D_8011C1C8.state.side));
+                    GetSideName(D_8011C1C8.state.side));
             func_800371D0(text, &size, (u8 *)g_fontSheets);
             size.width = 160 - (size.width >> 1);
             sprintf(text, D_800DDDC8, names[D_8011C1C8.state.side]);
-            size.width = func_80037384(POSITION(size.width, 190), (s32)text, 8, (s32)g_fontSheets);
+            size.width =
+                DrawShadowedText(POSITION(size.width, 190), (s32)text, 8, (s32)g_fontSheets);
             if (D_8011C1C8.state.side == 0) {
                 g_drawColor = 0x80803C3C;
             } else {
                 g_drawColor = 0x803C3C80;
             }
-            size.width = func_80037384(POSITION(size.width, 190),
-                                       func_800609E8(D_8011C1C8.state.side), 8, (s32)g_fontSheets);
+            size.width = DrawShadowedText(POSITION(size.width, 190),
+                                       GetSideName(D_8011C1C8.state.side), 8, (s32)g_fontSheets);
             g_drawColor = 0;
             sprintf(text, ") goes first");
-            func_80037384(POSITION(size.width, 190), (s32)text, 8, (s32)g_fontSheets);
-            func_8003814C(120);
+            DrawShadowedText(POSITION(size.width, 190), (s32)text, 8, (s32)g_fontSheets);
+            DrawContinuePrompt(120);
         }
     } else {
         char number[12];
@@ -336,16 +337,16 @@ void func_8006D6F8(void)
 
         if (IS_MAP_FREE()) {
             sprintf(number, D_800DDDD0, ((D_8011C1C8.state.unk02 - 1) >> 1) + 1);
-            func_80037384(XY(160, 26), (s32)number, 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 26), (s32)number, 9, (s32)g_fontSheets);
             if (D_8011C1C8.state.side == 0) {
                 g_drawColor = 0x80A04B4B;
             } else {
                 g_drawColor = 0x804B4BA0;
             }
-            func_80037384(XY(160, 36), func_800609E8(D_8011C1C8.state.side), 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 36), GetSideName(D_8011C1C8.state.side), 9, (s32)g_fontSheets);
             g_drawColor = 0;
             sprintf(number, D_800DDDC0, team->unk04);
-            func_80037384(XY(160, 46), (s32)number, 9, (s32)g_fontSheets);
+            DrawShadowedText(XY(160, 46), (s32)number, 9, (s32)g_fontSheets);
         }
         func_8006BC14();
         func_8009D7E8();
@@ -365,7 +366,7 @@ void func_8006D6F8(void)
                 terrain = -1;
             }
             if ((u32)terrain < 14) {
-                name = func_80038504(terrain);
+                name = FindText(terrain);
             } else if (terrain == 14) {
                 name = (s32)D_800DDDD8;
             } else {
@@ -376,7 +377,7 @@ void func_8006D6F8(void)
                 DrawImage(XY(10, 168), 0, (s32)picture, 0);
                 func_8004045C((u8 *)&D_8011CC6C[terrain + 8], 0, &picture);
                 DrawImage(XY(16, 175), 0, (s32)picture, 0);
-                func_80037384(XY(16, 201), name, 8, (s32)g_fontSheets);
+                DrawShadowedText(XY(16, 201), name, 8, (s32)g_fontSheets);
             }
         }
         hint = hints;
@@ -395,7 +396,7 @@ void func_8006D6F8(void)
             }
             ADD_HINT_TEXT(hint, 3, 1, texts[0]);
             if (texts[1] != NULL) {
-                func_80037384(XY(304, 200), (s32)texts[1], 10, (s32)g_fontSheets);
+                DrawShadowedText(XY(304, 200), (s32)texts[1], 10, (s32)g_fontSheets);
             }
             break;
         }
@@ -479,11 +480,11 @@ void func_8006D6F8(void)
         if ((g_flags & (4 << D_8011C1C8.state.side)) || D_8011BE5C.unk03 != 0 ||
             (g_flags & 0xC00000) || D_8011C1C8.state.highlight == 0) {
             if (D_8011C1C8.state.highlight == 0) {
-                D_800DE955 = 0;
+                g_hudFlashFrames = 0;
             }
             confirm = 0;
         }
-        func_8006C520(confirm);
+        DrawMarkedPiecesHud(confirm);
         if (func_80082598() || D_8011BE5C.unk07 != 0 || hint == hints) {
             return;
         }
@@ -498,20 +499,20 @@ void func_8006D6F8(void)
                 DRAW_BUTTON(x, hint->icon, icon);
                 x += PICTURE_WIDTH(icon) + 2;
             }
-            x = func_80037384(POSITION(x, 215), (s32)hint->text, hint->enabled ? 8 : 4,
+            x = DrawShadowedText(POSITION(x, 215), (s32)hint->text, hint->enabled ? 8 : 4,
                               (s32)g_fontSheets) + 2;
             hint++;
         } while (hint->icon != END_OF_HINTS);
         do { /* runs once, as in SHOW_CANCEL */
             if (canCancel) {
                 DRAW_BUTTON(x, 5, icon);
-                func_80037384(POSITION(x + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE3C, 8,
+                DrawShadowedText(POSITION(x + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE3C, 8,
                               (s32)g_fontSheets);
             }
         } while (0);
         if (!(g_flags & 0x6000) && !func_800311E8() && D_8011BE5C.state != TURN_ASK_END) {
             DRAW_BUTTON(260, 4, icon);
-            func_80037384(POSITION(260 + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE44, 8,
+            DrawShadowedText(POSITION(260 + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE44, 8,
                           (s32)g_fontSheets);
         }
     }
@@ -525,13 +526,13 @@ void func_8006E454(void)
             if (D_8011BE5C.unk01 == 0) {
                 if (D_8011BE5C.unk03 != -2) {
                     QueueBankSfx(D_800DE9B0, 13);
-                    func_80078CD4();
+                    MarkGroundCells();
                 }
             } else if (D_8011BE5C.unk01 == 2) {
                 QueueBankSfx(D_800DE9B0, 7);
-                func_80078F34();
+                ClearGroundCellMarks();
                 func_8007E9D8(1);
-                func_80078CD4();
+                MarkGroundCells();
             }
         }
     } else {
@@ -551,7 +552,7 @@ void func_8006E454(void)
                 object->flags &= ~0x400;
                 if (D_8011BE5C.unk07 == 0) {
                     QueueBankSfx(D_800DE9B0, 13);
-                    func_80078CD4();
+                    MarkGroundCells();
                 }
             }
         } else if (D_8011BE5C.unk01 == 2) {
@@ -560,9 +561,9 @@ void func_8006E454(void)
             D_8011BE5C.unk01 = -1;
             if (D_8011BE5C.unk07 == 0) {
                 QueueBankSfx(D_800DE9B0, 7);
-                func_80078F34();
+                ClearGroundCellMarks();
                 func_8007E9D8(1);
-                func_80078CD4();
+                MarkGroundCells();
             }
         }
         D_8011BE5C.unk07 = 0;
@@ -615,7 +616,7 @@ void func_8006E6A0(void)
     } else if (!SAME_CELL(&from, &to)) {
         QueueBankSfx(D_800DE9B0, 14);
         QueueBankSfx(D_800DE9B0, 12);
-        D_800DE955 = 7;
+        g_hudFlashFrames = 7;
         ChangeCount(&D_8011C1C8.state.highlight, -1);
         D_8011C1C8.state.first |= 1 << index;
     }

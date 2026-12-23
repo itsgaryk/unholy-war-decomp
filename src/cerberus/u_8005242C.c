@@ -9,7 +9,7 @@
 #include "gte.h"
 #include "u_8005CCB0.h"
 #include "u_800539F8.h"
-#include "u_8006082C.h"
+#include "character_select.h"
 #include "settings.h"
 #include "u_8002F7F4.h"
 #include "u_8009CAB8.h"
@@ -810,7 +810,7 @@ void func_800541D4(Object *object)
     }
     if (data->unk3F8 != 3) {
         data->unk3F8 = 3;
-        func_800607D8(data->side->side);
+        RemoveChosenCharacter(data->side->side);
         object->timer = 15;
         return;
     }
@@ -820,9 +820,9 @@ void func_800541D4(Object *object)
         return;
     }
     if (enemy == NULL || enemy->unk3F8 == data->unk3F8 || enemy->unk3F8 == 8) {
-        if (func_80060784(data->side->side)) {
+        if (HasNoneLeft(data->side->side)) {
             g_flags |= 0x200;
-        } else if (!func_80060784(1 - data->side->side)) {
+        } else if (!HasNoneLeft(1 - data->side->side)) {
             FadeOutMusic();
             if (func_80038850()) {
                 g_flags |= 0x200 | (0x400 << data->side->side);
@@ -945,7 +945,7 @@ s8 func_8005463C(Object *object)
         }
         view.unk00 = view.heading = -1;
         view.unk04 = eye->unk54.half[0];
-        view.screen = func_8005F054(g_cameras, eye->unk54.half[1]);
+        view.screen = GetScreenDistanceForAngle(g_cameras, eye->unk54.half[1]);
         view.from = eye->position;
         view.to = target->position;
         func_80031220(&view, -frames);
@@ -1007,7 +1007,7 @@ void func_80054C14(Object *object, WarriorData *data)
         data->unk3F8 = 6;
         data->unk3FA = 0;
         object->flags |= 0x8000;
-        if (func_80038850() || func_80060784(1 - data->side->side)) {
+        if (func_80038850() || HasNoneLeft(1 - data->side->side)) {
             func_80054B58(object);
         } else {
             for (i = 0; i < 20; i++) {
@@ -1023,7 +1023,7 @@ void func_80054C14(Object *object, WarriorData *data)
         func_80031210(-1);
         data->unk3F8 = 8;
         g_flags = (g_flags | 0x2000) & ~0x10;
-        func_8006082C(data->side->side);
+        RememberLastChoice(data->side->side);
     }
 }
 

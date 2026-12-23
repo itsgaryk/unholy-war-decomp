@@ -21,7 +21,7 @@ original before it is used there.
 |---|---|---|---|---|
 | `ShadeViewport` (0x80098D98) | `u_80098270` | Adds a darkened rectangle over the text window | 2 of 46 words | One register: a product lands in `$t0`, not `$v0`. The same macro is exact elsewhere. `xref` finds no caller. Well over 100 variants. |
 | `BuildSheets` (0x80040028) | `u_80040028` | Finds a sheet's pictures in the image bank | 12 of 109 | A count is added without the original's branch, and three registers are rotated. Well over 100 variants. |
-| `func_8008B5E4` (0x8008B5E4) | `u_8008ACB0` | Moves the cursor in a two-row menu | 4 of 138 | `next` is in `$v1`, not `$a0`. About 150 variants and 18,000 random changes. |
+| `MoveMapCursor` (0x8008B5E4) | `menu_control` | Moves the cursor in a two-row menu | 4 of 138 | `next` is in `$v1`, not `$a0`. About 150 variants and 18,000 random changes. |
 
 ## Strategy mode
 
