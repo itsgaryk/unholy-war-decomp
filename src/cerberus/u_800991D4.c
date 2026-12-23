@@ -105,19 +105,22 @@ void func_8009978C(u32 *pixels)
     DrawSync(0);
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_80099834);
-#else
-/* What is left: the original loads its packet pointer before the constants and leaves the load slot
- * empty, unlike cc1; probably assembly macros in the original. */
+/* The first word of a drawing packet: the packet after it and the number of words in this one. */
+#define PACKET_TAG(next, words) (((u32)(next) & 0xFFFFFF) | ((words) << 24))
+
+/* A packet that sets the drawing mode. */
+#define SET_DRAW_MODE(packet, next, mode)       \
+    do {                                        \
+        (packet)[0] = PACKET_TAG(next, 1);      \
+        (packet)[1] = 0xE1000000 | (mode);      \
+    } while (0)
+
 /* Copies the shown picture into the buffer being drawn, darkened by how far level is below 1.0. */
 void func_80099834(s32 level)
 {
     RECT rect;
     u32 *mode;
     u32 *tile;
-    s32 shade;
-    u8 gray;
 
     rect.x = 0;
     rect.y = D_800E0B28[D_800DE84C].draw.clip.y;
@@ -125,15 +128,13 @@ void func_80099834(s32 level)
     rect.h = 240;
     MoveImage(&rect, 0, D_800E0B28[1 - D_800DE84C].draw.clip.y);
     if (level != 0x1000) {
-        shade = ((0x1000 - level) * 255) >> 12;
-        gray = shade;
-        shade |= (gray << 16) | (gray << 8);
+        level = ((0x1000 - level) * 255) >> 12;
+        level |= ((level & 0xFF) << 16) | ((level & 0xFF) << 8);
         mode = (u32 *)SCRATCHPAD->nextPrim;
         tile = mode + 2;
-        mode[0] = ((u32)tile & 0xFFFFFF) | 0x01000000;
-        mode[1] = 0xE1000040;
+        SET_DRAW_MODE(mode, tile, 0x40);
         tile[0] = 0x03000000;
-        tile[1] = shade | 0x62000000;
+        tile[1] = level | 0x62000000;
         tile[2] = 0;
         tile[3] = 0x00F00140;
         D_800DE860 = mode;
@@ -141,7 +142,6 @@ void func_80099834(s32 level)
         SCRATCHPAD->nextPrim = tile + 4;
     }
 }
-#endif
 
 /* Adds a filled rectangle to the list being drawn. */
 void func_80099994(s32 position, s32 size, s32 color)
@@ -158,25 +158,29 @@ void func_80099994(s32 position, s32 size, s32 color)
     SCRATCHPAD->nextPrim = (u8 *)(packet + 4);
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_800999E0);
-#else
-/* What is left: the original loads its packet pointer before the constants and leaves the load slot
- * empty, unlike cc1; probably assembly macros in the original. */
+/* All but the first word of a packet that draws a filled rectangle. */
+#define SET_RECT_BODY(packet, color, position, size) \
+    do {                                             \
+        (packet)[1] = (color);                       \
+        (packet)[2] = (position);                    \
+        (packet)[3] = (size);                        \
+    } while (0)
+
 /* Adds a half-transparent rectangle, after its drawing mode, to the list being built. */
 void func_800999E0(s32 position, s32 size, s32 color)
 {
     u32 *mode = (u32 *)SCRATCHPAD->nextPrim;
     u32 *rect = mode + 2;
+    u32 *last;
+    u32 tag;
 
-    mode[0] = ((u32)rect & 0xFFFFFF) | 0x01000000;
-    mode[1] = 0xE1000040;
-    rect[0] = 0x03000000;
-    rect[1] = color | 0x62000000;
-    rect[2] = position;
-    rect[3] = size;
-    if (D_800DE864 != NULL) {
-        *D_800DE864 &= 0xFF000000;
+    SET_DRAW_MODE(mode, rect, 0x40);
+    tag = 0x03000000;
+    SET_RECT_BODY(rect, color | 0x62000000, position, size);
+    last = D_800DE864;
+    rect[0] = tag;
+    if (last != NULL) {
+        *last &= 0xFF000000;
         *D_800DE864 |= (u32)mode & 0xFFFFFF;
     } else {
         D_800DE860 = mode;
@@ -184,13 +188,7 @@ void func_800999E0(s32 position, s32 size, s32 color)
     D_800DE864 = rect;
     SCRATCHPAD->nextPrim = rect + 4;
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_80099A84);
-#else
-/* What is left: the original loads its packet pointer before the constants and leaves the load slot
- * empty, unlike cc1; probably assembly macros in the original. */
 /* Starts a list with a rectangle shaded from one colour at the top to another at the bottom. */
 void func_80099A84(u32 position, u32 size, u32 top, u32 bottom)
 {
@@ -198,11 +196,9 @@ void func_80099A84(u32 position, u32 size, u32 top, u32 bottom)
     u32 *last = first + 2;
     u32 *quad = first + 4;
 
-    first[0] = ((u32)quad & 0xFFFFFF) | 0x01000000;
-    first[1] = 0xE1000200;
-    last[0] = 0x01000000;
-    last[1] = 0xE1000000;
-    quad[0] = ((u32)last & 0xFFFFFF) | 0x08000000;
+    SET_DRAW_MODE(first, quad, 0x200);
+    SET_DRAW_MODE(last, 0, 0);
+    quad[0] = PACKET_TAG(last, 8);
     quad[1] = top | 0x38000000;
     quad[2] = position;
     quad[3] = top;
@@ -215,7 +211,6 @@ void func_80099A84(u32 position, u32 size, u32 top, u32 bottom)
     D_800DE864 = last;
     SCRATCHPAD->nextPrim = quad + 9;
 }
-#endif
 
 /* Run when drawing ends: has the finished buffer shown at the next frame and times it. */
 void func_80099B34(void)

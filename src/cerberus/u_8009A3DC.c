@@ -15,7 +15,7 @@ void func_8009A3DC(s32 header, s32 data, s32 channel, MusicHandle *music)
 
     if (header == 0) {
         sprintf(name, "\\TRACK%02d.XA;1", data);
-        if ((s8)func_8009CEE8(&file, name)) {
+        if (func_8009CEE8(&file, name)) {
             *(u8 *)&music->seq = channel;
             sector = CdPosToInt(&file.pos);
             music->start = sector;

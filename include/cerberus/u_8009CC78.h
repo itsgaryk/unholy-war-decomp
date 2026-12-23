@@ -12,7 +12,6 @@ typedef struct {
 
 #define PKG_ENTRIES 228
 
-
 extern s32 D_800DE880;
 extern s32 D_800DE884;
 extern void *D_800DE888;
@@ -24,7 +23,7 @@ void *func_8009CC78(s32 index, void *dest, s8 wait);
 s32 func_8009CDA0(void);
 s32 func_8009CEB8(s32 index);
 s32 func_8009CED0(s32 index);
-s32 func_8009CEE8(CdlFILE *file, char *name);
+s8 func_8009CEE8(CdlFILE *file, char *name);
 s32 func_8009CF4C(void);
 
 #endif

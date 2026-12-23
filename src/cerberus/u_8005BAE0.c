@@ -2,50 +2,37 @@
 #include "u_8005C068.h"
 #include "u_8005BAE0.h"
 
-s32 D_800DDCFC; /* random number seed */
+u32 D_800DDCFC; /* random number seed */
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005BAE0", func_8005BAE0);
-#else
-/* What is left: only the frame: the original reserves 8 bytes that nothing uses, as an unused local array would */
 /* Steps the random number generator: the "minimal standard" one, by Schrage's method. */
 s32 func_8005BAE0(void)
 {
     u32 quotient;
-    s32 next;
-    s32 modulus;
+    u32 next;
 
-    modulus = 0x7FFFFFFF;
-    quotient = (u32)D_800DDCFC / 127773;
+    quotient = D_800DDCFC / 127773;
     next = (D_800DDCFC - quotient * 127773) * 16807 - quotient * 2836;
     D_800DDCFC = next;
-    if (next < 0) {
-        next -= modulus;
+    if (next > 0x7FFFFFFF) {
+        next -= 0x7FFFFFFF;
+        D_800DDCFC = next;
     } else if (next == 0) {
         next = 1;
+        D_800DDCFC = next;
     }
-    return D_800DDCFC = next;
+    return next;
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005BAE0", func_8005BBA8);
-#else
-/* What is left: only the frame: the original reserves 8 bytes that nothing uses, as an unused local array would */
 /* Sets the random number seed and returns the old one. */
-s32 func_8005BBA8(s32 seed)
+u32 func_8005BBA8(u32 seed)
 {
-    s32 old;
+    u32 old;
     s32 steps;
-    s32 modulus;
 
     if (seed == 0) {
         seed = 1;
-    } else {
-        modulus = 0x7FFFFFFF;
-        if (seed < 0) {
-            seed -= modulus;
-        }
+    } else if (seed > 0x7FFFFFFF) {
+        seed -= 0x7FFFFFFF;
     }
     old = D_800DDCFC;
     D_800DDCFC = seed;
@@ -55,7 +42,6 @@ s32 func_8005BBA8(s32 seed)
     }
     return old;
 }
-#endif
 
 /* Sine. */
 /* Sine. */
@@ -179,18 +165,18 @@ s16 func_8005BED8(s32 value, s32 hypotenuse)
 }
 
 /* Starts a sample on a voice. A pan of 0 means the middle. */
-void func_8005BFA4(SfxSample *sample, u16 voice, s32 arg2, s32 arg3, s32 frequency, s32 level, s32 pan)
+void func_8005BFA4(SfxSample *sample, u16 voice, s32 arg2, s32 arg3, s32 frequency,
+                   s32 level, u16 pan)
 {
-    u16 side = pan;
     level >>= 4;
     if (frequency == 0) {
         frequency = sample->frequency;
     }
-    if (side--  == 0) {
-        side = 4;
+    if (pan-- == 0) {
+        pan = 4;
     }
     func_8009D278(voice, level);
-    func_8009D188(voice, side);
+    func_8009D188(voice, pan);
     func_8009D330(voice, frequency);
     func_8009D384(voice, sample, sample->unk6, arg2, arg3);
 }
