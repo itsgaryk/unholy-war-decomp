@@ -3,9 +3,18 @@
 
 #include "types.h"
 
+extern s32 D_800C9144[];
+extern s32 D_800C9150[];
+extern s32 D_800C9160;
+extern s32 D_800C9164;
+extern s32 D_800C9168[];
 extern s8 D_800DE7A0;
 extern s8 D_800DE7A4;
 
+void func_8006082C(s32 index);
 void func_8006085C(s32 *a, s32 *b);
+s32 func_80060874(s32 index);
+s32 func_800609E8(s32 index);
+void func_80060A04(s32 index, s32 *out);
 
 #endif
