@@ -32,7 +32,8 @@ for each pull request and runs `--self-test`, which needs no disc, on Linux and 
 
 **Where it stands (steps 1 to 3 done):** the title screen, the menus, the options, the story pages, the
 strategy map and Mayhem fights work with the keyboard and draw properly under Wine, with music and
-sound effects. There is no movie yet (the game goes on as if each had ended). Games are saved to `memcard1.mcd`, a memory card image next to the program.
+sound effects. The movies play with sound. Enter or Z skips the intro, and each of the two company logos
+after five seconds. Games are saved to `memcard1.mcd`, a memory card image next to the program.
 300,000 ticks (39 minutes) of demo fights ran without a stop. All of Sony's functions exist, and some do nothing yet. `--verbose` names each
 empty function that the game calls.
 
@@ -48,6 +49,7 @@ Things that every part has to know:
 - **Addresses** of variables come from the names in `config/cerberus/` and from `D_800DE93C`-like names. A
   variable that `src/` defines and that has neither is not at its original place; there is none now.
 - **Sizes** of the structs are checked by the compiler. After a struct changes, run `tools/port/struct_sizes.py`.
+- **Movies** take the first 110 seconds of a run. `--no-movies` leaves them out.
 - **Comparing runs**: with `--headless --fixed-clock --stop-after N` a run ends with a checksum of all
   memory. The same program gives the same one each time.
   Use `setarch -R`: path finding (`g_pathEdges`) and face cutting (`corners` in the scratchpad) leave addresses
@@ -112,7 +114,7 @@ The game code calls 121 library functions.
 | libspu | 24 voices, keys, volume, pitch, envelope, reverb setting, sample upload | `mixer.c`: decodes the samples, adds the reverb and mixes at 44.1 kHz |
 | libsnd | Sequenced music: open, play, pause, stop, volume, instrument bank | `sequencer.c`: plays the SEQ data through the mixer |
 | libcd | File search, `CdRead`, `TRACK*.XA` music with volume | `disc.c`: reads `.cue`/`.bin` or `.iso`; `xa.c`: decodes the music. An `.iso` has no usable XA music or video, so say so to the player. |
-| libpress, streaming | `PlayMovie` only | `movie.c` replaces the unit `movie`: reads the `.STR` file, decodes video and sound |
+| libpress, streaming | `PlayMovie` only | `movie.c` replaces `PlayMovie`: reads the `.STR` file and keeps time by the sound, which `xa.c` plays; `movie_decoder.c` makes the pictures |
 | Memory card library | `card_screens`, the 14 `MemCard…` functions | `card.c`: `memcard1.mcd` next to the program, a standard 128 KB card image in the layout that PlayStation emulators read |
 | libetc, libapi | Controllers, `VSync`, timer 2, events, critical sections | `platform.c`: window, input and time, through SDL |
 | libc, heap | `sprintf`, `strcpy`, `strchr`, `setjmp`, `malloc3` | The C library, except `malloc3`: a copy of the original's allocation order, inside the original heap area, so that addresses stay comparable |
@@ -264,7 +266,7 @@ Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty
 | 2e | **Drawing** | `port/draw_list.c`, `port/render*` | 1 |
 | 3 | **First picture**: title screen and menus, no sound | `port/main.c`, fixes | done |
 | 4a | **Sound**: mixer, sequencer, XA music | `port/mixer.*`, `port/sequencer.c`, `port/xa.c` | done |
-| 4b | **Movies** | `port/movie.c` | 2d, 2e |
+| 4b | **Movies** | `port/movie.c`, `port/movie_decoder.*` | done |
 | 4c | **Memory card** | `port/card.c` | 1 |
 | 4d | **Parked functions** checked | drafts in `src/` | 2a, 2b |
 | 5 | **Playable**: a fight, then a strategy match, in lockstep with the original | fixes everywhere, one owner per area | all |
@@ -303,5 +305,8 @@ The asset formats (M3 in the README) need no separate work first: the game's own
   original code of libgte, on 400,000 random inputs each. They ran in the interpreter with the coprocessor
   of an established emulator (Mednafen), which is not part of this repository. The division was also
   compared for every depth at 13 screen distances.
+- `movie_decoder.c` unpacked all 3,949 pictures of the six movies to the same codes as the original's
+  `DecDCTvlc` (`tools/port/compare_movie.py`). What the console's decoder chip made of them can't be run here:
+  14 pictures of the intro differ from FFmpeg's by 6 steps of 256 at most, 0.4 on average.
 - Two calls in the game leave out an argument, which the console's register still holds
   (`UpdateDyingWarrior`, `func_8005D2F0`). Both crashed the port and have a `PORT` version now.
