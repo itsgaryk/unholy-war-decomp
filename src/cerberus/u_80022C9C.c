@@ -72,30 +72,36 @@ s32 func_80024AB8(Object *object, Object *other, s32 targetSector)
     return 0;
 }
 
-/* The place of a corner of the ground of a sector. The loops keep the parts apart, which is needed
- * to match. */
+/* The place of a corner of the ground of a sector, in the ground. The inner loops keep the parts
+ * apart, which is needed to match. */
+#define GET_LOCAL_CORNER(to, sector, index)                                   \
+    do {                                                                      \
+        if (!((sector)->ground->flags & 0x12)) {                              \
+            (to).x = (sector)->ground->vertices[index].x << 5;                \
+            (to).y = (sector)->ground->vertices[index].y << 5;                \
+            (to).z = (sector)->ground->vertices[index].z << 5;                \
+        } else {                                                              \
+            do {                                                              \
+                gte_ReadRotMatrix(&saved);                                    \
+                gte_SetRotMatrix(&(sector)->ground->rotation);                \
+            } while (0);                                                      \
+            gte_ldv0(&(sector)->ground->vertices[index]);                     \
+            gte_rtv0();                                                       \
+            gte_stlvl(&(to));                                                 \
+            do {                                                              \
+                gte_SetRotMatrix(&saved);                                     \
+            } while (0);                                                      \
+            do {                                                              \
+                (to).x <<= 5;                                                 \
+                (to).y <<= 5;                                                 \
+                (to).z <<= 5;                                                 \
+            } while (0);                                                      \
+        }                                                                     \
+    } while (0)
+
+/* The same in the level. */
 #define GET_CORNER(to, sector, index)                                       \
-    do {                                                                    \
-        if (!((sector)->ground->flags & 0x12)) {                            \
-            (to).x = (sector)->ground->vertices[index].x << 5;              \
-            (to).y = (sector)->ground->vertices[index].y << 5;              \
-            (to).z = (sector)->ground->vertices[index].z << 5;              \
-        } else {                                                            \
-            do {                                                            \
-                gte_ReadRotMatrix(&saved);                                  \
-                gte_SetRotMatrix(&(sector)->ground->rotation);              \
-                gte_ldv0(&(sector)->ground->vertices[index]);               \
-                gte_rtv0();                                                 \
-                gte_stlvl(&(to));                                           \
-                gte_SetRotMatrix(&saved);                                   \
-            } while (0);                                                    \
-            do {                                                            \
-                (to).x <<= 5;                                               \
-                (to).y <<= 5;                                               \
-                (to).z <<= 5;                                               \
-            } while (0);                                                    \
-        }                                                                   \
-    } while (0);                                                            \
+    GET_LOCAL_CORNER(to, sector, index);                                    \
     (to).x += (sector)->ground->position.x;                                 \
     (to).y += (sector)->ground->position.y;                                 \
     (to).z += (sector)->ground->position.z
@@ -363,7 +369,211 @@ s32 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_8002669C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_80028B50);
+/* The place beside a corner or an object that a way has to go around, on the side of the way: at a
+ * right angle to it (delta), and as far away as the thing is large. */
+#define SET_DETOUR(center, size)                                              \
+    if (cross < 0) {                                                          \
+        detour.x = delta.z;                                                   \
+        detour.z = -delta.x;                                                  \
+    } else {                                                                  \
+        detour.x = -delta.z;                                                  \
+        detour.z = delta.x;                                                   \
+    }                                                                         \
+    detour.y = 0;                                                             \
+    VEC_SCALE(&detour, &detour, size, 12);                                    \
+    VEC_ADD(&detour, &detour, center)
+
+/* Makes the way (delta) one unit long, the first time that something is near to it. */
+#define NORMALIZE_WAY()                                                       \
+    if (!found) {                                                             \
+        found = 1;                                                            \
+        delta.y = 0;                                                          \
+        VEC_NORMALIZE(&delta);                                                \
+    }
+
+#define DOT_XZ(a, b) (FixedMul((a)->x, (b)->x, 12) + FixedMul((a)->z, (b)->z, 12))
+
+/* Goes around one end of a passage, if that is closer to the way than what was found before. */
+#define AVOID_CORNER(index, bits)                                             \
+    if (((bits) & 1) || (answer < 6 && ((bits) & 2) &&                        \
+                         (steps->sector != sector || !(steps->flags & 0x60)))) { \
+        do { /* needed to match */                                            \
+            GET_LOCAL_CORNER(corner, start, index);                           \
+        } while (0);                                                          \
+        VEC_SUB_PLAIN(&corner, &corner, &place);                              \
+        if (DOT_XZ(&corner, &delta) > 0) {                                    \
+            near = SQUARE_XZ(&corner);                                        \
+            if (near < nearest) {                                             \
+                NORMALIZE_WAY()                                               \
+                cross = CROSS_XZ(&corner, &delta);                            \
+                size = (bits) & 1 ? radius : 0x2000;                          \
+                if ((u32)(cross + size) <= size * 2) {                        \
+                    nearest = near;                                           \
+                    SET_DETOUR(&corner, size);                                \
+                }                                                             \
+            }                                                                 \
+        }                                                                     \
+    }
+
+/* The step after the first one, or the one behind it if those two are the ends of a jump. */
+#define STEP_AFTER(steps)                                                     \
+    (((steps)[1].flags & 0x60) && (((steps)[1].flags ^ (steps)[2].flags) & 0x60) == 0x60 \
+         ? &(steps)[2] : &(steps)[1])
+
+/* Makes the first step of a way go around what stands in it: the corners of the sector's passages
+ * and other objects. */
+void func_80028B50(Object *object, PathStep *steps, s32 sector, s32 answer)
+{
+    Vec3 delta;
+    Vec3 corner; /* and other places that are compared with the way */
+    Vec3 detour;
+    Vec3 place;
+    RotMatrix saved;
+    u32 distance;
+    u32 nearest;
+    s8 found;
+    s32 radius;
+    u32 near;
+    s32 size;
+    s32 cross; /* first how far the way is ahead of the object */
+    s32 dot;
+    s32 ahead;
+    s32 mask;
+    Sector *start;
+    Passage *passage;
+    Object *other;
+
+    VEC_SUB_PLAIN(&delta, &steps->position, &object->position);
+    if (delta.y < -0xF000 && (object->flags & 0x20) && object->unkC8 != NULL &&
+        object->position.y - object->unkC8->position.y > 0xF000) {
+        return;
+    }
+    distance = SQUARE_XZ(&delta);
+    found = 0;
+    radius = (object->unk7A * 89) >> 2;
+    if (radius > 0x6800) {
+        radius = 0x6800;
+    }
+    start = &D_800DE988->level->sectors[sector];
+    VEC_SUB_PLAIN(&place, &object->position, &start->ground->position);
+    cross = VEC_DOT_SV(&delta, &object->unk98);
+    if (cross < 0 && (u32)FixedMul(cross, cross, 12) >= (u32)FixedMul(0x7FF, distance, 12)) {
+        radius = object->unk7A << 5;
+    }
+    nearest = distance;
+    passage = start->passages + start->passageCount;
+    do {
+        passage--;
+        AVOID_CORNER(passage->left, passage->unk04[0])
+        AVOID_CORNER(passage->right, passage->unk04[1])
+    } while (passage != start->passages);
+    if (nearest != distance) {
+        VEC_SUB_PLAIN(&corner, &steps->position, &object->position);
+        dot = VEC_DOT(&corner, &delta);
+        if (dot <= 0) {
+            detour.y = corner.y;
+        } else {
+            ahead = VEC_DOT(&detour, &delta);
+            detour.y = FixedMul(corner.y, FixedMul(ahead, 0x40000000 / dot, 18), 12);
+        }
+        func_80098EF0((u8 *)&steps[1], (u8 *)&steps[0], steps->count * sizeof(PathStep));
+        steps->flags = 4;
+        steps->count = steps[1].count + 1;
+        VEC_ADD(&steps->position, &detour, &object->position);
+        VEC_SUB_PLAIN(&delta, &steps->position, &object->position);
+        distance = SQUARE_XZ(&delta);
+        found = 0;
+    }
+    nearest = distance;
+    mask = 0x520;
+    other = (Object *)D_800DE988->props;
+again: /* a loop with a statement would not match */
+    for (; other != NULL; other = other->next) {
+        if ((other->flags & mask) != 0x120 || (other->nodeFlags & 0x81)) {
+            continue;
+        }
+        VEC_SUB_PLAIN(&corner, &other->position, &object->position);
+        if (DOT_XZ(&corner, &delta) <= 0) {
+            continue;
+        }
+        near = SQUARE_XZ(&corner);
+        if (near >= nearest) {
+            continue;
+        }
+        if (other->unk50 == 2) {
+            size = ((Prop *)other)->radius;
+            if (other->position.y + (size << 5) < object->position.y) {
+                continue;
+            }
+            radius = (size + (object->unk7A >> 1)) << 5;
+        } else {
+            if (other->lastPosition.y + (other->unk76 << 5) < object->position.y) {
+                continue;
+            }
+            radius = (other->unk7A + (object->unk7A >> 1)) << 5;
+        }
+        NORMALIZE_WAY()
+        cross = CROSS_XZ(&corner, &delta);
+        if ((u32)(cross + radius) <= radius * 2) {
+            nearest = near;
+            SET_DETOUR(&other->position, radius);
+        }
+    }
+    if (mask & 0x400) {
+        mask &= ~0x400;
+        other = (Object *)D_800DE988->grounds;
+        goto again;
+    }
+    if (nearest != distance) {
+        VEC_SUB_PLAIN(&corner, &steps->position, &object->position);
+        dot = VEC_DOT(&corner, &delta);
+        if (dot <= 0) {
+            detour.y = steps->position.y;
+        } else {
+            VEC_SUB_PLAIN(&corner, &detour, &object->position);
+            ahead = VEC_DOT(&corner, &delta);
+            detour.y = object->position.y +
+                       FixedMul(corner.y, FixedMul(ahead, 0x40000000 / dot, 18), 12);
+        }
+        func_80098EF0((u8 *)&steps[1], (u8 *)&steps[0], steps->count * sizeof(PathStep));
+        steps->flags = 4;
+        steps->count = steps[1].count + 1;
+        steps->position = detour;
+    }
+    if ((steps->flags & 1) || ((steps->flags & 2) && answer < 6)) {
+        radius = (object->unk7A >> 1) << 5;
+        if (radius > 0x4000) {
+            radius = 0x4000;
+        }
+        VEC_SUB_PLAIN(&corner, &steps[1].position, &object->position);
+        if (CROSS_XZ(&corner, &delta) < 0) {
+            corner.x = delta.z;
+            corner.z = -delta.x;
+        } else {
+            corner.x = -delta.z;
+            corner.z = delta.x;
+        }
+        corner.y = 0;
+        if (steps->flags & 1) {
+            VEC_SET_LENGTH(&corner, radius);
+        } else {
+            VEC_SET_LENGTH(&corner, 0x2000);
+        }
+        VEC_ADD(&steps->position, &steps->position, &corner);
+    } else if ((steps->flags & 0x90) == 0x10) {
+        radius = 0x2000;
+        VEC_SUB_PLAIN(&corner, &steps->position, &STEP_AFTER(steps)->position);
+        corner.y = 0;
+        VEC_SET_LENGTH(&corner, radius);
+        VEC_ADD(&delta, &steps->position, &corner);
+        VEC_SUB_PLAIN(&delta, &delta, &object->position);
+        if (DOT_XZ(&delta, &corner) > 0 &&
+            ((steps->flags & 0x40) || object->position.y < steps[1].position.y)) {
+            steps->flags |= 4;
+            VEC_ADD(&steps->position, &delta, &object->position);
+        }
+    }
+}
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 

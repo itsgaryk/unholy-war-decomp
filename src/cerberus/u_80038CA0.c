@@ -530,7 +530,6 @@ GroundFace *func_8003A264(Ground *ground, s32 index, GroundFace **faces)
     Vec3 edge;
     s32 longest;
     GroundFace *face;
-    GroundFace *first;
     GroundFace *result;
     GroundVertex *from;
     GroundVertex *to;

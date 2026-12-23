@@ -49,7 +49,6 @@ void func_800387E8(void)
 /* The next stage of the list. */
 s16 func_800387F8(void)
 {
-    s32 unused[1]; /* the original has room on the stack that nothing uses */
     s32 stage;
 
     stage = D_800E01A4[D_800DDCDF];

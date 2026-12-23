@@ -94,7 +94,6 @@ void func_80034480(void)
 void func_80034544(void)
 {
     SoundEmitter *emitter;
-    Object *object;
     Prop *prop;
     s32 i;
 
