@@ -89,11 +89,15 @@ typedef struct {
     void *unk04;
     s32 unk08;
     s32 unk0C;
-    void *unk10;
+    u16 (*routes)[4]; /* to each sector, by GET_ANSWER: index into Level.routes, 0xFFFF for none */
 } Sector;
 
 typedef struct {
-    u8 unk00[0x2C];
+    u8 unk00[0xC];
+    struct PathStep *nodes; /* corners that a way through the level can go around */
+    u16 **ways; /* lists of nodes: the count, then the indices */
+    u16 **routes; /* lists of ways between two sectors: the count, then the indices */
+    u8 unk18[0x14];
     Sector sectors[1]; /* as many as the level has */
 } Level;
 

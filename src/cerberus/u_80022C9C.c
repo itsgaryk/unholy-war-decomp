@@ -4,6 +4,8 @@
 #include "u_8002B57C.h"
 #include "u_800539F8.h"
 
+s32 D_800DE714; /* how long the way is that func_80025B78 found */
+
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_80022C9C);
 
 /* What the character functions answer to event 0x12, 0 for anything without them. */
@@ -69,7 +71,129 @@ s32 func_80024AB8(Object *object, Object *other, s32 targetSector)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_80024D58);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_80025B78);
+#define NODE(index) (&level->nodes[index])
+
+/* A corner can be passed if the way turns around it: to the side that it is on. */
+#define IS_TURN(cross, node) \
+    ((cross) == 0 || (side = (node)->count, (cross) >= 0 ? side == 1 : side == 0))
+
+/* Finds the shortest way to a place in another sector, over the ways that the level has between the
+ * two. Returns 1 if there is one; the count of D_800DE9D0 is 0 if it is too long. */
+s32 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec3 *to)
+{
+    Vec3 ahead;
+    Vec3 back;
+    Level *level;
+    s32 distance = func_80024D58(&search->from, fromSector, to, toSector, answer, 1);
+    u16 *route;
+    u16 *bestFirst;
+    u16 *bestLast;
+    u16 *start;
+    u16 *end; /* then goes back through the way */
+    u16 *first;
+    u16 *last;
+    u16 *node;
+    s32 id;
+    s32 length; /* first the side that a way turns to, less than 0 for one of the two */
+    s32 side;
+    s32 i;
+
+    if (distance >= 0) {
+        if ((u32)distance < search->distance) {
+            i = D_800DE9D0[0].count;
+            if (i != 0 && search->steps != NULL) {
+                func_80098FE8((u8 *)search->steps, (u8 *)D_800DE9D0, i * sizeof(PathStep));
+            }
+            D_800DE714 = distance;
+        } else {
+            D_800DE9D0[0].count = 0;
+        }
+        return 1;
+    }
+    id = D_800DE988->level->sectors[fromSector].routes[toSector][answer >> 1];
+    if (id == 0xFFFF) {
+        return 0;
+    }
+    level = D_800DE988->level;
+    distance = 0x7FFFF000;
+    route = level->routes[id];
+    i = *route++;
+    do {
+        start = level->ways[*route];
+        end = start + *start;
+        start++;
+        first = NULL;
+        node = start;
+        do {
+            VEC_SUB_PLAIN(&ahead, node != end ? &NODE(node[1])->position : to, &NODE(*node)->position);
+            VEC_SUB_PLAIN(&back, &search->from, &NODE(*node)->position);
+            length = CROSS_XZ(&back, &ahead);
+            if (IS_TURN(length, NODE(*node)) &&
+                func_80024D58(&search->from, fromSector, &NODE(*node)->position,
+                              NODE(*node)->sector, answer, 0) >= 0) {
+                first = node;
+            }
+        } while (node++ != end);
+        last = NULL;
+        if (first != NULL) {
+            do {
+                VEC_SUB_PLAIN(&ahead, to, &NODE(*end)->position);
+                VEC_SUB_PLAIN(&back, end == start ? &search->from : &NODE(end[-1])->position,
+                        &NODE(*end)->position);
+                length = CROSS_XZ(&back, &ahead);
+                if (IS_TURN(length, NODE(*end)) &&
+                    func_80024D58(&NODE(*end)->position, NODE(*end)->sector, to, toSector, answer,
+                                  0) >= 0) {
+                    last = end;
+                }
+            } while (end-- != first);
+            if (last != NULL) {
+                VEC_SUB_PLAIN(&back, &search->from, &NODE(*first)->position);
+                length = LENGTH_XZ(&back);
+                VEC_SUB_PLAIN(&back, to, &NODE(*last)->position);
+                length += LENGTH_XZ(&back);
+                end = last;
+                while (end-- != first) {
+                    VEC_SUB_PLAIN(&back, &NODE(end[1])->position, &NODE(*end)->position);
+                    length += LENGTH_XZ(&back);
+                }
+                if (length < distance) {
+                    distance = length > 0x1000 ? length - 0x1000 : 0;
+                    bestFirst = first;
+                    bestLast = last;
+                }
+            }
+        }
+        route++;
+    } while (--i != 0);
+    if (distance < 0x7FFFF000) {
+        if (search->distance < (u32)distance) {
+            D_800DE9D0[0].count = 0;
+            return 1;
+        }
+        if (func_80024D58(&search->from, fromSector, &NODE(*bestFirst)->position,
+                          NODE(*bestFirst)->sector, answer, 1) >= 0) {
+            i = D_800DE9D0[0].count;
+            if (i != 0) {
+                if (search->steps != NULL) {
+                    i--;
+                    do {
+                        D_800DE9D0[i++] = *NODE(*bestFirst);
+                    } while (bestFirst++ != bestLast);
+                    D_800DE9D0[i].position = *to;
+                    D_800DE9D0[i].flags = STEP_REPEAT;
+                    D_800DE9D0[i].sector = toSector;
+                    i++;
+                    D_800DE9D0[0].count = i;
+                    func_80098FE8((u8 *)search->steps, (u8 *)D_800DE9D0, i * sizeof(PathStep));
+                }
+                D_800DE714 = distance;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_8002669C);
 

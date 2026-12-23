@@ -27,6 +27,18 @@ typedef struct {
 #define STEP_END 0x40
 #define STEP_REPEAT 0x80
 
+/* VEC_SUB without the loop. */
+#define VEC_SUB_PLAIN(to, a, b)                                               \
+    {                                                                         \
+        (to)->x = (a)->x - (b)->x;                                            \
+        (to)->y = (a)->y - (b)->y;                                            \
+        (to)->z = (a)->z - (b)->z;                                            \
+    }
+#define CROSS_XZ(a, b) (FixedMul((a)->x, (b)->z, 12) - FixedMul((a)->z, (b)->x, 12))
+#define SQUARE_XZ(v) (FixedMul((v)->x, (v)->x, 12) + FixedMul((v)->z, (v)->z, 12))
+#define LENGTH_XZ(v)                                                          \
+    (SQUARE_XZ(v) < 0 ? SquareRoot12((u32)SQUARE_XZ(v) >> 2) << 1 : SquareRoot12(SQUARE_XZ(v)))
+
 /* The end of a path while it is followed. */
 typedef struct {
     s16 unk00;
