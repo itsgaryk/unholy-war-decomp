@@ -98,7 +98,7 @@ extern s16 D_800DE8DA;
 extern MapPos D_8011D670[]; /* the way of the piece that moves (func_8003C1AC) */
 
 s32 func_8003F6CC(void);
-void func_8003F778(MapPos *from, void (*callback)(), s32 arg2);
+void func_8003F778(MapPos *from, u32 (*cost)(), s32 arg);
 s32 func_8003FD08(MapPos *from, MapPos *to, PieceInfo *info);
 void func_8003FF34(s32 arg0);
 void func_8003DE30(void);

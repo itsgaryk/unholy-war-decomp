@@ -492,7 +492,85 @@ s32 func_8005337C(Object *object, Object *other, s32 distance, WarriorData *data
     return 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80053710);
+/* What a warrior does about something near it. The distance is -1 or -2 for the questions whether
+ * it matters at all, answered with the distance up to which it does (-2: ignore it). */
+s32 func_80053710(Object *object, Object *other, s32 distance)
+{
+    WarriorData *data = object->data;
+
+    if (distance == -2) {
+        if (data->unk3F8 != 0 || (g_flags & 0x21004C80)) {
+            return 0;
+        }
+        if (other->unk92 == OBJECT_WARRIOR) {
+            return 1000 << 12;
+        }
+        if (other->unk92 == OBJECT_SUMMONED) {
+            if (data->mover.unk08 != 0 || func_80046A7C(other) == object) {
+ignore:
+                return -2;
+            }
+        } else if (other->unk92 == OBJECT_PROJECTILE) {
+            if (!func_80040A04(other, object) &&
+                (func_8004386C(other) < 0 || func_80043488(other) == object)) {
+                goto ignore;
+            }
+        }
+        return 200 << 12;
+    }
+    if (distance == -1) {
+        if (data->unk3F8 != 0 || (g_flags & 0x21004C80)) {
+            return 0;
+        }
+        if (other->unk50 != 3) {
+            return 0;
+        }
+        return func_8004E0F0(object, other);
+    }
+    switch (other->unk50) {
+    case 3:
+        func_8004E540(object, (SoundEmitter *)other, distance);
+        return; /* BUG: no value, so the caller gets what that call leaves in $v0 */
+    case 0:
+        if (other->unk92 == 5) {
+            data->mover.effects[6].unk00 = other;
+            data->mover.effects[6].time = distance;
+            return 0;
+        }
+        if (other->unk92 == OBJECT_WARRIOR) {
+            return func_8005337C(object, other, distance, data);
+        }
+        if (other->unk92 == OBJECT_PROJECTILE) {
+            if (func_8004349C(other, NULL) <= 0 && !(data->flags & 0x40000)) {
+                return 0;
+            }
+            if (func_8004DF28(data->mover.contacts, other, func_80043504(other),
+                              distance << 16 | func_80043518(other)) &&
+                !(data->flags & 0x40000)) {
+                return -1;
+            }
+        } else {
+            if (data->flags & 0x40000) {
+                return 0;
+            }
+            if (!func_80046A54(other)) {
+                break;
+            }
+            if (other->flags & 0x4000000) {
+                return 0;
+            }
+            func_8004DF28(data->mover.contacts, other, func_80046AE4(other), distance << 16 | 30);
+            break;
+        }
+        break;
+    case 1:
+    case 2:
+        break;
+    default:
+        return 0;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800539F8);
 

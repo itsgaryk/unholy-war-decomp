@@ -9,6 +9,9 @@ void func_8002F238(Object *object, u32 frame, s32 anim);
 void func_80036D84(void *object, void *source, s32 (*place)(), ...);
 s8 func_8002A2D0(Object *projectile, Object *object);
 s32 func_8002F164(Object *object);
+/* In u_80022C9C: finds the way to a sector, into D_800DF7F0. */
+void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
+                   s32 targetAnswer);
 s16 func_8002BB58(Vec3 *direction, s32 *buttons);
 
 /* A step on the way that the computer player walks. */
@@ -37,6 +40,8 @@ typedef struct {
     u8 unk00[0x58];
     MeshFace *faces;
     ModelVertex *vertices;
+    u8 unk60[0x20];
+    SVECTOR **shapes; /* the places of the points of a part, one list for each shape it can take */
 } Mesh;
 
 /* Some of the points and faces of a Mesh. */
@@ -64,6 +69,12 @@ typedef struct {
     s32 leave; /* the slope of the curve after the key, */
     s32 enter; /* and before it */
 } CurveKey;
+
+/* A key of a shape. */
+typedef struct {
+    u32 time;
+    s32 shape; /* index into Mesh.shapes */
+} ShapeKey;
 
 /* A turn around any axis, in 14 bits. */
 typedef struct {
@@ -118,6 +129,9 @@ static __inline__ void GetAnimPlace(Object *object, AnimPlace *place)
 }
 
 s32 func_8002F164(Object *object);
+/* In u_80022C9C: finds the way to a sector, into D_800DF7F0. */
+void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
+                   s32 targetAnswer);
 
 /* A place that the computer player may walk to. A character's handler gets each with event 0. */
 typedef struct LinkedNode {

@@ -6,11 +6,136 @@
 #include "u_8006082C.h"
 #include "settings.h"
 #include "u_8005BAE0.h"
+#include "u_8009D838.h"
 #include "u_800539F8.h"
 #include "computer.h"
 #include "u_8005CCB0.h"
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002B57C);
+/* What the character functions answer to event 0x12, 0 for anything without them. */
+#define GET_ANSWER(object, answer)                                                       \
+    if ((object)->flags & 0x10) {                                                        \
+        D_800C9170[((WarriorData *)(object)->data)->side->character](object, 0x12,       \
+                                                                     (s32)&(answer));    \
+    } else {                                                                             \
+        (answer) = 0;                                                                    \
+    }
+
+/* The same with the sector that an object stands in, negative for none. */
+#define GET_PLACE(object, sector, answer)                                                \
+    {                                                                                    \
+        Object *object_ = (object);                                                      \
+                                                                                         \
+        if (object_->ground == NULL) {                                                   \
+            (sector) = -1;                                                               \
+        } else {                                                                         \
+            (sector) = OBJECT_SECTOR(object_);                                           \
+        }                                                                                \
+        if (object_->unk92 == 5) {                                                       \
+            (answer) = -1;                                                               \
+        } else {                                                                         \
+            GET_ANSWER(object_, answer)                                                  \
+        }                                                                                \
+    }
+
+/* Finds the way of a warrior to something and the way to its first step, and tells with bits what
+ * that step and the two sectors are like. */
+s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
+{
+    s32 answer;
+    s32 targetAnswer;
+    s32 sector;
+    s32 targetSector;
+    s32 count;
+    s32 result;
+
+    D_800DF7F0[0].count = 0;
+    targetSector = -1;
+    sector = -1;
+    if (object->ground != NULL && (sector = OBJECT_SECTOR(object)) >= 0) {
+        GET_ANSWER(object, answer)
+        if (target->unk50 == 0) {
+            GET_PLACE(target, targetSector, targetAnswer);
+        } else {
+            targetSector = (u8)(((LinkedNode *)target)->unk5E + 1) - 1;
+            targetAnswer = -1;
+        }
+        if (targetSector >= 0) {
+            func_8002A6A4(object, sector, answer, &target->position, targetSector, targetAnswer);
+        }
+    }
+    count = D_800DF7F0[0].count;
+    if (count == 0) {
+        D_800DF7F0[0].position = target->position;
+        D_800DF7F0[0].count = 1;
+        D_800DF7F0[0].flags = 0;
+        D_800DF7F0[0].unk0D = 0;
+    } else {
+        Vec3 back;
+        PathStep *last;
+        PathStep *step;
+
+        if (target->unk40.x != 0 || target->unk40.z != 0) {
+            back = target->unk40;
+        } else if (object->velocity.x != 0 || object->velocity.z != 0) {
+            s32 distance;
+
+            back.x = target->position.x - object->position.x;
+            back.y = target->position.y - object->position.y;
+            back.z = target->position.z - object->position.z;
+            distance = FixedMul(back.x, back.x, 12) + FixedMul(back.z, back.z, 12);
+            if (distance < 0xE1000) {
+                if (distance > 0x19000) {
+                    back.x = -object->velocity.x;
+                    back.y = -object->velocity.y;
+                    back.z = -object->velocity.z;
+                } else {
+                    back = object->velocity;
+                }
+            } else {
+                back = object->velocity;
+            }
+        } else {
+            back.x = -(func_8005BC24(object->heading) >> 2);
+            back.z = -(func_8005BC24(0x400 - object->heading) >> 2);
+        }
+        step = &D_800DF7F0[count];
+        last = &D_800DF7F0[count - 1];
+        back.y = 0;
+        D_800DF7F0[count].flags = 0;
+        step->position.x = last->position.x - back.x;
+        step->position.y = last->position.y - back.y;
+        step->position.z = last->position.z - back.z;
+        D_800DF7F0->count++;
+    }
+    delta->x = D_800DF7F0[0].position.x - object->position.x;
+    delta->y = D_800DF7F0[0].position.y - object->position.y;
+    delta->z = D_800DF7F0[0].position.z - object->position.z;
+    result = D_800DF7F0[0].flags;
+    if (D_800DF7F0[0].unk0D == 0xFF) {
+        result |= 0x100;
+    } else if (D_800DF7F0[0].unk0D == 0xFE) {
+        result |= 0x200;
+    }
+    if (sector >= 0) {
+        s32 flags = (D_800DE988->level->sectors + sector)->flags;
+
+        if (flags & 2) {
+            result |= 0x400;
+        } else if (flags & 4) {
+            result |= 0x1000;
+        }
+    }
+    if (targetSector >= 0) {
+        s32 flags = (D_800DE988->level->sectors + targetSector)->flags;
+
+        if (flags & 2) {
+            result |= 0x800;
+        } else if (flags & 4) {
+            result |= 0x2000;
+        }
+    }
+    return result;
+}
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002BB58);
@@ -184,7 +309,68 @@ s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
     return 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002C1C4);
+/* Finds a place away from an enemy: the one out of its reach that is closest to the line from the
+ * enemy to the object, or a random one if there is none. */
+LinkedNode *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range)
+{
+    Vec3 from;
+    Vec3 way;
+    u32 left = chase->nodes.count;
+    s32 reach;
+    s16 heading;
+    s32 angle;
+    s16 turn;
+    s16 least;
+    LinkedNode *best;
+    LinkedNode *place;
+
+    if (left == 0) {
+        return NULL;
+    }
+    left = func_8005BAE0() % left;
+    if (range > 60 << 12) {
+        range = 60 << 12;
+    }
+    best = NULL;
+    reach = FixedMul(range, range, 12);
+    way.x = object->position.x - enemy->position.x;
+    way.y = object->position.y - enemy->position.y;
+    way.z = object->position.z - enemy->position.z;
+    if (FixedMul(way.x, way.x, 12) + FixedMul(way.z, way.z, 12) <= 0xE1000) {
+        from.x = enemy->position.x;
+        from.z = enemy->position.z;
+    } else {
+        from.x = enemy->position.x + enemy->unk40.x * 4;
+        from.z = enemy->position.z + enemy->unk40.z * 4;
+        way.x = object->position.x + object->unk40.x * 4 - from.x;
+        way.z = object->position.z + object->unk40.z * 4 - from.z;
+    }
+    least = 0x1000;
+    heading = func_8005BD64(way.z, way.x);
+    for (place = chase->nodes.first; place != NULL; place = place->next, left--) {
+        if (!func_80024AB8(object, (Object *)place, (u8)(place->unk5E + 1) - 1)) {
+            if (left == 0) {
+                left = 1;
+            }
+            continue;
+        }
+        way.x = place->position.x - from.x;
+        way.z = place->position.z - from.z;
+        if ((u32)(FixedMul(way.x, way.x, 12) + FixedMul(way.z, way.z, 12)) > (u32)reach &&
+            (s16)(angle = func_8005BD64(way.z, way.x)) != 0x1000) {
+            turn = heading - angle;
+            turn &= 0xFFF;
+            angle = turn > 0x800 ? 0x1000 - turn : turn;
+            if ((s16)angle < least) {
+                least = angle;
+                best = place;
+            }
+        } else if (left == 0 && best == NULL) {
+            best = place;
+        }
+    }
+    return best;
+}
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002C4BC);
@@ -220,7 +406,73 @@ Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase)
 }
 #endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002C628);
+/* Picks whom the computer goes after: its opponent, something else of interest if that is close and
+ * roughly in the same direction, or a place to retreat to. A choice is kept for 15 frames. */
+Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range)
+{
+    WarriorData *data = moverData;
+    Vec3 toItem;
+    Vec3 toEnemy;
+    Object *target;
+    s32 near;
+
+    if (chase->unk02 == 1 && chase->until > g_time && chase->target != NULL &&
+        (chase->target->unk50 != 0 || !(chase->target->flags & 0x10) || data->unk400 != NULL)) {
+        target = chase->target;
+    } else {
+        target = data->unk408;
+        if (data->unk400 != NULL) {
+            near = range >> 1;
+            if (target != NULL) {
+                if (data->unk3FC >= data->unk404 + near) {
+                    goto keep;
+                }
+                toItem.x = data->unk408->position.x - object->position.x;
+                toItem.y = data->unk408->position.y - object->position.y;
+                toItem.z = data->unk408->position.z - object->position.z;
+                toEnemy.x = data->unk400->position.x - object->position.x;
+                toEnemy.y = data->unk400->position.y - object->position.y;
+                toEnemy.z = data->unk400->position.z - object->position.z;
+                if (FixedMul(toItem.x, toEnemy.x, 12) + FixedMul(toItem.z, toEnemy.z, 12) > 0) {
+                    s32 side;
+                    s32 quarter;
+
+                    toItem.y = 0;
+                    VEC_NORMALIZE(&toItem);
+                    quarter = range >> 2;
+                    side = FixedMul(toEnemy.x, toItem.z, 12) - FixedMul(toEnemy.z, toItem.x, 12);
+                    if ((u32)(side + quarter) <= (u32)(quarter * 2) &&
+                        func_8002A2D0(data->unk400, data->unk408)) {
+                        goto enemy;
+                    }
+                }
+keep:
+                near >>= 1;
+            } else {
+enemy:
+                if (data->unk3FC >= range || data->unk3FC >= (range + near) >> 1) {
+                    target = data->unk400;
+                } else {
+                    target = NULL;
+                }
+            }
+            if (data->unk3FC <= near ||
+                (target == NULL && data->mover.unk10 == 0 && object->ground != NULL &&
+                 OBJECT_SECTOR(object) >= 0 &&
+                 ((D_800DE988->level->sectors + OBJECT_SECTOR(object))->flags & 2))) {
+                target = (Object *)func_8002C1C4(object, data->unk400, chase, range + 0xA000);
+            }
+        }
+        chase->target = target;
+        if (target == NULL) {
+            chase->unk02 = 0;
+        } else {
+            chase->unk02 = 1;
+            chase->until = SCRATCHPAD->time + 15;
+        }
+    }
+    return target;
+}
 
 s32 func_8002C9FC(WarriorData *data, WarriorData **opponent)
 {
@@ -841,7 +1093,113 @@ void func_8002E9B4(Mesh *mesh, MeshPart *part)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002ECE0);
+/* Puts the points of a part at the places of a list, and clears their normals. */
+#define COPY_SHAPE(mesh, part, shape)                                         \
+    do {                                                                      \
+        SVECTOR *from_ = (shape);                                             \
+        ModelVertex *vertex_ = &(mesh)->vertices[(part)->firstVertex];        \
+        s32 count_ = (part)->vertexCount;                                     \
+                                                                              \
+        do {                                                                  \
+            vertex_->normal.vx = vertex_->normal.vy = vertex_->normal.vz = 0; \
+            vertex_->position = *from_++;                                     \
+            vertex_++;                                                        \
+        } while (--count_ != 0);                                              \
+    } while (0)
+
+/* Gives the points of a part the shape that a track has at a time, and works out its normals. */
+void func_8002ECE0(s32 time, KeyTrack *track, Mesh *mesh, MeshPart *part)
+{
+    ShapeKey *key;
+    ShapeKey *last;
+    SVECTOR *from;
+    SVECTOR *to;
+    ModelVertex *vertex;
+    u32 when;
+    s32 count;
+    s32 ratio;
+    s32 left;
+
+    if (time < 0) {
+        SVECTOR *to;
+        ModelVertex *vertex;
+        s32 count;
+        s32 ratio;
+        s32 left;
+
+        ratio = -0x80000 / (time - 0x80);
+        if (track->keys == NO_TRACK) {
+            to = mesh->shapes[(s32)track->length];
+        } else {
+            to = mesh->shapes[((ShapeKey *)track->keys)->shape];
+        }
+        left = 0x1000 - ratio;
+        count = part->vertexCount;
+        vertex = &mesh->vertices[part->firstVertex];
+        do {
+            vertex->normal.vx = vertex->normal.vy = vertex->normal.vz = 0;
+            gte_lddp(left);
+            gte_ldsv(&vertex->position);
+            gte_gpf12();
+            gte_lddp(ratio);
+            gte_ldsv(to);
+            gte_gpl12();
+            gte_stsv(&vertex->position);
+            vertex++;
+            to++;
+        } while (--count != 0);
+    } else if (track->keys == NO_TRACK) {
+        COPY_SHAPE(mesh, part, mesh->shapes[(s32)track->length]);
+    } else {
+        key = (ShapeKey *)track->keys;
+        last = &key[track->keyCount - 1];
+        when = KEY_TIME(last->time);
+        if (time >= when) {
+            if (time == when) {
+                COPY_SHAPE(mesh, part, mesh->shapes[last->shape]);
+                goto done;
+            }
+            when = KEY_TIME(track->length);
+            if (time >= when) {
+                if ((track->flags & 3) == 3) {
+                    from = mesh->shapes[key->shape];
+                } else {
+                    from = mesh->shapes[last->shape];
+                }
+                COPY_SHAPE(mesh, part, from);
+                goto done;
+            }
+        } else {
+            while (time >= (when = KEY_TIME((++key)->time))) {
+            }
+            last = key - 1;
+        }
+        from = mesh->shapes[last->shape];
+        to = mesh->shapes[key->shape];
+        ratio = func_8002D3B8(time, when, last->time, key->time, track->keys) >> 8;
+        left = 0x1000 - ratio;
+        count = part->vertexCount;
+        vertex = &mesh->vertices[part->firstVertex];
+        do {
+            gte_lddp(left);
+            gte_ldsv(from);
+            *(s32 *)&vertex->normal.vx = 0;
+            gte_nop();
+            gte_gpf12_b();
+            from++;
+            gte_lddp(ratio);
+            gte_ldsv(to);
+            gte_nop();
+            vertex->normal.vz = 0;
+            gte_gpl12_b();
+            to++;
+            gte_stsv(&vertex->position);
+            vertex++;
+        } while (--count != 0);
+    }
+done:
+    func_8002E9B4(mesh, part);
+}
 
 s32 func_8002F134(Object *object)
 {

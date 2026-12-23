@@ -37,15 +37,17 @@ typedef struct CellRef {
 } CellRef;
 
 /* One cell of the map. It lies on two faces of the ground. */
-typedef struct {
-    s32 unk00;
-    u8 unk04; /* bits */
+typedef struct MapCell {
+    struct MapCell *next; /* in the list of cells to look at (func_8003F778), OFF_LIST when done */
+    u8 unk04; /* bits: the steps not taken from here yet */
     s8 terrain; /* 0: no cell */
     s16 unk06;
     s32 distance; /* from the piece that is being moved (func_8007DD14) */
     GroundFace *faces[2];
     s8 steps[2][10]; /* how far each piece of the two sides is from here (func_800A8B70) */
 } MapCell;
+
+#define OFF_LIST ((MapCell *)-1) /* MapCell.next */
 
 typedef MapCell MapColumn[MAP_SIZE];
 

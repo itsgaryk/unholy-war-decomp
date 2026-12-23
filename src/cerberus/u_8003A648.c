@@ -97,7 +97,7 @@ void func_8003A934(s32 level)
 static __inline__ void ClearCell(MapCell *cell)
 {
     cell->terrain = 16;
-    cell->unk00 = -1;
+    cell->next = OFF_LIST;
     cell->faces[1] = NULL;
     cell->faces[0] = NULL;
 }
@@ -1040,7 +1040,101 @@ void func_8003F760(void)
     D_800DE758 |= 1;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003F778);
+/* Puts a cell in front of the list of func_8003F778, with all its steps still to take. */
+#define ADD_TO_LIST(list, cell, following) \
+    do {                                   \
+        (cell)->unk04 |= 0x3F;             \
+        (cell)->distance = NO_DISTANCE;    \
+        (cell)->next = (following);        \
+        (list) = (cell);                   \
+    } while (0)
+
+/* Works out how far each cell is from one, by what `cost` says about each step. The cells still to
+ * look at are in a list, and each round takes out those that are at most `reached` away. */
+void func_8003F778(MapPos *from, u32 (*cost)(), s32 arg)
+{
+    MapPos pos;
+    MapPos next;
+    MapCell *list;
+    MapCell *cell;
+    MapCell *previous;
+    MapCell *following;
+    u32 nearest;
+    u32 reached;
+    s32 i;
+    s32 column;
+
+    if (D_800DE754 != -1 && D_800DE754 != 1) {
+        D_800DE754 = 1;
+        cell = MAP_CELL(from);
+        ADD_TO_LIST(list, cell, NULL);
+        nearest = cost(from, from, arg);
+        list->distance = nearest;
+        do {
+            reached = nearest;
+            nearest = NO_DISTANCE;
+            cell = list;
+            previous = NULL;
+            do {
+                following = cell->next;
+                if ((u32)cell->distance > reached) {
+                    previous = cell;
+                    if ((u32)cell->distance < nearest) {
+                        nearest = cell->distance;
+                    }
+                } else {
+                    if (previous == NULL) {
+                        list = following;
+                    } else {
+                        previous->next = following;
+                    }
+                    cell->next = OFF_LIST;
+                    i = cell - D_800DE97C[0];
+                    column = i / MAP_SIZE;
+                    pos.x = column;
+                    pos.y = i - column * MAP_SIZE - (pos.x >> 1) - (pos.x & 1);
+                    for (i = 0; i < 6; i++) {
+                        if ((cell->unk04 >> i) & 1) {
+                            next.x = pos.x + D_800C5F64[i].x;
+                            next.y = pos.y + D_800C5F64[i].y;
+                            if (func_8003D2F4(&next)) {
+                                MapCell *other = MAP_CELL(&next);
+                                s32 back;
+                                u32 distance;
+
+                                if (other->next == OFF_LIST) {
+                                    ADD_TO_LIST(list, other, list);
+                                    if (previous == NULL) {
+                                        previous = list;
+                                    }
+                                }
+                                back = i + 3;
+                                if (back >= 6) {
+                                    back = i - 3;
+                                }
+                                other->unk04 &= ~(1 << back);
+                                distance = cost(&pos, &next, arg);
+                                if (distance < NO_DISTANCE) {
+                                    distance += reached;
+                                    if (distance < (u32)other->distance) {
+                                        other->distance = distance;
+                                        if (distance < nearest) {
+                                            nearest = distance;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (reached == NO_DISTANCE || cost(&pos, NULL, arg) == NO_DISTANCE) {
+                        cost = (u32 (*)())func_8004001C;
+                    }
+                }
+            } while ((cell = following) != NULL);
+        } while (list != NULL);
+        D_800DE754 = 2;
+    }
+}
 
 s32 func_8003FB30(MapPos *from, MapPos *to, PieceInfo *info)
 {
@@ -1115,7 +1209,7 @@ void func_8003FF34(s32 arg0)
 
     if (arg0 != 0 && (state == 0 || (state == 2 && D_800DE9C4 == 0))) {
         func_80078F34();
-        func_8003F778(D_8011D670, (void (*)())func_8003FD08, arg0);
+        func_8003F778(D_8011D670, (u32 (*)())func_8003FD08, arg0);
     }
 }
 
