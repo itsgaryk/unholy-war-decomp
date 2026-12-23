@@ -18,6 +18,7 @@ typedef struct {
     s32 fixedClock;    /* time moves by fixed steps, so that a run repeats exactly */
     u32 stopAfter;     /* end after this many ticks (128 a second); 0: never */
     const char *writeSound; /* a .wav file to write the sound to, or NULL */
+    s32 noMovies;      /* go on as if each movie had ended */
     s32 verbose;       /* say which empty library functions the game calls */
 } Options;
 
@@ -67,8 +68,8 @@ void Mixer_Update(void); /* mixer.c: makes sound up to the time it is now */
 /* sequencer.c: moves the music on. The mixer calls it 60 times for each second of sound. */
 void Sequencer_Tick(void);
 
-/* xa.c: music from the disc. disc.c starts and stops it, the mixer adds its samples. */
-void Xa_Play(s32 sector, s32 file, s32 channel);
+/* xa.c: music from the disc. disc.c and movie.c start and stop it, the mixer adds its samples. */
+void Xa_Play(s32 sector, s32 file, s32 channel, s32 speed); /* speed of the drive: 1 or 2 */
 void Xa_Stop(void);
 s32 Xa_IsPlaying(void);
 s32 Xa_GetSector(void); /* the one that is playing, as the game asks for the position */
