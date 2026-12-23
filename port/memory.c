@@ -54,6 +54,14 @@ void Memory_Reserve(void)
     }
 }
 
+s32 Memory_IsGame(const void *address)
+{
+    const u8 *place = address;
+
+    return (place >= RAM && place < RAM + RAM_SIZE) ||
+           (place >= SCRATCHPAD_MEMORY && place < SCRATCHPAD_MEMORY + SCRATCHPAD_SIZE);
+}
+
 static u32 GetCrc(const u8 *data, u32 size)
 {
     u32 crc = 0xFFFFFFFF;

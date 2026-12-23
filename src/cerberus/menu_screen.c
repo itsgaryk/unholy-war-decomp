@@ -895,9 +895,9 @@ void DrawMenu(void)
                         s32 left = x + 48;
 
                         if (frame == 0) {
-                            name = "Cycle Levels";
+                            name = WRITABLE_TEXT("Cycle Levels");
                         } else if (frame == 1) {
-                            name = "Random Level";
+                            name = WRITABLE_TEXT("Random Level");
                         } else {
                             name = (char *)FindText(frame - 2);
                         }
