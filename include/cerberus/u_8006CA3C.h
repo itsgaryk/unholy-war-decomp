@@ -19,6 +19,7 @@ typedef struct {
 extern s8 D_8011BEE4[];
 extern Object *D_8011BEE8[]; /* the model of that character */
 extern s8 D_800DE955;
+extern s8 D_800DE956; /* frames until func_8006C520 has faded in or out */
 extern char D_800DDDC8[];
 extern char D_800DDDD0[];
 extern char D_800DDDD8[];
