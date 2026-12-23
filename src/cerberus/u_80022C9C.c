@@ -9,7 +9,346 @@
 s32 D_800DE718; /* how many edges the way has that func_80024D58 follows */
 s32 D_800DE714; /* how long the way is that func_80025B78 found */
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80022C9C", func_80022C9C);
+/* The direction to the left of an edge, seen by one who comes through it. */
+#define EDGE_NORMAL(to, edge)                                                 \
+    (to)->x = (edge).left->z - (edge).right->z;                               \
+    (to)->y = 0;                                                              \
+    (to)->z = (edge).right->x - (edge).left->x
+
+/* Whether an edge doesn't lie behind the one before it. */
+#define COMPARE_EDGES()                                                       \
+    VEC_SUB_PLAIN(&right, D_800DF010[i - 1].right, D_800DF010[i - 1].left);   \
+    VEC_SUB_PLAIN(&normal, D_800DF010[i].left, D_800DF010[i - 1].left)
+
+#define SET_STEPS(value) tracer->step = tracer->leftStep = tracer->rightStep = (value)
+
+/* Goes on with the way in D_800DF7E4, which starts as a copy of D_800DF7E0, from the edge
+ * D_800DF7E8. It narrows the two directions at each edge, and adds a step to the way when nothing
+ * is left between them. D_800DF7EC becomes 1 if it comes to the last edge, or else 0, or -1 if the
+ * way is stopped. */
+void func_80022C9C(void)
+{
+    Vec3 normal;
+    Vec3 left;
+    Vec3 right;
+    Vec3 delta;
+    PathTracer *tracer = D_800DF7E4;
+    u32 i;
+    s32 reach;
+    s32 sideLeft;
+    s32 sideRight;
+    s32 turnLeft;  /* less than 0 unless the way runs along the left direction */
+    s32 turnRight; /* the same for the right one */
+    s32 flags;
+    s32 cross;
+    s32 before; /* a side again, before it is worked out anew; needed to match */
+    s32 step;
+
+    *tracer = *D_800DF7E0;
+    i = D_800DF7E8;
+    reach = D_800DF7EC;
+    do {
+        if (D_800DF010[i].kind == 0 && tracer->step < i && D_800DF010[i].passage != NULL &&
+            D_800DF010[i].passage->left == D_800DF010[i - 1].back->right) {
+            D_800DF010[i].leftFlags = D_800DF010[i - 1].leftFlags;
+        } else if ((D_800DF010[i].leftFlags & 7) || D_800DF010[i].kind != 0) {
+            D_800DF010[i].leftFlags |= 8;
+        } else {
+            D_800DF010[i].leftFlags &= ~8;
+        }
+        if (D_800DF010[i].kind == 0 && tracer->step < i && D_800DF010[i].passage != NULL &&
+            D_800DF010[i].passage->right == D_800DF010[i - 1].back->left) {
+            D_800DF010[i].rightFlags = D_800DF010[i - 1].rightFlags;
+        } else if ((D_800DF010[i].rightFlags & 7) || D_800DF010[i].kind != 0) {
+            D_800DF010[i].rightFlags |= 8;
+        } else {
+            D_800DF010[i].rightFlags &= ~8;
+        }
+        VEC_SUB_PLAIN(&left, D_800DF010[i].left, &tracer->position);
+        VEC_SUB_PLAIN(&right, D_800DF010[i].right, &tracer->position);
+        if (i == tracer->step) {
+            tracer->leftStep = i;
+            tracer->left = left;
+            tracer->rightStep = i;
+            tracer->right = right;
+        }
+        if (CROSS_XZ(&right, &left) >= 0) {
+            sideLeft = CROSS_XZ(&right, &tracer->left);
+            sideRight = CROSS_XZ(&tracer->right, &left);
+        } else {
+            if (tracer->step < i && D_800DF010[i].passage != NULL &&
+                D_800DF010[i].passage == D_800DF010[i - 1].back) {
+                if (D_800DF010[i].kind == 0) {
+                    i--;
+                }
+                EDGE_NORMAL(&normal, D_800DF010[i - 1]);
+                if (CROSS_XZ(&normal, &tracer->left) <= 0) {
+                    func_800221E0(tracer, i, &tracer->left, STEP_LAST);
+                } else if (CROSS_XZ(&tracer->right, &normal) <= 0) {
+                    func_800221E0(tracer, i, &tracer->right, STEP_LAST);
+                } else {
+                    func_800221E0(tracer, i, &normal, STEP_LAST);
+                }
+                SET_STEPS(i + 1);
+                continue;
+            }
+            sideLeft = CROSS_XZ(&left, &tracer->left);
+            sideRight = CROSS_XZ(&tracer->right, &right);
+            if ((sideLeft ^ sideRight) < 0) {
+                if (sideLeft < sideRight) {
+                    sideLeft = 1;
+                    goto left;
+                }
+                sideRight = 1;
+                goto right;
+            }
+            if (sideLeft == 0 && sideRight == 0) {
+                VEC_SUB_PLAIN(&right, &right, &left);
+                normal.x = right.z;
+                normal.y = 0;
+                normal.z = -right.x;
+                VEC_NORMALIZE(&normal);
+                sideLeft = CROSS_XZ(&left, &normal);
+                if (sideLeft >= -0x800 && sideLeft <= CROSS_XZ(&normal, &right) + 0x800) {
+                    SET_STEPS(i + 1);
+                    continue;
+                }
+                left = tracer->left;
+                right = tracer->right;
+                sideLeft = SQUARE_XZ(&left);
+                sideRight = SQUARE_XZ(&right);
+            } else {
+                sideLeft = CROSS_XZ(&left, &tracer->right);
+                sideRight = CROSS_XZ(&tracer->left, &right);
+                if (sideLeft > 0 || sideRight > 0) {
+                    if (sideLeft > 0 && sideRight > 0) {
+                        tracer->step = i;
+                        D_800DF7EC = 0;
+                        return;
+                    }
+                } else {
+                    VEC_SUB_PLAIN(&normal, D_800DF010[i].left, D_800DF010[i - 1].left);
+                    sideLeft = SQUARE_XZ(&normal);
+                    VEC_SUB_PLAIN(&normal, D_800DF010[i].right, D_800DF010[i - 1].right);
+                    sideRight = SQUARE_XZ(&normal);
+                }
+            }
+            if (sideLeft < sideRight) {
+                if (!(D_800DF010[i].leftFlags & 8)) {
+                    if (sideLeft < 0) {
+                        tracer->step = i;
+                        D_800DF7EC = 0;
+                        return;
+                    }
+                    tracer->leftStep = i;
+                    tracer->left = right;
+                    tracer->rightStep = i;
+                    tracer->right = right;
+                    continue;
+                }
+                tracer->leftStep = i;
+                tracer->left = left;
+                sideLeft = 1;
+                goto left;
+            }
+            if (!(D_800DF010[i].rightFlags & 8)) {
+                if (sideRight >= 0) {
+                    tracer->leftStep = i;
+                    tracer->left = left;
+                    tracer->rightStep = i;
+                    tracer->right = left;
+                    continue;
+                }
+                tracer->step = i;
+                D_800DF7EC = 0;
+                return;
+            }
+            tracer->rightStep = i;
+            tracer->right = right;
+            sideRight = 1;
+            goto right;
+        }
+        if (sideLeft < 0) {
+            if (sideRight < 0) {
+            both:
+                normal.x = D_800DF010[i - 1].left->z - D_800DF010[i - 1].right->z;
+                normal.z = D_800DF010[i - 1].right->x - D_800DF010[i - 1].left->x;
+                VEC_SUB_PLAIN(&left, D_800DF010[i - 1].left, D_800DF010[i].left);
+                sideLeft = CROSS_XZ(&left, &normal);
+                VEC_SUB_PLAIN(&right, D_800DF010[i - 1].right, D_800DF010[i].left);
+                sideRight = CROSS_XZ(&right, &normal);
+                if (sideLeft >= 0) {
+                    sideLeft = 1;
+                    goto left;
+                }
+                if (sideRight <= 0) {
+                    sideRight = 1;
+                    goto right;
+                }
+                VEC_SUB_PLAIN(&left, D_800DF010[i - 1].right, D_800DF010[i - 1].left);
+                sideLeft = FixedMul(sideLeft, 0x40000000 / (sideLeft - sideRight), 18);
+                VEC_SCALE(&left, &left, sideLeft, 12);
+                VEC_ADD(&left, &left, D_800DF010[i - 1].left);
+                VEC_SUB_PLAIN(&left, &left, &tracer->position);
+                sideLeft = CROSS_XZ(&left, &tracer->left);
+                if (sideLeft < 0) {
+                    goto left;
+                }
+                sideRight = CROSS_XZ(&tracer->right, &left);
+                if (sideRight < 0) {
+                    goto right;
+                }
+                func_800221E0(tracer, i, &left, 0);
+                tracer->step = i;
+                D_800DF7EC = -1;
+                return;
+            }
+            if (!reach) {
+                COMPARE_EDGES();
+                if (CROSS_XZ(&normal, &right) > 0) {
+                    goto both;
+                }
+            }
+        left:
+            if (sideLeft != 0) {
+                step = tracer->leftStep;
+                if (!(D_800DF010[step].leftFlags & 8)) {
+                    if (!reach) {
+                        func_800221E0(tracer, i, &tracer->left, 0);
+                        tracer->step = i;
+                        D_800DF7EC = -1;
+                        return;
+                    }
+                    tracer->step = step + 1;
+                    D_800DF7EC = 0;
+                    return;
+                }
+            }
+        turn_left:
+            i = tracer->leftStep;
+            flags = D_800DF010[i].leftFlags & 7;
+            if (flags == 0 || D_800DF010[i].kind != 0) {
+                flags = 4;
+            }
+            func_800221E0(tracer, i, &tracer->left, flags);
+            SET_STEPS(i + 1);
+        } else if (sideRight < 0) {
+            if (!reach) {
+                COMPARE_EDGES();
+                if (CROSS_XZ(&normal, &right) > 0) {
+                    goto both;
+                }
+            }
+        right:
+            if (sideRight != 0) {
+                step = tracer->rightStep;
+                if (!(D_800DF010[step].rightFlags & 8)) {
+                    if (!reach) {
+                        func_800221E0(tracer, i, &tracer->right, 0);
+                        tracer->step = i;
+                        D_800DF7EC = -1;
+                        return;
+                    }
+                    tracer->step = step + 1;
+                    D_800DF7EC = 0;
+                    return;
+                }
+            }
+        turn_right:
+            i = tracer->rightStep;
+            flags = D_800DF010[i].rightFlags & 7;
+            if (flags == 0 || D_800DF010[i].kind != 0) {
+                flags = 4;
+            }
+            func_800221E0(tracer, i, &tracer->right, flags);
+            SET_STEPS(i + 1);
+        } else {
+            turnRight = -1;
+            turnLeft = -1;
+            sideLeft = CROSS_XZ(&left, &tracer->left);
+            if (sideLeft == 0 && (reach || i < D_800DE718)) {
+                normal.x = tracer->left.z;
+                normal.y = 0;
+                normal.z = -tracer->left.x;
+                VEC_SUB_PLAIN(&delta, &left, &tracer->left);
+                sideLeft = CROSS_XZ(&delta, &normal);
+                if (sideLeft > 0 ||
+                    (sideLeft == 0 && i == tracer->step &&
+                     ((cross = CROSS_XZ(&tracer->right, &tracer->left)) == 0 ||
+                      (u32)FixedMul(cross, cross, 12) <
+                          (u32)FixedMul(40, SQUARE_XZ(&tracer->left), 12)))) {
+                    before = sideLeft;
+                    if (before == 0) {
+                        sideLeft = CROSS_XZ(&tracer->right, &normal);
+                        if (sideLeft >= 0 || SQUARE_XZ(&tracer->left) < 0x100) {
+                            sideLeft = 0;
+                            tracer->left.x = tracer->left.z = 0;
+                        }
+                    }
+                    turnLeft = sideLeft;
+                    if (sideLeft == 0) {
+                        goto turn_left;
+                    }
+                }
+                sideLeft = 0;
+            }
+            sideRight = CROSS_XZ(&tracer->right, &right);
+            if (sideRight == 0 && (reach || i < D_800DE718)) {
+                normal.x = tracer->right.z;
+                normal.y = 0;
+                normal.z = -tracer->right.x;
+                VEC_SUB_PLAIN(&delta, &right, &tracer->right);
+                sideRight = CROSS_XZ(&delta, &normal);
+                if (sideRight > 0 ||
+                    (sideRight == 0 && i == tracer->step &&
+                     ((cross = CROSS_XZ(&tracer->right, &tracer->left)) == 0 ||
+                      (u32)FixedMul(cross, cross, 12) <
+                          (u32)FixedMul(40, SQUARE_XZ(&tracer->right), 12)))) {
+                    before = sideRight;
+                    if (before == 0) {
+                        sideRight = CROSS_XZ(&tracer->left, &normal);
+                        if (sideRight >= 0 || SQUARE_XZ(&tracer->right) < 0x100) {
+                            sideRight = 0;
+                            tracer->right.x = tracer->right.z = 0;
+                        }
+                    }
+                    turnRight = sideRight;
+                    if (sideRight == 0) {
+                        goto turn_right;
+                    }
+                }
+                sideRight = 0;
+            }
+            if (turnLeft >= 0 || turnRight >= 0) {
+                if (turnRight < 0) {
+                    sideLeft = turnLeft;
+                    goto left;
+                }
+                if (turnLeft < 0) {
+                    sideRight = turnRight;
+                    goto right;
+                }
+                VEC_SUB_PLAIN(&left, D_800DF010[i].left, D_800DF010[i - 1].left);
+                VEC_SUB_PLAIN(&right, D_800DF010[i].right, D_800DF010[i - 1].right);
+                if (SQUARE_XZ(&left) < SQUARE_XZ(&right)) {
+                    sideLeft = turnLeft;
+                    goto left;
+                }
+                sideRight = turnRight;
+                goto right;
+            }
+            if (sideLeft >= 0) {
+                tracer->leftStep = i;
+                tracer->left = left;
+            }
+            if (sideRight >= 0) {
+                tracer->rightStep = i;
+                tracer->right = right;
+            }
+        }
+    } while (++i <= D_800DE718);
+    D_800DF7EC = 1;
+}
 
 /* What the character functions answer to event 0x12, 0 for anything without them. */
 #define GET_ANSWER(object, answer)                                                       \
@@ -121,7 +460,6 @@ s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer
     Vec3 backRight;
     RotMatrix saved;
     PathTracer tracer;
-    Vec3 unused[2]; /* needed to match: takes room on the stack, purpose unknown */
     Sector *sector;
     Sector *other;
     Passage *passage;
@@ -700,7 +1038,6 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
                    s32 targetAnswer)
 {
     PathSearch search;
-    Vec3 unused[2]; /* needed to match: takes room on the stack, purpose unknown */
     Vec3 delta;
     s8 done = 0;
     u32 best = -1;
