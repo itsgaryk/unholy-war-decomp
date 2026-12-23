@@ -23,6 +23,20 @@
 #include "u_80082498.h"
 #include "u_80083BBC.h"
 #include "u_800A8698.h"
+#include "sdk.h"
+#include "u_8006CA3C.h"
+#include "u_8007EC44.h"
+
+s8 D_800DE7C4; /* the answer to a question: -1 none yet, 0 yes, 1 no */
+
+/* The line that asks for a target, and the cost under it. */
+typedef struct {
+    s32 text;
+    s32 cost;
+} PowerPrompt;
+
+static PowerPrompt D_800DE7C8;
+TeamUnit *D_800DE98C;
 
 /* The buttons that a player has just pressed, as the match sees them. */
 #define NEWLY_HELD(player) (D_800DDD00[player] & ~D_800DDD08[player])
@@ -1386,7 +1400,7 @@ s32 func_8007DD14(MapPos *from, MapPos *to, s32 range)
     return NO_DISTANCE;
 }
 
-PowerCost *func_8007DE2C(s32 side, TeamUnit *unit)
+__inline__ PowerCost *func_8007DE2C(s32 side, TeamUnit *unit)
 {
     D_800E090C.index = 0;
     D_800E090C.side = side;
@@ -1426,7 +1440,7 @@ s8 func_8007DEF4(MapPos *pos)
     return D_800E090C.text == NO_TEXT;
 }
 
-s32 func_8007E144(MapPos *pos, s32 *cost)
+__inline__ s32 func_8007E144(MapPos *pos, s32 *cost)
 {
     if (func_8007DEF4(pos)) {
         s32 result;
@@ -1481,3 +1495,206 @@ INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_80019060);
 
 INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80079138", D_800190F8);
 #endif
+
+/* Steps through the use of a special power: 3 asks whether the side can pay for it, 1 starts it,
+ * and any other step goes on with it. Returns 1 while it goes on, 2 when the player said no and 3
+ * when the power has all its targets. */
+s32 func_8007E290(s32 step)
+{
+    Team *team = &D_8011C1C8.teams[D_8011C1C8.state.side];
+    MapPos *pos;
+    s32 target;
+    s32 cost;
+    s32 cell;
+    s32 answer; /* first the distance from the piece, then whether the cell will do */
+
+    if (step == 3) {
+        PieceInfo *info = &D_800DE980[D_8011BF0C[0]->character];
+        s32 price;
+        s32 aur;
+
+        D_800E090C.info = info;
+        D_800E090C.cost = &info->special;
+        D_800E090C.power = D_800C96F0[D_8011BF0C[0]->character];
+        price = info->special.cost;
+        aur = team->unk04;
+        if (D_800E090C.power->target != 2 ? aur < price + info->special.costPerStep : aur < price) {
+            return 0;
+        }
+        return 1;
+    }
+    if (step == 1) {
+        D_800DE7C4 = -1;
+        func_8007DE2C(D_8011C1C8.state.side, D_8011BF0C[0]);
+        D_800E090C.unk02 = D_800E090C.power->target;
+        func_8003F778(&D_800E090C.pos, (u32 (*)())func_8007DD14,
+                      D_8011BF0C[0]->character != 12 ? (s16)D_800E090C.cost->unk18 : 1);
+        D_800DE7C8.text = D_800C983C[D_800E090C.unk02];
+        D_800DE7C8.cost = 0;
+        return 1;
+    }
+    if (D_800E090C.power->target == 0) {
+        return 3;
+    }
+    if (D_800E090C.unk02 == 1) {
+        target = 1 - D_8011C1C8.state.side;
+    } else if (D_800E090C.unk02 == 2) {
+        target = D_8011C1C8.state.side;
+    } else {
+        target = -1;
+    }
+    pos = &D_800DE8CC;
+    if (target != -1) {
+        cell = func_8003CC64(1 << target, target == D_8011C1C8.state.side);
+        if ((cell >> 8 & 7) == 1) {
+            D_800DE98C = &D_8011C1C8.teams[cell & 3].units[cell >> 2 & 0x3F];
+            if ((cell & 3) == target) {
+                D_800E090C.unit = cell >> 2 & 0x3F;
+            }
+        }
+    } else if (D_800E090C.unk02 == 3) {
+        func_8003CE9C();
+    } else {
+        pos = NULL;
+    }
+    cost = D_800E090C.cost->cost;
+    if (pos != NULL && func_8003D2F4(pos) && D_800E090C.cost->costPerStep != 0) {
+        cost += D_800E090C.cost->costPerStep * func_8003D9F4(pos, &D_800E090C.pos);
+    }
+    if (D_800DE7C4 != 0) {
+        if (D_800DE7C4 == 1) {
+            return 2;
+        }
+        if (D_800DE7C4 != -1 || !(D_800DDD00[D_8011C1C8.state.side] & 0x40) ||
+            (D_800DDD08[D_8011C1C8.state.side] & 0x40) || (pos != NULL && !func_8003D2F4(pos))) {
+            goto show;
+        }
+        answer = func_8003D9F4(&D_800DE8CC, &D_800E090C.pos);
+        if (D_800E090C.power[1].target == 0 ? (s16)D_800E090C.cost->unk18 < answer : answer >= 2) {
+            D_800E090C.text = 12;
+            answer = 0;
+        } else {
+            answer = func_8007E144(&D_800DE8CC, NULL);
+        }
+        if (D_800E090C.text < 0) {
+            func_80082510(-D_800E090C.text, 0, &D_800DE7C4);
+            goto show;
+        }
+        if (answer == 0 && D_800E090C.text != NO_TEXT) {
+            func_80082498(D_800E090C.text | 0x80000000);
+            goto show;
+        }
+        if (team->unk04 < cost) {
+            func_80082498(0x80000006);
+            goto show;
+        }
+        func_8005CBDC(D_800DE9B0, 8);
+    }
+    D_800E090C.index++;
+    D_800E090C.power++;
+    if (D_800E090C.power->target == 0) {
+        team->unk04 -= cost;
+        D_800DE7C8.cost = 0;
+        D_800DE7C8.text = 0;
+        func_8005CBDC(D_800DE9B0, 8);
+        if (pos == NULL) {
+            pos = &D_800E090C.pos;
+        }
+        func_8003A700(pos, &D_8011DFB0.position);
+        func_80078F34();
+        func_8003DE30();
+        func_8003CCF0();
+        D_8011DFB0.time = -1;
+        D_800E090C.unk08 = 0;
+        D_800E090C.unk03 = 0;
+        D_800E090C.power[-1].handler(POWER_SHOW, &D_800DE8CC);
+        return 1;
+    }
+    func_80078F34();
+    func_8003F778(&D_800E090C.pos, (u32 (*)())func_8007DD14, (s16)D_800E090C.cost->unk18);
+    func_80078CD4();
+    D_800E090C.unk02 = D_800E090C.power->target;
+show:
+    D_800DE7C8.text = D_800C983C[D_800E090C.unk02];
+    sprintf(D_800E0930, D_800DE62C, cost);
+    D_800DE7C8.cost = (s32)D_800E0930;
+    return 1;
+}
+
+s32 func_8007E9B0(s32 *out)
+{
+    out[0] = D_800DE7C8.text;
+    out[1] = D_800DE7C8.cost;
+    return D_800E090C.unk02;
+}
+
+s32 func_8007E9D8(s32 arg)
+{
+    s32 result;
+
+    D_800DE98C = NULL;
+    result = func_8007E290(arg);
+    if (result == 3) {
+        if (D_8011DFB0.time != 0x2000) {
+            result = 1;
+            if (D_800E090C.unk04 == 0) {
+                if (D_8011DFB0.time >= 0x1000) {
+                    D_8011DFB0.time = 0x1000;
+                } else if (D_8011DFB0.time >= 0x800) {
+                    D_800E090C.unk08++;
+                } else if (D_8011DFB0.time == 0) {
+                    D_8011DFB0.time = 1;
+                }
+            } else {
+                if (D_8011DFB0.time <= 0) {
+                    D_8011DFB0.time = 0;
+                } else if (D_8011DFB0.time == 0x1000) {
+                    D_8011DFB0.time = 0xFFF;
+                }
+            }
+            if (D_800E090C.power[-1].handler(POWER_SHOW, &D_800DE8CC) != 0) {
+                D_8011DFB0.time = 0x2000;
+            }
+        }
+    } else if (result == 2 || (arg != 0 && (D_800DDD00[D_8011C1C8.state.side] & 0x10) &&
+                               !(D_800DDD08[D_8011C1C8.state.side] & 0x10))) {
+        result = 2;
+    }
+    if (result == 3) {
+        D_800E090C.text = -1;
+        D_800E090C.power[-1].handler(POWER_USE, &D_800DE8CC);
+        if (D_800E090C.text != -1) {
+            func_80082498(D_800E090C.text | 0x80000000);
+            func_80031220(NULL, 0x1E);
+        }
+    }
+    return result;
+}
+
+s32 func_8007EBAC(s32 player)
+{
+    s32 buttons = 0;
+
+    if (player == 0) {
+        buttons = D_800E090C.cost->unk18 | 0x10000;
+    }
+    return buttons;
+}
+
+void func_8007EBD4(s32 index)
+{
+    Object *model = D_800DE7D8[index];
+
+    if (model != NULL) {
+        model->nodeFlags &= ~1;
+    }
+}
+
+void func_8007EC0C(s32 index)
+{
+    Object *model = D_800DE7D8[index];
+
+    if (model != NULL) {
+        model->nodeFlags |= 1;
+    }
+}

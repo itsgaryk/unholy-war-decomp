@@ -8,7 +8,8 @@
 #include "frontend_imports.h"
 #include "u_8001D088.h"
 #include "u_8005E2E4.h"
-#include "u_8007E290.h"
+#include "strategy.h"
+#include "u_8005CCB0.h"
 #include "u_8009CAB8.h"
 
 /* Guess: one move of a character shown on the select screen. */
@@ -23,10 +24,15 @@ typedef struct {
     s32 loop;
 } Move;
 
+extern Object *D_800DE7D8[2];
 extern s32 D_800DE634;
 extern s32 D_800DE63C;
 extern s32 D_800DE640;
 extern s32 D_800DE648;
+extern s32 D_800DE658; /* the level of strategy mode */
+extern s32 D_800DE65C; /* the question whether to play that level is shown */
+extern s32 D_800DE664;
+extern s32 D_800DE668; /* who plays: 0 to 8 */
 extern s32 D_800DE67C;
 extern s32 D_800DE680;
 extern s32 D_800DE688;

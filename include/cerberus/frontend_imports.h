@@ -30,11 +30,15 @@ u32 func_8005BAE0(void);
 #include "u_8005C068.h"
 void func_80034480(void);
 void func_80031220(View *view, s32 time);
-s8 func_8003D2F4(void *cell);
+s8 func_8003D2F4(MapPos *pos);
 s32 func_80082498(s32 a);
 void func_8005AFEC(s32 a);
 void func_8005CA00(void);
 void func_8005D8DC(void);
+void func_80095D20(void);
+void func_800973F8(void);
+void func_80097738(s8 merge);
+void func_8003C778();
 void func_8009A3DC(s32 header, s32 body, s32 a, MusicHandle *music);
 
 #endif

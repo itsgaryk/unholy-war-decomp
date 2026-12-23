@@ -2,6 +2,7 @@
 #define U_8008ACB0_H
 
 #include "types.h"
+#include "settings.h"
 #include "u_8009A3DC.h"
 
 /* What is chosen in the menus while a game is set up. */
@@ -28,6 +29,10 @@ extern MusicHandle D_800E0AC0;
 extern MusicHandle D_800E0AD4;
 extern s32 D_800DE63C;
 extern s8 *D_800DE80C; /* the choice of the menu in use, in D_800E0AE8 */
+
+extern s8 D_800DE7F4;
+extern s32 D_800C9FD0[12]; /* a secret sequence of buttons */
+extern Settings D_800E0AB0; /* as they were before the options */
 
 void func_8008ACB0(s32 a);
 void func_8008ADB0(void);
