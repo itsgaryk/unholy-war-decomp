@@ -23,8 +23,8 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
  * a projectile that has slowed down. */
 #define HAS_AIM(data, slot)                                                                        \
     ((data)->weapons[slot].target != NULL &&                                                       \
-     ((data)->weapons[slot].target == (data)->unk400 ||                                            \
-      (data)->weapons[slot].target->unk92 != OBJECT_PROJECTILE ||                                  \
+     ((data)->weapons[slot].target == (data)->opponent ||                                            \
+      (data)->weapons[slot].target->kind != OBJECT_PROJECTILE ||                                  \
       func_8004386C((data)->weapons[slot].target) >= 0 ||                                          \
       ((data)->weapons[slot].target->unk4C == NULL &&                                              \
        VEC_DOT(&(data)->weapons[slot].target->velocity,                                            \
@@ -33,23 +33,23 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
 /* The same without the part about slow projectiles. */
 #define HAS_SURE_AIM(data, slot)                                                                   \
     ((data)->weapons[slot].target != NULL &&                                                       \
-     ((data)->weapons[slot].target == (data)->unk400 ||                                            \
-      (data)->weapons[slot].target->unk92 != OBJECT_PROJECTILE ||                                  \
+     ((data)->weapons[slot].target == (data)->opponent ||                                            \
+      (data)->weapons[slot].target->kind != OBJECT_PROJECTILE ||                                  \
       func_8004386C((data)->weapons[slot].target) >= 0))
 
 /* True when the opponent can be fought: Chase starts state 3 only then. */
 #define IS_OPPONENT_OPEN(data, enemy)                                                              \
-    ((data)->unk400 != NULL && (enemy)->mover.unk10 == 0 && !((enemy)->flags & 0x40000))
+    ((data)->opponent != NULL && (enemy)->mover.unk10 == 0 && !((enemy)->flags & 0x40000))
 
 #define IS_WEAPON_LOADED(data, slot)                                                               \
     ((data)->weapons[slot].unk10 != -1 && (data)->weapons[slot].unk06 == 0)
 
 /* Reasons to drop everything and go for the opponent. */
 #define IS_OPPONENT_MARKED(data, enemy)                                                            \
-    ((data)->unk400 != NULL && (enemy)->unk3D6 > 0 && (enemy)->mover.unk10 == 0)
+    ((data)->opponent != NULL && (enemy)->unk3D6 > 0 && (enemy)->mover.unk10 == 0)
 #define IS_CREATURE_NEAR(object, data, distance)                                                   \
-    ((data)->unk410 != NULL && func_8004386C((data)->unk410) == 6 &&                               \
-     func_8004F378(object, (data)->unk410, 0) > (distance))
+    ((data)->threat != NULL && func_8004386C((data)->threat) == 6 &&                               \
+     func_8004F378(object, (data)->threat, 0) > (distance))
 
 /* Goes to another state for a number of frames. Not do { } while (0), which doesn't match. */
 #define SET_CHASE(chase, newState, step, newTarget, frames)                   \
@@ -65,7 +65,7 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
 /* Turns to the opponent, for some frames in state 1. */
 #define TAKE_OPPONENT(chase, data, newTarget, frames)                         \
     {                                                                         \
-        (newTarget) = (data)->unk400;                                         \
+        (newTarget) = (data)->opponent;                                         \
         if ((chase)->unk01 == 1) {                                            \
             (chase)->unk02 = 1;                                               \
             (chase)->until = g_time + (frames);                               \
@@ -149,7 +149,7 @@ static __inline__ s32 IsWeaponReady(WarriorData *data, s32 slot)
     (!(HELD_BUTTONS(data) & 0xF000) &&                                                             \
      (!(func_8005BAE0() & 3) ||                                                                    \
       (!((object)->flags & 0x20) && !((buttons) & D_800DE6BC[slot]) &&                             \
-       ((ready) || !func_8002A2D0(object, (data)->unk400) || IS_WEAPON_LOADED(data, slot)))))
+       ((ready) || !func_8002A2D0(object, (data)->opponent) || IS_WEAPON_LOADED(data, slot)))))
 
 /* A random one of the nodes of a list that is not empty. */
 static __inline__ Object *PickNode(NodeList *list)

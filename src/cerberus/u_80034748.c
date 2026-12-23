@@ -331,7 +331,7 @@ Object *func_80035204(Object *source)
     }
     object->flags |= 0x800520;
     object->unk91 = 0;
-    object->unk92 = 0;
+    object->kind = 0;
     return object;
 }
 

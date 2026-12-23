@@ -203,7 +203,7 @@ void func_8005273C(Object *object, Object *pickup, MoverData *change)
         }
         break;
     case 4:
-        data->unk3D4 += 300;
+        data->fullEnergyFrames += 300;
         if (data->unk4A4 == NULL) {
             data->unk4A4 = AttachEffect(object, 5);
         }
@@ -341,7 +341,7 @@ void func_80052E60(Object *object, Vec3 *to, s32 frames)
     } else {
         search.ground = NULL;
         search.flags = 0;
-        search.unk92 = OBJECT_WARRIOR;
+        search.kind = OBJECT_WARRIOR;
         func_80052BDC(&search, NULL, data->side->side);
         data->entry.position = search.position;
     }
@@ -356,11 +356,11 @@ void func_80052E60(Object *object, Vec3 *to, s32 frames)
     object->flags |= 0x100;
     object->unk90 = 0;
     object->unk91 = 3;
-    object->unk92 = 0;
-    object->nodeFlags |= NODE_VISIBLE;
-    data->unk410 = NULL;
-    data->unk408 = NULL;
-    data->unk400 = NULL;
+    object->kind = 0;
+    object->nodeFlags |= NODE_HIDDEN;
+    data->threat = NULL;
+    data->other = NULL;
+    data->opponent = NULL;
     func_800438DC(data->weapons, 3, data->energy);
 }
 
@@ -373,22 +373,22 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
     if (distance > 0) {
         Object *source = other;
 
-        if (other->unk92 == 5) {
+        if (other->kind == 5) {
             distance = func_8003524C(other->position.x - object->position.x, 0,
                                      other->position.z - object->position.z);
-            if (D_800C9FA4.unk00 != 0 && (data->unk408 == NULL || distance < data->unk404)
+            if (D_800C9FA4.unk00 != 0 && (data->other == NULL || distance < data->otherDistance)
                 && func_80024AB8(object, other, -1) > 0) {
-                data->unk408 = other;
-                data->unk404 = distance;
+                data->other = other;
+                data->otherDistance = distance;
             }
             distance = -1;
-        } else if (other->unk92 == OBJECT_WARRIOR) {
+        } else if (other->kind == OBJECT_WARRIOR) {
             distance = func_8003524C(other->position.x - object->position.x, 0,
                                      other->position.z - object->position.z);
             if (((WarriorData *)other->data)->unk3F8 == 0
-                && (data->unk400 == NULL || distance < data->unk3FC)) {
-                data->unk400 = other;
-                data->unk3FC = distance;
+                && (data->opponent == NULL || distance < data->opponentDistance)) {
+                data->opponent = other;
+                data->opponentDistance = distance;
             }
             if (((WarriorData *)source->data)->mover.unk10 != 0
                 || ((WarriorData *)source->data)->unk3F8 != 0) {
@@ -396,11 +396,11 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
             }
             distance = -1;
         } else {
-            if ((other->unk92 != OBJECT_PROJECTILE || func_8004349C(other, &kind) > 0
+            if ((other->kind != OBJECT_PROJECTILE || func_8004349C(other, &kind) > 0
                     || (u32)(kind - 1) < 7)
-                && (data->unk410 == NULL || distance < data->unk40C)) {
-                data->unk410 = source;
-                data->unk40C = distance;
+                && (data->threat == NULL || distance < data->threatDistance)) {
+                data->threat = source;
+                data->threatDistance = distance;
             }
             distance = -1;
             if (func_8004386C(source) >= 0 && func_80043488(source) != object) {
@@ -416,8 +416,8 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
     }
     result = func_80044278(data->weapons, 3, -distance, (Object **)other);
     if (result == 0 || *(Object **)other == NULL) {
-        object = data->unk400;
-        if (object == NULL || (object->nodeFlags & (NODE_VISIBLE | NODE_DELETE))) {
+        object = data->opponent;
+        if (object == NULL || (object->nodeFlags & (NODE_HIDDEN | NODE_DELETE))) {
             object = NULL;
         }
         *(Object **)other = object;
@@ -509,15 +509,15 @@ s32 func_80053710(Object *object, Object *other, s32 distance)
         if (data->unk3F8 != 0 || (g_flags & 0x21004C80)) {
             return 0;
         }
-        if (other->unk92 == OBJECT_WARRIOR) {
+        if (other->kind == OBJECT_WARRIOR) {
             return 1000 << 12;
         }
-        if (other->unk92 == OBJECT_SUMMONED) {
+        if (other->kind == OBJECT_SUMMONED) {
             if (data->mover.unk08 != 0 || func_80046A7C(other) == object) {
 ignore:
                 return -2;
             }
-        } else if (other->unk92 == OBJECT_PROJECTILE) {
+        } else if (other->kind == OBJECT_PROJECTILE) {
             if (!func_80040A04(other, object) &&
                 (func_8004386C(other) < 0 || func_80043488(other) == object)) {
                 goto ignore;
@@ -539,15 +539,15 @@ ignore:
         func_8004E540(object, (SoundEmitter *)other, distance);
         return; /* BUG: no value, so the caller gets what that call leaves in $v0 */
     case 0:
-        if (other->unk92 == 5) {
+        if (other->kind == 5) {
             data->mover.effects[6].unk00 = other;
             data->mover.effects[6].time = distance;
             return 0;
         }
-        if (other->unk92 == OBJECT_WARRIOR) {
+        if (other->kind == OBJECT_WARRIOR) {
             return func_8005337C(object, other, distance, data);
         }
-        if (other->unk92 == OBJECT_PROJECTILE) {
+        if (other->kind == OBJECT_PROJECTILE) {
             if (func_8004349C(other, NULL) <= 0 && !(data->flags & 0x40000)) {
                 return 0;
             }
@@ -690,7 +690,7 @@ s32 func_800539F8(Object *object, s32 event, s32 arg)
         }
         return D_800DDD00[data->side->side];
     case 12:
-        if (((Object *)arg)->unk92 != 5) {
+        if (((Object *)arg)->kind != 5) {
             func_80043ABC(data->weapons, 3, object, (Object *)arg);
         }
         break;
@@ -762,7 +762,7 @@ void func_800541D4(Object *object)
     Object *other;
     s32 frames;
 
-    if (!(object->nodeFlags & NODE_VISIBLE) && data->unk3F8 == 1 && (object->flags & 0x4020) &&
+    if (!(object->nodeFlags & NODE_HIDDEN) && data->unk3F8 == 1 && (object->flags & 0x4020) &&
         data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
         D_801246D8[object->unk91]();
         return;
@@ -772,7 +772,7 @@ void func_800541D4(Object *object)
     if (data->unk3F8 == 1) {
         data->unk3F8 = 2;
         g_flags |= 0x100000;
-        if (object->nodeFlags & NODE_VISIBLE) {
+        if (object->nodeFlags & NODE_HIDDEN) {
             data->unk3FA = 60;
         } else {
             Anim *anim = ((Anim **)object->unk7C)[1];
@@ -1159,9 +1159,9 @@ void func_800552C4(Object *object, WarriorData *data)
         }
         func_8004F680(object, &velocity, input);
     }
-    data->unk410 = 0;
-    data->unk408 = NULL;
-    data->unk400 = 0;
+    data->threat = 0;
+    data->other = NULL;
+    data->opponent = 0;
     data->flags &= 0x3C037F;
     func_800438DC(data->weapons, 3, data->energy);
 }
@@ -1392,10 +1392,10 @@ void func_80055E88(Object *object)
         if (holder == NULL) {
             object->position = entry->position;
         }
-        object->nodeFlags &= ~(NODE_VISIBLE | 0x04);
+        object->nodeFlags &= ~(NODE_HIDDEN | 0x04);
         object->unk90 = data->side->side + 1;
         object->unk91 = data->side->side + 1;
-        object->unk92 = OBJECT_WARRIOR;
+        object->kind = OBJECT_WARRIOR;
         object->velocity = entry->velocity;
         func_80051598(object);
         grounded = (object->flags & 0x20) ^ 0x20;
@@ -1519,10 +1519,10 @@ void func_80056108(Object *object, WarriorData *data)
         if (enemy->unk91 == 3) {
             object->unk90 = 0;
             object->unk91 = 3;
-            object->unk92 = 0;
+            object->kind = 0;
             object->flags |= 0x100;
             object->nodeFlags |= 1;
-            data->unk400 = data->unk408 = data->unk410 = NULL;
+            data->opponent = data->other = data->threat = NULL;
             func_800438DC(data->weapons, 3, data->energy);
         }
     } else if (data->entry.unk06 == 0) {
@@ -1681,8 +1681,8 @@ void func_80056C10(Object *object, WarriorData *data)
         } else {
             data->unk3D0--;
         }
-        if (data->unk3D4 != 0) {
-            if (--data->unk3D4 != 0) {
+        if (data->fullEnergyFrames != 0) {
+            if (--data->fullEnergyFrames != 0) {
                 data->energy = data->maxEnergy;
             } else if (data->unk4A4 != NULL) {
                 func_800522EC(data->unk4A4, 15);
@@ -1721,7 +1721,7 @@ void func_80056DDC(Object *object, WarriorData *data)
                                 projectile = func_800449C8(object, object, &data->weapons[i]);
                                 data->unk474[i] = projectile;
                                 if (projectile != NULL) {
-                                    if ((projectile->nodeFlags & NODE_VISIBLE) && func_800437FC(projectile)) {
+                                    if ((projectile->nodeFlags & NODE_HIDDEN) && func_800437FC(projectile)) {
                                         data->unk480[i] = projectile;
                                         data->unk48C[i] = D_800DE948;
                                         data->unk498[i] = g_time + projectile->timer;
@@ -1779,7 +1779,7 @@ void func_80057010(s32 side, FighterInfo *info)
         if (data->mover.unk10 > 0) {
             info->flags |= 0x10;
         }
-        if (data->unk3D4 != 0 || data->mover.totals[9] != 0) {
+        if (data->fullEnergyFrames != 0 || data->mover.totals[9] != 0) {
             info->flags |= 0x20;
         }
         if (data->mover.unk0C != 0) {
@@ -2366,12 +2366,12 @@ void func_800587BC(s32 side, s32 kind)
             }
         }
         data->unk3D0 = 0;
-        data->unk3D4 = 0;
+        data->fullEnergyFrames = 0;
         func_80098F48((u8 *)data, 0, sizeof(MoverData));
         data->mover.unk4C = fighter->unkBC;
         object->unk90 = side + 1;
         object->unk91 = side + 1;
-        object->unk92 = 1;
+        object->kind = 1;
         object->unk93 = 0;
         object->unk7C = fighter->anims;
         animated = HasAnimation(object);

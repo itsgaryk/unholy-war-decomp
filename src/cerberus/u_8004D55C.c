@@ -55,7 +55,7 @@ void func_8004D55C(Object *object)
             }
             VEC_ADD(&object->position, &old, &step);
         }
-        way = object->unk92 == OBJECT_PROJECTILE && func_800437C4(object) ? 2 : 1;
+        way = object->kind == OBJECT_PROJECTILE && func_800437C4(object) ? 2 : 1;
     }
     flags = object->flags;
     if ((flags & 0x110) != 0x110) {
@@ -1037,10 +1037,10 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
                 continue;
             }
             other = contact->object;
-            if (other == NULL || other->unk92 == 0) {
+            if (other == NULL || other->kind == 0) {
                 continue;
             }
-            if (other->unk92 == OBJECT_PROJECTILE) {
+            if (other->kind == OBJECT_PROJECTILE) {
                 if (!(s8)func_80040A50(other, object)) {
                     continue;
                 }
@@ -1068,7 +1068,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
                     slowed += push >> 16;
                     push = (s16)push;
                 }
-            } else if (other->unk92 == OBJECT_SUMMONED) {
+            } else if (other->kind == OBJECT_SUMMONED) {
                 if (immune) {
                     continue;
                 }
@@ -1479,7 +1479,7 @@ s32 func_800522EC(Object *object, u16 time)
     } else {
         object->timer = time;
         object->unk90 = 0;
-        object->unk92 = 0;
+        object->kind = 0;
         if (object->unkC8 != NULL) {
             object->unkC8->flags |= 1;
         }

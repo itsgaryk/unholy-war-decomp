@@ -1368,7 +1368,7 @@ s8 func_8002A2D0(Object *object, Object *target)
     }
     from.y -= 0x1800;
     to = target->position;
-    if (target->unk92 != OBJECT_PROJECTILE) {
+    if (target->kind != OBJECT_PROJECTILE) {
         to.y += target->unk76 << 5;
     }
     deltaX = to.x - from.x;

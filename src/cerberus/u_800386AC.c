@@ -101,13 +101,13 @@ void func_80038864(Light *light)
         everywhere = 1;
     }
     for (ground = D_800DE988->grounds; ground != NULL; ground = ground->unk00) {
-        if (!(ground->nodeFlags & (NODE_VISIBLE | NODE_RELIGHT)) && !(ground->flags & 0x100) &&
+        if (!(ground->nodeFlags & (NODE_HIDDEN | NODE_RELIGHT)) && !(ground->flags & 0x100) &&
             ground->faceCount != 0) {
             RELIGHT(ground, ground->center, ground->radius + light->range)
         }
     }
     for (prop = D_800DE988->props; prop != NULL; prop = prop->next) {
-        if (!(prop->nodeFlags & (NODE_VISIBLE | NODE_RELIGHT)) && !(prop->flags & 0x100)) {
+        if (!(prop->nodeFlags & (NODE_HIDDEN | NODE_RELIGHT)) && !(prop->flags & 0x100)) {
             RELIGHT(prop, prop->position, light->range + prop->radius)
         }
     }

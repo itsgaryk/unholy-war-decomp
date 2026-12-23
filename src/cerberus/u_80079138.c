@@ -1004,7 +1004,7 @@ s32 func_8007C0CC(s32 event, MapPos *pos)
         case 0x1000:
             return 1;
         case -1:
-            func_800572CC(D_8011C1C8.state.side)->nodeFlags |= NODE_VISIBLE;
+            func_800572CC(D_8011C1C8.state.side)->nodeFlags |= NODE_HIDDEN;
             FirePower();
             break;
         }

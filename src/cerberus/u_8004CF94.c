@@ -25,19 +25,19 @@ void func_8004CFD8(void)
                 continue;
             }
         }
-        if (object->unk92 == 0 || object->unk92 == 4) {
+        if (object->kind == 0 || object->kind == 4) {
             continue;
         }
-        if (object->nodeFlags & NODE_VISIBLE) {
-            if (object->unk92 != OBJECT_WARRIOR) {
+        if (object->nodeFlags & NODE_HIDDEN) {
+            if (object->kind != OBJECT_WARRIOR) {
                 continue;
             }
         } else {
             Vec3 position = object->lastPosition;
             s32 size = object->unk7A;
             Object *other = object->next;
-            s32 (*hits)() = D_8011D658[object->unk92];
-            s32 (*moves)() = D_8011B78C[object->unk92];
+            s32 (*hits)() = D_8011D658[object->kind];
+            s32 (*moves)() = D_8011B78C[object->kind];
 
             for (; other != NULL; other = other->next) {
                 s32 (*otherHits)();
@@ -52,14 +52,14 @@ void func_8004CFD8(void)
                         continue;
                     }
                 }
-                if (other->unk92 == 0 || other->unk92 == 4 || (other->nodeFlags & NODE_VISIBLE)) {
+                if (other->kind == 0 || other->kind == 4 || (other->nodeFlags & NODE_HIDDEN)) {
                     continue;
                 }
                 first = hits(object, other, -2);
                 if (first == -2) {
                     continue;
                 }
-                otherHits = D_8011D658[other->unk92];
+                otherHits = D_8011D658[other->kind];
                 second = otherHits(other, object, -2);
                 if (!(first | second)) {
                     continue;
@@ -84,7 +84,7 @@ void func_8004CFD8(void)
                         first = 0;
                     }
                     if (distance < second) {
-                        second = D_8011B78C[other->unk92](other, object, distance);
+                        second = D_8011B78C[other->kind](other, object, distance);
                     } else if (second > 0) {
                         second = 0;
                     }
@@ -104,7 +104,7 @@ void func_8004CFD8(void)
             }
         }
         if (object->spheres != NULL) {
-            s32 kind = object->unk92;
+            s32 kind = object->kind;
             SoundEmitter *emitter;
 
             if (kind == OBJECT_SUMMONED) {
@@ -115,7 +115,7 @@ void func_8004CFD8(void)
                     s32 distance = (emitter->unk5A << 5) + 0xF000;
 
                     if (IS_WITHIN(&object->lastPosition, &emitter->position, distance) &&
-                        D_8011D658[object->unk92](object, emitter, -1)) {
+                        D_8011D658[object->kind](object, emitter, -1)) {
                         func_80049888(object, emitter);
                     }
                 }

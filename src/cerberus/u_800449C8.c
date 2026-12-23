@@ -79,7 +79,7 @@ Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot)
                         }
                     }
                     shot->timer = timer;
-                    shot->nodeFlags |= NODE_VISIBLE;
+                    shot->nodeFlags |= NODE_HIDDEN;
                 } else {
                     data->slot.unk08 = NULL;
                     func_800444A0(shot, weapon);
@@ -101,7 +101,7 @@ Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot)
                         }
                     }
                 }
-                if (object->unk50 == 0 && !(shot->nodeFlags & NODE_VISIBLE) && data->unk22 & 0x10 &&
+                if (object->unk50 == 0 && !(shot->nodeFlags & NODE_HIDDEN) && data->unk22 & 0x10 &&
                     !attack->unk00_2) {
                     VEC_SUB(&shot->velocity, &shot->position, &object->lastPosition);
                     shot->position = object->lastPosition;

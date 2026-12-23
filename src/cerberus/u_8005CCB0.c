@@ -174,10 +174,10 @@ void func_8005D1B4(void)
 /* Lets a hidden object go once its last part is done. */
 s8 func_8005D2F0(Object *object, s32 arg1)
 {
-    if (object->nodeFlags & NODE_VISIBLE) {
+    if (object->nodeFlags & NODE_HIDDEN) {
         if (!(object->flags & 0x800)) {
             object->flags |= 0x1000;
-            object->nodeFlags &= ~NODE_VISIBLE;
+            object->nodeFlags &= ~NODE_HIDDEN;
         }
     }
     return func_8005A444(&object->velocity.z);
@@ -192,9 +192,9 @@ void func_8005D34C(Object *object)
     s32 i;
 
     object->flags = flags & 0xFF87EFFF;
-    if ((object->nodeFlags & NODE_VISIBLE) && !(flags & 0x800)) {
+    if ((object->nodeFlags & NODE_HIDDEN) && !(flags & 0x800)) {
         object->flags |= 0x1000;
-        object->nodeFlags &= ~NODE_VISIBLE;
+        object->nodeFlags &= ~NODE_HIDDEN;
     }
     if (func_8005A444(&object->velocity.z, 3)) {
         for (i = 0; i < 3; i++) {
@@ -202,11 +202,11 @@ void func_8005D34C(Object *object)
                 switch (EVENTS(object)[i].action) {
                 case 3:
                     object->flags = (object->flags | 0x800) & ~0x420C;
-                    object->nodeFlags |= NODE_VISIBLE;
+                    object->nodeFlags |= NODE_HIDDEN;
                     break;
                 case 4:
                     object->flags |= 0x1000;
-                    object->nodeFlags &= ~NODE_VISIBLE;
+                    object->nodeFlags &= ~NODE_HIDDEN;
                     break;
                 case 1:
                     if ((object->flags & 0x24000) != 0x4000) {
@@ -278,18 +278,18 @@ void func_8005D5C8(Object *object)
             met = D_80123DD8[object->unk90] > COUNTER(object)->value;
         }
         if (met) {
-            if (object->nodeFlags & NODE_VISIBLE) {
+            if (object->nodeFlags & NODE_HIDDEN) {
                 object->flags |= 0x1000;
-                object->nodeFlags &= ~NODE_VISIBLE;
+                object->nodeFlags &= ~NODE_HIDDEN;
             }
-        } else if (!(object->nodeFlags & NODE_VISIBLE)) {
+        } else if (!(object->nodeFlags & NODE_HIDDEN)) {
             object->flags = (object->flags | 0x800) & ~0x420C;
-            object->nodeFlags |= NODE_VISIBLE;
+            object->nodeFlags |= NODE_HIDDEN;
         }
     } else {
-        if ((object->nodeFlags & NODE_VISIBLE) && !(flags & 0x800)) {
+        if ((object->nodeFlags & NODE_HIDDEN) && !(flags & 0x800)) {
             object->flags |= 0x1000;
-            object->nodeFlags &= ~NODE_VISIBLE;
+            object->nodeFlags &= ~NODE_HIDDEN;
         }
         if (func_8005A444(&object->velocity.z, 1)) {
             if (COUNTER(object)->change == 0) {
@@ -435,9 +435,9 @@ void func_8005DCCC(Object *object)
 {
     Object *owner = *(Object **)&object->velocity.z;
 
-    if ((object->nodeFlags & NODE_VISIBLE) && !(owner->flags & 0x800)) {
+    if ((object->nodeFlags & NODE_HIDDEN) && !(owner->flags & 0x800)) {
         object->flags |= 0x1000;
-        object->nodeFlags &= ~NODE_VISIBLE;
+        object->nodeFlags &= ~NODE_HIDDEN;
         return;
     }
     if (owner->flags & 0x480000) {
