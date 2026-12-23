@@ -52,7 +52,7 @@ void InitGame(s8 demo)
         PlayMovie(0, 0, 0);
         PlayMovie(2, 0xFFFFFF, 1);
     } else {
-        func_80083ADC((void *)0x80018458);
+        ApplySettings((void *)0x80018458);
     }
     OpenPackage();
     if (demo == 0) {

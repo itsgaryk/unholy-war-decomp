@@ -254,7 +254,7 @@ static inline void FillHeader(SaveHeader *header)
 static inline void FillBlock(SaveBlock *block)
 {
     FillHeader(&block->header);
-    func_80083B68(&block->settings);
+    CopySettings(&block->settings);
 }
 
 /* The memory card's save screen, called for every frame. */
@@ -599,9 +599,9 @@ static __inline__ s32 LoadGame(s8 merge)
                                 g_settings.levels[i] = settings->levels[i];
                             }
                         }
-                        func_80083920();
+                        UpdateUnlockedLevels();
                     } else {
-                        func_80083ADC(&file.settings);
+                        ApplySettings(&file.settings);
                     }
                     loaded = 1;
                 }

@@ -286,7 +286,7 @@ void func_8003B394(void)
     MapView *view;
     TeamUnit *winner;
 
-    func_800825E8();
+    CloseMessage();
     func_800AAC14();
     D_800DE758 = 0;
     D_800DE754 = 0;

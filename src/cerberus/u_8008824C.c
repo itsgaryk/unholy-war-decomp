@@ -74,7 +74,7 @@ static __inline__ void ExchangeMotion(Object *object, Object *other, WarriorData
         VEC_SCALE(&(effect)->velocity, &(effect)->velocity, FIXED_ONE / 12, 12);                   \
     } while (0)
 
-void func_8008824C(Object *object)
+void UpdateSwapper(Object *object)
 {
     WarriorData *data = object->data;
     Swapper *own = data->unk4C0;
@@ -131,7 +131,7 @@ void func_8008824C(Object *object)
     }
 }
 
-s32 func_800887C4(Object *object, WarriorData *data)
+s32 ThinkSwapper(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Swapper *own = data->unk4C0;
@@ -248,7 +248,7 @@ end:
     return buttons;
 }
 
-void func_80089398(Object *object)
+void RemoveHeldObject(Object *object)
 {
     if (object != NULL) {
         HeldObject *held = ((WarriorData *)object->data)->unk4C0;
@@ -261,7 +261,7 @@ void func_80089398(Object *object)
     }
 }
 
-s32 func_800893DC(Object *object, s32 event, void *arg)
+s32 HandleSwapperEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Swapper *own;
@@ -274,7 +274,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
     case 0:
         if (arg == NULL) {
             func_800539F8(object, event, 0);
-            D_801246DC[data->side->side] = func_8008824C;
+            D_801246DC[data->side->side] = UpdateSwapper;
             if ((own->swapped & 1) && func_80038850()) {
                 Weapon *weapon = data->unk45C.weapon;
 
@@ -327,7 +327,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
         if (arg != NULL) {
             *(s32 *)arg = data->mover.unk0C != 0 ? 6 : 4;
         } else {
-            return func_800887C4(object, data);
+            return ThinkSwapper(object, data);
         }
         break;
     case 4:
@@ -368,7 +368,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
     return -1;
 }
 
-void func_80089814(Object *object)
+void UpdateBurrower(Object *object)
 {
     WarriorData *data = object->data;
     s8 fire;
@@ -406,19 +406,19 @@ void func_80089814(Object *object)
                 } else {
                     burrow->hidden = 1;
                     burrow->timer = 5;
-                    func_80036D84(&burrow->target, &object->position, func_8008AC50);
+                    func_80036D84(&burrow->target, &object->position, CanBurrowStep);
                     object->velocity.x = object->velocity.y = object->velocity.z = 0;
                     object->flags &= ~0x20;
                     func_80052E60(object, &burrow->unk64, 10);
                     object->unk91 = data->side->side + 1;
-                    D_801246DC[data->side->side] = func_8008ABB0;
+                    D_801246DC[data->side->side] = UpdateBurrowedShot;
                 }
             }
         }
     }
 }
 
-s32 func_80089A48(Object *object, WarriorData *data)
+s32 ThinkBurrower(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Burrow *own = data->unk4C0;
@@ -562,7 +562,7 @@ end:
     return buttons;
 }
 
-s32 func_8008A8B0(Object *object, s32 event, void *arg)
+s32 HandleBurrowerEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Burrow *burrow;
@@ -575,7 +575,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
     case 0:
         if (arg == NULL) {
             func_800539F8(object, event, 0);
-            D_801246DC[data->side->side] = func_80089814;
+            D_801246DC[data->side->side] = UpdateBurrower;
             burrow->timer = burrow->hidden = 0;
             burrow->unkC2 = 1;
             burrow->unk94 = 0;
@@ -590,7 +590,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
         if (arg != NULL) {
             *(s32 *)arg = data->mover.unk0C != 0 ? 6 : 4;
         } else {
-            return func_80089A48(object, data);
+            return ThinkBurrower(object, data);
         }
         break;
     case 19: {
@@ -635,7 +635,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
     return -1;
 }
 
-void func_8008ABB0(Object *object)
+void UpdateBurrowedShot(Object *object)
 {
     D_801246DC[2](object);
     if (object->kind == OBJECT_WARRIOR) {
@@ -645,13 +645,13 @@ void func_8008ABB0(Object *object)
         if (data->weapons[1].weapon != NULL) {
             func_800449C8(object, object, &data->weapons[1]);
         }
-        D_801246DC[data->side->side] = func_80089814;
+        D_801246DC[data->side->side] = UpdateBurrower;
     }
 }
 
 /* Whether a step from one place to another is allowed: not at all with 0, with 1 only over a
  * distance of 50 or more on the ground, always with any other. */
-s32 func_8008AC50(Vec3 *from, Vec3 *to, s32 step)
+s32 CanBurrowStep(Vec3 *from, Vec3 *to, s32 step)
 {
 
     if (step == 0) {

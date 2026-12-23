@@ -371,11 +371,11 @@ void func_8005B0D4(void)
     }
     D_800DE77C = 0;
     if (g_flags2 & 0x100000) {
-        func_80088104();
+        AskRetry();
         return;
     }
     if ((g_flags2 & 0x280000) == 0x80000) {
-        func_80088050();
+        AskSaveProgress();
         return;
     }
     if (g_flags2 & 0x180000C) {
@@ -425,11 +425,11 @@ void func_8005B0D4(void)
         }
     }
     if (g_flags2 & 0x200000) {
-        func_80082D90();
+        UpdateIntroScreen();
         return;
     }
     if (g_flags2 & 0x60000) {
-        func_8008310C();
+        UpdateBriefingScreen();
     } else if ((g_flags & 0x8000) && (s8)RunMenuFrame()) {
         return;
     }

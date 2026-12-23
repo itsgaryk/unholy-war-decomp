@@ -59,7 +59,7 @@ static __inline__ void LeaveHolder(Object *object, WarriorData *data)
 
 /* Moves the warrior that swallows its opponent. The one inside and the one outside press buttons
  * against each other: the first pulls Object.unkC2 down to 0 and gets out. */
-void func_80083BBC(Object *object)
+void UpdateSwallower(Object *object)
 {
     WarriorData *data = object->data;
     Swallower *own = data->unk4C0;
@@ -104,9 +104,9 @@ void func_80083BBC(Object *object)
             if (enemy->unk3F8 == 2 || enemy->unk3F8 == 3) {
                 object->unkC2 = 0;
             } else {
-                s32 hits = func_80082624(own->times[data->side->side], data->side->side) != 0;
+                s32 hits = CheckMashPress(own->times[data->side->side], data->side->side) != 0;
 
-                if (func_80082624(own->times[enemy->side->side], enemy->side->side)) {
+                if (CheckMashPress(own->times[enemy->side->side], enemy->side->side)) {
                     hits |= 2;
                 }
                 if (hits) {
@@ -114,11 +114,11 @@ void func_80083BBC(Object *object)
 
                     if (hits & 1) {
                         object->unkC2 += 100;
-                        func_800829D8(&own->log, 0, x);
+                        AddHitMark(&own->log, 0, x);
                     }
                     if (hits & 2) {
                         object->unkC2 -= 100;
-                        func_800829D8(&own->log, 1, x);
+                        AddHitMark(&own->log, 1, x);
                     }
                 }
             }
@@ -171,7 +171,7 @@ swallow:
     func_80056C10(object, data);
 }
 
-void func_80084418(Object *object)
+void MoveSwallower(Object *object)
 {
     WarriorData *data = object->data;
     Swallower *own = data->unk4C0;
@@ -259,7 +259,7 @@ static __inline__ Object *GetHolder(Object **holder)
     ((data)->side->character == 8 ? 0xA000                                                         \
                                   : func_8002A2D0(object, (data)->opponent) ? 0x32000 : 0)
 
-s32 func_800847C8(Object *object, WarriorData *data)
+s32 ThinkSwallower(Object *object, WarriorData *data)
 {
     s32 buttons = 0;
     Swallower *own = data->unk4C0;
@@ -409,7 +409,7 @@ end:
     return buttons;
 }
 
-s32 func_800856C8(Object *object, s32 event, void *arg)
+s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
 {
     WarriorData *data;
     Swallower *own;
@@ -422,11 +422,11 @@ s32 func_800856C8(Object *object, s32 event, void *arg)
     case 0:
         if (arg == NULL) {
             func_800539F8(object, event, 0);
-            D_8011DCB4[data->side->side] = func_80084418;
-            D_801246DC[data->side->side] = func_80083BBC;
+            D_8011DCB4[data->side->side] = MoveSwallower;
+            D_801246DC[data->side->side] = UpdateSwallower;
             own->times[data->side->side][8] = 0;
-            own->log.unk02 = 1;
-            own->log.unk03 = 0;
+            own->log.place = 1;
+            own->log.yOffset = 0;
             func_800521F4(object);
             FillData((u8 *)own, 0, sizeof(Chase));
             FillData((u8 *)&own->others, 0, sizeof(own->others));
@@ -479,12 +479,12 @@ s32 func_800856C8(Object *object, s32 event, void *arg)
         if (arg != NULL) {
             *(s32 *)arg = (data->mover.unk0C != 0 || data->side->character == 15) ? 6 : 4;
         } else {
-            return func_800847C8(object, data);
+            return ThinkSwallower(object, data);
         }
         break;
     case 15:
         if (object->unk4C != NULL) {
-            func_80082724(&own->log, object->unkC2, 100);
+            DrawHealthBar(&own->log, object->unkC2, 100);
         }
         break;
     case 19: {

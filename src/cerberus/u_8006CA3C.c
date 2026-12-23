@@ -132,10 +132,10 @@ void UpdateSummonPick(s32 side, Team *team)
                 }
                 MarkGroundCells();
             } else {
-                func_80082498(0x8000000B);
+                ShowMessage(0x8000000B);
             }
         } else {
-            func_80082498(0x80000007);
+            ShowMessage(0x80000007);
         }
     } else if (pressed & 0xA000) {
         QueueBankSfx(g_menuSounds, 0);
@@ -229,7 +229,7 @@ void DrawScenarioTip(void)
     g_drawColor = (((((y >> 16) & 0xFF) * 4915 >> 12) & 0xFF) << 16) |
                  (((((y >> 8) & 0xFF) * 4915 >> 12) & 0xFF) << 8) | ((y & 0xFF) * 4915 >> 12) |
                  0x80000000;
-    text = func_800825CC(tip);
+    text = GetMessage(tip);
     end = text;
     y = 1;
     while ((end = strchr(end, '\n')) != NULL) {
@@ -353,7 +353,7 @@ void DrawMapHud(void)
         if (g_flags & (4 << side)) {
             return;
         }
-        if (!func_80082598() && IS_MAP_FREE()) {
+        if (!IsQuestionOpen() && IS_MAP_FREE()) {
             s32 terrain;
             s32 name;
 
@@ -485,7 +485,7 @@ void DrawMapHud(void)
             confirm = 0;
         }
         DrawMarkedPiecesHud(confirm);
-        if (func_80082598() || g_turn.loading != 0 || hint == hints) {
+        if (IsQuestionOpen() || g_turn.loading != 0 || hint == hints) {
             return;
         }
         hint->icon = END_OF_HINTS;
@@ -669,7 +669,7 @@ s8 MoveInsaneUnit(Team *team, PieceInfo **info)
                     BringWarrior();
                     func_80058DD8(side, 1);
                     StartWarriorAction();
-                    func_80082498(0x80000035);
+                    ShowMessage(0x80000035);
                     g_turn.goal.to = &unit->position;
                     g_turn.viewTime = 7;
                 }

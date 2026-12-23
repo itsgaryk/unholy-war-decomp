@@ -96,7 +96,7 @@ static __inline__ s8 EndPowers(Team *team)
         if (unit->health > 0 && unit->overloadTurns == -1) {
             if (unit == g_turn.unit) {
                 func_8003DF18(unit, g_match.state.side, i, 1);
-                func_80082498(0x80000034);
+                ShowMessage(0x80000034);
             } else {
                 g_turn.unit = unit;
                 g_turn.goal.to = &unit->position;
@@ -123,7 +123,7 @@ static __inline__ s8 EndLostTurns(Team *team, PieceInfo **info)
             }
             unit->insaneTurns = 0;
             func_80077E70(unit, g_match.state.side, i);
-            func_80082498(0x80000036);
+            ShowMessage(0x80000036);
             break;
         }
     }
@@ -188,7 +188,7 @@ void UpdateTurn(void)
      * choice, a count or a message. */
     s32 value;
 
-    /* Nobody gets to see the buttons while a message is shown (func_80082498). */
+    /* Nobody gets to see the buttons while a message is shown (ShowMessage). */
     if (g_flags & 0x20000000) {
         buttons = g_playerButtons[g_match.state.side];
         lastButtons = g_lastPlayerButtons[g_match.state.side];
@@ -487,19 +487,19 @@ void UpdateTurn(void)
                         if (g_turn.choices & 1) {
                             value = 0;
                         } else if (g_turn.unit->insaneTurns > 0) {
-                            func_80082498(0x80000018);
+                            ShowMessage(0x80000018);
                         } else {
-                            func_80082498(0x8000000E);
+                            ShowMessage(0x8000000E);
                         }
                     } else if (IS_PUSHED(side, PAD_SQUARE)) {
                         if (g_turn.choices & 4) {
                             value = 2;
                         } else if (!((g_match.state.poweredUnits >> team->current) & 1)) {
-                            func_80082498(0x80000006);
+                            ShowMessage(0x80000006);
                         } else if (g_turn.unit->insaneTurns > 0) {
-                            func_80082498(0x80000018);
+                            ShowMessage(0x80000018);
                         } else {
-                            func_80082498(0x8000000F);
+                            ShowMessage(0x8000000F);
                         }
                     }
                     if (value != -1) {
@@ -529,7 +529,7 @@ void UpdateTurn(void)
                                 g_turn.state = TURN_RECALL;
                                 MarkGroundCells();
                             } else {
-                                func_80082498(0x80000010);
+                                ShowMessage(0x80000010);
                             }
                         }
                     } else if (g_turn.action == 3) {
@@ -542,7 +542,7 @@ void UpdateTurn(void)
                         }
                     } else if (g_turn.cursorKind == 1) {
                         if (IS_PUSHED(side, PAD_CROSS) || IS_PUSHED(side, PAD_SQUARE)) {
-                            func_80082498(0x80000011);
+                            ShowMessage(0x80000011);
                         }
                     }
                 }
@@ -568,13 +568,13 @@ void UpdateTurn(void)
                 if (other != NO_UNIT
                     || ((value = func_8003CBEC(side, &pos)) != NO_UNIT
                         && value != team->current)) {
-                    func_80082498(0x80000009);
+                    ShowMessage(0x80000009);
                 } else {
                     value = func_8003A648(side, g_turn.unit->character, (CellRef *)&pos);
                     if (value < 0) {
-                        func_80082498(0x80000008);
+                        ShowMessage(0x80000008);
                     } else if (value > 0) {
-                        func_80082498(0x80000009);
+                        ShowMessage(0x80000009);
                     } else {
                         ClearGroundCellMarks();
                         object->flags |= 0x400;
@@ -618,7 +618,7 @@ void UpdateTurn(void)
                 g_turn.action = 0;
                 func_8003E210(side, team->current);
                 if (IS_PUSHED(side, PAD_CROSS)) {
-                    func_80082498(0x80000012);
+                    ShowMessage(0x80000012);
                 }
             } else {
                 func_8003E158();
@@ -660,7 +660,7 @@ void UpdateTurn(void)
                         }
                     }
                     if (value != -1) {
-                        func_80082498(value | 0x80000000);
+                        ShowMessage(value | 0x80000000);
                     }
                 }
             }
@@ -676,17 +676,17 @@ void UpdateTurn(void)
                 /* The compiler makes one test of the two only when they are written this way. */
                 if ((team->units + team->current)->overloadTurns != 0
                     || (team->units + team->current)->insaneTurns != 0) {
-                    func_80082498(0x80000014);
+                    ShowMessage(0x80000014);
                 } else {
                     g_retireAnswer = -1;
-                    func_80082510(100, 0, &g_retireAnswer);
+                    AskQuestion(100, 0, &g_retireAnswer);
                     g_turn.state = TURN_ASK_RECALL;
                 }
             }
         } else {
             func_8003E158();
             if (IS_PUSHED(side, PAD_CROSS)) {
-                func_80082498(0x80000015);
+                ShowMessage(0x80000015);
             }
         }
     } else if (g_turn.state == TURN_ASK_RECALL) {

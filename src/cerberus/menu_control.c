@@ -215,7 +215,7 @@ s8 RunTitleScreen(void)
         g_menuSoundsLoaded = 0;
         ForgetLoadedFile();
         g_flags |= 0x40000000;
-        func_80083B68(BOOT_SETTINGS);
+        CopySettings(BOOT_SETTINGS);
         return 0;
     }
     FadeOutScreen(0);
@@ -616,7 +616,7 @@ void UpdateMenus(void)
             }
             PlaceMenuModel();
             if (g_menuScreen == 3) {
-                func_80083B68(&g_settingsBeforeOptions);
+                CopySettings(&g_settingsBeforeOptions);
             }
             func_8005AFEC(0);
         }
@@ -810,7 +810,7 @@ void UpdateMenus(void)
                     }
                     if (g_flags2 & 0x200000) {
                         do {
-                            func_80082D90();
+                            UpdateIntroScreen();
                         } while (g_flags2 & 0x200000);
                         UNLOCK_LEVEL();
                     }
@@ -940,18 +940,18 @@ void UpdateMenus(void)
             if (g_actionDelay == 0) {
                 if (g_activeLine == 0) {
                     if (g_valueStep == 1) {
-                        func_800837B0(1);
+                        ChangeSfxVolume(1);
                     } else {
-                        func_800837B0(-1);
+                        ChangeSfxVolume(-1);
                     }
                 } else if (g_activeLine == 1) {
                     if (g_valueStep == 1) {
-                        func_80083840(1);
+                        ChangeMusicVolume(1);
                     } else {
-                        func_80083840(-1);
+                        ChangeMusicVolume(-1);
                     }
                 } else if (g_activeLine == 2) {
-                    func_800838E8();
+                    ToggleMono();
                 } else if (g_activeLine == 3) {
                     LeaveMenu();
                     g_demoTimer = -8;
@@ -972,7 +972,7 @@ void UpdateMenus(void)
         g_menuLine = g_menuChoice[1];
         g_menuScreen = 3;
         if (PRESSED_NOW(0x10)) {
-            func_80083ADC(&g_settingsBeforeOptions);
+            ApplySettings(&g_settingsBeforeOptions);
             QueueBankSfx(g_menuSounds, 1);
             LeaveMenu();
             return;
