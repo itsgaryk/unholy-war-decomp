@@ -3,6 +3,7 @@
 
 #include "object.h"
 #include "world.h"
+#include "cerberus/u_8001D088.h"
 
 /* The length of a vector whose square may be too large for a signed number. */
 #define VEC_LENGTH_LONG(v)                                                    \
@@ -239,18 +240,6 @@ typedef struct {
     s32 *values; /* points at valueStore when a custom list is given */
     s32 valueStore[0x10];
 } SelectState;
-
-/* From where to where the map is looked at (func_80031220). */
-typedef struct {
-    s16 unk00;
-    s16 heading;
-    s32 unk04;
-    s32 screen; /* the distance for gte_SetGeomScreen */
-    Vec3 from;  /* x alone is the distance, in a view that moves to another place */
-    Vec3 to;
-} View;
-
-extern View D_80124768; /* the view as it is now */
 
 /* What the player whose turn it is does at the moment. */
 typedef struct {

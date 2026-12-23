@@ -14,8 +14,8 @@ s32 func_8004E0F0(Object *object, Object *other);
 s32 func_8004E540(Object *object, SoundEmitter *emitter, s32 time);
 void func_80051CE0(ObjectNode *parent, Object *object);
 void func_8004F45C(Object *object, MoverData *data, Vec3 *step);
-void func_80051EFC(Object *object, Object *to, void *part, s32 arg3);
-void func_800490B0(Object *object, u32 arg1, Vec3 *arg2, Vec3 *arg3);
+Object *func_80051EFC(Object *object, Object *to, Object *part, s32 arg3);
+void func_800490B0(Object *object, s32 when, Vec3 *push, Vec3 *place);
 
 /* In u_8005A098. */
 void func_8005A74C(SoundEmitter *emitter, s32 time);

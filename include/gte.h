@@ -483,4 +483,47 @@
         gte_stclmv((s16 *)(to) + 2);                                          \
     } while (0)
 
+/* The inverse of a rotation, which is the matrix with rows and columns exchanged. */
+#define TRANSPOSE_MATRIX(from, to)                                                             \
+    do {                                                                                       \
+        s32 swap;                                                                              \
+                                                                                               \
+        if (from == to) {                                                                      \
+            swap = (to)->m[0][1];                                                              \
+            (to)->m[0][1] = (from)->m[1][0];                                                   \
+            (to)->m[1][0] = swap;                                                              \
+            swap = (to)->m[0][2];                                                              \
+            (to)->m[0][2] = (from)->m[2][0];                                                   \
+            (to)->m[2][0] = swap;                                                              \
+            swap = (to)->m[1][2];                                                              \
+            (to)->m[1][2] = (from)->m[2][1];                                                   \
+            (to)->m[2][1] = swap;                                                              \
+        } else {                                                                               \
+            s32 a = (u16)(from)->m[0][0] | ((from)->m[1][0] << 16);                            \
+            s32 b = (u16)(from)->m[2][0] | ((from)->m[0][1] << 16);                            \
+            s32 c = (u16)(from)->m[1][1] | ((from)->m[2][1] << 16);                            \
+            s32 d = (u16)(from)->m[0][2] | ((from)->m[1][2] << 16);                            \
+            u16 e = (from)->m[2][2];                                                           \
+                                                                                               \
+            ((s32 *)(to))[0] = a;                                                              \
+            ((s32 *)(to))[1] = b;                                                              \
+            ((s32 *)(to))[2] = c;                                                              \
+            ((s32 *)(to))[3] = d;                                                              \
+            (to)->m[2][2] = e;                                                                 \
+        }                                                                                      \
+    } while (0)
+
+/* Rotates a vector and puts back the matrix that was in use, which saved holds meanwhile. */
+#define ROTATE_VECTOR(matrix, from, to, saved)                                                 \
+    do {                                                                                       \
+        do {                                                                                   \
+            gte_ReadRotMatrix(saved);                                                          \
+        } while (0);                                                                           \
+        do {                                                                                   \
+            gte_SetRotMatrix(matrix);                                                          \
+        } while (0);                                                                           \
+        ApplyRotMatrixLV((VECTOR *)(from), (VECTOR *)(to));                                    \
+        gte_SetRotMatrix(saved);                                                               \
+    } while (0)
+
 #endif

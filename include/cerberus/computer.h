@@ -2,6 +2,7 @@
 #define COMPUTER_H
 
 #include "u_8002B57C.h"
+#include "u_8001D088.h"
 #include "u_80040028.h"
 #include "u_8005BAE0.h"
 
@@ -99,8 +100,8 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
 
 /* True when an object already turns to the one of eight directions that is nearest to heading. */
 #define IS_HEADING_FOR(object, heading)                                                            \
-    ((((object)->targetHeading - D_8012476A + 0x900) & 0xFFF) >> 9 ==                              \
-     (((heading) - D_8012476A + 0x100) & 0xFFF) >> 9)
+    ((((object)->targetHeading - D_80124764[0].view.heading + 0x900) & 0xFFF) >> 9 ==              \
+     (((heading) - D_80124764[0].view.heading + 0x100) & 0xFFF) >> 9)
 
 /* True when an object moves away from another, compared with it. Leaves the difference in delta. */
 #define IS_LEAVING(object, other, delta)                                                           \

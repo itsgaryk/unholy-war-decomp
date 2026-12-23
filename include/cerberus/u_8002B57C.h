@@ -2,6 +2,7 @@
 #define U_8002B57C_H
 
 #include "object.h"
+#include "u_8001D088.h"
 
 s32 func_8002F134(Object *object);
 void func_8002F238(Object *object, u32 frame, s32 anim);
@@ -9,7 +10,6 @@ void func_80036D84(void *object, void *source, s32 (*place)(), ...);
 s8 func_8002A2D0(Object *projectile, Object *object);
 s32 func_8002F164(Object *object);
 s16 func_8002BB58(Vec3 *direction, s32 *buttons);
-extern s16 D_8012476A;
 
 /* A step on the way that the computer player walks. */
 typedef struct {
@@ -25,11 +25,32 @@ extern s32 (*D_800C9170[])(Object *object, s32 event, s32 arg);
 /* In u_800451F4. */
 s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s32 radius);
 
+/* The points and faces that a shape is made of. */
+typedef struct {
+    u8 unk00[4];
+    u16 vertices[4]; /* index into Mesh.vertices */
+    s32 distance;
+    SVECTOR normal;
+} MeshFace;
+
+typedef struct {
+    u8 unk00[0x58];
+    MeshFace *faces;
+    ModelVertex *vertices;
+} Mesh;
+
+/* Some of the points and faces of a Mesh. */
+typedef struct {
+    u8 unk00[4];
+    s16 firstVertex;
+    s16 vertexCount;
+    s16 firstFace;
+    s16 faceCount;
+} MeshPart;
+
 /* The animation data an object's unk7C points to, and where in it the object is. */
 typedef struct {
-    u8 unk00;
-    s8 channelCount; /* words in Object.unkA4.array */
-    u8 unk02[4];
+    s8 counts[6]; /* of each of tracks; [1] is also that of the words in Object.unkA4.array */
     u8 flags; /* 0x08: see func_80057334 */
     u8 unk07;
     s32 frameCount;

@@ -145,7 +145,8 @@ struct Object {
     s8 unk92; /* OBJECT_ */
     s8 unk93;
     HitSphere *spheres;
-    u8 unk98[8];
+    u8 unk98[6];
+    s16 unk9E;
     s16 timer;
     s16 unkA2;
     /* A pointer to an array, or with bit 0 set the one element itself. */

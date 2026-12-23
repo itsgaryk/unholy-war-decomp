@@ -105,9 +105,9 @@ s8 func_8005C384(Vec3 *position, s32 range, s32 *level, s32 *pan)
     u32 angle;
 
     if (g_flags & 2) {
-        delta.x = D_80124768.to.x - position->x;
-        delta.y = D_80124768.to.y - position->y;
-        delta.z = D_80124768.to.z - position->z;
+        delta.x = D_80124764[0].view.to.x - position->x;
+        delta.y = D_80124764[0].view.to.y - position->y;
+        delta.z = D_80124764[0].view.to.z - position->z;
         delta.y = value = func_8003524C(delta.x, delta.y, delta.z);
         if (value < range) {
             goto inRange;
@@ -173,7 +173,8 @@ findPan:
         angle = 0x400;
     } else {
         limit = range; /* a second use of limit, which the original's registers need */
-        angle = (D_8012476A - (s16)func_8005BD64(-delta.z, -delta.x) + 0x400) & 0xFFF;
+        angle = (D_80124764[0].view.heading - (s16)func_8005BD64(-delta.z, -delta.x) + 0x400)
+                & 0xFFF;
         if (angle > 0x800) {
             angle = 0x1000 - angle;
         }

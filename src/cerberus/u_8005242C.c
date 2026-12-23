@@ -418,7 +418,78 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
     return result;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005337C);
+/* The direction that func_8009D838 has just left in the scratchpad. */
+#define COPY_NORMAL(to)                         \
+    do {                                        \
+        SVECTOR *normal = &g_scratch.normal;    \
+                                                \
+        (to)->x = normal->vx;                   \
+        (to)->y = normal->vy;                   \
+        (to)->z = normal->vz;                   \
+    } while (0)
+
+s32 func_8005337C(Object *object, Object *other, s32 distance, WarriorData *data)
+{
+    Vec3 offset;
+    Vec3 step;
+    s8 blocked;
+
+    data->flags |= 0x20000;
+    if (other->unk4C == object) {
+        return 0;
+    }
+    if (((WarriorData *)other->data)->flags & 0x40000) {
+        if (func_8004DF28(data->mover.contacts, other, 0, (distance << 16) | 30)) {
+            return -1;
+        }
+    } else {
+        if ((data->flags & 0x40000) || object->unk4C != NULL) {
+            return 0;
+        }
+        step.x = object->velocity.x - other->velocity.x;
+        step.y = object->velocity.y - other->velocity.y;
+        step.z = object->velocity.z - other->velocity.z;
+        step.y = 0;
+        blocked = 1;
+        offset.x = object->lastPosition.x - other->lastPosition.x;
+        offset.y = object->lastPosition.y - other->lastPosition.y;
+        offset.z = object->lastPosition.z - other->lastPosition.z;
+        offset.y = 0;
+        offset.x = offset.x - step.x;
+        offset.y = offset.y - step.y;
+        offset.z = offset.z - step.z;
+        if (step.x == 0 && step.z == 0) {
+            blocked = 0;
+        } else {
+            Vec3 a;
+            Vec3 b;
+
+            func_8009D838(step.x, step.y, step.z);
+            COPY_NORMAL(&a);
+            func_8009D838(offset.x, offset.y, offset.z);
+            COPY_NORMAL(&b);
+            if (VEC_DOT(&a, &b) >= -0xB50) {
+                blocked = 0;
+            } else {
+                data->flags = (data->flags & 0x3E037F) | 0x20000;
+            }
+        }
+        if (distance == 0 && !(object->flags & 0x4000000)) {
+            if (!blocked) {
+                VEC_ADD(&offset, &offset, &step);
+            }
+            func_8009D838(offset.x, offset.y, offset.z);
+            step.x = FixedMul(SCRATCHPAD->normal.vx, 0x200, 12);
+            step.y = FixedMul(SCRATCHPAD->normal.vy, 0x200, 12);
+            step.z = FixedMul(SCRATCHPAD->normal.vz, 0x200, 12);
+            VEC_ADD(&data->mover.unk50, &data->mover.unk50, &step);
+        }
+        if (blocked) {
+            return -1;
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80053710);
 
@@ -547,7 +618,7 @@ s16 func_80054F5C(Vec3 *direction, s32 buttons)
             return 0x1000;
         }
     }
-    heading = angle + (D_8012476A - D_8012476C);
+    heading = angle + (D_80124764[0].view.heading - D_80124764[0].view.unk04);
     direction->x = func_8005BC24(heading) >> 2;
     direction->y = 0;
     direction->z = func_8005BC24(0x400 - heading) >> 2;
