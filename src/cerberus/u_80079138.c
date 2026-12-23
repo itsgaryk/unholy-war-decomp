@@ -38,9 +38,6 @@ typedef struct {
 static PowerPrompt D_800DE7C8;
 TeamUnit *D_800DE98C;
 
-/* The buttons that a player has just pressed, as the match sees them. */
-#define NEWLY_HELD(player) (D_800DDD00[player] & ~D_800DDD08[player])
-
 
 /* Each part of a colour halved. */
 #define HALF_COLOUR(colour)                                                   \

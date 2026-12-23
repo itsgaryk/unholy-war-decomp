@@ -294,8 +294,6 @@ void func_8007F3E4(s32 to, s32 from)
     }
 }
 
-/* Where something moving from `from` to `to` (tenths) is at time t of 0..0x1000: it speeds up over
- * the first third, moves evenly, and slows down over the last third. */
 /* a / b, with 12 fraction bits. It was a macro: an inline function gives other registers. */
 #define DIVIDE(a, b)                                                                               \
     ({                                                                                             \
@@ -311,6 +309,8 @@ static __inline__ s32 MoveEvenly(s32 t, s32 from, s32 to)
     return from + FixedMul(to - from, t, 12);
 }
 
+/* Where something moving from `from` to `to` (tenths) is at time t of 0..0x1000: it speeds up over
+ * the first third, moves evenly, and slows down over the last third. */
 s32 func_8007F500(s32 t, s32 from, s32 to)
 {
     s32 endEven;
@@ -339,7 +339,7 @@ s32 func_8007F500(s32 t, s32 from, s32 to)
 
         speed = DIVIDE(endEven - startEven, rampDown - rampUp);
         base = startEven - FixedMul(speed, rampUp, 12);
-        result = FixedMul(speed, t, 12) + base;;
+        result = FixedMul(speed, t, 12) + base;
     }
     return result;
 }
@@ -1115,9 +1115,6 @@ void func_80081B7C(void)
     func_80037848(x + 8);
 }
 
-/* The buttons that a player has just pressed, as read for the fight. */
-#define PRESSED_NOW(player) (D_800DDD00[player] & ~D_800DDD08[player])
-
 /* Draws the message box, and closes it on a button. The pad moves between the two answers. */
 void func_80081C60(void)
 {
@@ -1139,14 +1136,14 @@ void func_80081C60(void)
     }
     if (g_time > D_800E09A8.openTime) {
         if (g_flags & 0x20000000) {
-            s32 pressed = PRESSED_NOW(D_800E09A8.player);
+            s32 pressed = NEWLY_HELD(D_800E09A8.player);
 
             if ((pressed & 0x9F0) && (D_800E09A8.kind != 2 || (pressed & PAD_CROSS))) {
                 D_800E09A8.source = NULL;
                 return;
             }
         } else if (D_800E09A8.openTime + 60 < g_time ||
-                   (PRESSED_NOW(D_800E09A8.player) & ~0x800)) {
+                   (NEWLY_HELD(D_800E09A8.player) & ~0x800)) {
             D_800E09A8.source = NULL;
             return;
         }
@@ -1173,7 +1170,7 @@ void func_80081C60(void)
         D_800DE994 = 0x803C3C80;
     }
     if (D_800E09A8.kind == 2) {
-        if (PRESSED_NOW(D_800E09A8.player) & (PAD_UP | PAD_DOWN)) {
+        if (NEWLY_HELD(D_800E09A8.player) & (PAD_UP | PAD_DOWN)) {
             func_8005CBDC(D_800DE8E4, 0);
             D_800E09A8.choice = 1 - D_800E09A8.choice;
         }

@@ -14,7 +14,7 @@ s32 D_800DE9A8;
 /* The colour of a shadow under text or a picture: 0.8 times a colour of its own, or else grey. */
 static __inline__ void SetShadowColour(s32 colour)
 {
-    s32 opaque = 0x80000000;
+    s32 opaque = 0x80000000; /* a local: needed to match */
 
     if (colour & opaque) {
         D_800DE994 = ((((((colour >> 16) & 0xFF) * 0xCCC) >> 12) & 0xFF) << 16) |
@@ -98,11 +98,7 @@ void func_80037710(s32 colour)
     func_8005CA00();
     for (; i != 0; i--) {
         func_800992E4();
-        if (colour == 0) {
-            goto whole;
-        }
-        if (colour == 0xFFFFFF) {
-        whole:
+        if (colour == 0 || colour == 0xFFFFFF) {
             func_80099834(0x1000);
             if (colour == 0) {
                 func_80098B2C(0, 0xF00140, grey | 0x30000, 0xFFFFFF);
