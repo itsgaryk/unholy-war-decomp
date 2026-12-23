@@ -39,7 +39,7 @@ extern SfxBank *g_levelSounds;
 
 /* A place in the scene that a sound comes from. It starts like an ObjectNode. */
 typedef struct SoundEmitter {
-    struct SoundEmitter *unk00; /* the next one of the same kind (Scene.unk68) */
+    struct SoundEmitter *unk00; /* the next one of the same kind (World.places) */
     u8 unk04[0x1C];
     RotMatrix rotation;
     Vec3 position;

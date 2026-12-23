@@ -29,11 +29,11 @@ typedef struct {
     u8 unk5C[0x28]; /* g_rotationX and g_rotationY */
     u8 unk84[0x20];
     s32 unkA4;
-    s32 unkA8;
+    s32 partColors; /* Name guessed. Where the part being drawn keeps its colours (model_draw) */
     s32 unkAC;
     u8 unkB0[8]; /* g_flags and g_flags2 */
-    u8 unkB8;
-    u8 unkB9;
+    u8 activeLightCount; /* of g_activeLights */
+    u8 totalLightCount; /* those, and the nearby ones (AddNearbyLights) */
     s16 unkBA; /* g_unkBA */
     u8 unkBC[0xC];
     void *scratchStack; /* $sp, while the stack is in this memory (UpdateObjects) */

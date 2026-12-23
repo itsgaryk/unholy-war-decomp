@@ -282,7 +282,7 @@ void PlaceAtStart(Object *object, Object *near, s32 kind)
     s32 j;
     s32 k;
 
-    for (place = g_world->unk68[5]; place != NULL; place = place->next) {
+    for (place = g_world->places[5]; place != NULL; place = place->next) {
         if (place->unk53 == PLACE_START && place->unk5C == kind) {
             places[count++] = place;
         }
@@ -2419,7 +2419,7 @@ void ReadyFighter(s32 side, s32 kind)
                 } else if (character == 14) {
                     character = 11;
                 }
-                for (place = g_world->unk68[6]; place != NULL; place = place->next) {
+                for (place = g_world->places[6]; place != NULL; place = place->next) {
                     if ((u8)place->unk5C == character) {
                         D_800C9170[g_sideCharacters[side]](object, 0, (s32)place);
                     }

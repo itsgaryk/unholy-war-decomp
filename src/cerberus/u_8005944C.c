@@ -86,7 +86,7 @@ s32 PickEmitterPoint(SoundEmitter *emitter, Vec3 *position, s32 event)
 
 s8 func_800599B8(Object *object, s32 kind, s32 slot)
 {
-    SoundEmitter *emitter = g_world->unk68[object->kind];
+    SoundEmitter *emitter = g_world->places[object->kind];
     SoundEmitter *found[10];
     u32 count = 0;
     s32 walls = 0;
@@ -119,7 +119,7 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
             if (walls == 0) {
                 return 1;
             }
-            emitter = g_world->unk68[object->kind];
+            emitter = g_world->places[object->kind];
             for (; emitter != NULL; emitter = emitter->unk00) {
                 if (!(emitter->flags & 0x81) && emitter->unk53 == kind
                     && (slot < 0 || emitter->unk5C == slot) && (s32)emitter->sound < 0) {

@@ -492,7 +492,7 @@ void DrawFacesKeepingColors(ModelVertex *vertices, ModelFace *face, s32 count)
 
     TurnLightsToView(0);
     SET_PART_TO_VIEW();
-    colors = (u32 *)SCRATCHPAD->unkA8;
+    colors = (u32 *)SCRATCHPAD->partColors;
     do {
         colors[3] = 0;
         offset = face->distance;
@@ -636,7 +636,7 @@ void DrawFacesWithKeptColors(ModelVertex *vertices, ModelFace *face, s32 count)
     Material *material;
 
     SET_PART_TO_VIEW();
-    colors = (u32 *)SCRATCHPAD->unkA8;
+    colors = (u32 *)SCRATCHPAD->partColors;
     do {
         offset = face->distance;
         depth = g_eyeDirection.vx * face->normal.vx + g_eyeDirection.vy * face->normal.vy
