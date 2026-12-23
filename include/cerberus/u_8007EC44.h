@@ -2,6 +2,7 @@
 #define U_8007EC44_H
 
 #include "types.h"
+#include "u_8009B4E0.h"
 #include "object.h"
 #include "world.h"
 #include "frontend_imports.h"
@@ -55,7 +56,6 @@ extern s32 D_800DE8FC;
 extern s32 D_800DE910;
 extern s32 D_800DE974;
 
-#define SCREEN_WIDGET ((Widget *)D_80124764)
 extern s32 D_80124818;
 extern void (*D_80124830)();
 extern void (*D_80124834)();
@@ -77,6 +77,6 @@ void func_8007F8A8(void);
 void func_8007F868(void);
 void func_8007FD24(s32 menu);
 void func_8008199C(void);
-s32 func_800819D0(s32 result, s32 event, s32 step, Widget *w);
+s32 func_800819D0(s32 result, s32 event, s32 step, BankImage *image);
 
 #endif

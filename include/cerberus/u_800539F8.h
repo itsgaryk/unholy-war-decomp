@@ -83,7 +83,7 @@ void func_80056DDC(Object *object, WarriorData *data);
 void func_80056FC8(Object *object);
 Object *func_800572CC(s32 side);
 void func_80057334(void *data, ObjectNode *root, ObjectNode *parent, s32 mode);
-void func_800572F0(s32 side, u8 character);
+void func_800572F0(s32 side, s32 character);
 s8 func_8005463C(Object *object);
 void func_80054B58(Object *object);
 void func_800580D0(s32 side);

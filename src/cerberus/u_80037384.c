@@ -1,6 +1,7 @@
 #include "common.h"
 #include "frontend_imports.h"
 #include "scratch.h"
+#include "u_80082498.h"
 #include "u_80098270.h"
 #include "u_80099C40.h"
 #include "u_8009CC78.h"
@@ -10,49 +11,41 @@ s32 D_800DE994;
 s32 D_800DE998;
 s32 D_800DE9A8;
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037384);
-#else
-/* What is left: the original's frame has 8 more bytes of outgoing-argument space than this
- * gives (s0 saved at sp+0x18, not sp+0x10), and loads 0x80000000 earlier. */
-s32 func_80037384(s32 xy, s32 a, s32 b, s32 c)
+/* The colour of a shadow under text or a picture: 0.8 times a colour of its own, or else grey. */
+static __inline__ void SetShadowColour(s32 colour)
 {
-    s32 colour = D_800DE994;
+    s32 opaque = 0x80000000;
 
-    if (colour < 0) {
-        D_800DE994 = ((((((colour >> 16) & 0xFF) * 0x333) >> 10) & 0xFF) << 16) |
-                     (((u32)(((colour >> 8) & 0xFF) * 0x333) >> 2) & 0xFF00) |
-                     (((colour & 0xFF) * 0xCCC) >> 12) | 0x80000000;
+    if (colour & opaque) {
+        D_800DE994 = ((((((colour >> 16) & 0xFF) * 0xCCC) >> 12) & 0xFF) << 16) |
+                     (((((colour >> 8) & 0xFF) * 0xCCC >> 12) & 0xFF) << 8) |
+                     (((colour & 0xFF) * 0xCCC) >> 12) | opaque;
     } else {
         D_800DE994 = 0x80404040;
     }
-    func_800986F0(((xy - 1) & 0xFFFF) | (((xy >> 16) + 1) << 16), a, (b & 3) | 0xC, c);
-    D_800DE994 = colour;
-    return func_800986F0(xy, a, b, c);
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_800374C0);
-#else
-/* What is left: the original's frame has 8 more bytes of outgoing-argument space than this
- * gives (s0 saved at sp+0x18, not sp+0x10), and loads 0x80000000 earlier. */
-void func_800374C0(s32 xy, s32 a, s32 b, s32 c)
+/* Draws text with a shadow one pixel to the lower left. Returns the x where the text ends. */
+__inline__ s32 func_80037384(s32 xy, s32 text, s32 style, s32 sheet)
 {
     s32 colour = D_800DE994;
 
-    if (colour < 0) {
-        D_800DE994 = ((((((colour >> 16) & 0xFF) * 0x333) >> 10) & 0xFF) << 16) |
-                     (((u32)(((colour >> 8) & 0xFF) * 0x333) >> 2) & 0xFF00) |
-                     (((colour & 0xFF) * 0xCCC) >> 12) | 0x80000000;
-    } else {
-        D_800DE994 = 0x80404040;
-    }
-    func_80098270(((xy - 1) & 0xFFFF) | (((xy >> 16) + 1) << 16), a, b, (c & ~7) | 3);
+    SetShadowColour(colour);
+    func_800986F0(SHADOW_POSITION(xy), text, (style & 3) | 0xC, sheet);
     D_800DE994 = colour;
-    func_80098270(xy, a, b, c);
+    return func_800986F0(xy, text, style, sheet);
 }
-#endif
+
+/* The same for a picture. */
+__inline__ void func_800374C0(s32 xy, s32 size, s32 picture, s32 mode)
+{
+    s32 colour = D_800DE994;
+
+    SetShadowColour(colour);
+    func_80098270(SHADOW_POSITION(xy), size, picture, (mode & ~7) | 3);
+    D_800DE994 = colour;
+    func_80098270(xy, size, picture, mode);
+}
 
 void func_80037600(s32 a, s32 value)
 {
@@ -68,34 +61,32 @@ void func_80037624(void)
     D_800DE9A8 = 0;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037644);
-#else
-/* What is left: the original keeps neither 0x30000 nor 0x20000 in a saved register across
- * the loop; this hoists one of them. */
-void func_80037644(s32 a, s32 b)
+/* Fades the picture out in 15 steps, to white or to black. The loop is written with goto because
+ * the compiler moves none of its constants out of it. */
+void func_80037644(s32 a, s32 toWhite)
 {
     u32 now = SCRATCHPAD->ticks;
     s32 remaining = 15;
     s32 i = 14;
     s32 grey = 0xEEE;
 
-    for (; i >= 0; i--) {
-        func_800992E4();
-        func_8009978C(a);
-        if (i != 0) {
-            if (b == 0) {
-                func_80098B2C(0, 0xF00140, grey | 0x30000, 0xFFFFFF);
-            } else {
-                func_80098B2C(0, 0xF00140, grey | 0x20000, 0xFFFFFF);
-            }
+again:
+    func_800992E4();
+    func_8009978C(a);
+    if (i != 0) {
+        if (!toWhite) {
+            func_80098B2C(0, 0xF00140, grey | 0x30000, 0xFFFFFF);
+        } else {
+            func_80098B2C(0, 0xF00140, grey | 0x20000, 0xFFFFFF);
         }
-        func_800993E4();
-        grey -= 0x111;
-        now = func_80099E38(now, &remaining);
+    }
+    func_800993E4();
+    grey -= 0x111;
+    now = func_80099E38(now, &remaining);
+    if (--i >= 0) {
+        goto again;
     }
 }
-#endif
 
 void func_80037710(s32 colour)
 {
@@ -131,13 +122,50 @@ void func_80037710(s32 colour)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037848);
+void func_80037848(s32 x)
+{
+    Picture *button;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037AD8);
+    func_8004045C(&D_8011BF60, 0, &button);
+    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    x += PICTURE_WIDTH(button) + 2;
+    func_80037384(POSITION(x, 215), (s32)D_800DDCA8, 8, (s32)D_8011BF38);
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037EBC);
+s32 func_80037AD8(s32 x)
+{
+    Picture *button;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_8003814C);
+    func_8004045C(&D_8011BF70, 0, &button);
+    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    x += PICTURE_WIDTH(button) + 2;
+    x = func_80037384(POSITION(x, 215), (s32)D_800DDCB0, 8, (s32)D_8011BF38) + 2;
+    func_8004045C(&D_8011BF78, 0, &button);
+    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    return x + PICTURE_WIDTH(button);
+}
+
+void func_80037EBC(s32 x)
+{
+    Picture *button;
+
+    func_8004045C(D_8011BF50, 0, &button);
+    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    x += PICTURE_WIDTH(button) + 2;
+    func_80037384(POSITION(x, 215), (s32)D_800DDCB8, 8, (s32)D_8011BF38);
+}
+
+void func_8003814C(s32 x)
+{
+    Picture *button = (Picture *)D_8011BF50[0].id;
+
+    func_800374C0(POSITION(x, 213), 0, (s32)button, 0);
+    x += PICTURE_WIDTH(button) + 2;
+    func_80037384(POSITION(x, 215), (s32) "Continue", 8, (s32)D_8011BF38);
+}
+
+/* The names of the battlefields. */
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_80037384", D_8001884C);
 
 /* Turns ASCII into the two-byte codes of the console's font, high byte first. */
 void func_800383C4(u8 *in, u16 *out, s32 length)

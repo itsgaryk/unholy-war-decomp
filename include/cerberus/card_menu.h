@@ -82,7 +82,6 @@ extern s32 D_800DE994;    /* the colour of the text, 0 for its own */
 extern u8 *D_800DE998;
 extern u8 *D_800DE9A8;
 extern u8 D_800DE9BC;
-extern SheetRef D_8011BF50[];
 
 void func_80095D20(void);
 void func_8009646C(void);

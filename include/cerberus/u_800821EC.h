@@ -33,7 +33,6 @@ typedef struct {
 extern MessageBox D_800E09A8;
 extern s32 D_800DE94C;
 extern void *D_800DE9B0;
-extern u8 D_8011BF48[];
 
 void func_800371D0(char *text, TextSize *size, u8 *font);
 void func_800821EC(char *text);

@@ -41,19 +41,87 @@ s32 func_8005EA70(PingPong *p)
     return p->value = next;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005EAF8);
+/* Makes a vector one unit (0x1000) long. */
+#define NORMALIZE(v)                                                    \
+    do {                                                                \
+        SVECTOR *normal;                                                \
+                                                                        \
+        func_8009D838((v)->x, (v)->y, (v)->z);                          \
+        normal = &g_scratch.normal;                                     \
+        do {                                                            \
+            (v)->x = normal->vx;                                        \
+            (v)->y = normal->vy;                                        \
+            (v)->z = normal->vz;                                        \
+        } while (0);                                                    \
+    } while (0)
 
-void func_8005F01C(Widget *w, s32 value)
+/* The direction at right angles to a plane through three points. */
+#define GET_NORMAL(to, a, b, c)                                         \
+    do {                                                                \
+        s32 x1 = (b)->x - (a)->x;                                       \
+        s32 y1 = (b)->y - (a)->y;                                       \
+        s32 z1 = (b)->z - (a)->z;                                       \
+        s32 x2 = (c)->x - (b)->x;                                       \
+        s32 y2 = (c)->y - (b)->y;                                       \
+        s32 z2 = (c)->z - (b)->z;                                       \
+                                                                        \
+        cross.x = FixedMul(y1, z2, 12) - FixedMul(y2, z1, 12);          \
+        cross.y = FixedMul(z1, x2, 12) - FixedMul(z2, x1, 12);          \
+        cross.z = FixedMul(x1, y2, 12) - FixedMul(x2, y1, 12);          \
+        NORMALIZE(&cross);                                              \
+        (to)->vx = cross.x;                                             \
+        (to)->vy = cross.y;                                             \
+        (to)->vz = cross.z;                                             \
+    } while (0)
+
+#define SET_CORNER(corner, x_, y_)                                      \
+    do {                                                                \
+        (corner)->x = (x_);                                             \
+        (corner)->y = (y_);                                             \
+    } while (0)
+
+/* Works out which way the five planes face that enclose what a view of this size shows. */
+void func_8005EAF8(SVECTOR *normals, ScreenSize *size, s32 distance)
 {
-    if (w->value != value) {
-        w->value = value;
-        func_8005EAF8(w->unk30, &w->width, value);
+    Vec3 p[3]; /* the eye and two corners */
+    Vec3 cross; /* the normal, for GET_NORMAL */
+    s32 x;
+    s32 y;
+
+    normals[0].vx = 0;
+    normals[0].vy = 0;
+    normals[0].vz = 0x1000;
+    p[0].x = p[0].y = p[0].z = 0;
+    p[1].z = p[2].z = distance >> 5;
+    x = (size->width >> 1) << 7;
+    y = (size->height >> 1) << 7;
+    p[1].x = -x;
+    p[1].y = y;
+    p[2].x = -x;
+    p[2].y = -y;
+    GET_NORMAL(&normals[1], &p[0], &p[1], &p[2]);
+    SET_CORNER(&p[1], x, -y);
+    GET_NORMAL(&normals[2], &p[0], &p[2], &p[1]);
+    SET_CORNER(&p[2], x, y);
+    GET_NORMAL(&normals[3], &p[0], &p[1], &p[2]);
+    SET_CORNER(&p[1], -x, y);
+    GET_NORMAL(&normals[4], &p[0], &p[2], &p[1]);
+    do {
+        gte_SetGeomScreen(distance >> 12);
+    } while (0);
+}
+
+__inline__ void func_8005F01C(Camera *camera, s32 screen)
+{
+    if (camera->view.screen != screen) {
+        camera->view.screen = screen;
+        func_8005EAF8(camera->normals, (ScreenSize *)&camera->width, screen);
     }
 }
 
-s32 func_8005F054(Widget *w, s16 step)
+s32 func_8005F054(Camera *camera, s16 angle)
 {
-    s16 half = step >> 1;
+    s16 half = angle >> 1;
     s32 scale;
     s32 width;
 
@@ -61,49 +129,35 @@ s32 func_8005F054(Widget *w, s16 step)
         return 0;
     }
     scale = 0x40000000 / (func_8005BC24(half) >> 2);
-    width = FixedMul(func_8005BC24(0x400 - half) >> 2, w->width << 11, 12);
+    width = FixedMul(func_8005BC24(0x400 - half) >> 2, (s16)camera->width << 11, 12);
     return FixedMul(width, scale, 18);
 }
 
-s32 func_8005F124(Widget *w)
+__inline__ s32 func_8005F124(Camera *camera)
 {
     s32 scale;
     s32 width;
 
     scale = 0x40000000 / (func_8005BC24(0x187) >> 2);
-    width = FixedMul(func_8005BC24(0x279) >> 2, w->width << 11, 12);
+    width = FixedMul(func_8005BC24(0x279) >> 2, (s16)camera->width << 11, 12);
     return FixedMul(width, scale, 18);
 }
 
-/* Sets the view rectangle and, when the projection distance it gives changes, recomputes the
- * matrices that depend on it. */
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F1D0);
-#else
-/* What is left: the original loads D_8012478C.width again through its own address after the calls (here through the register that holds the struct), which changes the register allocation. */
+/* Sets the part of the screen that the camera covers, and what follows from it. */
 void func_8005F1D0(s32 x, s32 y, s32 width, s32 height)
 {
-    s16 size[2];
-    s32 inverse;
-    s32 distance;
+    ScreenSize size;
 
-    D_8012478C.x = x;
-    D_8012478C.y = y;
-    D_8012478C.width = width;
-    D_8012478C.height = height;
-    inverse = 0x40000000 / (func_8005BC24(0x187) >> 2);
-    distance = FixedMul(func_8005BC24(0x279) >> 2, D_8012478C.width << 11, 12);
-    distance = FixedMul(distance, inverse, 18);
-    if (D_80124770 != distance) {
-        D_80124770 = distance;
-        func_8005EAF8(D_8012478C.unk08, &D_8012478C.width, distance);
-    }
-    size[0] = width;
-    size[1] = height - 0x34;
-    func_8005EAF8(D_8011DF84, size, D_80124770);
-    gte_SetGeomScreen(D_80124770 >> 12);
+    D_80124764[0].x = x;
+    D_80124764[0].y = y;
+    D_80124764[0].width = width;
+    D_80124764[0].height = height;
+    func_8005F01C(D_80124764, func_8005F124(D_80124764));
+    size.width = width;
+    size.height = height - 52;
+    func_8005EAF8(D_8011DF84, &size, D_80124764[0].view.screen);
+    gte_SetGeomScreen(D_80124764[0].view.screen >> 12);
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F31C);
 

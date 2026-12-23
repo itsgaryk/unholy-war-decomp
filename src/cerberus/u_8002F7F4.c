@@ -402,7 +402,7 @@ void func_80031B8C(View *view)
             s32 screen = D_800DFE5C.start.screen + FixedMul(D_800DFE5C.change.screen, done, 12);
 
             if (view == &D_80124764[0].view) {
-                func_8005F01C((Widget *)((u8 *)view - 4), screen);
+                func_8005F01C((Camera *)((u8 *)view - 4), screen);
             } else {
                 view->screen = screen;
             }

@@ -44,14 +44,12 @@ typedef struct {
     (((picture)->flags & 0x1F400) ? (picture)->right - (picture)->left + 1 : (picture)->width)
 #define PICTURE_HEIGHT(picture) \
     (((picture)->flags & 0x1F400) ? (picture)->bottom - (picture)->top + 1 : (picture)->height)
-#define XY(x, y) (((y) << 16) | (x))
 /* The same where x can be negative. */
 #define POSITION(x, y) (((x) & 0xFFFF) | ((y) << 16))
 #define RGB(red, green, blue) (((red) & 0xFF) << 16 | ((green) & 0xFF) << 8 | (blue) | 0x80000000)
 
 extern char *D_800C9DF0[];
 extern LoadingScreen D_800C9F84;
-extern Picture *D_8011BF50;
 extern MusicHandle D_8011B7A4;
 extern s16 D_800DE9AC;
 extern s32 D_8011DFC0;
@@ -65,7 +63,7 @@ void func_800825E8(void);
 s8 func_80082624(s8 *timers, s32 side);
 void func_80082724(HitLog *log, s32 value, s32 step);
 void func_800829D8(HitLog *log, s32 side, s32 x);
-void func_80082A88(Widget *unused);
+void func_80082A88(Camera *unused);
 void func_80082D90(void);
 void func_80083788(void);
 
