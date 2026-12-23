@@ -49,6 +49,7 @@ Object *func_80046A7C(Object *object);
 void func_80046AF8(Object *object);
 Object *func_80048040(Object *source, Summon *summon);
 void func_80048250(void);
+void func_8004C7E8(Object *object, Vec3 *step);
 
 s16 func_80046A54(Object *object);
 s32 func_80046A70(void);

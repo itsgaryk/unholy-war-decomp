@@ -1,6 +1,7 @@
 #include "common.h"
 #include "world.h"
 #include "u_8002B57C.h"
+#include "u_80034748.h"
 #include "gte.h"
 #include "u_8006082C.h"
 #include "settings.h"
@@ -314,13 +315,304 @@ void func_8002CCB4(Object *object, Object *enemy)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002CF00);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002D3B8);
+/* From a time to the part of the way covered then, for something that starts or stops slowly. */
+#define EASE(at, rate, amount, inverse)                                                     \
+    {                                                                                       \
+        at = FixedMul(FixedMul(rate, FixedMul(at, at, 12), 12), amount, 12);                \
+        at = FixedMul(at, inverse, 12) >> 8;                                                \
+    }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002D78C);
+/* How much of the time between two keys has gone, 0x100000 for all of it. `when` is that of the
+ * second key at first, then the length between the two. */
+s32 func_8002D3B8(s32 time, u32 when, u32 from, u32 to, u32 *keys)
+{
+    u32 begin = KEY_TIME(from);
+    u32 inverse;
+    s32 at;
+    s32 rate;
+    s32 leave;
+    s32 enter;
+    Ease *first;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002DDE0);
+    when = (when - begin) >> 7;
+    time -= begin;
+    if (when <= 0x100) {
+        inverse = D_800C59A0[when];
+    } else {
+        inverse = 0x100000 / when;
+    }
+    leave = from & 0xFF;
+    enter = to & 0xFF;
+    at = time << 5;
+    if ((leave | enter) != 0) {
+        rate = ((from >> 8) & 0xFFF) + 0x800;
+        if (leave != 0) {
+            if (enter != 0) {
+                Ease *stop;
+                s32 limit;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002E170);
+                first = &((Ease *)keys)[-leave];
+                limit = first->startUntil * when;
+                stop = &((Ease *)keys)[-enter];
+                if (at < limit) {
+                    EASE(at, rate, first->start, inverse);
+                } else if (at < (s32)(stop->stopAt * when)) {
+                    at = FixedMul(rate, time << 6, 12) - FixedMul(rate, limit, 12);
+                } else {
+                    when <<= 12;
+                    at = when - at;
+                    EASE(at, rate, stop->stop, inverse);
+                    at = when - at;
+                }
+            } else {
+                s32 limit;
+
+                first = &((Ease *)keys)[-leave];
+                limit = first->startUntil * when;
+                when <<= 12;
+                if (at < limit) {
+                    EASE(at, rate, first->start, inverse);
+                } else if (at < (s32)when) {
+                    at = FixedMul(rate, time << 6, 12) - FixedMul(rate, limit, 12);
+                } else {
+                    at = when;
+                }
+            }
+        } else {
+            Ease *stop = &((Ease *)keys)[-enter];
+
+            if (at < (s32)(stop->stopAt * when)) {
+                at = FixedMul(rate, time << 6, 12);
+            } else {
+                when <<= 12;
+                at = when - at;
+                EASE(at, rate, stop->stop, inverse);
+                at = when - at;
+            }
+        }
+    }
+    return FixedMul(at, inverse, 12);
+}
+
+/* One coordinate of a place between two keys. The larger the numbers of a track can get, the more
+ * of the products need 64 bits. */
+#define PLACE_LARGE(m)                                                            \
+    (FixedMul(last->place.m, from, 12) + FixedMul(key->place.m, to, 12)           \
+     + ((last->leave.m * leave + key->enter.m * enter) >> 12))
+#define PLACE_SMALL(m)                                                            \
+    ((last->place.m * from + key->place.m * to + last->leave.m * leave            \
+      + key->enter.m * enter) >> 12)
+#define PLACE_ANY(m)                                                              \
+    (FixedMul(last->place.m, from, 12) + FixedMul(key->place.m, to, 12)           \
+     + FixedMul(last->leave.m, leave, 12) + FixedMul(key->enter.m, enter, 12))
+
+/* Where an object of a track is at a time. Before time 0 it moves towards the first key. */
+void func_8002D78C(s32 time, KeyTrack *track, Vec3 *value)
+{
+    PlaceKey *key;
+    PlaceKey *last;
+    u32 when;
+    s32 from;
+    s32 to;
+    s32 leave;
+    s32 enter;
+
+    if (time < 0) {
+        Vec3 *to;
+        s32 part;
+
+        time -= 0x80;
+        part = -0x80000 / time;
+        if (track->keys == NO_TRACK) {
+            to = (Vec3 *)track;
+        } else {
+            to = &((PlaceKey *)track->keys)->place;
+        }
+        value->x += ((to->x - value->x) * part) >> 12;
+        value->y += ((to->y - value->y) * part) >> 12;
+        value->z += ((to->z - value->z) * part) >> 12;
+        return;
+    }
+    if (track->keys == NO_TRACK) {
+        *value = *(Vec3 *)track;
+        return;
+    }
+    key = (PlaceKey *)track->keys;
+    last = &key[track->keyCount - 1];
+    when = KEY_TIME(last->time);
+    if (time >= when) {
+        if (time == when) {
+            *value = last->place;
+            return;
+        }
+        when = KEY_TIME(track->length);
+        if (time >= when) {
+            if ((track->flags & 3) == 3) {
+                *value = key->place;
+            } else {
+                *value = last->place;
+            }
+            return;
+        }
+    } else {
+        do {
+            key++;
+            when = KEY_TIME(key->time);
+        } while (time >= when);
+        last = key - 1;
+    }
+    do {
+        s32 t = func_8002D3B8(time, when, last->time, key->time, track->keys);
+        u32 square = (u32)FixedMul(t, t, 12) >> 8;
+        u32 cube = (u32)FixedMul(square, t, 12) >> 8;
+
+        enter = cube - square;
+        to = (s32)(square * 3 - cube * 2) >> 8;
+        from = 0x1000 - to;
+        leave = (s32)(enter + t - square) >> 8;
+        enter = enter >> 8;
+    } while (0);
+    if (track->flags & 0x20) {
+        value->x = PLACE_LARGE(x);
+        value->y = PLACE_LARGE(y);
+        value->z = PLACE_LARGE(z);
+    } else if (track->flags & 0x10) {
+        value->x = PLACE_SMALL(x);
+        value->y = PLACE_SMALL(y);
+        value->z = PLACE_SMALL(z);
+    } else {
+        value->x = PLACE_ANY(x);
+        value->y = PLACE_ANY(y);
+        value->z = PLACE_ANY(z);
+    }
+}
+
+/* The cosine of the angle between two turns, in 14 bits. */
+static __inline__ void CompareTurns(Quaternion *a, Quaternion *b, s32 *cosine)
+{
+    *cosine = (a->x * b->x + (a->y * b->y + a->z * b->z + a->w * b->w)) >> 14;
+}
+
+/* Moves a turn towards the first key of a track, which it is to reach at time 0. */
+void func_8002DDE0(s32 time, KeyTrack *track, Quaternion *turn)
+{
+    s32 part = 0x4000 - -0x200000 / (time - 0x80);
+    Quaternion *to;
+    s32 cosine;
+    s32 left;
+    s32 sign;
+
+    if (track->keys == NO_TRACK) {
+        to = (Quaternion *)track;
+    } else {
+        to = &((TurnKey *)track->keys)->turn;
+    }
+    CompareTurns(turn, to, &cosine);
+
+    if ((u32)(cosine + 0x3FF0) >= 0x7FE0) {
+        left = 0x4000 - part;
+        sign = part;
+        if (cosine < 0) {
+            sign = -sign;
+        }
+        turn->x = ((turn->x * left) >> 14) + ((to->x * sign) >> 14);
+        turn->y = ((turn->y * left) >> 14) + ((to->y * sign) >> 14);
+        turn->z = ((turn->z * left) >> 14) + ((to->z * sign) >> 14);
+        turn->w = ((turn->w * left) >> 14) + ((to->w * sign) >> 14);
+    } else {
+        s16 angle;
+        s16 after;
+
+        angle = func_8005BED8(cosine < 0 ? -cosine : cosine, 0x4000);
+        after = (part * angle) >> 14;
+        part = 0x10000000 / func_8005BC24(angle);
+        left = FixedMul(func_8005BC24(angle - after), part, 14);
+        sign = FixedMul(func_8005BC24(after), part, 14);
+        if (cosine < 0) {
+            sign = -sign;
+        }
+        turn->x = FixedMul(turn->x, left, 14) + FixedMul(to->x, sign, 14);
+        turn->y = FixedMul(turn->y, left, 14) + FixedMul(to->y, sign, 14);
+        turn->z = FixedMul(turn->z, left, 14) + FixedMul(to->z, sign, 14);
+        turn->w = FixedMul(turn->w, left, 14) + FixedMul(to->w, sign, 14);
+    }
+}
+
+/* The turn of a track at a time. Before time 0 it moves towards the first key. */
+void func_8002E170(s32 time, KeyTrack *track, Quaternion *turn)
+{
+    TurnKey *key;
+    TurnKey *last;
+    u32 when;
+    s32 part;
+    s32 left;
+
+    if (time < 0) {
+        func_8002DDE0(time, track, turn);
+        return;
+    }
+    if (track->keys == NO_TRACK) {
+        *turn = *(Quaternion *)track;
+        return;
+    }
+    key = (TurnKey *)track->keys;
+    last = &key[track->keyCount - 1];
+    when = KEY_TIME(last->time);
+    if (time >= when) {
+        if (time == when) {
+            *turn = last->turn;
+            return;
+        }
+        when = KEY_TIME(track->length);
+        if (time >= when) {
+            if ((track->flags & 3) == 3) {
+                *turn = key->turn;
+            } else {
+                *turn = last->turn;
+            }
+            return;
+        }
+    } else {
+        do {
+            key++;
+            when = KEY_TIME(key->time);
+        } while (time >= when);
+        last = key - 1;
+    }
+    part = func_8002D3B8(time, when, last->time, key->time, track->keys) >> 6;
+    if (key->spins == 0) {
+        left = 0x4000 - part;
+        turn->x = ((last->turn.x * left) >> 14) + ((key->turn.x * part) >> 14);
+        turn->y = ((last->turn.y * left) >> 14) + ((key->turn.y * part) >> 14);
+        turn->z = ((last->turn.z * left) >> 14) + ((key->turn.z * part) >> 14);
+        turn->w = ((last->turn.w * left) >> 14) + ((key->turn.w * part) >> 14);
+    } else {
+        s16 angle = key->angle;
+        s16 after = (part * (angle + (s16)((key->spins - 1) << 11))) >> 14;
+        s32 right;
+
+        part = 0x10000000 / func_8005BC24(angle);
+        left = FixedMul(func_8005BC24(angle - after), part, 14);
+        right = func_8005BC24(after);
+        right = FixedMul(right, part, 14);
+        turn->x = FixedMul(last->turn.x, left, 14) + FixedMul(key->turn.x, right, 14);
+        turn->y = FixedMul(last->turn.y, left, 14) + FixedMul(key->turn.y, right, 14);
+        turn->z = FixedMul(last->turn.z, left, 14) + FixedMul(key->turn.z, right, 14);
+        turn->w = FixedMul(last->turn.w, left, 14) + FixedMul(key->turn.w, right, 14);
+        if (part > 0x50000) {
+            s32 length;
+
+            CompareTurns(turn, turn, &length);
+            if ((u32)(length + 0x3FF0) < 0x7FE0) {
+                length = 0x10000000 / (s32)func_80035368(length);
+                turn->x = (turn->x * length) >> 14;
+                turn->y = (turn->y * length) >> 14;
+                turn->z = (turn->z * length) >> 14;
+                turn->w = (turn->w * length) >> 14;
+            }
+        }
+    }
+}
 
 s32 func_8002E680(s32 time, KeyTrack *track)
 {

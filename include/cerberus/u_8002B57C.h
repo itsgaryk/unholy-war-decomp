@@ -65,6 +65,39 @@ typedef struct {
     s32 enter; /* and before it */
 } CurveKey;
 
+/* A turn around any axis, in 14 bits. */
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 w;
+} Quaternion;
+
+typedef struct {
+    u32 time;
+    s16 angle; /* from the key before to this one, */
+    s16 spins; /* and how many half turns more */
+    Quaternion turn;
+} TurnKey;
+
+/* A key of a place, which moves along a curve. */
+typedef struct {
+    u32 time;
+    Vec3 place;
+    Vec3 leave; /* as in CurveKey */
+    Vec3 enter;
+} PlaceKey;
+
+/* How fast to start from a key and to stop at one. A track has them in front of its keys. */
+typedef struct {
+    s16 stopAt; /* 5 bits: the part of the time at which it begins to stop, */
+    s16 startUntil; /* and to which it starts */
+    s32 stop;
+    s32 start;
+} Ease;
+
+extern u32 D_800C59A0[]; /* 0x100000 divided by the index, up to 0x100 */
+
 s32 func_8002D3B8(s32 time, u32 when, u32 from, u32 to, u32 *keys);
 
 typedef struct {

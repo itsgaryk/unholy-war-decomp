@@ -7,6 +7,7 @@
 #include "u_8005C068.h"
 #include "u_8009D0BC.h"
 #include "u_800539F8.h"
+#include "u_8005A098.h"
 #include "u_8005CCB0.h"
 #include "u_8009CAB8.h"
 #include "u_8009CC78.h"
@@ -665,3 +666,129 @@ s32 func_80049510(Object *object, Object *other, Vec3 *step)
     }
     return first;
 }
+
+#ifndef NON_MATCHING
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80049888);
+#else
+/* What is left: only $s2 and $s3 are swapped (object and emitter). The two equal branches
+ * on solid stand for code that has to use solid and then merge into one. */
+void func_80049888(Object *object, SoundEmitter *emitter)
+{
+    Vec3 delta;
+
+    delta.x = object->velocity.x - ((HitSphere *)emitter)->step.x;
+    delta.y = object->velocity.y - ((HitSphere *)emitter)->step.y;
+    delta.z = object->velocity.z - ((HitSphere *)emitter)->step.z;
+    if (func_80048E4C(object, &emitter->position, &delta, emitter->unk5A)) {
+        s32 when;
+        s32 solid = 0;
+        s32 hit;
+        HitSphere *sphere;
+        s32 first;
+
+        if (emitter->unk53 == 0x12
+            || ((u32)emitter->unk53 < 12 && ((emitter->unk52 >> 2) & 0xF) == 3)) {
+            solid = 1;
+        }
+        if (solid) {
+            first = object->unkA2 + 1;
+            hit = -1;
+            sphere = object->spheres;
+        } else {
+            first = object->unkA2 + 1;
+            hit = -1;
+            sphere = object->spheres;
+        }
+        do {
+            s32 found = func_80048364(sphere, emitter, &delta, &when, NULL);
+
+            if (found && when < first) {
+                first = when;
+                hit = found;
+            }
+            sphere = sphere->next;
+        } while (sphere != NULL);
+        when = first;
+        if (object->unkA2 >= first
+            && (&D_8011D658)[object->unk92](object, emitter, (first << 3) | hit)) {
+            object->unkA2 = when;
+        }
+    }
+}
+#endif
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80049C44);
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_8004B644);
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_8004BAA8);
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_8004C084);
+
+void func_8004C7E8(Object *object, Vec3 *step)
+{
+    HitSphere *sphere = object->spheres;
+    Vec3 size;
+    Vec3 offset;
+    s8 flat;
+
+    if (sphere == NULL) {
+        object->lastPosition = object->position;
+        return;
+    }
+    if (!(sphere->flags & 0x40)) {
+        do {
+            sphere->step = *step;
+            VEC_ADD(&sphere->position, &sphere->position, &sphere->step);
+            sphere = sphere->next;
+        } while (sphere != NULL);
+        VEC_ADD(&object->lastPosition, &object->lastPosition, step);
+        return;
+    }
+    flat = 1;
+    sphere->flags &= ~0x40;
+    size.x = size.y = size.z = 0;
+    do {
+        VEC_ADD(&sphere->step, &sphere->step, step);
+        VEC_ADD(&sphere->position, &sphere->position, step);
+        offset.x = sphere->position.x - object->position.x;
+        offset.y = sphere->position.y - object->position.y;
+        offset.z = sphere->position.z - object->position.z;
+        if (offset.x < 0) {
+            offset.x = -offset.x;
+        }
+        offset.x += sphere->radius;
+        if (offset.x > size.x) {
+            size.x = offset.x;
+        }
+        if (offset.y != 0) {
+            flat = 0;
+            if (offset.y < 0) {
+                offset.y = -offset.y;
+            }
+        }
+        offset.y += sphere->radius;
+        if (offset.y > size.y) {
+            size.y = offset.y;
+        }
+        if (offset.z < 0) {
+            offset.z = -offset.z;
+        }
+        offset.z += sphere->radius;
+        if (offset.z > size.z) {
+            size.z = offset.z;
+        }
+        sphere = sphere->next;
+    } while (sphere != NULL);
+    object->lastPosition = object->position;
+    object->unk74 = size.x >> 5;
+    if (!flat) {
+        size.y >>= 1;
+        object->lastPosition.y += size.y;
+    }
+    object->unk76 = size.y >> 5;
+    object->unk78 = size.z >> 5;
+    object->unk7A = func_8003524C(size.x, size.y, size.z) >> 5;
+}
+
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_8004CAE8);
