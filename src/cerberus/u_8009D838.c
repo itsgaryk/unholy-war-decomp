@@ -3,6 +3,7 @@
 #include "scratch.h"
 #include "strategy.h"
 #include "u_80034748.h"
+#include "u_8003A648.h"
 #include "u_800539F8.h"
 #include "u_8005E2E4.h"
 #include "u_80079138.h"
@@ -571,7 +572,74 @@ s32 func_800A5CB4(s32 side, MapPos *pos)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A5ED4);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A6C08);
+/* True when a piece can't end its turn on a cell because of what is there: ground it may not enter,
+ * or a cell next to it that func_8007B93C finds something on. */
+#define IS_CELL_BLOCKED(mover, pos)                                                                \
+    ((mover)->info->terrain[MAP_CELL(pos)->terrain].effect == 7 ||                                 \
+     ((u32)MAP_CELL(pos)->distance < 0x1000 &&                                                     \
+      func_8007B93C((CellRef *)(pos), (mover)->leader->info,                                       \
+                    (mover)->leader->unit->character) >= 0))
+
+/* Follows the way of a piece back from a cell, to the farthest cell on it where its turn can end.
+ * Puts that cell in found and the one after it in last. Without last, all cells but those that are
+ * blocked will do. Returns the distance of the cell. */
+s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
+{
+    s32 owner;
+    s32 unit;
+    s32 distance = MAP_CELL(to)->distance;
+    s32 power;
+    s32 step;
+    s32 i;
+
+    *found = *to;
+    if (last == NULL) {
+        power = 49;
+        owner = 0;
+    } else {
+        *last = *found;
+        GET_CELL_OWNER(found, &owner, &unit);
+        power = mover->info->power;
+    }
+    while (distance >> 12 > power || (power == 0 && (u32)distance >= 2) ||
+           (distance != 0 && ((u32)owner < 2 || IS_CELL_BLOCKED(mover, found)))) {
+        MapPos from;
+
+        if (last != NULL) {
+            *last = *found;
+        }
+        from = *found;
+        for (i = 0; i < 6; i++) {
+            MapPos next;
+
+            next.x = from.x + D_800C5F64[i].x;
+            next.y = from.y + D_800C5F64[i].y;
+            if (!func_8003D2F4(&next)) {
+                continue;
+            }
+            step = MAP_CELL(&next)->distance;
+            if (((step == 0 && (u32)distance >= 0x1000) || step >= 0x1000) &&
+                !func_8003BD90(&next, (CellRef *)&from)) {
+                continue;
+            }
+            if (step == distance && (u32)step < (u32)MAP_CELL(found)->distance) {
+                GET_CELL_OWNER(&next, &owner, &unit);
+                if ((u32)owner >= 2 && !IS_CELL_BLOCKED(mover, &next)) {
+                    GET_CELL_OWNER(found, &owner, &unit);
+                    if ((u32)owner < 2 || IS_CELL_BLOCKED(mover, found)) {
+                        distance = step;
+                        *found = next;
+                    }
+                }
+            } else if ((u32)step < (u32)distance) {
+                distance = step;
+                *found = next;
+            }
+        }
+        GET_CELL_OWNER(found, &owner, &unit);
+    }
+    return MAP_CELL(found)->distance;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A7284);
 
@@ -597,7 +665,7 @@ void func_800A7FF4(Mover *mover, s32 score)
         best = -1;
         pos = *(MapPos *)mover->to;
         do {
-            distance = func_800A6C08(&pos, mover, &pos, 0);
+            distance = func_800A6C08(&pos, mover, &pos, NULL);
             if (func_8003D9F4(&pos, (MapPos *)mover->to) <= reach) {
                 found = pos;
                 best = distance;

@@ -86,6 +86,6 @@ s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain);
         (v)->z = FixedMul(SCRATCHPAD->normal.vz, (length), 12); \
     } while (0)
 
-s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, s32 a);
+s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last);
 
 #endif
