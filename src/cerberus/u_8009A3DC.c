@@ -1,6 +1,7 @@
 #include "common.h"
 #include "u_8009A3DC.h"
 #include "sdk.h"
+#include "u_8009AE98.h"
 #include "u_8009CC78.h"
 #include "u_8009D0BC.h"
 
@@ -158,7 +159,66 @@ void func_8009AE70(void)
     SsQuit();
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009AE98);
+#else
+/* What is left: the frame list pointer is loaded after the sheet address is stored, which shifts
+ * two registers. */
+/* Turns the offsets in an animation file into addresses and points its frames at the current
+ * image bank. */
+void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank)
+{
+    AnimSequence *sequence;
+    s32 *frame;
+    s32 count;
+    s32 frames;
+    s32 part;
+    s32 slot;
+    s32 value;
+    s32 offset;
+    ImageBank *current;
+    BankEntry *entry;
+
+    file->sequences = base + file->sequences;
+    sequence = (AnimSequence *)file->sequences;
+    count = file->sequenceCount;
+    do {
+        sequence->sheet = bank->unk1C + sequence->sheet * 0x18;
+        offset = sequence->frames;
+        if (offset != 0) {
+            sequence->frames = base + offset;
+            frame = (s32 *)sequence->frames;
+            frames = *((u8 *)frame - 4);
+            while (frames-- != 0) {
+                if (*frame != -1) {
+                    current = D_800DE920;
+                    part = ((u32)*frame >> 3) & 0x1FF;
+                    entry = &bank->entries[part];
+                    for (slot = 0; slot < 5; slot++) {
+                        if (current == D_8011DDB4[slot]) {
+                            break;
+                        }
+                    }
+                    switch (entry->part) {
+                    case 3:
+                        value = *frame;
+                        *frame = slot | (part << 3) | (value & 0xFF000) | (value & 0xFF00000)
+                                 | (((u32)value >> 28) << 28);
+                        break;
+                    case 0:
+                    default:
+                        *frame = slot | (part << 3);
+                        break;
+                    }
+                }
+                frame++;
+            }
+        }
+        sequence->unk18 = base + sequence->unk18;
+        sequence++;
+    } while (--count != 0);
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009AFD4);
 
