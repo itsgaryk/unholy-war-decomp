@@ -9,8 +9,26 @@ s32 D_800DE754;
 s32 D_800DE758;
 Map *D_800DE958;
 MapColumn *D_800DE97C;
+s16 D_800DE8D8;
+MapModel *D_800DE984;
+s32 D_800DE9C4;
+TerrainTable *D_800DE980;
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003A648);
+#else
+/* What is left: 35 of 46 words: the original keeps the return -1 ahead of the call; also two registers. */
+s32 func_8003A648(s32 unused, s32 side, CellRef *cell)
+{
+    if (D_800DE980[side]
+            .terrain[D_800DE97C[cell->x][cell->y + (cell->x >> 1) + (cell->x & 1)].terrain]
+            .unk0
+        == 7) {
+        return -1;
+    }
+    return func_80078604(cell, side) != 0;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003A700);
 
@@ -125,13 +143,46 @@ void func_8003BF1C(void)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BF58);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C0A8);
+#else
+/* What is left: registers, and when D_800DE984 is read for the last three additions. */
+void func_8003C0A8(Face *face, Vec3 *centre)
+{
+    MapModel *model = D_800DE984;
+    s32 i;
+
+    centre->x = centre->y = centre->z = 0;
+    for (i = 0; i < 4; i++) {
+        centre->x += model->vertices[face->vertex[i]].x;
+        centre->y += model->vertices[face->vertex[i]].y;
+        centre->z += model->vertices[face->vertex[i]].z;
+    }
+    centre->x = centre->x >> 2 << 5;
+    centre->y = centre->y >> 2 << 5;
+    centre->z = centre->z >> 2 << 5;
+    model = D_800DE984;
+    centre->x += model->position.x;
+    centre->y += model->position.y;
+    centre->z += model->position.z;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C1AC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C4FC);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C678);
+Object *func_8003C678(s32 cell, s32 index)
+{
+    Object *object = func_800518CC(D_8011B6F8[index]);
+
+    if (object != NULL) {
+        func_8003A700(cell, &object->position);
+        object->lastPosition = object->position;
+        object->unk74 = object->unk76 = object->unk78 = object->unk7A = (u32)D_800DE958->unk04 >> 5;
+    }
+    return object;
+}
 
 s32 *func_8003C714(s32 side)
 {
@@ -205,7 +256,20 @@ s8 func_8003CBEC(s32 side, CellRef *cell)
 }
 #endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CC64);
+s32 func_8003CC64(s32 mask, s32 side)
+{
+    s32 heading;
+
+    func_8003CE9C();
+    heading = func_8003CD50();
+    if (mask & 1) {
+        D_8011BDFE[side][0] = heading;
+    }
+    if (mask & 2) {
+        D_8011BE12[side][0] = heading;
+    }
+    return heading;
+}
 
 void func_8003CCF0(void)
 {
@@ -321,7 +385,29 @@ Object *func_8003DC44(s32 index)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DC94);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DE30);
+#else
+/* What is left: the original loads D_8011B704 only after both pieces are stored on the stack. */
+void func_8003DE30(void)
+{
+    MapPiece *pieces[2];
+    MapCell *cell;
+    s32 i;
+
+    if (D_800DE8D8 != -1) {
+        cell = &D_800DE97C[D_800DE8D8][D_800DE8DA + (D_800DE8D8 >> 1) + (D_800DE8D8 & 1)];
+        pieces[0] = cell->pieces[0];
+        pieces[1] = cell->pieces[1];
+        D_800DE8D8 = -1;
+        D_8011B704[0]->nodeFlags |= NODE_VISIBLE;
+        D_8011B704[1]->nodeFlags |= NODE_VISIBLE;
+        for (i = 0; i < 2; i++) {
+            pieces[i]->flags &= ~8;
+        }
+    }
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DF18);
 
@@ -406,7 +492,7 @@ void func_8003F3FC(void)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003F524);
 
-s32 func_8003F6CC(void)
+__inline__ s32 func_8003F6CC(void)
 {
     if (g_scratch.flags & (4 << D_8011C1C9)) {
         func_800AAC54(D_800DE754, &D_800DE758);
@@ -433,7 +519,15 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003FB30);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003FD08);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003FF34);
+void func_8003FF34(s32 arg0)
+{
+    s32 state = func_8003F6CC();
+
+    if (arg0 != 0 && (state == 0 || (state == 2 && D_800DE9C4 == 0))) {
+        func_80078F34();
+        func_8003F778(&D_8011D670, func_8003FD08, arg0);
+    }
+}
 
 s32 func_8004001C(void)
 {

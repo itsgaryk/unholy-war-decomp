@@ -48,7 +48,18 @@ s32 func_8002BB58(Vec3 *direction, s32 *buttons)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002BC74);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002BF20);
+s8 func_8002BF20(Object *from, Object *to, s32 scale)
+{
+    Vec3 step;
+
+    step.x = from->unk40.x - to->unk40.x;
+    step.y = from->unk40.y - to->unk40.y;
+    step.z = from->unk40.z - to->unk40.z;
+    step.x *= scale;
+    step.y *= scale;
+    step.z *= scale;
+    return func_80048E4C(from, &to->lastPosition, &step, to->unk7A);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002BFA4);
 
@@ -92,6 +103,23 @@ s32 func_8002F134(Object *object)
     return index & 0xFF;
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002F164);
+#else
+/* What is left: the original puts the bit 0 set case after the end of the function, so GetAnimPlace is not quite this. */
+s32 func_8002F164(Object *object)
+{
+    AnimPlace place;
+
+    GetAnimPlace(object, &place);
+    if (place.anim != NULL && place.anim->frameCount >= 2) {
+        if (place.frame <= 0) {
+            return 0;
+        }
+        return (place.frame << 5) / (place.anim->frameCount - 1);
+    }
+    return 0x1000;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002F238);

@@ -36,7 +36,7 @@ void func_80099834(s32 a);
 void func_800986F0(s32 xy, s32 a, s32 b, s32 c);
 void func_800401DC(void *sheet, s32 index);
 s32 func_8005BAE0(void);
-void func_8005CBDC(s32 a, s32 b);
+#include "u_8005C068.h"
 void func_80034480(void);
 s32 func_80031220(s32 a, s32 b);
 s8 func_8003D2F4(void *cell);

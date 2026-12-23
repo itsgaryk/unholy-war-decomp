@@ -106,4 +106,52 @@ s16 func_8003C768(void);
 void func_8003C778(s16 value);
 s32 func_8004001C(void);
 
+void func_8003A700(s32 cell, Vec3 *position);
+s32 func_8003CC64(s32 mask, s32 side);
+Object *func_8003C678(s32 cell, s32 index);
+void func_8003CE9C();
+s32 func_8003CD50();
+
+/* One side's view of the terrains. */
+typedef struct {
+    u8 unk00[0x22];
+    struct {
+        s16 unk0;
+        s16 unk2;
+    } terrain[16];
+} TerrainTable;
+
+s32 func_8003A648(s32 unused, s32 side, CellRef *cell);
+
+/* A four-cornered face of the map's ground, as indices into its vertices. */
+typedef struct {
+    u8 unk00[4];
+    u16 vertex[4];
+} Face;
+
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 z;
+    u8 unk06[0xA];
+} MapVertex;
+
+typedef struct {
+    u8 unk00[0x34];
+    Vec3 position;
+    u8 unk40[0x1C];
+    MapVertex *vertices;
+} MapModel;
+
+extern s16 D_800DE8DA;
+extern Object *D_8011B704[2];
+extern u8 D_8011D670[];
+
+s32 func_8003F6CC(void);
+void func_8003F778(u8 *arg0, void (*callback)(), s32 arg2);
+void func_8003FD08();
+void func_8003FF34(s32 arg0);
+void func_8003DE30(void);
+void func_8003C0A8(Face *face, Vec3 *centre);
+
 #endif

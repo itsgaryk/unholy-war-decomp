@@ -1,5 +1,6 @@
 #include "common.h"
 #include "u_8004D55C.h"
+#include "frontend_imports.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004D55C);
 
@@ -21,7 +22,31 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004ECD0);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004F21C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004F378);
+/* 0x1000 at no distance, 0 from the range on. */
+static __inline__ s32 Falloff(s32 distance, s32 range)
+{
+    if (distance >= range) {
+        return 0;
+    }
+    return 0x1000 - FixedMul(distance, 0x40000000 / range, 18);
+}
+
+s32 func_8004F378(Object *from, Object *to, Vec3 *delta)
+{
+    Vec3 local;
+    s32 distance;
+    s32 range;
+
+    if (delta == NULL) {
+        delta = &local;
+    }
+    delta->x = to->position.x - from->position.x;
+    delta->y = to->position.y - from->position.y;
+    delta->z = to->position.z - from->position.z;
+    distance = func_8003524C(delta->x, delta->y, delta->z);
+    range = to->unk7A << 5;
+    return Falloff(distance, range);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004F45C);
 
@@ -63,7 +88,7 @@ __inline__ void func_800515DC(Object *object)
     }
 }
 
-void func_80051614(Object *object)
+__inline__ void func_80051614(Object *object)
 {
     object->flags &= ~8;
     func_800350C4(object->unk60, 0);
@@ -71,9 +96,56 @@ void func_80051614(Object *object)
     func_800515DC(object);
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800516C0);
+#else
+/* What is left: 2 words: the mask constant is loaded one instruction early. */
+void func_800516C0(Object *object)
+{
+    object->heading = 0x1000;
+    object->unk84 = 0x80;
+    object->nodeFlags = 0;
+    func_80051614(object);
+    object->flags &= 0x12000012;
+    func_800521F4(object);
+    object->velocity.x = object->velocity.y = object->velocity.z = 0;
+    object->unk40.x = object->unk40.y = object->unk40.z = 0;
+    func_8002F238(object, 0, 0);
+    object->unk94 = 0;
+    object->flags |= 4;
+}
+#endif
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800517D4);
+#else
+/* What is left: registers: the original keeps link in a saved register, as if it were live across the call. */
+void func_800517D4(ObjectNode *node, u8 *block, u8 *old)
+{
+    ObjectNode **link = &node->child;
+
+    for (node = node->child; node != NULL; node = node->next) {
+        if (node->kind != 0) {
+            ObjectNode *copy = (ObjectNode *)(block + ((u8 *)node - old));
+
+            *link = copy;
+            func_800517D4(copy, block, old);
+            link = &copy->next;
+            if (copy->kind == 4) {
+                copy->unk70 = 0;
+            } else if (copy->kind == 7) {
+                if (copy->unk58 != NULL) {
+                    copy->unk58 = block + ((u8 *)copy->unk58 - old);
+                }
+            }
+            if (!(copy->flags & 0x10) && copy->child == NULL) {
+                copy->flags |= 8;
+            }
+        }
+    }
+    *link = NULL;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800518CC);
 
