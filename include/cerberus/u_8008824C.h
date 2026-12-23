@@ -5,7 +5,7 @@
 #include "strategy.h"
 #include "u_80083BBC.h"
 
-/* WarriorData.unk4C0 of the character with two weapons that change places (func_800887C4). */
+/* WarriorData.unk4C0 of the character with two weapons that change places (ThinkSwapper). */
 typedef struct {
     Chase chase;
     u8 swapped; /* bit 0 */
@@ -15,15 +15,15 @@ typedef struct {
     void *unk34[1];
 } Swapper;
 
-void func_8008824C(Object *object);
-s32 func_800887C4(Object *object, WarriorData *data);
-void func_80089398(Object *object);
-s32 func_800893DC(Object *object, s32 event, void *arg);
-void func_80089814(Object *object);
-s32 func_80089A48(Object *object, WarriorData *data);
-s32 func_8008A8B0(Object *object, s32 event, void *arg);
-void func_8008ABB0(Object *object);
-s32 func_8008AC50(Vec3 *from, Vec3 *to, s32 step);
+void UpdateSwapper(Object *object);
+s32 ThinkSwapper(Object *object, WarriorData *data);
+void RemoveHeldObject(Object *object);
+s32 HandleSwapperEvent(Object *object, s32 event, void *arg);
+void UpdateBurrower(Object *object);
+s32 ThinkBurrower(Object *object, WarriorData *data);
+s32 HandleBurrowerEvent(Object *object, s32 event, void *arg);
+void UpdateBurrowedShot(Object *object);
+s32 CanBurrowStep(Vec3 *from, Vec3 *to, s32 step);
 
 /* Functions of other areas that no header declares yet. */
 s8 func_8003BD90(MapPos *from, CellRef *to);

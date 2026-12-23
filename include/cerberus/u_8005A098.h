@@ -19,7 +19,7 @@ void UpdateFightFrame(void);
 void UpdatePictureChoice(); /* gets a 2 that it does not read */
 void func_8003EBC8(void);
 void func_8003E730(void);
-void func_8008310C(void);
+void UpdateBriefingScreen(void);
 s8 UpdateDemo(void);
 void func_80033848(void);
 void func_80021CC8(void);

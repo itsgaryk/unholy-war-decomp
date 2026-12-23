@@ -1290,8 +1290,8 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
         if (arg == NULL) {
             func_800539F8(object, event, 0);
             D_801246DC[data->side->side] = func_80068F38;
-            own->log.unk02 = data->side->side != 1 ? 2 : 0;
-            own->log.unk03 = 2;
+            own->log.place = data->side->side != 1 ? 2 : 0;
+            own->log.yOffset = 2;
             FillData((u8 *)own, 0, sizeof(Chase));
             FillData((u8 *)&own->others, 0, sizeof(own->others));
         } else {
@@ -1315,10 +1315,10 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
             return 1;
         }
         own->target = arg;
-        if (func_80082624(own->timers, 1 - data->side->side)) {
+        if (CheckMashPress(own->timers, 1 - data->side->side)) {
             s32 amount = NextRandom() % 3 * 8 + 8;
 
-            func_800829D8(&own->log, 0, (own->target->timer + 7) / 8);
+            AddHitMark(&own->log, 0, (own->target->timer + 7) / 8);
             if ((own->target->timer -= amount) <= 0) {
                 own->target->timer = 0;
                 return 1;
@@ -1327,7 +1327,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
         return 0;
     case 15:
         if (own->target != NULL) {
-            func_80082724(&own->log, own->target->timer, 8);
+            DrawHealthBar(&own->log, own->target->timer, 8);
             own->target = NULL;
         } else {
             own->log.next = 0;
@@ -1634,8 +1634,8 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
         if (arg == NULL) {
             func_800539F8(object, event, 0);
             data->side->flags |= 0x20;
-            own->log.unk02 = data->side->side != 1 ? 2 : 0;
-            own->log.unk03 = -1;
+            own->log.place = data->side->side != 1 ? 2 : 0;
+            own->log.yOffset = -1;
             own->climb = data->mover.move.unk08;
             FillData((u8 *)own, 0, sizeof(Chase));
         } else {
@@ -1758,11 +1758,11 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
         } else {
             side = 1 - data->side->side;
         }
-        own->log.unk02 = side != 0 ? 2 : 0;
-        if (func_80082624(own->timers, side)) {
+        own->log.place = side != 0 ? 2 : 0;
+        if (CheckMashPress(own->timers, side)) {
             s32 amount = NextRandom() % 3 * 8 + 8;
 
-            func_800829D8(&own->log, 0, (own->target->timer + 7) / 8);
+            AddHitMark(&own->log, 0, (own->target->timer + 7) / 8);
             if ((own->target->timer -= amount) <= 0) {
                 own->target->timer = 0;
                 return 1;
@@ -1772,7 +1772,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
     }
     case 15:
         if (own->target != NULL) {
-            func_80082724(&own->log, own->target->timer, 8);
+            DrawHealthBar(&own->log, own->target->timer, 8);
             own->target = NULL;
         } else {
             own->log.next = 0;

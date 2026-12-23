@@ -142,7 +142,7 @@ static __inline__ void LoseHome(s32 side)
         }
         QueueBankSfx(D_800DE9B0, 21);
         home->pos.x = -1;
-        func_80082498(0x80000032);
+        ShowMessage(0x80000032);
         if (home->object != NULL) {
             home->object->nodeFlags |= NODE_DELETE;
             home->object = NULL;
@@ -643,7 +643,7 @@ s32 ShowMatchResults(s32 side)
                 if (g_settings.levels[g_match.state.mapNumber] < g_match.state.unk04 - 200) {
                     g_settings.levels[g_match.state.mapNumber] = g_match.state.unk04 - 200;
                 }
-                func_80083920();
+                UpdateUnlockedLevels();
                 if (func_8003C768() == 211) {
                     g_flags2 |= 0x680000;
                 } else {
@@ -1575,15 +1575,15 @@ s32 StepPowerUse(s32 step)
             answer = TryPowerOnCell(&g_cursorCell, NULL);
         }
         if (g_powerUse.text < 0) {
-            func_80082510(-g_powerUse.text, 0, &g_promptAnswer);
+            AskQuestion(-g_powerUse.text, 0, &g_promptAnswer);
             goto show;
         }
         if (answer == 0 && g_powerUse.text != NO_TEXT) {
-            func_80082498(g_powerUse.text | 0x80000000);
+            ShowMessage(g_powerUse.text | 0x80000000);
             goto show;
         }
         if (team->aur < cost) {
-            func_80082498(0x80000006);
+            ShowMessage(0x80000006);
             goto show;
         }
         QueueBankSfx(D_800DE9B0, 8);
@@ -1662,7 +1662,7 @@ s32 RunPower(s32 arg)
         g_powerUse.text = -1;
         g_powerUse.power[-1].handler(POWER_USE, &g_cursorCell);
         if (g_powerUse.text != -1) {
-            func_80082498(g_powerUse.text | 0x80000000);
+            ShowMessage(g_powerUse.text | 0x80000000);
             func_80031220(NULL, 0x1E);
         }
     }

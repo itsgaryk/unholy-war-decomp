@@ -11,15 +11,15 @@ typedef struct {
     PingPong pulse;
 } Question;
 
-extern Question D_800C9FB4;
+extern Question g_question;
 extern char D_800DE6C0[];
 extern char D_800DE6C4[];
 extern s32 g_fadeColor;
 extern s16 g_levelId;
 
-s8 func_80087CCC(char *question, s32 player);
-void func_80088050(void);
-void func_80088104(void);
+s8 AskYesNo(char *question, s32 player);
+void AskSaveProgress(void);
+void AskRetry(void);
 
 /* Functions of other areas that no header declares yet. */
 void func_800342E8(void);

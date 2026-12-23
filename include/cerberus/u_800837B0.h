@@ -4,11 +4,11 @@
 #include "scratch.h"
 #include "settings.h"
 
-void func_800837B0(s32 steps);
-void func_80083840(s32 steps);
-void func_800838E8(void);
-void func_80083920(void);
-void func_80083ADC(Settings *settings);
-void func_80083B68(Settings *settings);
+void ChangeSfxVolume(s32 steps);
+void ChangeMusicVolume(s32 steps);
+void ToggleMono(void);
+void UpdateUnlockedLevels(void);
+void ApplySettings(Settings *settings);
+void CopySettings(Settings *settings);
 
 #endif

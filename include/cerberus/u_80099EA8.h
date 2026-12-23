@@ -28,7 +28,7 @@ extern s32 g_fadeColor;
 extern u8 *D_8001C268;     /* data copied to the scratchpad at start-up */
 
 /* Functions of other areas. */
-void func_80083ADC(void *arg0);
+void ApplySettings(void *arg0);
 void func_8009794C(void);
 void StartDisplay(s8 clear);
 void func_8005B0D4();

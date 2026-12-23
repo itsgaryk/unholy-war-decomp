@@ -975,7 +975,7 @@ __inline__ void func_80054B58(Object *object)
         data->mover.changes[i].frames = 0;
     }
     if (data->side->character == 13) {
-        func_80089398(object);
+        RemoveHeldObject(object);
     }
 }
 

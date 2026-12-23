@@ -21,8 +21,8 @@ typedef struct {
 typedef struct {
     u8 next;
     u8 used; /* a bit for each of marks */
-    s8 unk02;
-    s8 unk03;
+    s8 place;
+    s8 yOffset;
     HitMark marks[8];
     SheetRef sheets[5]; /* the bar's frame, the pieces that fill it, their end, the marks by side */
 } HitLog;
@@ -32,7 +32,7 @@ typedef struct {
     s8 current;
     s32 time;
     SheetRef sheets[2];
-    Object *object; /* turns in front of the second sheet (func_8008310C) */
+    Object *object; /* turns in front of the second sheet (UpdateBriefingScreen) */
 } LoadingScreen;
 
 /* The buttons that a player has just pressed. */
@@ -50,22 +50,22 @@ typedef struct {
 #define POSITION(x, y) (((x) & 0xFFFF) | ((y) << 16))
 #define RGB(red, green, blue) (((red) & 0xFF) << 16 | ((green) & 0xFF) << 8 | (blue) | 0x80000000)
 
-extern char *D_800C9DF0[];
-extern LoadingScreen D_800C9F84;
+extern char *g_messages[];
+extern LoadingScreen g_loadingScreen;
 extern MusicHandle D_8011B7A4;
 extern s16 g_levelId;
 
-s32 func_80082498(s32 index);
-void func_80082510(s32 index, s32 kind, s8 *answer);
-s32 func_80082598(void);
-char *func_800825CC(s32 index);
-void func_800825E8(void);
-s8 func_80082624(s8 *timers, s32 side);
-void func_80082724(HitLog *log, s32 value, s32 step);
-void func_800829D8(HitLog *log, s32 side, s32 x);
-void func_80082A88(Camera *unused);
-void func_80082D90(void);
-void func_80083788(void);
+s32 ShowMessage(s32 index);
+void AskQuestion(s32 index, s32 kind, s8 *answer);
+s32 IsQuestionOpen(void);
+char *GetMessage(s32 index);
+void CloseMessage(void);
+s8 CheckMashPress(s8 *timers, s32 side);
+void DrawHealthBar(HitLog *log, s32 value, s32 step);
+void AddHitMark(HitLog *log, s32 side, s32 x);
+void DrawLoadingPrompts(Camera *unused);
+void UpdateIntroScreen(void);
+void DrawLoadingBackground(void);
 
 /* Functions of other areas that no header declares yet. */
 void func_8003517C(Object **objects, s32 count, s32 flags);

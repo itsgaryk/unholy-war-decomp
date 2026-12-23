@@ -7,7 +7,7 @@
 #include "u_800634F0.h"
 #include "u_80082498.h"
 
-/* WarriorData.unk4C0 of the character that can dive into the ground (func_80089A48). */
+/* WarriorData.unk4C0 of the character that can dive into the ground (ThinkBurrower). */
 typedef struct {
     Chase chase;
     u8 timer; /* frames left of fading out or in */
@@ -28,7 +28,7 @@ typedef struct {
     NodeList others;
 } NodeLists;
 
-/* WarriorData.unk4C0 of the character that swallows others (func_800847C8)? */
+/* WarriorData.unk4C0 of the character that swallows others (ThinkSwallower)? */
 typedef struct {
     Chase chase;
     NodeList others;
@@ -44,10 +44,10 @@ typedef struct {
 extern void (*D_801246DC[])(); /* what moves the warrior of each side, and then the default */
 extern MapPos D_800C5F64[6]; /* the steps to the cells around one */
 
-void func_80083BBC(Object *object);
-void func_80084418(Object *object);
-s32 func_800847C8(Object *object, WarriorData *data);
-s32 func_800856C8(Object *object, s32 event, void *arg);
+void UpdateSwallower(Object *object);
+void MoveSwallower(Object *object);
+s32 ThinkSwallower(Object *object, WarriorData *data);
+s32 HandleSwallowerEvent(Object *object, s32 event, void *arg);
 s32 func_80085B4C(Object *object, WarriorData *data);
 s32 func_8008675C(Object *object, s32 event, void *arg);
 s32 func_800869F4(Object *object, WarriorData *data);

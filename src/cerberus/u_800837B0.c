@@ -2,7 +2,7 @@
 #include "u_800837B0.h"
 #include "u_8009A3DC.h"
 
-void func_800837B0(s32 steps)
+void ChangeSfxVolume(s32 steps)
 {
     s16 step = g_settings.unk0C + steps * 455;
 
@@ -15,7 +15,7 @@ void func_800837B0(s32 steps)
     }
 }
 
-void func_80083840(s32 steps)
+void ChangeMusicVolume(s32 steps)
 {
     s32 volume = g_settings.musicVolume + steps * 455;
 
@@ -31,13 +31,13 @@ void func_80083840(s32 steps)
     }
 }
 
-void func_800838E8(void)
+void ToggleMono(void)
 {
     g_settings.mono = !g_settings.mono;
     SetStereo(!g_settings.mono);
 }
 
-void func_80083920(void)
+void UpdateUnlockedLevels(void)
 {
     s32 i;
 
@@ -76,15 +76,15 @@ void func_80083920(void)
     }
 }
 
-void func_80083ADC(Settings *settings)
+void ApplySettings(Settings *settings)
 {
     g_settings = *settings;
-    func_80083920();
+    UpdateUnlockedLevels();
     SetMusicVolume(g_settings.musicVolume);
     SetStereo(!g_settings.mono);
 }
 
-void func_80083B68(Settings *settings)
+void CopySettings(Settings *settings)
 {
     *settings = g_settings;
 }

@@ -40,7 +40,7 @@ static __inline__ s8 UpdateTimers(s8 *timers, s32 now, s32 before)
     return pressed;
 }
 
-s32 func_80082498(s32 index)
+s32 ShowMessage(s32 index)
 {
     s32 shown;
 
@@ -50,7 +50,7 @@ s32 func_80082498(s32 index)
 
         g_messageBox.kind = 0;
         g_messageBox.answer = NULL;
-        text = D_800C9DF0[index];
+        text = g_messages[index];
         g_flags2 = flags | 2;
         OpenMessageBox(text);
         shown = 1;
@@ -60,7 +60,7 @@ s32 func_80082498(s32 index)
     return shown;
 }
 
-void func_80082510(s32 index, s32 kind, s8 *answer)
+void AskQuestion(s32 index, s32 kind, s8 *answer)
 {
     g_messageBox.kind = 2;
     g_messageBox.choice = kind;
@@ -68,10 +68,10 @@ void func_80082510(s32 index, s32 kind, s8 *answer)
     g_flags |= 0x20000000;
     g_flags2 &= ~2;
     *answer = -1;
-    OpenMessageBox(D_800C9DF0[index]);
+    OpenMessageBox(g_messages[index]);
 }
 
-s32 func_80082598(void)
+s32 IsQuestionOpen(void)
 {
     s32 result = 0;
 
@@ -81,19 +81,19 @@ s32 func_80082598(void)
     return result;
 }
 
-char *func_800825CC(s32 index)
+char *GetMessage(s32 index)
 {
-    return D_800C9DF0[index];
+    return g_messages[index];
 }
 
-void func_800825E8(void)
+void CloseMessage(void)
 {
     g_flags &= ~0x20000000;
     g_flags2 &= ~2;
 }
 
 /* Starts the timers of the buttons that a side has just pressed. Every fifth press counts. */
-s8 func_80082624(s8 *timers, s32 side)
+s8 CheckMashPress(s8 *timers, s32 side)
 {
     return UpdateTimers(timers, g_playerButtons[side] & USED_BUTTONS, g_lastPlayerButtons[side] & USED_BUTTONS)
                ? (u32)NextRandom() % 5 == 0
@@ -121,7 +121,7 @@ static __inline__ void DrawHits(HitLog *log, s32 x, s32 y)
     }
 }
 
-void func_80082724(HitLog *log, s32 value, s32 step)
+void DrawHealthBar(HitLog *log, s32 value, s32 step)
 {
     Picture *picture;
     s32 x;
@@ -129,11 +129,11 @@ void func_80082724(HitLog *log, s32 value, s32 step)
     s32 left;
 
     func_8004045C(&log->sheets[0], 0, &picture);
-    if (log->unk02 == 1) {
+    if (log->place == 1) {
         x = (320 - PICTURE_WIDTH(picture)) >> 1;
         y = 180;
     } else {
-        if (log->unk02 == 0) {
+        if (log->place == 0) {
             x = 20;
         } else {
             x = 300 - PICTURE_WIDTH(picture);
@@ -145,17 +145,17 @@ void func_80082724(HitLog *log, s32 value, s32 step)
     left = x;
     func_8004045C(&log->sheets[1], 0, &picture);
     do {
-        DrawImage((left & 0xFFFF) | ((y + log->unk03 + 13) << 16), 0, (s32)picture, 0);
+        DrawImage((left & 0xFFFF) | ((y + log->yOffset + 13) << 16), 0, (s32)picture, 0);
         left -= 5;
         value -= step;
     } while (value > 0);
     left -= 4;
     func_8004045C(&log->sheets[2], 0, &picture);
-    DrawImage((left & 0xFFFF) | ((y + log->unk03 + 13) << 16), 0, (s32)picture, 0);
+    DrawImage((left & 0xFFFF) | ((y + log->yOffset + 13) << 16), 0, (s32)picture, 0);
     DrawHits(log, x - 2, y + 4);
 }
 
-void func_800829D8(HitLog *log, s32 side, s32 x)
+void AddHitMark(HitLog *log, s32 side, s32 x)
 {
     log->used |= 1 << log->next;
     log->marks[log->next].side = side;
@@ -172,14 +172,14 @@ void func_800829D8(HitLog *log, s32 side, s32 x)
     }
 }
 
-void func_80082A88(Camera *unused)
+void DrawLoadingPrompts(Camera *unused)
 {
     Picture *picture;
 
-    if (D_800C9F84.time > 60) {
-        func_8004045C(&D_800C9F84.sheets[D_800C9F84.current], 0, &picture);
-        if (D_800C9F84.time < 75) {
-            s32 level = ((D_800C9F84.time - 60) << 12) / 15;
+    if (g_loadingScreen.time > 60) {
+        func_8004045C(&g_loadingScreen.sheets[g_loadingScreen.current], 0, &picture);
+        if (g_loadingScreen.time < 75) {
+            s32 level = ((g_loadingScreen.time - 60) << 12) / 15;
 
             g_drawColor = GREY((u32)(level * 0x80) >> 12);
             DrawImage(XY(123, 29), 0, (s32)picture, 3);
@@ -201,8 +201,8 @@ void func_80082A88(Camera *unused)
             g_drawColor = 0x8060B0B0;
             DrawImage(XY(124, 30), 0, (s32)picture, 2);
             g_drawColor = 0;
-            if (D_800C9F84.time < 90) {
-                value = (D_800C9F84.time - 75) * 127 / 15;
+            if (g_loadingScreen.time < 90) {
+                value = (g_loadingScreen.time - 75) * 127 / 15;
                 g_drawColor = GREY(value);
             }
             button = (Picture *)D_8011BF50[0].id;
@@ -215,9 +215,9 @@ void func_80082A88(Camera *unused)
     }
 }
 
-void func_80082D90(void)
+void UpdateIntroScreen(void)
 {
-    if (D_800C9F84.current == -1) {
+    if (g_loadingScreen.current == -1) {
         s32 index = g_settings.unk03 - 1;
 
         if (g_flags & 0x8000) {
@@ -235,14 +235,14 @@ void func_80082D90(void)
         g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(1));
         RelocateImageBankAs((s32)g_imageBank, 13);
         SetImageBank(0, g_imageBank);
-        BuildSheets(D_800C9F84.sheets, 1, 0);
-        D_800C9F84.current = 0;
+        BuildSheets(g_loadingScreen.sheets, 1, 0);
+        g_loadingScreen.current = 0;
         func_8005AFEC(0);
-        D_800C9F84.time = 0;
+        g_loadingScreen.time = 0;
     }
     BeginFrame();
     LoadBackground((u32 *)g_backgroundPicture);
-    func_80082A88(g_cameras);
+    DrawLoadingPrompts(g_cameras);
     if (D_800DE9BD != 0) {
         func_8005B010();
     }
@@ -252,11 +252,11 @@ void func_80082D90(void)
         if (PRESSED(0) & PAD_CROSS) {
             QueueBankSfx(g_menuSounds, 2);
             FlushSfxQueue();
-            if (D_800C9F84.time < 75) {
-                D_800C9F84.time = 75;
+            if (g_loadingScreen.time < 75) {
+                g_loadingScreen.time = 75;
             } else {
-                D_800C9F84.current = -1;
-                func_800401DC(D_800C9F84.sheets, 1);
+                g_loadingScreen.current = -1;
+                func_800401DC(g_loadingScreen.sheets, 1);
                 ForgetLoadedFile();
                 if (g_flags & 0x8000) {
                     StartFileLoad(0x21, (s32)(g_loadBuffer + 0x26800));
@@ -279,14 +279,14 @@ void func_80082D90(void)
                 }
             }
         } else {
-            D_800C9F84.time++;
+            g_loadingScreen.time++;
         }
     }
 }
 
-void func_8008310C(void)
+void UpdateBriefingScreen(void)
 {
-    if (D_800C9F84.current == -1) {
+    if (g_loadingScreen.current == -1) {
         s32 level;
         Object *object;
 
@@ -313,7 +313,7 @@ void func_8008310C(void)
         RelocateImageBankAs((s32)g_imageBank, 11);
         SetImageBank(4, g_imageBank);
         g_nextFile = 0;
-        func_8003517C(&D_800C9F84.object, 1, 0);
+        func_8003517C(&g_loadingScreen.object, 1, 0);
         g_fileData += GetFileOffset(2);
         ReadPackageFile(level + 0x25, g_fileData, 1);
         g_loadedFile = (s32)g_fileData;
@@ -327,13 +327,13 @@ void func_8008310C(void)
         RelocateImageBankAs((s32)g_imageBank, 12);
         SetImageBank(0, g_imageBank);
         if (level == 0) {
-            BuildSheets(&D_800C9F84.sheets[0], 1, 0);
+            BuildSheets(&g_loadingScreen.sheets[0], 1, 0);
         } else {
-            BuildSheets(&D_800C9F84.sheets[1], 1, 0);
+            BuildSheets(&g_loadingScreen.sheets[1], 1, 0);
         }
         if (level == 0) {
             g_fileData += GetFileOffset(2);
-            D_800C9F84.current = 0;
+            g_loadingScreen.current = 0;
             if (g_flags & 4) {
                 ReadPackageFile(0x32, g_fileData, 1);
             } else {
@@ -343,15 +343,15 @@ void func_8008310C(void)
             g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(0));
             RelocateImageBankAs((s32)g_imageBank, 13);
             SetImageBank(1, g_imageBank);
-            BuildSheets(&D_800C9F84.sheets[1], 1, 0);
+            BuildSheets(&g_loadingScreen.sheets[1], 1, 0);
         } else {
-            D_800C9F84.current = 1;
+            g_loadingScreen.current = 1;
         }
         func_8003427C();
         g_world->unkA0.vz = g_world->unkA0.vy = g_world->unkA0.vx = 0x100;
         func_80038E54();
         g_world->unk52 |= 1;
-        object = func_800518CC(D_800C9F84.object);
+        object = func_800518CC(g_loadingScreen.object);
         if (object != NULL) {
             object->unk90 = -1;
             object->heading = object->unkB8 = 0;
@@ -361,25 +361,25 @@ void func_8008310C(void)
             object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x3200;
             object->flags |= 0x500;
         }
-        g_drawMenuCallback = func_80083788;
-        g_drawPromptsCallback = func_80082A88;
+        g_drawMenuCallback = DrawLoadingBackground;
+        g_drawPromptsCallback = DrawLoadingPrompts;
         func_80031210(0);
         D_8011DFC0.from = NULL;
         D_8011DFC0.to = NULL;
         g_flags = (g_flags | 0x10) & ~0x17040;
         func_8005AFEC(0);
-        D_800C9F84.time = 0;
+        g_loadingScreen.time = 0;
     }
     if (D_800DE9BD == 0) {
         if (PRESSED(0) & PAD_CROSS) {
             QueueBankSfx(g_menuSounds, 2);
             FlushSfxQueue();
-            if (D_800C9F84.time < 75) {
-                D_800C9F84.time = 75;
-            } else if (D_800C9F84.current++ <= 0) {
-                D_800C9F84.time = 0;
+            if (g_loadingScreen.time < 75) {
+                g_loadingScreen.time = 75;
+            } else if (g_loadingScreen.current++ <= 0) {
+                g_loadingScreen.time = 0;
             } else {
-                D_800C9F84.current = -1;
+                g_loadingScreen.current = -1;
                 func_80034480();
                 StopMusic();
                 g_flags2 &= ~0x4000000;
@@ -391,13 +391,13 @@ void func_8008310C(void)
                 }
                 g_drawMenuCallback = NULL;
                 g_drawPromptsCallback = NULL;
-                if (D_800C9F84.object != NULL) {
-                    func_800351FC(&D_800C9F84.object, 1);
-                    D_800C9F84.object = NULL;
+                if (g_loadingScreen.object != NULL) {
+                    func_800351FC(&g_loadingScreen.object, 1);
+                    g_loadingScreen.object = NULL;
                 }
-                func_800401DC(&D_800C9F84.sheets[0], 1);
-                if (D_800C9F84.sheets[1].id != 0) {
-                    func_800401DC(&D_800C9F84.sheets[1], 1);
+                func_800401DC(&g_loadingScreen.sheets[0], 1);
+                if (g_loadingScreen.sheets[1].id != 0) {
+                    func_800401DC(&g_loadingScreen.sheets[1], 1);
                 }
                 ForgetLoadedFile();
                 FadeOutScreen(0);
@@ -410,12 +410,12 @@ void func_8008310C(void)
                 g_flags2 &= ~0x60000;
             }
         } else {
-            D_800C9F84.time++;
+            g_loadingScreen.time++;
         }
     }
 }
 
-void func_80083788(void)
+void DrawLoadingBackground(void)
 {
     LoadBackground((u32 *)g_backgroundPicture);
 }
