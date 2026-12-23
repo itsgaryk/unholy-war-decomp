@@ -18,7 +18,7 @@ s16 func_8002BB58(Vec3 *direction, s32 *buttons);
 typedef struct {
     Vec3 position;
     u8 flags;
-    u8 unk0D;
+    u8 sector;
     u16 count; /* of the first one: how many there are */
 } PathStep;
 

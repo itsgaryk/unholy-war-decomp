@@ -3,6 +3,7 @@
 #include "render.h"
 #include "u_8001D088.h"
 #include "u_8001D494.h"
+#include "u_8002B57C.h"
 #include "u_80034748.h"
 #include "u_8003427C.h"
 #include "u_80038CA0.h"
@@ -66,6 +67,100 @@ s32 func_8001E40C(ObjectNode *parent, Object *object)
     }
     return 1;
 }
+
+/* Brings the texture animation of a part up to date. Returns 0 if it is not to be drawn. */
+static __inline__ s8 UpdatePart(ObjectNode *node)
+{
+    if (!(s8)func_800350F0(node->unk58)) {
+        if (!(*(u16 *)&node->unk52 & 8)) {
+            node->flags |= NODE_VISIBLE;
+            return 0;
+        }
+        func_800350C4(node->unk58, 0);
+        func_800350F0(node->unk58);
+    }
+    *(u16 *)&node->unk52 &= ~8;
+    return 1;
+}
+
+/* What becomes of a part in a frame. */
+#define PART_SKIPPED 0x04 /* it was hidden before too */
+#define PART_DRAWN 0x10
+#define PART_RESET 0x80
+
+/* Which animation a part of an object shows, and where in it. */
+static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame, Anim **anim)
+{
+    *anim = object->unk7C;
+    /* The loop keeps the load of unkA4 behind the store. */
+    do {
+        s32 places = object->unkA4.value;
+
+        if (places & 1) {
+            *frame = places >> 12;
+            *anim = object->unk7C;
+        } else {
+            s32 index = node->anim.indices[0]; /* and then that of the animation */
+
+            *frame = ((s32 *)places)[index] >> 12;
+            index = (((s32 *)places)[index] >> 4) & 0xFF;
+            *anim = ((Anim **)object->unk7C)[index];
+        }
+    } while (0);
+}
+
+/* Whether a part is hidden: by itself, with its parent, or by its animation. */
+#define GET_HIDDEN(parent, node, frame, anim, index, hidden)                  \
+    hidden = (node)->flags & NODE_VISIBLE;                                    \
+    if (hidden == 0) {                                                        \
+        hidden = (parent)->nodeFlags & 0x80;                                  \
+        if (hidden == 0) {                                                    \
+            s32 above = (parent)->nodeFlags & 4;                              \
+                                                                              \
+            if (anim != NULL && (index = (node)->anim.indices[2]) >= 0 &&     \
+                (u8)func_8002E680(frame, &anim->tracks[2][index])) {          \
+                hidden = above | 0x80;                                        \
+            } else {                                                          \
+                hidden = above;                                               \
+            }                                                                 \
+        }                                                                     \
+    }
+
+/* Moves and turns a part as its animation says. */
+#define ANIMATE_PART(node, frame, anim, index)                                          \
+    if (anim != NULL) {                                                                 \
+        if ((index = (node)->anim.indices[0]) >= 0) {                                   \
+            func_8002D78C(frame, &anim->tracks[0][index], &(node)->offset);             \
+        }                                                                               \
+        if (!((node)->flags & 8) && (index = (node)->anim.indices[1]) >= 0) {           \
+            func_8002E170(frame, &anim->tracks[1][index], (Quaternion *)&(node)->turn); \
+        }                                                                               \
+    }
+
+/* Notes in a part with a shape of its own which frame of which animation it has. */
+#define SET_SHAPE_PLACE(node, frame)                                          \
+    if ((s8)(node)->unk53 >= 0) {                                             \
+        (node)->unk54.word &= 0xF;                                            \
+        (node)->unk54.word |=                                                 \
+            (frame << 12) |                                                   \
+            (D_800DE70C->unkA4.value & 1                                      \
+                 ? D_800DE70C->unkA4.value & 0xFF0                            \
+                 : D_800DE70C->unkA4.array[(node)->anim.indices[0]] & 0xFF0); \
+    }
+
+#define DRAW_SPRITE_PART(node)                                                \
+    if (UpdatePart(node)) {                                                   \
+        for (i = 0, camera = D_80124764; i < 1; i++, camera++) {              \
+            if (camera->flags & 2) {                                          \
+                D_800DDD58 = camera;                                          \
+                func_80093278(node);                                          \
+            }                                                                 \
+        }                                                                     \
+    }
+
+/* What the last track of a part gives: a size, a radius or a colour. */
+#define GET_TRACK_VALUE(frame, anim, index, value)                            \
+    func_8002D78C(frame < 0 ? 0 : frame, &anim->tracks[3][index], value)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001E6B8);
 
@@ -193,13 +288,34 @@ draw:
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001FC9C);
-#else
-/* What is left: only registers: g_partToView.t and g_eyePosition are in $s3 and $s4, i and faces
- * in $s5 and $s6, and here the other way round, and the load of faceCount for the call comes too
- * early. The global allocator doubles the lifetime of an address held in a register, so these two
- * were probably not plain constants. Tried loops around each step, and pointers in the macros. */
+/* Sets the matrices for a part that g_partMatrix puts at g_viewPosition, and finds the direction from
+ * which it is seen. */
+#define SET_PART_VIEW(eye)                                                    \
+    do {                                                                      \
+        do {                                                                  \
+            WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);           \
+        } while (0);                                                          \
+        gte_ldclmv(&g_partMatrix.m[0][0]);                                    \
+        gte_rtir();                                                           \
+        (eye).vx = (g_eyePosition.x - g_partMatrix.t[0]) >> 8;                \
+        gte_stclmv(&g_partToView.m[0][0]);                                    \
+        gte_ldclmv(&g_partMatrix.m[0][1]);                                    \
+        gte_rtir();                                                           \
+        (eye).vy = (g_eyePosition.y - g_partMatrix.t[1]) >> 8;                \
+        gte_stclmv(&g_partToView.m[0][1]);                                    \
+        gte_ldclmv(&g_partMatrix.m[0][2]);                                    \
+        gte_rtir();                                                           \
+        (eye).vz = (g_eyePosition.z - g_partMatrix.t[2]) >> 8;                \
+        gte_stclmv(&g_partToView.m[0][2]);                                    \
+        TRANSPOSE_MATRIX((RotMatrix *)&g_partMatrix, &g_viewRotation);        \
+    } while (0);                                                              \
+    gte_SetRotMatrix(&g_viewRotation);                                        \
+    gte_ldv0(&(eye));                                                         \
+    gte_rtv0();                                                               \
+    do {                                                                      \
+        gte_stsv(&g_eyeDirection);                                            \
+    } while (0)
+
 /* Draws the faces of one part. */
 void func_8001FC9C(ObjectNode *node)
 {
@@ -216,44 +332,11 @@ void func_8001FC9C(ObjectNode *node)
     for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
         D_800DDD58 = camera;
         if (camera->flags & 2) {
-            WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);
-            gte_ldclmv(&g_partMatrix.m[0][0]);
-            gte_rtir();
-            eye.vx = (g_eyePosition.x - g_partMatrix.t[0]) >> 8;
-            gte_stclmv(&g_partToView.m[0][0]);
-            gte_ldclmv(&g_partMatrix.m[0][1]);
-            gte_rtir();
-            eye.vy = (g_eyePosition.y - g_partMatrix.t[1]) >> 8;
-            gte_stclmv(&g_partToView.m[0][1]);
-            gte_ldclmv(&g_partMatrix.m[0][2]);
-            gte_rtir();
-            eye.vz = (g_eyePosition.z - g_partMatrix.t[2]) >> 8;
-            gte_stclmv(&g_partToView.m[0][2]);
-            TRANSPOSE_MATRIX((RotMatrix *)&g_partMatrix, &g_viewRotation);
-            gte_SetRotMatrix(&g_viewRotation);
-            gte_ldv0(&eye);
-            gte_rtv0();
-            gte_stsv(&g_eyeDirection);
+            SET_PART_VIEW(eye);
             func_80092010(D_800DE70C->vertices,
                           &((ModelFace *)D_800DE70C->faces)[faces->firstFace], faces->faceCount);
         }
     }
-}
-#endif
-
-/* Brings the texture animation of a part up to date. Returns 0 if it is not to be drawn. */
-static __inline__ s8 UpdatePart(ObjectNode *node)
-{
-    if (!(s8)func_800350F0(node->unk58)) {
-        if (!(*(u16 *)&node->unk52 & 8)) {
-            node->flags |= NODE_VISIBLE;
-            return 0;
-        }
-        func_800350C4(node->unk58, 0);
-        func_800350F0(node->unk58);
-    }
-    *(u16 *)&node->unk52 &= ~8;
-    return 1;
 }
 
 /* Moves and draws the parts below another one. */
@@ -277,7 +360,8 @@ void func_8002009C(ObjectNode *parent)
         if ((node->flags & (NODE_RELIGHT | 4)) != 4) {
             gte_SetRotMatrix(&parent->rotation);
             ApplyRotMatrixLV((VECTOR *)&node->offset, (VECTOR *)&node->position);
-            VEC_ADD_TO(&node->position, &parent->position);
+    do {        VEC_ADD_TO(&node->position, &parent->position);
+} while (0);
             if (!(node->flags & 8)) {
                 func_8009E338((MATRIX *)&node->rotation, &node->turn);
                 func_8002009C(node);
@@ -369,9 +453,136 @@ hidden:
     SCRATCHPAD->unkA4 = 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_80020600);
+/* Gives a part the shape that a track has at a time. In a loop, and apart from the test of anim: that
+ * is what the registers of func_80020600 need. */
+#define SHAPE_PART(time, anim, track, part)                                               \
+    do {                                                                                  \
+        if (track >= 0 && D_800DE70C->unk80 != 0) {                                       \
+            func_8002ECE0(time, &anim->tracks[4][track], (Mesh *)D_800DE70C, part);       \
+        }                                                                                 \
+    } while (0)
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_80020A70);
+/* Draws the faces of one part of an object, with the shape that they have now. */
+void func_80020600(ObjectNode *node, s32 track)
+{
+    SVECTOR eye;
+    s32 time;
+    Camera *camera;
+    s32 i;
+    Anim *anim;
+    MeshPart *part = (MeshPart *)&node->unk54;
+
+    if (((MeshPart *)&node->unk54)->faceCount == 0) {
+        return;
+    }
+    anim = NULL;
+    if (track >= 0) {
+        anim = D_800DE70C->unk7C;
+        time = node->unk54.word >> 12;
+    }
+    *(RotMatrix *)&g_partMatrix = node->rotation;
+    g_flags &= ~1;
+    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+        D_800DDD58 = camera;
+        if (camera->flags & 2) {
+            if (anim != NULL) {
+                SHAPE_PART(time, anim, track, part);
+            }
+            SET_PART_VIEW(eye);
+            func_80092010(D_800DE70C->vertices, &((ModelFace *)D_800DE70C->faces)[part->firstFace],
+                          part->faceCount);
+        }
+    }
+}
+
+/* func_80020A70 uses the vector of func_8009D838 for what it reads from tracks. */
+#define TRACK_VALUE ((Vec3 *)&g_scratch.normal)
+
+/* The second loop raises the priority of the registers in it. */
+#define MOVE_WITH_PARENT(node, parent)                                        \
+    do {                                                                      \
+        VEC_ADD_TO(&(node)->position, &(parent)->position);                   \
+    } while (0)
+
+/* Moves and draws the parts below another one of an object that is not a warrior. */
+void func_80020A70(Object *parent)
+{
+    s32 frame;
+    Anim *anim;
+    ObjectNode *node;
+    s32 kind;
+    s32 index;
+    s32 state;
+    s32 hidden;
+    Camera *camera;
+    s32 i;
+
+    for (node = parent->children; node != NULL; node = node->next) {
+        kind = node->kind;
+        if (kind == 6) {
+            continue;
+        }
+        if (D_800DE70C->flags & 4) {
+            node->flags &= ~(NODE_VISIBLE | 4 | 0x80);
+            state = PART_RESET;
+            if (kind == 7) {
+                func_800350C4(node->unk58, 1);
+            }
+        } else {
+            state = node->flags & PART_SKIPPED;
+            if (state != 0) {
+                if (D_800DE70C->nodeFlags & NODE_DELETE) {
+                    state = PART_RESET;
+                }
+            } else if ((node->flags & 0x91) == 0x10) {
+                state = PART_DRAWN;
+            }
+        }
+        GetPartPlace(D_800DE70C, node, &frame, &anim);
+        GET_HIDDEN(parent, node, frame, anim, index, hidden)
+        if (hidden != 0) {
+            node->flags = node->flags | 4 | hidden;
+            if (state & PART_SKIPPED) {
+                continue;
+            }
+        } else {
+            node->flags &= ~(4 | 0x80);
+            ANIMATE_PART(node, frame, anim, index)
+        }
+        g_viewPosition = node->position;
+        if (kind == 5) {
+            if (state & PART_DRAWN) {
+                func_80020600(node, (s8)node->unk53);
+            }
+            SET_SHAPE_PLACE(node, frame)
+        } else if (kind == 7) {
+            if (state & PART_DRAWN) {
+                DRAW_SPRITE_PART(node)
+            }
+            if (anim != NULL && !(node->flags & 4) && (index = node->anim.indices[3]) >= 0) {
+                GET_TRACK_VALUE(frame, anim, index, TRACK_VALUE);
+                node->unk5C = TRACK_VALUE->x >> 5;
+                node->unk5E = TRACK_VALUE->y >> 5;
+            }
+        } else if (kind == 6) { /* never: it was skipped */
+            HitSphere *sphere = (HitSphere *)node;
+
+            if (anim != NULL && (index = node->anim.indices[3]) >= 0) {
+                GET_TRACK_VALUE(frame, anim, index, TRACK_VALUE);
+                sphere->radius = TRACK_VALUE->x;
+            }
+            sphere->next = D_800DE70C->spheres;
+            D_800DE70C->spheres = sphere;
+        }
+        gte_SetRotMatrix(&parent->rotation);
+        ApplyRotMatrixLV((VECTOR *)&node->offset, (VECTOR *)&node->position);
+        MOVE_WITH_PARENT(node, parent);
+        if (!(node->flags & 8)) {
+            func_8009E338((MATRIX *)&node->rotation, &node->turn);
+            func_80020A70((Object *)node);
+        }
+    }
+}
 
 /* Draws an object if it is in view, and keeps track of whether it is (0x01 in its flags: not). */
 void func_8002100C(Object *object)

@@ -68,7 +68,7 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
         D_800DF7F0[0].position = target->position;
         D_800DF7F0[0].count = 1;
         D_800DF7F0[0].flags = 0;
-        D_800DF7F0[0].unk0D = 0;
+        D_800DF7F0[0].sector = 0;
     } else {
         Vec3 back;
         PathStep *last;
@@ -111,9 +111,9 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
     delta->y = D_800DF7F0[0].position.y - object->position.y;
     delta->z = D_800DF7F0[0].position.z - object->position.z;
     result = D_800DF7F0[0].flags;
-    if (D_800DF7F0[0].unk0D == 0xFF) {
+    if (D_800DF7F0[0].sector == 0xFF) {
         result |= 0x100;
-    } else if (D_800DF7F0[0].unk0D == 0xFE) {
+    } else if (D_800DF7F0[0].sector == 0xFE) {
         result |= 0x200;
     }
     if (sector >= 0) {

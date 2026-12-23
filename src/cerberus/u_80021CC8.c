@@ -171,18 +171,18 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
     for (; i < last; i++) {
         found = 0;
         if (D_800DF010[i].kind < 0) {
-            found = WAYPOINT_END;
+            found = STEP_END;
         } else if (D_800DF010[i].unk04 != NULL) {
             if (D_800DF010[i].kind > 0) {
-                found = WAYPOINT_SECTOR;
+                found = STEP_SECTOR;
                 if (D_800DF010[i].unk04->sector != 0xFF) {
-                    found |= WAYPOINT_LAST;
+                    found |= STEP_LAST;
                 }
             } else if ((D_800DE988->level->sectors + D_800DF010[i].unk04->sector)->flags & 6) {
-                found = WAYPOINT_SECTOR;
+                found = STEP_SECTOR;
             }
         }
-        if (found || !flags || ((flags & WAYPOINT_LAST) && i == last - 1)) {
+        if (found || !flags || ((flags & STEP_LAST) && i == last - 1)) {
             VEC_SUB_PLAIN(&left, D_800DF010[i].left, &tracer->position);
             sideLeft = CROSS_XZ(move, &left);
             VEC_SUB_PLAIN(&right, D_800DF010[i].right, &tracer->position);
@@ -231,7 +231,7 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
             }
         }
     }
-    if (!flags || (flags & WAYPOINT_LAST)) {
+    if (!flags || (flags & STEP_LAST)) {
         VEC_SUB_PLAIN(&target, &target, &tracer->position);
         move = &target;
     }
@@ -242,7 +242,7 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
         return;
     }
     if (length == 0) {
-        if (!(flags & WAYPOINT_REPEAT)) {
+        if (!(flags & STEP_REPEAT)) {
             return;
         }
         if (tracer->count != 0) {
@@ -250,18 +250,18 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
         }
     } else {
         if (D_800DF010[last].kind < 0) {
-            flags |= WAYPOINT_END;
+            flags |= STEP_END;
         } else if (D_800DF010[last].unk04 != NULL) {
             if (D_800DF010[last].kind > 0) {
-                flags |= WAYPOINT_SECTOR;
+                flags |= STEP_SECTOR;
                 if (D_800DF010[last].unk04->sector != 0xFF) {
-                    flags |= WAYPOINT_LAST;
+                    flags |= STEP_LAST;
                 }
             } else if ((D_800DE988->level->sectors + D_800DF010[last].unk04->sector)->flags & 6) {
-                flags |= WAYPOINT_SECTOR;
+                flags |= STEP_SECTOR;
             }
         }
-        if ((flags & WAYPOINT_LAST) && tracer->count != 0 &&
+        if ((flags & STEP_LAST) && tracer->count != 0 &&
             tracer->position.x == D_800DE9D0[tracer->count - 1].position.x &&
             tracer->position.z == D_800DE9D0[tracer->count - 1].position.z &&
             tracer->position.y == D_800DE9D0[tracer->count - 1].position.y) {
