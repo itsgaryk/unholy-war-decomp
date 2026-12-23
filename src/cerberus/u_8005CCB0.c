@@ -3,6 +3,7 @@
 #include "u_8004D55C.h"
 #include "scratch.h"
 #include "u_80098270.h"
+#include "u_80034748.h"
 #include "u_80099C40.h"
 #include "u_8009CC78.h"
 

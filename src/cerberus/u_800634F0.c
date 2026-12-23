@@ -1,4 +1,7 @@
 #include "common.h"
+#include "u_80034748.h"
+#include "u_80040028.h"
+#include "u_800539F8.h"
 #include "u_800634F0.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_800634F0);
@@ -15,7 +18,10 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80064870);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_800648F0);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_800649F4);
+void func_800649F4(s32 index)
+{
+    func_80035204(D_800E06A0[index]);
+}
 
 s32 func_80064A28(void)
 {
@@ -42,9 +48,43 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80067AC8);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80068A44);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80068F38);
+void func_80068F38(Object *object)
+{
+    WarriorData *data = object->data;
 
+    func_80056108(object, data);
+    func_80056DDC(object, data);
+    func_800678AC(data);
+    func_80056C10(object, data);
+}
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80068F90);
+#else
+/* What is left: one word: the operands of the addition for the sector of the other object. */
+s32 func_80068F90(Object *object, Object *other)
+{
+    if (other->flags & 0x04000000) {
+        if (object->ground != NULL) {
+            s32 sector = GROUND_LINKS(object->ground)[&object->ground->faces[object->groundIndex] - object->ground->faces].sector;
+
+            if (sector >= 0 && other->ground != NULL) {
+                s32 otherSector = GROUND_LINKS(other->ground)[&other->ground->faces[other->groundIndex] - other->ground->faces].sector;
+
+                if (otherSector >= 0) {
+                    if ((D_800DE988->level->sectors[otherSector].flags >> 3) == 0) {
+                        if (D_800DE988->level->sectors[sector].unk00 == D_800DE988->level->sectors[otherSector].unk00 && ((object->flags & 0x20) || (u32)(object->position.y - other->position.y + 0x3000) <= 0x6000)) {
+                            return 1;
+                        }
+                        return -1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80069148);
 

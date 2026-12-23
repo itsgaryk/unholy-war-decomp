@@ -1,0 +1,202 @@
+#ifndef STRATEGY_H
+#define STRATEGY_H
+
+#include "object.h"
+#include "world.h"
+
+/*
+ * Strategy mode: a map of six-sided cells, on which two sides of up to ten pieces take turns.
+ *
+ * A cell is named by a MapPos, whose axes are 60 degrees apart. The cells are stored in columns, so
+ * the row has to be worked out: use MAP_ROW, or MAP_CELL for the cell itself.
+ */
+
+#define TEAM_UNITS 10
+#define MAP_SIZE 20
+#define NO_UNIT 10          /* CellOwner.unit, and what func_8003CBEC returns for nobody's cell */
+#define NO_DISTANCE 0x7FFFF000 /* MapCell.distance: not reached */
+
+typedef struct {
+    s16 x; /* -1 for none */
+    s16 y;
+} MapPos;
+
+/* A position on the map, with the faces of the ground there. */
+typedef struct CellRef {
+    s16 x;
+    s16 y;
+    s32 unk04;
+    GroundFace *faces[2];
+} CellRef;
+
+/* One cell of the map. It lies on two faces of the ground. */
+typedef struct {
+    s16 unk00;
+    u8 unk02[3];
+    s8 terrain; /* 0: no cell */
+    s16 unk06;
+    s32 distance; /* from the piece that is being moved (func_8007DD14) */
+    GroundFace *faces[2];
+    u8 unk14[0x14];
+} MapCell;
+
+typedef MapCell MapColumn[MAP_SIZE];
+
+/* Behind the cells in the same file. */
+typedef struct {
+    s32 left;
+    u32 unk04; /* the size of a cell. Shifted right by 5 it goes into Object.unk74 to unk7A */
+    s32 top;
+    s32 right;
+    u8 unk10[0xC];
+    s32 width; /* in cells */
+    s32 height;
+} Map;
+
+#define MAP_ROW(pos) ((pos)->y + ((pos)->x >> 1) + ((pos)->x & 1))
+#define MAP_CELL(pos) (&D_800DE97C[(pos)->x][MAP_ROW(pos)])
+
+/* Puts the two faces of the ground under a cell in an array. */
+#define GET_CELL_FACES(column, row, to)                                       \
+    do {                                                                      \
+        MapCell *cell_ = &D_800DE97C[column][(row) + ((column) >> 1) + ((column) & 1)]; \
+        (to)[0] = cell_->faces[0];                                            \
+        (to)[1] = cell_->faces[1];                                            \
+    } while (0)
+
+/* Who holds a cell. */
+typedef struct {
+    s8 side; /* 0 or 1, anything else for nobody */
+    s8 unit; /* index into Team.units, or NO_UNIT */
+} CellOwner;
+
+/* Something that lasts for some turns on a cell (func_8007867C). */
+typedef struct {
+    s8 turns; /* 0: not used */
+    s8 side;  /* 5 draws another object than the others */
+    MapPos pos;
+} CellEffect;
+
+/* What the game keeps of a match in strategy mode. It is saved as a whole (func_80079D40), and the
+ * two teams follow it in memory. */
+typedef struct {
+    s8 highlight; /* highlight the units with a bit in both masks */
+    s8 side;      /* whose turn it is? Negative before the first */
+    u8 unk02[2];
+    s16 unk04;
+    s16 unk06;
+    u16 first;  /* a bit for each unit */
+    u16 second; /* a bit for each unit */
+    CellOwner owners[MAP_SIZE][MAP_SIZE]; /* the same indices as the cells */
+    s32 unk32C[2][4];
+    CellEffect effects[20];
+    MapPos sources[TEAM_UNITS]; /* cells that give their owner income (func_8007836C) */
+} MatchState;
+
+/* A piece. */
+typedef struct {
+    u8 unk00[3];
+    u8 character;
+    u16 heading;
+    s16 unk06;
+    s16 health; /* 0 or less: gone */
+    s16 unk0A; /* unk06 to maxHealth go in and out of a fight (func_8003A414, func_8003A538) */
+    s16 maxHealth;
+    u8 unk0E[2];
+    Object *object;
+    Vec3 position;
+} TeamUnit;
+
+typedef struct {
+    u8 current; /* index into units */
+    u8 unk01[3];
+    s32 unk04; /* both grow by the income of the turn (func_8007845C) */
+    u8 unk08[4];
+    s32 unk0C;
+    u8 unk10[4];
+    MapPos unk14;
+    Object *unk18; /* what stands on unk14 (func_80079138) */
+} TeamHeader;
+
+/* The same members as TeamHeader, and then what is not saved. */
+typedef struct {
+    u8 current; /* index into units */
+    u8 unk01[3];
+    s32 unk04;
+    u8 unk08[4];
+    s32 unk0C;
+    u8 unk10[4];
+    MapPos unk14;
+    Object *unk18;
+    TeamUnit units[TEAM_UNITS];
+    u8 unk15C[0x200]; /* cleared when a match is loaded */
+} Team;
+
+typedef struct {
+    MatchState state;
+    struct {
+        TeamHeader header;
+        TeamUnit units[TEAM_UNITS];
+    } teams[2];
+} SavedMatch;
+
+/* What a piece can do on one kind of ground. */
+typedef struct {
+    s16 effect; /* 1: loses amount of health each turn, 2: gains it (func_800788F4), 7: can't enter */
+    s16 amount;
+} TerrainRule;
+
+/* What a character is worth as a piece: an array at D_800DE980, indexed by TeamUnit.character. */
+typedef struct {
+    s16 power;
+    u8 unk02[0x20];
+    TerrainRule terrain[16]; /* by MapCell.terrain */
+} PieceInfo;
+
+typedef struct {
+    u8 unk00[0x28];
+    u32 range;
+} PieceStats;
+
+/* A piece moving on the map, as the computer player sees it. */
+typedef struct {
+    u8 unk00[8];
+    PieceStats *stats;
+    u8 unk0C[4];
+    PieceInfo *info;
+    u8 unk14[0xC];
+    void *paths;
+} Mover;
+
+/* The pieces a side may choose from. */
+typedef struct {
+    u16 flags; /* one bit for each entry of characters[] that may be picked */
+    s16 unk02;
+    u8 unk04[2];
+    s8 current;
+    s8 unk07;
+    u8 unk08[2];
+    s8 count;
+    s8 characters[0x11];
+    s32 *values; /* points at valueStore when a custom list is given */
+    s32 valueStore[0x10];
+} SelectState;
+
+extern Map *D_800DE958;
+extern MapColumn *D_800DE97C;
+extern PieceInfo *D_800DE980;
+extern Ground *D_800DE984; /* the ground of the map */
+extern s32 D_800DE9C4;     /* how many of D_8011CFEC are used */
+extern MapPos D_8011CFEC[];
+extern MatchState D_8011C1C8;
+extern Team D_8011C5B4[2];
+extern SelectState D_800E06FC[];
+
+/* Objects shown on the map, 0 if there is none. */
+extern Object *D_8011BDAC[2][TEAM_UNITS];
+extern Object *D_8011B7B8[2][TEAM_UNITS];
+extern Object *D_8011B704[2];
+extern Object *D_8011BF10[TEAM_UNITS]; /* for MatchState.sources */
+extern Object *D_80123738[20];         /* for MatchState.effects */
+
+#endif

@@ -1,7 +1,7 @@
 #ifndef U_8005E2E4_H
 #define U_8005E2E4_H
 
-#include "types.h"
+#include "strategy.h"
 
 /* A value that steps back and forth between two limits, waiting at each end. */
 typedef struct {
@@ -14,20 +14,6 @@ typedef struct {
     s8 step;
     u8 delay;
 } PingPong;
-
-/* Guess: one record per player or slot. */
-typedef struct {
-    u16 flags; /* one bit for each entry of characters[] that may be picked */
-    s16 unk02;
-    u8 unk04[2];
-    s8 current;
-    s8 unk07;
-    u8 unk08[2];
-    s8 count;
-    s8 characters[0x11];
-    s32 *values; /* points at valueStore when a custom list is given */
-    s32 valueStore[0x10];
-} SelectState;
 
 /* Guess: something drawn on a menu screen. */
 typedef struct {
@@ -42,8 +28,6 @@ typedef struct {
     u8 unk2E[2];
     u8 unk30[4];
 } Widget;
-
-extern SelectState D_800E06FC[];
 
 void func_8005E9FC(PingPong *p, s32 speed, u32 delays, u32 limits);
 s32 func_8005EA70(PingPong *p);
@@ -64,40 +48,11 @@ extern ViewSetup D_8012478C;
 extern s32 D_80124770;
 extern u8 D_8011DF84[];
 
-/* Guess: what a piece on the strategy map can do on one kind of ground. */
-typedef struct {
-    s16 effect;
-    s16 unk02;
-} TerrainRule;
-
-typedef struct {
-    s16 power;
-    u8 unk02[0x20];
-    TerrainRule terrain[1]; /* count not known */
-} PieceInfo;
-
-typedef struct {
-    u8 unk00[0x28];
-    u32 range;
-} PieceStats;
-
-/* Guess: a piece moving on the strategy map. */
-typedef struct {
-    u8 unk00[8];
-    PieceStats *stats;
-    u8 unk0C[4];
-    PieceInfo *info;
-    u8 unk14[0xC];
-    void *paths;
-} Mover;
-
-struct CellRef;
-
-u32 func_8003D9F4(void *paths, struct CellRef *to);
-s32 func_8007B93C(struct CellRef *to, PieceInfo *info, s32 a);
-s32 func_80078604(struct CellRef *to, s32 a);
-s32 func_800A8698(struct CellRef *from, struct CellRef *to, Mover *mover);
-s32 func_800601F0(struct CellRef *from, struct CellRef *to, Mover *mover);
+s32 func_8003D9F4(void *paths, CellRef *to);
+s32 func_8007B93C(CellRef *to, PieceInfo *info, s32 a);
+s8 func_80078604(CellRef *cell, s32 side);
+s32 func_800A8698(CellRef *from, CellRef *to, Mover *mover);
+s32 func_800601F0(CellRef *from, CellRef *to, Mover *mover);
 
 void func_8005F01C(Widget *w, s32 value);
 s32 func_8005F054(Widget *w, s16 step);

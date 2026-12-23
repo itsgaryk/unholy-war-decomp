@@ -317,9 +317,9 @@ void func_80081688(void)
         D_800DE7D8[i] = NULL;
     }
     func_8003427C();
-    D_800DE988->unkA0 = 0x100;
-    D_800DE988->unkA2 = 0x100;
-    D_800DE988->unkA4 = 0x100;
+    D_800DE988->unkA0.vx = 0x100;
+    D_800DE988->unkA0.vy = 0x100;
+    D_800DE988->unkA0.vz = 0x100;
     func_80038E54();
     D_800DE988->unk52 |= 1;
     func_80098F48(&D_80124764.red, 0, 0x24);
@@ -357,12 +357,12 @@ void func_80081688(void)
     }
     model->nodeFlags |= 1;
     D_800DE7E8 = model;
-    D_800DE988->unkA8 = 2;
-    D_800DE988->unkA9 = 0;
-    D_800DE988->unkAA = 0x2A;
-    D_800DE988->unkB0 = 0x4B;
-    D_800DE988->unkB1 = 0x2A;
-    D_800DE988->unkB2 = 7;
+    D_800DE988->unkA8.r = 2;
+    D_800DE988->unkA8.g = 0;
+    D_800DE988->unkA8.b = 0x2A;
+    D_800DE988->unkB0.r = 0x4B;
+    D_800DE988->unkB0.g = 0x2A;
+    D_800DE988->unkB0.b = 7;
     D_800DE638 = 1;
     D_800DE8FC = -1;
     D_80124834 = func_8007FEC4;

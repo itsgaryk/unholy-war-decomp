@@ -10,9 +10,9 @@ s32 D_800DE758;
 Map *D_800DE958;
 MapColumn *D_800DE97C;
 s16 D_800DE8D8;
-MapModel *D_800DE984;
+Ground *D_800DE984;
 s32 D_800DE9C4;
-TerrainTable *D_800DE980;
+PieceInfo *D_800DE980;
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003A648);
@@ -22,7 +22,7 @@ s32 func_8003A648(s32 unused, s32 side, CellRef *cell)
 {
     if (D_800DE980[side]
             .terrain[D_800DE97C[cell->x][cell->y + (cell->x >> 1) + (cell->x & 1)].terrain]
-            .unk0
+            .effect
         == 7) {
         return -1;
     }
@@ -136,66 +136,69 @@ void func_8003BF1C(void)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003BF58);
-#else
-/* What is left: the original reads D_8011C1C9 after the pieces are stored, as in func_8003DE30. */
+/* True if the side being played has no warrior, or one that is busy. */
+static __inline__ s8 IsSideBusy(void)
+{
+    Object *warrior = func_800572CC(D_8011C1C8.side);
+    s32 busy = 0;
+
+    if (warrior == NULL || ((WarriorData *)warrior->data)->unk3D6 != 0) {
+        busy = 1;
+    }
+    return busy;
+}
+
 s32 func_8003BF58(CellRef *cell)
 {
-    MapPiece *pieces[2];
-    MapCell *square;
-    Object *warrior;
-    s32 free;
+    GroundFace *pieces[2];
 
     if (func_8003D2F4(cell)) {
-        square = &D_800DE97C[cell->x][cell->y + (cell->x >> 1) + (cell->x & 1)];
-        pieces[0] = square->pieces[0];
-        pieces[1] = square->pieces[1];
-        warrior = func_800572CC(D_8011C1C9);
-        free = warrior == NULL || ((WarriorData *)warrior->data)->unk3D6 != 0;
-        if (!free || (pieces[0]->flags & 4)) {
-            return D_800DE97C[cell->x][cell->y + (cell->x >> 1) + (cell->x & 1)].unk08;
+        GET_CELL_FACES(cell->x, cell->y, pieces);
+        if (!IsSideBusy() || (pieces[0]->flags & 4)) {
+            return MAP_CELL(cell)->distance;
         }
     }
     return 0x7FFFF000;
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C0A8);
-#else
-/* What is left: registers, and when D_800DE984 is read for the last three additions. */
-void func_8003C0A8(Face *face, Vec3 *centre)
+void func_8003C0A8(GroundFace *face, Vec3 *centre)
 {
-    MapModel *model = D_800DE984;
     s32 i;
 
     centre->x = centre->y = centre->z = 0;
     for (i = 0; i < 4; i++) {
-        centre->x += model->vertices[face->vertex[i]].x;
-        centre->y += model->vertices[face->vertex[i]].y;
-        centre->z += model->vertices[face->vertex[i]].z;
+        VEC_ADD(centre, centre, &D_800DE984->vertices[face->vertices[i]]);
     }
     centre->x = centre->x >> 2 << 5;
     centre->y = centre->y >> 2 << 5;
     centre->z = centre->z >> 2 << 5;
-    model = D_800DE984;
-    centre->x += model->position.x;
-    centre->y += model->position.y;
-    centre->z += model->position.z;
+    VEC_ADD(centre, centre, &D_800DE984->position);
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C1AC);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C4FC);
-
-Object *func_8003C678(s32 cell, s32 index)
+void func_8003C4FC(MapPos *pos, Vec3 *position)
 {
-    Object *object = func_800518CC(D_8011B6F8[index]);
+    GroundFace *faces[2];
+
+    position->x = pos->x * (D_800DE958->right - D_800DE958->left) / (D_800DE958->width - 1) + D_800DE958->left;
+    position->y = 0;
+    position->z = pos->y * D_800DE958->unk04 + D_800DE958->top + ((s32)(pos->x * D_800DE958->unk04) >> 1);
+
+    if (func_8003D2F4(pos)) {
+        GET_CELL_FACES(pos->x, pos->y, faces);
+        if (faces[0] != NULL) {
+            func_800353B4(D_800DE984, faces[0] - D_800DE984->faces, position, position);
+        }
+    }
+}
+
+Object *func_8003C678(MapPos *pos, s32 kind)
+{
+    Object *object = func_800518CC(D_8011B6F8[kind]);
 
     if (object != NULL) {
-        func_8003A700(cell, &object->position);
+        func_8003A700(pos, &object->position);
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = (u32)D_800DE958->unk04 >> 5;
     }
@@ -205,9 +208,9 @@ Object *func_8003C678(s32 cell, s32 index)
 s32 *func_8003C714(s32 side)
 {
     if (!(g_scratch.flags & (4 << side)) || g_scratch.flags & (8 >> side)) {
-        return D_8011C4F4[side];
+        return D_8011C1C8.unk32C[side];
     }
-    return D_8011C4F4[1 - side];
+    return D_8011C1C8.unk32C[1 - side];
 }
 
 s16 func_8003C768(void)
@@ -220,22 +223,10 @@ void func_8003C778(s16 value)
     D_8011C1CC = value;
 }
 
-/* True if the side being played has no warrior, or one that is busy. */
-static __inline__ s32 IsSideBusy(void)
-{
-    Object *warrior = func_800572CC(D_8011C1C8.side);
-    s32 busy = 0;
-
-    if (warrior == NULL || ((WarriorData *)warrior->data)->unk3D6 != 0) {
-        busy = 1;
-    }
-    return busy;
-}
-
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C788);
 #else
-/* What is left: register allocation; the busy test is probably an inline function of a slightly different shape. */
+/* What is left: 21 of 91 words: how the address of the team is worked out, and registers. */
 s32 func_8003C788(Vec3 *position)
 {
     if (IsSideBusy()) {
@@ -260,13 +251,13 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003C8F4);
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CBEC);
 #else
 /* What is left: the original keeps both bytes on the stack, in a way a local array does not reproduce. */
-s8 func_8003CBEC(s32 side, CellRef *cell)
+s8 func_8003CBEC(s32 side, MapPos *cell)
 {
-    s8 *entry = D_8011C1D4[cell->x][cell->y + (cell->x >> 1) + (cell->x & 1)];
+    CellOwner *entry = &D_8011C1C8.owners[cell->x][MAP_ROW(cell)];
     s32 found[2];
 
-    found[0] = entry[0];
-    found[1] = entry[1];
+    found[0] = entry->side;
+    found[1] = entry->unit;
     if (side != found[0]) {
         return TEAM_UNITS;
     }
@@ -305,7 +296,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CE9C);
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003D2F4);
 #else
 /* What is left: 9 words: where the shared return 0 sits. */
-__inline__ s8 func_8003D2F4(CellRef *cell)
+__inline__ s8 func_8003D2F4(MapPos *cell)
 {
     if (cell->x >= 0) {
         if (cell->x < D_800DE958->width) {
@@ -403,20 +394,13 @@ Object *func_8003DC44(s32 index)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DC94);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DE30);
-#else
-/* What is left: the original loads D_8011B704 only after both pieces are stored on the stack. */
 void func_8003DE30(void)
 {
-    MapPiece *pieces[2];
-    MapCell *cell;
+    GroundFace *pieces[2];
     s32 i;
 
     if (D_800DE8D8 != -1) {
-        cell = &D_800DE97C[D_800DE8D8][D_800DE8DA + (D_800DE8D8 >> 1) + (D_800DE8D8 & 1)];
-        pieces[0] = cell->pieces[0];
-        pieces[1] = cell->pieces[1];
+        GET_CELL_FACES(D_800DE8D8, D_800DE8DA, pieces);
         D_800DE8D8 = -1;
         D_8011B704[0]->nodeFlags |= NODE_VISIBLE;
         D_8011B704[1]->nodeFlags |= NODE_VISIBLE;
@@ -425,7 +409,6 @@ void func_8003DE30(void)
         }
     }
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DF18);
 

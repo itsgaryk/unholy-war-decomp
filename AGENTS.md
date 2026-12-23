@@ -67,8 +67,13 @@ GCC 2.7.2 with one changed number (below) and `-O2 -G8 -mcpu=8000`, then Sony's 
 - Shared types: `include/object.h` (objects, weapons, attacks, warriors, sides), `include/scratch.h`
   (scratchpad), `include/gte.h` (coprocessor macros), `include/fixed.h` (`Vec3`, `FixedMul`). Run
   `tools/decomp.py layout` after changing a struct: it checks that every `unkXX` member is at 0xXX.
+- `include/world.h` has the ground, sectors, lights and the world; `include/strategy.h` has the map, the
+  teams and the pieces of the strategy mode. `VEC_ADD` in `include/fixed.h` and `GET_CELL_FACES` in
+  `include/strategy.h` are `do { } while (0)` macros because the original's were: the compiler moves no
+  instruction across the edge of a loop, so a load or store that will not stay in place often means a macro.
+- Inline functions that answer yes or no return `s8`; that keeps the extra register copy before the branch.
 - `mult`, `mflo`, `mfhi`, `srl`, `sll`, `or` is `FixedMul(a, b, shift)`; a 64-bit C multiply doesn't match.
-- Take the address of an attack before its member (`WEAPON_ATTACK(weapon, level)->damage`):
+- Take the address of an attack before its member (`WEAPON_ATTACK(weapon)->damage`):
   `weapon->attacks[level].damage` swaps the operands of the `addu`.
 - Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
   Run `make` after a rename.

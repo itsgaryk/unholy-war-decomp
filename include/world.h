@@ -1,0 +1,148 @@
+#ifndef WORLD_H
+#define WORLD_H
+
+#include "object.h"
+
+/*
+ * What the objects stand in: the lists of everything that is drawn, and the ground with its sectors.
+ * Names are guesses from use, as in object.h.
+ */
+
+/* The word in front of a loaded model that has animated textures. */
+typedef struct {
+    u32 count : 8;
+    u32 time : 24; /* when the animation was started */
+} ModelHeader;
+
+/* One corner of a face, in units of 32 (positions of objects are shifted right by 5 to compare). */
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 z;
+    u8 unk06[0xA];
+} GroundVertex;
+
+/* A quad that can be walked on. */
+typedef struct {
+    u8 unk00[4];
+    u16 vertices[4]; /* index into Ground.vertices */
+    u8 unk0C[4];
+    s16 normalX;
+    s16 normalY;
+    s16 normalZ;
+    s16 flags;
+} GroundFace;
+
+/* GroundFace.flags */
+#define FACE_ALWAYS_WALKABLE 0x01 /* however steep it is (func_800362A8) */
+
+/* One for each face, in an array right behind the faces. */
+typedef struct {
+    u8 unk00;
+    u8 unk01;
+    s8 sector; /* negative for none */
+    u8 unk03;
+    u16 neighbours[4]; /* over each edge: (face + 1) << 3 | edge of that face, or 0 */
+} FaceLink;
+
+/* The piece of ground that Object.ground points to. It starts like any other ObjectNode. */
+typedef struct Ground {
+    ObjectNode *unk00;
+    ObjectNode *next;
+    ObjectNode *child;
+    u8 unk0C[0x14];
+    RotMatrix rotation;
+    Vec3 position;
+    u8 unk40[0x10];
+    u8 kind;
+    u8 nodeFlags;
+    u8 unk52;
+    u8 unk53;
+    s16 faceCount;
+    s16 unk56;
+    GroundFace *faces;
+    GroundVertex *vertices;
+    s32 unk60;
+    s32 flags; /* with 0x12 set the vertices have to be rotated first */
+} Ground;
+
+#define GROUND_LINKS(ground) ((FaceLink *)&(ground)->faces[(ground)->faceCount])
+
+/* A part of the level: what can be seen from it, and how it behaves. */
+typedef struct {
+    u8 unk00; /* the same for sectors that see each other? (func_80068F90) */
+    u8 unk01;
+    u8 unk02;
+    u8 flags; /* 0xF8: nobody can be there */
+    void *unk04;
+    s32 unk08;
+    s32 unk0C;
+    void *unk10;
+} Sector;
+
+typedef struct {
+    u8 unk00[0x2C];
+    Sector sectors[1]; /* as many as the level has */
+} Level;
+
+/* A light. It starts like an ObjectNode. */
+typedef struct Light {
+    struct Light *next;
+    ObjectNode *unk04;
+    ObjectNode *child;
+    u8 unk0C[0x14];
+    RotMatrix rotation;
+    Vec3 position;
+    u8 unk40[0x10];
+    u8 unk50;
+    u8 nodeFlags;
+    u8 unk52;
+    u8 unk53; /* kind */
+    s16 red;
+    s16 green;
+    s16 blue;
+    s16 directionX;
+    s16 directionY;
+    s16 directionZ;
+    u8 unk60[0x10];
+    Object *object; /* what it belongs to */
+} Light;
+
+/* What is drawn and updated each frame. It starts like an ObjectNode, for the camera. */
+typedef struct {
+    ObjectNode *unk00;
+    ObjectNode *next;
+    ObjectNode *child;
+    u8 unk0C[0x14];
+    RotMatrix rotation;
+    Vec3 position;
+    u8 unk40[0x10];
+    u8 unk50;
+    u8 nodeFlags;
+    u8 unk52; /* 1: the scene has been started (func_80034544) */
+    u8 unk53;
+    u8 unk54[0xC];
+    ObjectNode *unk60;
+    Object *unk64;
+    void *unk68[7]; /* lists of sound emitters, by kind? (func_80034544) */
+    Object *unk84;
+    u8 unk88[8];
+    Light *lights; /* the ones with unk53 == 2 come first (func_80039448) */
+    u8 unk94[8];
+    Object *objects;
+    SVECTOR unkA0; /* copied to rotationX's place in the scratchpad (func_80038E54) */
+    CVECTOR unkA8;
+    CVECTOR unkAC;
+    CVECTOR unkB0;
+    void *unkB4;
+    void *unkB8;
+    void *unkBC;
+    void *unkC0;
+    s32 unkC4;
+    void *unkC8;
+    Level *level;
+} World;
+
+extern World *D_800DE988;
+
+#endif
