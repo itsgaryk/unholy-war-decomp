@@ -87,6 +87,22 @@ typedef struct {
     Object *model;
 } Shrinker;
 
+/* The same for the character of func_80069148, the first members as in Dasher. */
+typedef struct {
+    Chase chase;
+    s16 hover; /* HOVER_ */
+    s16 climb; /* MoveParams.unk08 as it was */
+    s8 timers[0x10];
+    Object *target; /* what the bar below shows the health of */
+    HitLog log;
+} Hopper;
+
+enum {
+    HOVER_OFF,
+    HOVER_KEEP, /* stays at its height */
+    HOVER_RISE
+};
+
 /* The cells that the current piece can go to next, and the marks shown there. */
 typedef struct {
     Vec3 from;
@@ -128,6 +144,7 @@ typedef struct {
         (copy)->from.x = VEC_LENGTH_LONG(&(copy)->from);                      \
     }
 
+extern char D_800DDDB4[]; /* a number of three digits */
 extern char D_800DDDC0[]; /* a number and AUR */
 extern PanelSlot D_8011BDFC[2][2];
 extern SheetRef D_800E0600[20];
@@ -139,6 +156,7 @@ extern SfxBank *D_800DE950;
 extern s32 D_800DE914; /* how many of D_80123E3C are used */
 extern MapPos D_80123E3C[6];
 extern MoveMarks D_8011BEB4;
+extern void (*D_8011B78C[])(); /* finds what an object is close to, by Object.unk92 */
 extern s8 D_8011BEB0; /* the sound that plays with them, -1 for none */
 
 void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind);

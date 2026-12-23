@@ -15,7 +15,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037384);
 #else
 /* What is left: the original's frame has 8 more bytes of outgoing-argument space than this
  * gives (s0 saved at sp+0x18, not sp+0x10), and loads 0x80000000 earlier. */
-void func_80037384(s32 xy, s32 a, s32 b, s32 c)
+s32 func_80037384(s32 xy, s32 a, s32 b, s32 c)
 {
     s32 colour = D_800DE994;
 
@@ -28,7 +28,7 @@ void func_80037384(s32 xy, s32 a, s32 b, s32 c)
     }
     func_800986F0(((xy - 1) & 0xFFFF) | (((xy >> 16) + 1) << 16), a, (b & 3) | 0xC, c);
     D_800DE994 = colour;
-    func_800986F0(xy, a, b, c);
+    return func_800986F0(xy, a, b, c);
 }
 #endif
 

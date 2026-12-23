@@ -145,6 +145,13 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - One pointer that is counted up (`unit++`) puts the address of the last member used in the
   register; `units[i]` puts the address of the element there. A loop that counts down to 0 and is
   followed by one without `i = 0` was written `for (i = N; i != 0; i--)` (func_8007ACEC).
+- An arm that ends a macro such as FADE_IN can lie far from its test. The compiler moves it behind
+  the nearest jump at the loop level of the place it goes to, so where it lies tells which
+  `do { } while (0)` macros are inside one another (func_800634F0).
+- A last call that two branches share can be written once after them. It makes the function shorter
+  for the register allocator than two copies that are merged later (func_800634F0).
+- `s32 bit = 1 << i;` and then `mask & bit` keeps the shift by itself. `mask & (1 << i)` becomes
+  `(mask >> i) & 1` (func_8006D6F8).
 - Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
   Run `make` after a rename.
 

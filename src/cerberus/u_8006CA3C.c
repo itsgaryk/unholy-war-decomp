@@ -251,7 +251,304 @@ void func_8006D530(void)
     D_800DE994 = 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006CA3C", func_8006D6F8);
+#define ADD_HINT(hint, newIcon, isEnabled, newText)                           \
+    {                                                                         \
+        (hint)->icon = (newIcon);                                             \
+        (hint)->enabled = (isEnabled);                                        \
+        (hint)->text = (newText);                                             \
+        (hint)++;                                                             \
+    }
+
+/* The same, but the text comes first: the match needs both. */
+#define ADD_HINT_TEXT(hint, newIcon, isEnabled, newText)                      \
+    {                                                                         \
+        (hint)->icon = (newIcon);                                             \
+        (hint)->text = (newText);                                             \
+        (hint)->enabled = (isEnabled);                                        \
+        (hint)++;                                                             \
+    }
+
+/* Draws a button in the row at the bottom. */
+#define DRAW_BUTTON(x, icon, picture)                                         \
+    {                                                                         \
+        func_8004045C((u8 *)&D_8011BF38[icon], 0, &(picture));                \
+        func_800374C0(POSITION(x, 213), 0, (s32)(picture), 0);                \
+    }
+
+/* The match needs the loop that runs once. */
+#define SHOW_CANCEL(shown, value)                                             \
+    do {                                                                      \
+        (shown) = (value);                                                    \
+    } while (0)
+
+/* Whether nothing is in the way of the texts over the map. */
+#define IS_MAP_FREE()                                                         \
+    (D_8011BE5C.state != 2 && !(g_flags & 0xC00000) && D_8011BE5C.unk03 != -4)
+
+/* The next piece after current that can still do something: NO_UNIT if there is none, -1 if it is a
+ * new piece's turn. */
+static __inline__ s32 FindNextUnit(Team *team, s32 current, s32 done, s8 canPlace)
+{
+    s32 i;
+    s32 count;
+    TeamUnit *unit;
+
+    if (current == NO_UNIT) {
+        i = 0;
+    } else {
+        i = current + 1;
+    }
+    for (count = 0, unit = &team->units[i]; count < TEAM_UNITS; count++, i++, unit++) {
+        if (i == NO_UNIT) {
+            if (canPlace) {
+                return -1;
+            }
+            i = 0;
+            unit = team->units;
+        }
+        if (unit->health > 0) {
+            s32 bit = 1 << i;
+
+            if (!(done & bit)) {
+                return i;
+            }
+        }
+    }
+    return NO_UNIT;
+}
+
+/* Draws what is over the map: whose turn it is, the ground under the cursor and what the buttons
+ * do. */
+void func_8006D6F8(void)
+{
+    ButtonHint hints[5];
+    char text[40];
+    s32 side = D_8011C1C8.state.side;
+    Team *team = &D_8011C1C8.teams[side];
+    ButtonHint *hint;
+    s8 canCancel;
+    s32 confirm;
+    s32 x;
+
+    if (D_8011BE5C.unk03 < 0) {
+        if (D_8011BE5C.state == 3 && D_8011BE5C.unk03 == -5) {
+            s32 names[2];
+            TextSize size;
+
+            func_80038EB0(0x800, 0x800);
+            sprintf(text, "Scenario %d: %s", func_8003C768() - 199, func_80038504(func_8003C768()));
+            func_80037384(XY(160, 40), (s32)text, 9, (s32)D_8011BF38);
+            func_8009D7E8();
+            if (D_800C9FA4.unk03 != 0) {
+                func_8006D530();
+            }
+            func_80060A04(D_800C9FA4.unk03, names);
+            sprintf(text, "%s (%s) goes first", names[D_8011C1C8.state.side],
+                    func_800609E8(D_8011C1C8.state.side));
+            func_800371D0(text, &size, (u8 *)D_8011BF38);
+            size.width = 160 - (size.width >> 1);
+            sprintf(text, D_800DDDC8, names[D_8011C1C8.state.side]);
+            size.width = func_80037384(POSITION(size.width, 190), (s32)text, 8, (s32)D_8011BF38);
+            if (D_8011C1C8.state.side == 0) {
+                D_800DE994 = 0x80803C3C;
+            } else {
+                D_800DE994 = 0x803C3C80;
+            }
+            size.width = func_80037384(POSITION(size.width, 190),
+                                       func_800609E8(D_8011C1C8.state.side), 8, (s32)D_8011BF38);
+            D_800DE994 = 0;
+            sprintf(text, ") goes first");
+            func_80037384(POSITION(size.width, 190), (s32)text, 8, (s32)D_8011BF38);
+            func_8003814C(120);
+        }
+    } else {
+        char number[12];
+        MapPos pos;
+        Picture *picture;
+        Picture *icon;
+
+        if (IS_MAP_FREE()) {
+            sprintf(number, D_800DDDD0, ((D_8011C1C8.state.unk02 - 1) >> 1) + 1);
+            func_80037384(XY(160, 26), (s32)number, 9, (s32)D_8011BF38);
+            if (D_8011C1C8.state.side == 0) {
+                D_800DE994 = 0x80A04B4B;
+            } else {
+                D_800DE994 = 0x804B4BA0;
+            }
+            func_80037384(XY(160, 36), func_800609E8(D_8011C1C8.state.side), 9, (s32)D_8011BF38);
+            D_800DE994 = 0;
+            sprintf(number, D_800DDDC0, team->unk04);
+            func_80037384(XY(160, 46), (s32)number, 9, (s32)D_8011BF38);
+        }
+        func_8006BC14();
+        func_8009D7E8();
+        if (g_flags & (4 << side)) {
+            return;
+        }
+        if (!func_80082598() && IS_MAP_FREE()) {
+            s32 terrain;
+            s32 name;
+
+            if (D_8011BE5C.state == 3) {
+                func_8003C8F4(&func_800572CC(D_8011C1C8.state.side)->position, &pos);
+                terrain = MAP_CELL(&pos)->terrain - 1;
+            } else if (func_8003D2F4(&D_800DE8CC)) {
+                terrain = MAP_CELL(&D_800DE8CC)->terrain - 1;
+            } else {
+                terrain = -1;
+            }
+            if ((u32)terrain < 14) {
+                name = func_80038504(terrain);
+            } else if (terrain == 14) {
+                name = (s32)D_800DDDD8;
+            } else {
+                name = 0;
+            }
+            if (name != 0) {
+                func_8004045C((u8 *)&D_8011CC6C[23], 0, &picture);
+                func_80098270(XY(10, 168), 0, (s32)picture, 0);
+                func_8004045C((u8 *)&D_8011CC6C[terrain + 8], 0, &picture);
+                func_80098270(XY(16, 175), 0, (s32)picture, 0);
+                func_80037384(XY(16, 201), name, 8, (s32)D_8011BF38);
+            }
+        }
+        hint = hints;
+        confirm = 0;
+        canCancel = 1;
+        switch (D_8011BE5C.state) {
+        case 6: {
+            char *texts[2];
+            s32 kind = func_8007E9B0((s32 *)texts);
+
+            if (texts[0] == NULL) {
+                goto none;
+            }
+            if (kind != 4) {
+                confirm = 1;
+            }
+            ADD_HINT_TEXT(hint, 3, 1, texts[0]);
+            if (texts[1] != NULL) {
+                func_80037384(XY(304, 200), (s32)texts[1], 10, (s32)D_8011BF38);
+            }
+            break;
+        }
+        case 2:
+            if (D_8011BEE8[0] != NULL) {
+                func_80038EB0(0x800, 0x800);
+            }
+            func_8006CA3C(side, team);
+            ADD_HINT_TEXT(hint, 3, D_8011BE5C.unk02 & 1, D_800DDDE0);
+            break;
+        case 11:
+            confirm = 1;
+            ADD_HINT_TEXT(hint, 3, 1, D_800DDDE4);
+            break;
+        case 10:
+        case 12:
+            confirm = 1;
+            ADD_HINT_TEXT(hint, 3, 1, D_800DDDEC);
+            break;
+        case 8:
+            if (g_flags & 0x400000) {
+                goto none;
+            }
+            confirm = 1;
+            ADD_HINT(hint, 3, D_8011BE5C.unk01 != -1, D_800DDDF4);
+            break;
+        case 9:
+            ADD_HINT(hint, 3, 1, D_800DDDFC);
+            ADD_HINT(hint, 6, (D_8011BE5C.unk02 >> 1) & 1, D_800DDE04);
+            ADD_HINT(hint, 4, D_8011BE5C.unk02 & 1, D_800DDE0C);
+            break;
+        case 3:
+            if (D_8011BE5C.unk03 == -2) {
+                goto none;
+            }
+            ADD_HINT(hint, 3, 1, D_800DDE14);
+            break;
+        case 1:
+            SHOW_CANCEL(canCancel, 0);
+            if (D_8011BE5C.unk03 == 0 && D_8011BE5C.unk06 == 0) {
+                confirm = 1;
+            }
+            if (D_8011BE5C.unk03 == -2 || (g_flags & 0x6000) || func_800311E8()) {
+                goto none;
+            }
+            if (D_8011BE5C.unk01 == 3) {
+                ADD_HINT(hint, 3, 1, D_800DDE1C);
+                ADD_HINT(hint, 6, 1, D_800DDE24);
+            } else if (D_8011BE5C.unk01 == 1) {
+                ADD_HINT(hint, 3, D_8011BE5C.unk02 & 1, D_800DDE2C);
+                ADD_HINT(hint, 6, (D_8011BE5C.unk02 >> 2) & 1,
+                         (char *)D_800DE980[D_8011BF0C[0]->character].special.unk00);
+            } else if (D_8011BE5C.unk01 == 2) {
+                ADD_HINT(hint, 3, 1, D_800DDDE0);
+                ADD_HINT(hint, 6, 1, D_800DDDEC);
+            }
+            if (D_8011BE5C.unk06 != 0) {
+                SHOW_CANCEL(canCancel, 1);
+            } else {
+                s32 next;
+
+                hint->icon = 5;
+                hint->text = D_800DDE34;
+                next = FindNextUnit(team, team->current,
+                                    D_8011C1C8.state.first ^ D_8011C1C8.state.second,
+                                    func_80079224(&pos, side) &&
+                                        func_8003CBEC(side, &pos) == NO_UNIT);
+                if (next == NO_UNIT || next == team->current) {
+                    hint->enabled = 0;
+                } else {
+                    hint->enabled = 1;
+                }
+                hint++;
+            }
+            break;
+        default:
+    none:
+            SHOW_CANCEL(canCancel, 0);
+            break;
+        }
+        if ((g_flags & (4 << D_8011C1C8.state.side)) || D_8011BE5C.unk03 != 0 ||
+            (g_flags & 0xC00000) || D_8011C1C8.state.highlight == 0) {
+            if (D_8011C1C8.state.highlight == 0) {
+                D_800DE955 = 0;
+            }
+            confirm = 0;
+        }
+        func_8006C520(confirm);
+        if (func_80082598() || D_8011BE5C.unk07 != 0 || hint == hints) {
+            return;
+        }
+        hint->icon = END_OF_HINTS;
+        hint = hints;
+        x = 16;
+        if (D_8011BE5C.state == 2) {
+            x = 96;
+        }
+        do {
+            if (hint->icon != NO_ICON) {
+                DRAW_BUTTON(x, hint->icon, icon);
+                x += PICTURE_WIDTH(icon) + 2;
+            }
+            x = func_80037384(POSITION(x, 215), (s32)hint->text, hint->enabled ? 8 : 4,
+                              (s32)D_8011BF38) + 2;
+            hint++;
+        } while (hint->icon != END_OF_HINTS);
+        do { /* runs once, as in SHOW_CANCEL */
+            if (canCancel) {
+                DRAW_BUTTON(x, 5, icon);
+                func_80037384(POSITION(x + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE3C, 8,
+                              (s32)D_8011BF38);
+            }
+        } while (0);
+        if (!(g_flags & 0x6000) && !func_800311E8() && D_8011BE5C.state != 9) {
+            DRAW_BUTTON(260, 4, icon);
+            func_80037384(POSITION(260 + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE44, 8,
+                          (s32)D_8011BF38);
+        }
+    }
+}
 
 void func_8006E454(void)
 {

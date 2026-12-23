@@ -24,7 +24,7 @@ extern s32 D_800DE994;
 extern s32 D_800DE998;
 extern s32 D_800DE9A8;
 
-void func_80037384(s32 xy, s32 a, s32 b, s32 c);
+s32 func_80037384(s32 xy, s32 a, s32 b, s32 c); /* the x where the text ends */
 void func_800374C0(s32 xy, s32 a, s32 b, s32 c);
 void func_800383C4(u8 *in, u16 *out, s32 length);
 void func_80037600(s32 a, s32 value);

@@ -29,14 +29,13 @@ static __inline__ void DrawHint(s32 side, s32 picture)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_800634F0);
-
 /* How to draw something that fades in from the start'th step on: -1 not yet, 2 half transparent.
  * The original's arms lie far from their tests, so this and DRAW_VALUE were loops that run once. */
 #define FADE_IN(mode, step, start, length)                                    \
     do {                                                                      \
-        s32 time_ = (step) - (start);                                         \
-        if ((step) < 20 && time_ < (length)) {                                \
+        s32 time_;                                                            \
+                                                                              \
+        if ((step) < 20 && (time_ = (step) - (start)) < (length)) {           \
             if (time_ < 0) {                                                  \
                 (mode) = -1;                                                  \
             } else {                                                          \
@@ -49,6 +48,140 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_800634F0);
             D_800DE994 = 0;                                                   \
         }                                                                     \
     } while (0)
+
+/* The most that fits in a bar: less where the panel has no picture. */
+#define BAR_LIMIT(panel) ((panel)->picture != 0 ? 1600 : 1400)
+
+/* Draws a part of a panel, fading in from the start'th step on, and mirrored for the second side. A
+ * colour other than 0 goes before that of FADE_IN, and a size of 0 is the picture's own. */
+#define DRAW_PART(panel, step, start, colour, x, y, size, picture)            \
+    do {                                                                      \
+        s32 mode_;                                                            \
+                                                                              \
+        FADE_IN(mode_, step, start, 4);                                       \
+        if (mode_ != -1) {                                                    \
+            if (colour) {                                                     \
+                D_800DE994 = (colour);                                        \
+            }                                                                 \
+            if ((panel)->side == 0) {                                         \
+                func_80098270(POSITION(x, y), size, (s32)(picture), mode_);   \
+            } else {                                                          \
+                s32 mirrored_ = 320 - (x) - ((size) ? (size) : PICTURE_WIDTH(picture)); \
+                                                                              \
+                func_80098270(POSITION(mirrored_, y), size, (s32)(picture), mode_); \
+            }                                                                 \
+        }                                                                     \
+    } while (0)
+
+/* Draws a number and the bar for it: kind 1 for the strength, 6 for the second bar below it. */
+void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind)
+{
+    u8 digits[16];
+    Picture *picture;
+    SheetRef *numbers;
+    s32 start = 1;
+    s32 colour;
+    s32 amount;
+    s32 most;
+    s8 bright;
+    s32 left;
+    s32 mode;
+
+    func_8004045C((u8 *)&panel->sheets[kind], 0, &picture);
+    colour = 0;
+    DRAW_PART(panel, step, start, colour, x, y, 0, picture);
+    x += 18;
+    left = x;
+    if (kind == 1) {
+        amount = panel->visible;
+        most = panel->unk06;
+        bright = !(panel->flags & 2) || (g_time & 3) >= 2;
+        colour = 0;
+    } else {
+        amount = panel->unk08;
+        most = panel->unk0A;
+        bright = 1;
+        colour = 0;
+        if ((panel->flags & 4) && step >= 20) {
+            colour = (g_time & 3) >= 2 ? 0x803F3F3F : 0;
+        }
+    }
+    if (amount < 0) {
+        amount = 0;
+    }
+    if (kind == 1) {
+        sprintf((char *)digits, D_800DDDB4, (amount + 9) / 10);
+    } else {
+        sprintf((char *)digits, D_800DDDB4, amount / 10);
+    }
+    if (most > BAR_LIMIT(panel)) {
+        most = BAR_LIMIT(panel);
+        if (amount > most) {
+            amount = most;
+        }
+    }
+    if (bright) {
+        func_8004045C((u8 *)&panel->sheets[kind + 1], 0, &picture);
+    } else {
+        func_8004045C((u8 *)&panel->sheets[kind + 2], 0, &picture);
+    }
+    for (; amount > 0; amount -= 100) {
+        start++;
+        DRAW_PART(panel, step, start, colour, x, y, 0, picture);
+        D_800DE994 = colour;
+        x += 5;
+        most -= 100;
+    }
+    if (most > 0) {
+        start++;
+        func_8004045C((u8 *)&panel->sheets[kind + 2], 0, &picture);
+        for (; most > 0; most -= 100) {
+            start++;
+            DRAW_PART(panel, step, start, colour, x, y, 0, picture);
+            x += 5;
+        }
+    }
+    FADE_IN(mode, step, 6, 4);
+    if (mode != -1) {
+        s32 at;
+        s32 top;
+
+        numbers = panel->sheets + (kind == 1 ? 14 : 15);
+        at = left - 16;
+        top = y + 2;
+        if (colour) {
+            D_800DE994 = colour;
+        }
+        if (panel->side == 0) {
+            func_8004045C((u8 *)numbers, digits[0] - '0', &picture);
+            func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+            at += PICTURE_WIDTH(picture) + 1;
+            func_8004045C((u8 *)numbers, digits[1] - '0', &picture);
+            func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+            at += PICTURE_WIDTH(picture) + 1;
+            func_8004045C((u8 *)numbers, digits[2] - '0', &picture);
+        } else {
+            at = 320 - at;
+            func_8004045C((u8 *)numbers, digits[2] - '0', &picture);
+            at -= PICTURE_WIDTH(picture);
+            func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+            func_8004045C((u8 *)numbers, digits[1] - '0', &picture);
+            at -= PICTURE_WIDTH(picture) + 1;
+            func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+            func_8004045C((u8 *)numbers, digits[0] - '0', &picture);
+            at -= PICTURE_WIDTH(picture) + 1;
+        }
+        func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+    }
+    colour = 0;
+    start++;
+    func_8004045C((u8 *)&panel->sheets[kind + 3], 0, &picture);
+    DRAW_PART(panel, step, start, colour, x - 1, y, 0, picture);
+    start++;
+    func_8004045C((u8 *)&panel->sheets[kind + 4], 0, &picture);
+    DRAW_PART(panel, step, start, colour, left, y + 8, x - left, picture);
+    D_800DE994 = 0;
+}
 
 #define DRAW_VALUE(panel, x, y)                                               \
     do {                                                                      \
@@ -1463,7 +1596,239 @@ end:
     return buttons;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_8006A03C);
+/* Lets a warrior down that is too high above the ground. */
+static __inline__ void SinkTo(WarriorData *data, Hopper *own, s32 height)
+{
+    data->mover.unk04 = -1;
+    data->mover.move.unk08 = own->climb;
+    if (data->mover.unk48 < -height) {
+        data->mover.move.unk08 = 0;
+        data->mover.unk48 = -height;
+    }
+}
+
+/* The events of the character of func_80069148, which hovers at a height above the ground. */
+s32 func_8006A03C(Object *object, s32 event, void *arg)
+{
+    WarriorData *data;
+    Hopper *own;
+
+    if (object != NULL) {
+        data = object->data;
+        own = data->unk4C0;
+    }
+    switch (event) {
+    case 1:
+        func_80040028(own->log.sheets, 5, data->side->unkB8);
+        break;
+    case 2:
+        func_800401DC(own->log.sheets, 5);
+        break;
+    case 6: {
+        s32 result = func_800539F8(object, event, arg);
+
+        if ((result & 0xFFFF) == 8 && own->hover < HOVER_RISE) {
+            result = 0xFFFF000C;
+        }
+        return result;
+    }
+    case 0:
+        if (arg == NULL) {
+            func_800539F8(object, event, 0);
+            data->side->flags |= 0x20;
+            own->log.unk02 = data->side->side != 1 ? 2 : 0;
+            own->log.unk03 = -1;
+            own->climb = data->mover.move.unk08;
+            func_80098F48((u8 *)own, 0, sizeof(Chase));
+        } else {
+            LinkedNode *node = arg;
+
+            if (node->unk5D == 0) {
+                AddNode(&own->chase.nodes, node);
+            }
+        }
+        break;
+    case 10:
+        if (object->flags & 0x20) {
+            Object *found[2];
+
+            D_8011B78C[object->unk92](object, found, 0);
+            if (found[0] != NULL) {
+                Vec3 delta;
+
+                delta.x = found[0]->position.x - object->position.x;
+                delta.y = found[0]->position.y - object->position.y;
+                delta.z = found[0]->position.z - object->position.z;
+                if (func_8003524C(delta.x, delta.y, delta.z) < 0x32000) {
+                    func_800525D4(object, &delta, data->mover.unk12);
+                    return 0;
+                }
+            }
+        }
+        break;
+    case 3:
+        func_800539F8(object, event, arg);
+        data->side->flags &= ~0x20;
+        break;
+    case 11: {
+        s8 held = data->flags & 1;
+        s32 buttons = func_800539F8(object, event, arg);
+
+        if (g_flags & 2) {
+            return buttons;
+        }
+        if (object->flags & 0x20) {
+            s32 height;
+
+            if (data->unk3F8 != 0 || (object->flags & 0x4000000)) {
+                if (data->mover.unk48 > 0) {
+                    data->mover.unk04 = -1;
+                    data->mover.unk48 = 0;
+                }
+                data->mover.move.unk08 = own->climb;
+                return buttons & ~D_800DE6BC[3];
+            }
+            height = object->position.y - object->unkC8->position.y -
+                     data->mover.totals[2] * data->side->unkB6;
+            if (own->hover == HOVER_OFF) {
+                if (height >= 0 || object->unk40.y <= 0) {
+                    data->mover.unk48 = 0;
+                    if ((buttons & D_800DE6BC[3]) && !held) {
+                        buttons &= ~D_800DE6BC[3];
+                        own->hover = HOVER_RISE;
+                        data->mover.unk04 = -1;
+                        data->mover.move.unk08 = own->climb;
+                        data->flags |= 1;
+                    } else {
+                        buttons |= D_800DE6BC[3];
+                        if (height > 0x800) {
+                            SinkTo(data, own, height);
+                        } else {
+                            data->mover.move.unk08 = 0;
+                        }
+                        own->hover = HOVER_KEEP;
+                    }
+                } else {
+                    buttons |= D_800DE6BC[3];
+                    data->mover.move.unk08 = 0;
+                }
+            } else if (own->hover == HOVER_KEEP) {
+                if ((buttons & D_800DE6BC[3]) && !held) {
+                    own->hover = HOVER_RISE;
+                    buttons &= ~D_800DE6BC[3];
+                    data->mover.unk04 = -1;
+                    data->mover.unk48 = 0;
+                    data->mover.move.unk08 = own->climb;
+                    data->flags |= 1;
+                } else {
+                    buttons |= D_800DE6BC[3];
+                    if (height > 0x800) {
+                        SinkTo(data, own, height);
+                    } else if (height < -0x800) {
+                        data->mover.unk04 = 1;
+                    } else {
+                        data->mover.unk04 = -1;
+                        data->mover.unk48 = 0;
+                        data->mover.move.unk08 = 0;
+                    }
+                }
+            } else if (own->hover == HOVER_RISE) {
+                if (data->mover.unk48 > 0 && -data->mover.move.unk08 >= data->mover.unk48) {
+                    buttons |= D_800DE6BC[3];
+                    own->hover = HOVER_KEEP;
+                } else {
+                    buttons &= ~D_800DE6BC[3];
+                }
+            }
+        } else {
+            own->hover = HOVER_OFF;
+            if (held) {
+                buttons &= ~D_800DE6BC[3];
+            }
+        }
+        return buttons;
+    }
+    case 17: {
+        s32 side;
+
+        if (arg == NULL) {
+            return 1;
+        }
+        own->target = arg;
+        if (object->flags & 0x4000000) {
+            side = data->side->side;
+        } else {
+            side = 1 - data->side->side;
+        }
+        own->log.unk02 = side != 0 ? 2 : 0;
+        if (func_80082624(own->timers, side)) {
+            s32 amount = func_8005BAE0() % 3 * 8 + 8;
+
+            func_800829D8(&own->log, 0, (own->target->timer + 7) / 8);
+            if ((own->target->timer -= amount) <= 0) {
+                own->target->timer = 0;
+                return 1;
+            }
+        }
+        return 0;
+    }
+    case 15:
+        if (own->target != NULL) {
+            func_80082724(&own->log, own->target->timer, 8);
+            own->target = NULL;
+        } else {
+            own->log.next = 0;
+            own->log.used = 0;
+        }
+        break;
+    case 18: {
+        s32 sector;
+
+        if (arg == NULL) {
+            return func_80069148(object, data);
+        }
+        *(s32 *)arg = !(object->flags & 0x20) && object->ground != NULL &&
+                              (sector = OBJECT_SECTOR(object)) >= 0 &&
+                              (D_800DE988->level->sectors + sector)->flags << 24 < 0
+                          ? 0
+                          : 5;
+        break;
+    }
+    case 19: {
+        Mover *mover = arg;
+
+        if (mover->flags & 2) {
+            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            if (mover->unk2C != 0) {
+                s32 side;
+                s32 unit;
+                TeamUnit *piece;
+                s32 value; /* the health, then what the damage is worth */
+
+                GET_CELL_OWNER(mover->to, &side, &unit);
+                piece = &D_8011C1C8.teams[side].units[unit];
+                value = piece->health;
+                if ((value < piece->maxHealth - 50 || piece->unk02 > 0) && piece->unk01 == 0) {
+                    if (piece->unk02 > 0) {
+                        value -= piece->health >> 1;
+                    }
+                    value = ((piece->maxHealth - value) << 12) / piece->maxHealth *
+                                ((Side *)D_800DE8EC)[piece->character].unk3E >>
+                            1;
+                    if (mover->unk16 & 8) {
+                        value *= 2;
+                    }
+                    func_800A7FF4(mover, value);
+                }
+            }
+        }
+        break;
+    }
+    default:
+        return func_800539F8(object, event, arg);
+    }
+    return -1;
+}
 
 void func_8006A98C(Object *object)
 {
