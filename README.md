@@ -40,7 +40,7 @@ sorting and will shift as the code is understood.
 | Milestone | Status |
 |---|---|
 | M1 Foundation: disc unpacked, compiler identified, byte-exact rebuild, tools | ✅ Done |
-| M2 Byte-matching: every game function as readable C | 🟡 In progress |
+| M2 Byte-matching: every game function as readable C | ☑️ Closed at 778 of 796: [18 do not match](docs/UNMATCHED.md) |
 | M3 Asset formats: the data in `CERBERUS.PKG` and the streams documented | ⚪ Not started |
 | M4 Playable on Windows | ⚪ Not started |
 | M5 Other platforms | ⚪ Later |
@@ -81,4 +81,5 @@ The last line must print `boot: byte-exact` and `cerberus: byte-exact`.
 | `progress/functions.csv` | Every game function and its status |
 | [`AGENTS.md`](AGENTS.md) | How to match a function, and the rules for source |
 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | How work is divided and merged |
+| [`docs/UNMATCHED.md`](docs/UNMATCHED.md) | The functions that do not match, and why |
 | `disc/`, `build/` | Your game files and everything generated. Never committed. |
