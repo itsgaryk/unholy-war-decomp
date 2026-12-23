@@ -2217,11 +2217,6 @@ s32 func_800582E4(Object **fighters, s32 arg)
     return 0;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800583FC);
-#else
-/* What is left: register allocation of side and object, and what the original does to velocity.y
- * (it multiplies position.y by zero). */
 void func_800583FC(s32 side, s16 event)
 {
     Object *object = D_800E0224[side].object;
@@ -2233,13 +2228,14 @@ void func_800583FC(s32 side, s16 event)
     D_800E03EB[side] = 1;
     from = object->position;
     func_80058DD8(side, 2);
-    VEC_SUB(&object->velocity, &object->position, &from);
+    object->velocity.x = object->position.x - from.x;
+    object->velocity.y = object->position.y - from.y;
+    object->velocity.z = object->position.z - from.z;
     object->position = from;
     func_80031210(0);
     object->ground = NULL;
     object->flags = (object->flags | 0x9100) & ~4;
 }
-#endif
 
 s32 func_80058524(void)
 {

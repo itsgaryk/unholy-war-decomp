@@ -145,10 +145,6 @@ s8 func_800599B8(Object *object, s32 kind, s32 slot)
     return 0;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005944C", func_80059DAC);
-#else
-/* What is left: the order of the last two blocks. */
 s32 func_80059DAC(s32 slot)
 {
     Object *object = func_800518CC(D_800DE904->pickups[slot].source);
@@ -156,26 +152,25 @@ s32 func_80059DAC(s32 slot)
     if (object == NULL) {
         return 0;
     }
-        if (object->unkC8 != NULL) {
-            object->unkC8->flags &= ~NODE_VISIBLE;
-        }
-        object->unkC2 = slot;
-        object->flags |= 0x520;
-        object->timer = D_800DE904->pickups[slot].lifetime * 30;
-        object->unk91 = 9;
-        object->unk92 = 5;
-        if (func_800599B8(object, 0x13, slot)) {
-            object->position.y += 0x6000;
-            object->lastPosition = object->position;
-            object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x180;
-            func_80059524(object);
-            func_8005CBDC(D_800DE950, 0);
-            return 1;
-        }
+    if (object->unkC8 != NULL) {
+        object->unkC8->flags &= ~NODE_VISIBLE;
+    }
+    object->unkC2 = slot;
+    object->flags |= 0x520;
+    object->timer = D_800DE904->pickups[slot].lifetime * 30;
+    object->unk91 = 9;
+    object->unk92 = 5;
+    if (!func_800599B8(object, 0x13, slot)) {
         object->nodeFlags |= NODE_DELETE | NODE_VISIBLE;
-    return 0;
+        return 0;
+    }
+    object->position.y += 0x6000;
+    object->lastPosition = object->position;
+    object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x180;
+    func_80059524(object);
+    func_8005CBDC(D_800DE950, 0);
+    return 1;
 }
-#endif
 
 s32 func_80059EF4(Object *object)
 {
