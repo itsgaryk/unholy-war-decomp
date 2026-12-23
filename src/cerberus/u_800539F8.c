@@ -4,6 +4,7 @@
 #include "u_800539F8.h"
 #include "u_8002F7F4.h"
 #include "u_8009CC78.h"
+#include "u_800386AC.h"
 
 s32 D_800DE93C;
 u8 *D_800DE774;
@@ -61,7 +62,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055474);
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055C3C);
 #else
 /* What is left: 7 words: the original loads g_scratch.flags before setting up the stack frame. */
-void func_80055C3C(Object *object, WarriorData *data)
+__inline__ void func_80055C3C(Object *object, WarriorData *data)
 {
     Object *other;
     s32 i;
@@ -86,7 +87,17 @@ void func_80055C3C(Object *object, WarriorData *data)
 }
 #endif
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055D54);
+#else
+/* What is left: 3 words, from the inlined func_80055C3C: g_scratch.flags is loaded one instruction later. */
+void func_80055D54(Object *object)
+{
+    func_80055474(object, object->data);
+    func_80055C3C(object, object->data);
+    func_800552C4(object, object->data);
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055E88);
 
@@ -176,7 +187,30 @@ void func_800582C0(Object **slots, s32 index)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800582E4);
+s32 func_800582E4(Object **fighters, s32 arg)
+{
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        fighters[i] = D_800E0224[i].object;
+    }
+    for (i = 0; i < 2; i++) {
+        if (fighters[i] != NULL) {
+            break;
+        }
+    }
+    if (i == 2) {
+        return -1;
+    }
+    for (i = 0; i < 2; i++) {
+        if (fighters[i] == NULL
+            || D_800C9170[((WarriorData *)fighters[i]->data)->side->character](fighters[i], 14,
+                                                                             arg) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800583FC);
@@ -262,7 +296,35 @@ void func_800591BC(Object *object)
     func_8005904C(data->side->side);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80059208);
+void func_80059208(void)
+{
+    s32 side;
+
+    for (side = 0; side < 2; side++) {
+        Side *fighter = &D_800E0224[side];
+        Object *object = fighter->object;
+
+        if (object != NULL) {
+            WarriorData *data = object->data;
+
+            if (g_scratch.flags & 0x40000) {
+                func_8003A538(side, &data->health);
+            }
+            data->mover.unk10 = 0;
+            if (func_80038850() && data->health > 0) {
+                fighter->object->ground = NULL;
+                if (fighter->flags & 8) {
+                    fighter->flags &= ~8;
+                    func_8005242C(fighter->object);
+                }
+            } else if (!(g_scratch.flags & 0x40000) || data->health <= 0) {
+                func_8005904C(side);
+            } else {
+                fighter->object->ground = NULL;
+            }
+        }
+    }
+}
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80059338);

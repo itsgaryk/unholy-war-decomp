@@ -34,6 +34,15 @@ void func_800541D4();
 void func_80055E88();
 void func_800583FC(s32 side, s16 event);
 void func_80059338(void);
+void func_80059208(void);
+s32 func_800582E4(Object **fighters, s32 arg);
+void func_80055C3C(Object *object, WarriorData *data);
+void func_80055D54(Object *object);
+void func_800552C4(Object *object, WarriorData *data);
+void func_80055474(Object *object, WarriorData *data);
+void func_8003A538(s32 side, s16 *health);
+/* The handler of each character, called with an event number. */
+extern s32 (*D_800C9170[])(Object *object, s32 event, s32 arg);
 void func_8003E488(Object *object, s32 event);
 
 void func_800545F8(s32 value);
