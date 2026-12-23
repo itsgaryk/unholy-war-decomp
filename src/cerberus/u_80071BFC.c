@@ -58,7 +58,7 @@ void func_800782DC(void)
     s32 i;
 
     for (i = 0; i < TEAM_UNITS; i++) {
-        MapPos *pos = &D_8011C1C8.sources[i];
+        MapPos *pos = &D_8011C1C8.state.sources[i];
 
         if (pos->x != -1 && D_8011BF10[i] == NULL) {
             D_8011BF10[i] = func_8003C678(pos, 0);
@@ -70,9 +70,9 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80071BFC", func_8007836C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80071BFC", func_8007845C);
 
-s8 func_80078604(CellRef *cell, s32 side)
+s32 func_80078604(CellRef *cell, s32 side)
 {
-    CellEffect *effect = D_8011C1C8.effects;
+    CellEffect *effect = D_8011C1C8.state.effects;
     s32 i;
 
     for (i = 0; i < 20; i++, effect++) {
@@ -86,7 +86,7 @@ s8 func_80078604(CellRef *cell, s32 side)
 void func_8007867C(MapPos *pos, s32 side)
 {
     s32 i;
-    CellEffect *effect = D_8011C1C8.effects;
+    CellEffect *effect = D_8011C1C8.state.effects;
 
     for (i = 0; i < 20; i++, effect++) {
         if (effect->turns == 0) {
@@ -102,7 +102,7 @@ void func_8007867C(MapPos *pos, s32 side)
 void func_8007871C(void)
 {
     s32 i;
-    CellEffect *effect = D_8011C1C8.effects;
+    CellEffect *effect = D_8011C1C8.state.effects;
 
     for (i = 0; i < 20; i++, effect++) {
         if (effect->turns != 0 && D_80123738[i] == NULL) {

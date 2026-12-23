@@ -1,5 +1,7 @@
 #include "common.h"
 
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_8008E61C", D_8001BF1C);
+
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008E61C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008EB34);

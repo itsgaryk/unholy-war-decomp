@@ -4,6 +4,7 @@
 #include "u_80037384.h"
 #include "u_8005E2E4.h"
 #include "u_8006082C.h"
+#include "settings.h"
 
 s8 D_800DE7A0;
 s8 D_800DE7A4;
@@ -143,7 +144,7 @@ void func_80062078(s32 kind, s32 step, s32 offset)
             second = 3;
             first = 5;
             if (g_scratch.flags & 8) {
-                first = D_800C9FA4 + 6;
+                first = D_800C9FA4.unk00 + 6;
             }
         }
     }

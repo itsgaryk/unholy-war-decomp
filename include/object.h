@@ -228,7 +228,12 @@ typedef struct {
     s32 unk08;
     s32 unk0C;
     s32 unk10;
-    u8 unk14[0x18];
+    s32 unk14;
+    s32 unk18;
+    u8 unk1C[4];
+    s32 unk20;
+    u8 unk24[4];
+    s32 unk28;
     s32 unk2C;
     s32 unk30;
 } MoveParams;
@@ -294,18 +299,25 @@ typedef struct {
     s8 side;
     s8 character; /* index into the character functions at 800C9170 */
     MoveParams move;
-    u8 unk38[0x4C];
+    u8 unk38[6];
+    s16 unk3E;
+    u8 unk40[0x44];
     Object *object;
     u8 unk88[0xC];
     void *sounds;
-    u8 unk98[8];
+    u8 unk98[4];
+    s16 unk9C; /* WarriorData.unk3D0 starts at one of these (func_80056C10) */
+    s16 unk9E;
     Weapon *weapons[3];
     Weapon *unkAC;
     Weapon *unkB0[1];
     s32 unkB4;
-    u8 unkB8[6];
+    s32 unkB8;
+    u8 unkBC[2];
     s16 unkBE;
-    u8 unkC0[0x20];
+    u8 unkC0[2];
+    s16 unkC2;
+    u8 unkC4[0x1C];
 } Side;
 
 struct WarriorData {

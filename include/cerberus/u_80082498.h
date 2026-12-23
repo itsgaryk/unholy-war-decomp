@@ -2,13 +2,69 @@
 #define U_80082498_H
 
 #include "object.h"
+#include "settings.h"
+#include "u_80040028.h"
+#include "u_8005E2E4.h"
+#include "u_8006082C.h"
+#include "u_8009A3DC.h"
 
-extern s32 D_800C9DF0[];
-extern s8 D_800E09B1;
+/* The last eight hits of one side, shown as numbers that fly off its health bar? */
+typedef struct {
+    s8 side;
+    u8 unk01;
+    s16 x;
+    s8 frame;
+    u8 unk05;
+} HitMark;
 
+typedef struct {
+    u8 next;
+    u8 used; /* a bit for each of marks */
+    s8 unk02;
+    s8 unk03;
+    HitMark marks[8];
+} HitLog;
+
+/* The loading screen: which sheet it shows, -1 before it is loaded, and for how many frames. */
+typedef struct {
+    s8 current;
+    s32 time;
+    SheetRef sheets[1];
+} LoadingScreen;
+
+/* The buttons that a player has just pressed. */
+#define PRESSED(player) (D_800DDD10[player] & ~D_800DDD18[player])
+
+/* Opaque, for D_800DE994. */
+#define GREY(level) (((level) & 0xFF) << 16 | ((level) & 0xFF) << 8 | (level) | 0x80000000)
+#define PICTURE_WIDTH(picture) \
+    (((picture)->flags & 0x1F400) ? (picture)->right - (picture)->left + 1 : (picture)->width)
+#define XY(x, y) (((y) << 16) | (x))
+#define RGB(red, green, blue) (((red) & 0xFF) << 16 | ((green) & 0xFF) << 8 | (blue) | 0x80000000)
+
+extern char *D_800C9DF0[];
+extern LoadingScreen D_800C9F84;
+extern Picture *D_8011BF50;
+extern Widget D_80124764;
+extern MusicHandle D_8011B7A4;
+
+s32 func_80082498(s32 index);
+void func_80082510(s32 index, s32 kind, s8 *answer);
 s32 func_80082598(void);
-s32 func_800825CC(s32 index);
+char *func_800825CC(s32 index);
 void func_800825E8(void);
-void func_80089398(Object *object);
+s32 func_80082624(s8 *timers, s32 side);
+void func_80082724(HitLog *log, s32 value, s32 step);
+void func_800829D8(HitLog *log, s32 side, s32 x);
+void func_80082A88(Widget *unused);
+void func_80082D90(void);
+void func_80083788(void);
+
+/* Functions of other areas that no header declares yet. */
+void func_8005AFEC(s32 colour);
+void func_8005B010(void);
+void func_8005D1B4(s32 a);
+void func_80098270(s32 xy, s32 a, s32 b, s32 c);
+void func_800993E4(void);
 
 #endif

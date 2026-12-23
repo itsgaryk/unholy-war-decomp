@@ -39,7 +39,7 @@ void func_80034A40(SheetRef *sheets);
 void func_80034AA4(SheetRef *sheets);
 
 void func_80040028(SheetRef *sheets, s32 count, s32 first);
-void func_800401DC(void);
+void func_800401DC(SheetRef *sheets, s32 count);
 void func_800401E4(s32 slot, ImageBank *bank);
 void func_8004020C(void);
 void func_8004029C(void);
