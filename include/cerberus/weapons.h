@@ -59,7 +59,7 @@ Weapon *LoadWeapon(s32 side, s32 kind);
 void FreeWeapon(Weapon *weapon);
 void InitShot(Object *projectile, Weapon *weapon);
 s32 func_8004386C(Object *object);
-void SetShotHitDirection(Object *projectile, Object *target, SVECTOR *direction);
+void SetShotHitNormal(Object *projectile, Object *target, SVECTOR *direction);
 
 /* One of the sounds of a weapon, at the place of an object. */
 static __inline__ SfxSample *BankSample(SfxBank *bank, s32 index)

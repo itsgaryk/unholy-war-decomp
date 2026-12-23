@@ -1887,7 +1887,7 @@ void BindAnimTracks(void *data, ObjectNode *root, ObjectNode *parent, s32 mode)
 /* A file of a character. */
 static __inline__ s32 CharacterFile(s32 character, s32 index)
 {
-    return g_characterSfxStarts[character] + index;
+    return g_characterFileStarts[character] + index;
 }
 
 /* Where the files of the fighter of a side are loaded to. */
@@ -2024,7 +2024,7 @@ s8 LoadCharacterFiles(s32 side, s32 character)
             ReadPackageFile(g_nextFile = CharacterFile(character, 0),
                           g_fileData = FighterMemory(side), 0);
             g_fighterLoadStep[side] = 2;
-            g_borrowStep[0] = 0;
+            g_loadPartStep[0] = 0;
             break;
         }
         break;
@@ -2043,9 +2043,9 @@ s8 LoadCharacterFiles(s32 side, s32 character)
         u16 *data;
         s32 size;
 
-        part.y = place->y + g_borrowStep[0] * 16;
+        part.y = place->y + g_loadPartStep[0] * 16;
         if (part.y >= place->y + place->h) {
-            g_borrowStep[0] = 0;
+            g_loadPartStep[0] = 0;
             file = g_nextFile + 1;
             if ((g_flags & 0x400002) == 2) {
                 file = g_nextFile + 2;
@@ -2062,9 +2062,9 @@ s8 LoadCharacterFiles(s32 side, s32 character)
         }
         data = (u16 *)(g_fileData + GetFileOffset(0));
         size = part.w * 16;
-        data += g_borrowStep[0] * size;
+        data += g_loadPartStep[0] * size;
         LoadImage(&part, (u32 *)data);
-        g_borrowStep[0]++;
+        g_loadPartStep[0]++;
         break;
     }
     case 2:
@@ -2103,19 +2103,21 @@ s8 LoadCharacterFiles(s32 side, s32 character)
 }
 #endif
 
-s32 LoadBorrowedCharacter(s32 side, s32 second)
+/* Loads one of the two sound banks of a side's character, a step at each call. 1 once it is in.
+ * The other side's memory is the buffer. */
+s32 LoadFighterSounds(s32 side, s32 second)
 {
     WarriorData *data;
     s32 bit;
     s32 bank;
 
     second = second != 0;
-    switch (g_borrowStep[0]) {
+    switch (g_loadPartStep[0]) {
     case 0:
         data = g_sides[side].object->data;
         g_fileData = ReadPackageFile(CharacterFile(data->side->character, second + 1),
                                     FighterMemory(1 - side), 0);
-        g_borrowStep[0] = 1;
+        g_loadPartStep[0] = 1;
         break;
     case 1:
         if (IsReadDone()) {
@@ -2139,7 +2141,7 @@ s32 LoadBorrowedCharacter(s32 side, s32 second)
                     RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(second + 3)));
                 data->side->flags |= bit;
             }
-            g_borrowStep[0] = 0;
+            g_loadPartStep[0] = 0;
             return 1;
         }
         break;
@@ -2449,7 +2451,7 @@ void ReadyFighter(s32 side, s32 kind)
 s8 StepFighterLoad(s32 side, s32 event)
 {
     if (event == 0) {
-        g_borrowStep[0] = 0;
+        g_loadPartStep[0] = 0;
         if (!IsReadDone()) {
             D_800E03EF[side] = 1;
             return 0;
