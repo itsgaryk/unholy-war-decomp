@@ -411,7 +411,8 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80079138", func_80079F08);
 /* What is left: allWidth and nowWidth have each other's register (29 words), because
  * nowWidth has the higher priority here. Tried: other declarations, do-while around each group of
  * statements (alone and in pairs), clamps as inline functions, sums in two steps, other widths of
- * the two, one of them sharing a variable, the bars drawn by an inline function. */
+ * the two, one of them sharing a variable, the bars drawn by an inline function. A loop around the
+ * second division puts the loads after it in the right place, but moves more registers. */
 /* The results of a matchin strategy mode, for the side that has won. True when they are over. */
 s32 func_80079F08(s32 side)
 {

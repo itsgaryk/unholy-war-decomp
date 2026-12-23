@@ -14,8 +14,6 @@
  * by it, and gives the variables inside it a higher priority for registers.
  */
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_8008E61C", D_8001BF1C);
-
 /* A corner of a texture that shows what is around the thing: down by how far up the normal points,
  * across by where it points around. */
 #define GET_NORMAL_V(normal, uv)                                              \
@@ -1892,11 +1890,6 @@ void func_800942EC(Trail *trail, ModelVertex *vertices, ModelFace *face)
 
 #define SCREEN_XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_800957C4);
-#else
-/* What is left: the end of the two arms is shared here and separate in the original. Tried
- * continue, the arms the other way round, one store after both, and an unprototyped call. */
 /* Lists the four slots of the save file, two by two. */
 void func_800957C4(s32 colour)
 {
@@ -1936,11 +1929,10 @@ void func_800957C4(s32 colour)
         } else {
             y += 15;
             func_800986F0(SCREEN_XY(x, y), "(UNUSED)", 1, D_8011BF48);
-            D_800DE994 = 0;
         }
+        D_800DE994 = 0;
     }
 }
-#endif
 
 /* Closes the memory card's screen. */
 void func_800959F4(void)

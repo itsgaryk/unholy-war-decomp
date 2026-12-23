@@ -59,7 +59,8 @@ segments:
       - [0x3E3C, .rodata, u_80083BBC]
       - [0x3E8C, .rodata, u_80087CCC]
       - [0x3EB4, .rodata, u_8008824C]
-      - [0x3F1C, .rodata, u_8008E61C]
+      - [0x3F1C, rodata, card_messages] # the texts of the memory card that the data points to
+      - [0x3FA8, .rodata, u_8008E61C]
       - [0x3FCC, .rodata, u_80095D20]
       - [0x4150, .rodata, u_8009794C]
       - [0x419C, .rodata, u_800991D4]

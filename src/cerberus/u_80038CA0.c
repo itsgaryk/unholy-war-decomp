@@ -429,24 +429,15 @@ static inline s32 ApproximateLength(s32 least, s32 most, s32 middle)
         middle = least;
         least = temp;
     }
-    if (least == 0) {
-        if (middle == 0) {
-            least = most;
-        } else {
-            least = (middle * 51 + most * 123) >> 7;
-        }
-    } else {
-        least = (least * 36 + middle * 48 + most * 120) >> 7;
+    if (least != 0) {
+        return (least * 36 + middle * 48 + most * 120) >> 7;
     }
-    return least;
+    if (middle != 0) {
+        return (middle * 51 + most * 123) >> 7;
+    }
+    return most;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80038CA0", func_80039D50);
-#else
-/* What is left: the order of the blocks in ApproximateLength (the original goes on with the range
- * right after its first return) and the registers of the products for y and z. Tried returns, one
- * result, a switch, nested and flat tests. */
 s32 func_80039D50(SVECTOR *position, s32 level)
 {
     Light **used;
@@ -488,7 +479,10 @@ s32 func_80039D50(SVECTOR *position, s32 level)
             x = light->direction.vx - position->vx;
             y = light->direction.vy - position->vy;
             z = light->direction.vz - position->vz;
-            length = ApproximateLength(x, y, z);
+            /* The original's length was a macro with a loop: it moves the sums behind this block. */
+            do {
+                length = ApproximateLength(x, y, z);
+            } while (0);
             scale = light->range - length;
             if (scale <= 0) {
                 row[0] = row[1] = row[2] = 0;
@@ -502,12 +496,9 @@ s32 func_80039D50(SVECTOR *position, s32 level)
                 if (change) {
                     scale = -scale;
                 }
-                x *= scale;
-                row[0] = x >> 7;
-                y *= scale;
-                row[1] = y >> 7;
-                z *= scale;
-                row[2] = z >> 7;
+                row[0] = (x * scale) >> 7;
+                row[1] = (y * scale) >> 7;
+                row[2] = (z * scale) >> 7;
             }
             row += 3;
         } while ((light = *++used) != NULL);
@@ -516,7 +507,6 @@ s32 func_80039D50(SVECTOR *position, s32 level)
     }
     return 0;
 }
-#endif
 
 void func_8003A218(Light *light, Vec3 *color)
 {
