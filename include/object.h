@@ -243,9 +243,9 @@ typedef struct {
     Object *object;
     u8 unk04[0xC];
     Vec3 unk10;
-    u8 unk1C[4];
+    s32 unk1C;
     s32 unk20;
-    u8 unk24[4];
+    s32 unk24; /* a time, compared with that of the scratchpad (func_8004DEB4) */
 } Contact;
 
 /* The data of a warrior starts with the same members. */
@@ -301,7 +301,7 @@ typedef struct {
     u8 unk98[8];
     Weapon *weapons[3];
     Weapon *unkAC;
-    Weapon *unkB0;
+    Weapon *unkB0[1];
     s32 unkB4;
     u8 unkB8[6];
     s16 unkBE;

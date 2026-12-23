@@ -71,6 +71,8 @@ GCC 2.7.2 with one changed number (below) and `-O2 -G8 -mcpu=8000`, then Sony's 
   teams and the pieces of the strategy mode. `VEC_ADD` in `include/fixed.h` and `GET_CELL_FACES` in
   `include/strategy.h` are `do { } while (0)` macros because the original's were: the compiler moves no
   instruction across the edge of a loop, so a load or store that will not stay in place often means a macro.
+- The long run of `mult`s through `$t0` to `$t5` is `VEC_DOT(a, b)`. With the `0x6882` range tests before it and
+  `SquareRoot12` after it, it is `VEC_LENGTH(v)`, a macro with `? :` (an inline function does not match).
 - Inline functions that answer yes or no return `s8`; that keeps the extra register copy before the branch.
 - `mult`, `mflo`, `mfhi`, `srl`, `sll`, `or` is `FixedMul(a, b, shift)`; a 64-bit C multiply doesn't match.
 - Plain `char` was unsigned in the original build and is signed in ours, so write `u8`.

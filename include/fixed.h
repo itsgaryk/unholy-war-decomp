@@ -33,4 +33,36 @@ typedef struct {
         low_;                                                                                      \
     })
 
+/* The dot product of two Vec3, each term shifted right by 12. Inline assembly in the original too. */
+#define VEC_DOT(a, b)                                                         \
+    ({                                                                        \
+        s32 dot_;                                                             \
+        __asm__ volatile(                                                     \
+            "lw $12,0(%1)\n\tlw $13,0(%2)\n\tnop\n\tmult $12,$13\n\t"           \
+            "lw $12,4(%1)\n\tlw $13,4(%2)\n\t"                                 \
+            "mflo $8\n\tsrl $8,$8,12\n\tmfhi $9\n\tsll $9,$9,20\n\t"           \
+            "mult $12,$13\n\tlw $12,8(%1)\n\tlw $13,8(%2)\n\t"                 \
+            "mflo $10\n\tsrl $10,$10,12\n\tmfhi $11\n\tsll $11,$11,20\n\t"     \
+            "mult $12,$13\n\taddu $8,$8,$10\n\taddu $9,$9,$11\n\t"             \
+            "mflo $10\n\tsrl $10,$10,12\n\tmfhi $11\n\tsll $11,$11,20\n\t"     \
+            "addu $8,$8,$10\n\taddu $9,$9,$11\n\taddu %0,$8,$9"                 \
+            : "=r"(dot_)                                                      \
+            : "r"(a), "r"(b)                                                  \
+            : "$8", "$9", "$10", "$11", "$12", "$13");                        \
+        dot_;                                                                 \
+    })
+
+/* The squares of three numbers from -0x6882 to 0x6881 still fit in 32 bits when added. */
+#define VEC_SMALL 0x6882
+#define IS_SMALL(value) ((u32)((value) + VEC_SMALL) <= 2 * VEC_SMALL - 1)
+
+/* The square of the length of a vector; long vectors take the slower way that can't overflow. */
+#define VEC_LENGTH_SQUARED(v)                                                 \
+    (IS_SMALL((v)->x) && IS_SMALL((v)->y) && IS_SMALL((v)->z)                 \
+         ? ((v)->x * (v)->x + (v)->y * (v)->y + (v)->z * (v)->z) >> 12        \
+         : VEC_DOT(v, v))
+
+/* SquareRoot12 is in sdk.h. */
+#define VEC_LENGTH(v) SquareRoot12(VEC_LENGTH_SQUARED(v))
+
 #endif

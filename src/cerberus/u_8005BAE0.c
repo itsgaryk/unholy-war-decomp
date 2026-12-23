@@ -59,13 +59,15 @@ s32 func_8005BBA8(s32 seed)
 
 /* Sine. */
 /* Sine. */
-s32 func_8005BC24(s32 angle)
+s32 func_8005BC24(s16 angle)
 {
-    angle &= 0xFFF;
-    if (angle >= 0x800) {
-        return -D_800C5FD8[angle & 0x7FF];
+    s32 index = angle;
+
+    index &= 0xFFF;
+    if (index >= 0x800) {
+        return -D_800C5FD8[index & 0x7FF];
     }
-    return D_800C5FD8[angle];
+    return D_800C5FD8[index];
 }
 
 /* The angle of a vector. */

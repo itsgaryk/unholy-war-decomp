@@ -51,11 +51,6 @@ void func_8005F01C(Widget *w, s32 value)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005F054);
-#else
-/* What is left: 11 words: the original copies half to $a0 before the zero test and lays out
- * the return 0 path differently. */
 s32 func_8005F054(Widget *w, s16 step)
 {
     s16 half = step >> 1;
@@ -69,7 +64,6 @@ s32 func_8005F054(Widget *w, s16 step)
     width = FixedMul(func_8005BC24(0x400 - half) >> 2, w->width << 11, 12);
     return FixedMul(width, scale, 18);
 }
-#endif
 
 s32 func_8005F124(Widget *w)
 {

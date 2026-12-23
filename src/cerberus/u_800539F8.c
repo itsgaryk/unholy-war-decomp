@@ -161,8 +161,8 @@ __inline__ void func_800580D0(s32 side)
         func_8004330C(fighter->unkAC);
     }
     for (i = 0; i < 1; i++) {
-        if ((&fighter->unkB0)[i] != NULL) {
-            func_8004330C((&fighter->unkB0)[i]);
+        if (fighter->unkB0[i] != NULL) {
+            func_8004330C(fighter->unkB0[i]);
         }
     }
     fighter->object = NULL;

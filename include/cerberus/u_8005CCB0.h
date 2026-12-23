@@ -55,6 +55,24 @@ typedef struct {
         s16 unk2;
         Object *source;
     } slots[3];
+    struct {
+        u8 unk00[8];
+        Object *source;
+    } unk1C[6];
+    struct {
+        s16 kind; /* one more than the argument for func_800430F4, 0 for none */
+        s16 unk02;
+        Object *object;
+    } unk64[4];
+    struct {
+        s16 kind; /* one more than the argument for func_80048090, 0 for none */
+        s16 unk02;
+        Object *object;
+    } unk84[4];
+    void *unkA4;
+    void *unkA8;
+    void *unkAC;
+    void *unkB0;
 } SceneData;
 
 extern SceneData *D_800DE904;

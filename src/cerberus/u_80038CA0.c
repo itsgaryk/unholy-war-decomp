@@ -15,16 +15,11 @@ void func_80038E54(void)
     g_scratch.unk54 = D_800DE988->unkA0;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80038CA0", func_80038EB0);
-#else
-/* What is left: the form of FixedMul. */
 void func_80038EB0(s32 x, s32 y)
 {
     D_800DDCE8 = FixedMul(D_800DDCE8, x, 12);
     D_800DDCEC = FixedMul(D_800DDCEC, y, 12);
 }
-#endif
 
 void func_80038EFC(s32 *a, s32 *b)
 {
