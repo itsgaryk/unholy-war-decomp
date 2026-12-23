@@ -127,7 +127,7 @@ struct Object {
     s16 targetHeading; /* what heading turns towards (func_800525D4) */
     s16 unkB8;
     s16 unkBA;
-    struct CollisionTri *ground;
+    struct Ground *ground; /* see world.h */
     s16 groundIndex;
     s16 unkC2;
     void *data;
@@ -350,6 +350,12 @@ struct WarriorData {
     u8 unk4B8[8];
     void *unk4C0;
 };
+
+/* What some characters keep in WarriorData.unk4C0. */
+typedef struct {
+    u8 unk00[0x30];
+    Object *object;
+} HeldObject;
 
 /* What a warrior can summon or drop. */
 typedef struct {

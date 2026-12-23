@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "object.h"
+#include "world.h"
 #include "frontend_imports.h"
 #include "u_8005E2E4.h"
 
@@ -53,25 +54,6 @@ extern s32 D_800DE8FC;
 extern s32 D_800DE910;
 extern s32 D_800DE974;
 
-/* Guess: the view the menus are drawn with. */
-typedef struct {
-    u8 unk00[0x52];
-    u8 unk52;
-    u8 unk53[0x4D];
-    s16 unkA0;
-    s16 unkA2;
-    s16 unkA4;
-    u8 unkA6[2];
-    u8 unkA8;
-    u8 unkA9;
-    u8 unkAA;
-    u8 unkAB[5];
-    u8 unkB0;
-    u8 unkB1;
-    u8 unkB2;
-} View;
-
-extern View *D_800DE988;
 extern Widget D_80124764;
 extern Vec3 D_80124780;
 extern s32 D_80124818;

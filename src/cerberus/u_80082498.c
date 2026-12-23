@@ -1,14 +1,30 @@
 #include "common.h"
+#include "u_80082498.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082498);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082510);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082598);
+s32 func_80082598(void)
+{
+    s32 result = 0;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800825CC);
+    if (SCRATCHPAD->flags & 0x20000000) {
+        result = D_800E09B1 == 2;
+    }
+    return result;
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800825E8);
+s32 func_800825CC(s32 index)
+{
+    return D_800C9DF0[index];
+}
+
+void func_800825E8(void)
+{
+    SCRATCHPAD->flags &= ~0x20000000;
+    SCRATCHPAD->flags2 &= ~2;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082624);
 
@@ -62,7 +78,18 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_8008824C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800887C4);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80089398);
+void func_80089398(Object *object)
+{
+    if (object != NULL) {
+        HeldObject *held = ((WarriorData *)object->data)->unk4C0;
+        Object *other = held->object;
+
+        if (other != NULL) {
+            other->nodeFlags |= NODE_DELETE;
+            held->object = NULL;
+        }
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_800893DC);
 

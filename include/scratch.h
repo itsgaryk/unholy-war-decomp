@@ -13,15 +13,22 @@ typedef struct {
 /* The game's globals in the 1 KB of fast memory at 0x1F800000. */
 typedef struct {
     u32 time; /* compared with the times at which something ends */
-    u8 unk04[0x10];
+    void *unk04[4]; /* the lights in use, ended by NULL */
     s32 unk14;
-    u8 unk18[0x44];
+    RotMatrix unk18; /* the direction of each light, with its strength */
+    u8 unk2C[0x28];
+    SVECTOR unk54;
     RotMatrix rotationX; /* only the sines and cosines are written each time */
     RotMatrix rotationY;
     u8 unk84[0x2C];
     s32 flags; /* state of the whole game, tested everywhere */
     s32 flags2;
-    u8 unkB8[0x54];
+    u8 unkB8;
+    s8 unkB9;
+    s16 unkBA;
+    u8 unkBC[0xC];
+    void *unkC8; /* $sp, while the stack is in this memory (func_8001FA94) */
+    u8 unkCC[0x40];
     SVECTOR normal; /* result of func_8009D838 */
     u8 unk114[0x14];
     u32 *orderingTable;
@@ -29,6 +36,9 @@ typedef struct {
     volatile u32 ticks; /* counted up by an interrupt, and waited on in loops */
 } Scratch;
 
+/* Two ways to the same memory. SCRATCHPAD gives the plain `lui`, `lw 0xB0` form, and a second `lui`
+ * for the store of a read-modify-write. g_scratch puts the address in a register first. */
+#define SCRATCHPAD ((Scratch *)0x1F800000)
 extern Scratch g_scratch;
 
 #endif

@@ -23,7 +23,6 @@ extern s32 D_800DE920;
 extern s32 D_800E0994[];
 extern u8 D_8012487C[];
 extern s32 D_800DE8E0;
-extern s32 D_800DE9C4;
 
 void func_8002F238(Object *model, s32 a, s32 b);
 void func_800572F0(s32 player, s32 character);
