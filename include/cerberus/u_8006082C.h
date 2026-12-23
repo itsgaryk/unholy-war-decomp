@@ -17,6 +17,22 @@ s32 func_80060874(s32 index);
 void func_80060898(void);
 s32 func_800609E8(s32 index);
 void func_80060A04(s32 index, s32 *out);
+/* Guess: a picture in a sprite bank. */
+typedef struct {
+    u32 flags;
+    u8 unk04[4];
+    u8 left;
+    u8 unk09;
+    u8 right;
+    u8 unk0B[7];
+    u16 width;
+} Picture;
+
+extern u8 D_8011D64C[];
+extern s8 D_800C9FA4;
+
+void func_8004045C(u8 *bank, s32 index, Picture **picture);
+void func_80062078(s32 kind, s32 step, s32 offset);
 void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite);
 void func_800632F4(s32 player, s8 *list, s32 *values);
 

@@ -86,6 +86,7 @@ void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
 void func_8007FEC4(void);
 void func_80081B7C(void);
 void func_80081688(void);
+s32 func_8007F500(s32 t, s32 from, s32 to);
 void func_8007EC44(s32 id);
 void func_8007ECE4(void);
 void func_8007F3E4(s32 to, s32 from);
