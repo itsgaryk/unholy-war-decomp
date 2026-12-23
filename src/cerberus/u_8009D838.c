@@ -427,7 +427,8 @@ s32 func_800A53E4(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
 /* Looks ahead at the fights of a piece on one kind of terrain, each named by its entry in the
  * menus. With a piece (entry): what its side gains when it fights the given enemy and then, as long
  * as it has health, the enemy that costs it most. Without one: tries all pieces that are left.
- * Returns the best gain, or the entry of the best piece if there is an enemy: -1 if none of them gains. */
+ * Returns the best gain, or the entry of the best piece if there is an enemy: -1 if none
+ * of them gains. */
 s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
 {
     MapPos pos;
