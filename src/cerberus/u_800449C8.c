@@ -30,10 +30,10 @@ Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot)
     do {
         if (g_flags & 2) {
             shot = func_80044830(weapon, NULL, owner, 1);
-            shot->position = D_8011DFB0.position;
+            shot->position = g_powerAnim.position;
             shot->lastPosition = shot->position;
             shot->unk74 = shot->unk76 = shot->unk78 = shot->unk7A = 0x500;
-            if (D_8011DFB0.time == -1) {
+            if (g_powerAnim.time == -1) {
                 PlayWeaponSound(shot, weapon, 1);
             }
         } else {

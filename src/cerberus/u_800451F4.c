@@ -440,8 +440,8 @@ void func_80045B54(Object *object)
             }
         }
         if (g_flags & 2) {
-            D_8011DFB0.time = func_8002F164(object);
-            if (object->unk84 < 0 && D_8011DFB0.time <= 0) {
+            g_powerAnim.time = func_8002F164(object);
+            if (object->unk84 < 0 && g_powerAnim.time <= 0) {
                 object->nodeFlags |= NODE_DELETE;
             }
         }

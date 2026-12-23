@@ -42,7 +42,7 @@ void DrawMarkedPiecesHud(s8 shown)
         }
         mode = 0;
     }
-    sheets = &g_hudSheets[D_8011C1C8.state.side * 4];
+    sheets = &g_hudSheets[g_match.state.side * 4];
     func_8004045C(&sheets[0], 0, &picture);
     x = 160;
     y = 146;
@@ -50,32 +50,32 @@ void DrawMarkedPiecesHud(s8 shown)
     func_8004045C(&sheets[1], 0, &picture);
     DRAW_CENTRED(x, y, mode);
     y += 18;
-    if (D_8011C1C8.state.actionsLeft != 0) {
+    if (g_match.state.actionsLeft != 0) {
         if (g_hudFadeFrames == 0) {
             if (g_hudFlashFrames != 0 && --g_hudFlashFrames != 0) {
                 s32 level;
 
                 if (g_hudFlashFrames >= 3) {
-                    func_8004045C(&sheets[2], D_8011C1C8.state.actionsLeft, &picture);
+                    func_8004045C(&sheets[2], g_match.state.actionsLeft, &picture);
                     DRAW_CENTRED(x, y, 0);
                     level = (7 - g_hudFlashFrames) * 255 / 4;
                 } else {
-                    func_8004045C(&sheets[2], D_8011C1C8.state.actionsLeft - 1, &picture);
+                    func_8004045C(&sheets[2], g_match.state.actionsLeft - 1, &picture);
                     DRAW_CENTRED(x, y, 0);
                     level = g_hudFlashFrames * 85;
                 }
                 g_drawColor = GREY(level);
                 func_8004045C(&sheets[3], 0, &picture);
-                if (D_8011C1C8.state.side != 0) {
+                if (g_match.state.side != 0) {
                     y -= 7;
                 }
                 DRAW_CENTRED(x, y, 2);
             } else {
-                func_8004045C(&sheets[2], D_8011C1C8.state.actionsLeft - 1, &picture);
+                func_8004045C(&sheets[2], g_match.state.actionsLeft - 1, &picture);
                 DRAW_CENTRED(x, y, mode);
             }
         } else {
-            func_8004045C(&sheets[2], D_8011C1C8.state.actionsLeft - 1, &picture);
+            func_8004045C(&sheets[2], g_match.state.actionsLeft - 1, &picture);
             DRAW_CENTRED(x, y, mode);
         }
     }

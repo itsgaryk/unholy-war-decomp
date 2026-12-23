@@ -138,14 +138,14 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - The local of an inline function lands 8 bytes off when its place on the stack was still taken.
   Each call that is given the address of a local (`f(&other)`) keeps that local alive one block
   further out, so count the blocks around it: `if (same) { ... } return 0;` against `if (!same)
-  return 0;` (func_8007CAF4).
+  return 0;` (SpawnPower).
 - `if (a) f(1); else f(2);` is not `f(a ? 1 : 2)`: the first loads the argument straight into its
   register, twice (func_8008310C).
 - `goto` into the other arm of an `if` is real when a branch jumps backwards into a long block
   (func_80083BBC).
 - One pointer that is counted up (`unit++`) puts the address of the last member used in the
   register; `units[i]` puts the address of the element there. A loop that counts down to 0 and is
-  followed by one without `i = 0` was written `for (i = N; i != 0; i--)` (func_8007ACEC).
+  followed by one without `i = 0` was written `for (i = N; i != 0; i--)` (BeginTurn).
 - An arm that ends a macro such as FADE_IN can lie far from its test. The compiler moves it behind
   the nearest jump at the loop level of the place it goes to, so where it lies tells which
   `do { } while (0)` macros are inside one another (func_800634F0).

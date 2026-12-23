@@ -468,8 +468,8 @@ static __inline__ void LeaveMenu(void)
 {
     ForgetLoadedFile();
     FadeOutScreen(0);
-    func_8007EBD4(0);
-    func_8007EC0C(1);
+    ShowPowerModel(0);
+    HidePowerModel(1);
     g_nextMenuScreen = -1;
     g_menuTransition = 1;
     g_hurryState = 1;
@@ -489,7 +489,7 @@ static __inline__ void LeaveMenu(void)
 /* Shows the character again and stops the change of a line. */
 static __inline__ void ShowModelAgain(void)
 {
-    func_8007EBD4(1);
+    ShowPowerModel(1);
     StopModelMove();
     g_actionDelay = 0;
     g_lineMoveFrames = 0;
@@ -736,7 +736,7 @@ void UpdateMenus(void)
                     while (!IsReadDone()) {
                     }
                     LOAD_BACKGROUND(10);
-                    func_8007EC0C(1);
+                    HidePowerModel(1);
                     WAIT_FOR_PICTURE();
                     g_menuScreen = 4;
                     func_8005AFEC(0);
@@ -797,7 +797,7 @@ void UpdateMenus(void)
                     }
                     g_settings.unk03 = level;
                 } else if (g_activeLine == 2) {
-                    func_8007EC0C(1);
+                    HidePowerModel(1);
                     func_80095C98(0);
                     do {
                         UpdateLoadGameScreen();

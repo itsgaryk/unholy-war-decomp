@@ -52,7 +52,7 @@ void StartPictureChoice(s32 index, s32 next);
 s32 func_800ABE70(s32 side, s32 current, s32 other, s32 step);
 void DrawCharacterList(s32 side);
 s16 func_8003C768(void);
-s32 func_80079F08(s32 side);
+s32 ShowMatchResults(s32 side);
 void DrawConvergingImage(s32 step, s32 x, s32 y, s32 sprite);
 /* As the list: every character that the player already has in it. */
 #define SELECT_ALL ((s8 *)3)

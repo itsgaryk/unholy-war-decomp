@@ -552,7 +552,7 @@ GroundFace *func_8003A264(Ground *ground, s32 index, GroundFace **faces)
 
 void func_8003A394(s32 side, s32 entry, FightHealth *health)
 {
-    TeamUnit *unit = &D_8011C5B4[side].units[D_8011DCF4[side][entry].unit];
+    TeamUnit *unit = &g_teams[side].units[D_8011DCF4[side][entry].unit];
 
     health->health = unit->health;
     health->maxHealth = unit->maxHealth;
@@ -563,9 +563,9 @@ void func_8003A394(s32 side, s32 entry, FightHealth *health)
 static inline TeamUnit *GetFighter(s32 side)
 {
     if (!(g_flags & 2)) {
-        return &D_8011C5B4[side].units[D_8011DCF4[side][GetCurrentChoice(side)].unit];
+        return &g_teams[side].units[D_8011DCF4[side][GetCurrentChoice(side)].unit];
     }
-    return &D_8011C5B4[side].units[D_8011C5B4[side].current];
+    return &g_teams[side].units[g_teams[side].current];
 }
 
 /* Takes the health of a piece into a fight. */
@@ -573,7 +573,7 @@ s8 func_8003A414(s32 side, FightHealth *health)
 {
     TeamUnit *unit;
 
-    if (D_8011BE5C.state == 2) {
+    if (g_turn.state == 2) {
         return 0;
     }
     unit = GetFighter(side);

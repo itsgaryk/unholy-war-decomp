@@ -336,7 +336,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if (mover->flags & 2) {
-            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 side;
                 s32 unit;
@@ -344,7 +344,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
                 s32 value; /* the health, then what the damage is worth */
 
                 GET_CELL_OWNER(mover->to, &side, &unit);
-                piece = &D_8011C1C8.teams[side].units[unit];
+                piece = &g_match.teams[side].units[unit];
                 value = piece->health;
                 if ((value < piece->maxHealth - 50 || piece->insaneTurns > 0) && piece->overloadTurns == 0) {
                     if (piece->insaneTurns > 0) {
@@ -608,7 +608,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
             score = func_800A81B0(mover);
             mover->distance += mover->info->movement << 13;
             if (mover->unk16 == 0x40 &&
-                (mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost)) != 0) {
+                (mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost)) != 0) {
                 func_800A7284(mover, (MapPos *)mover->to, mover->distance, mover->unk16 | 2, score);
             } else if ((mover->distance >> 12) > mover->info->movement + 1) {
                 s32 i;
@@ -619,7 +619,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
                     pos.x = mover->to->x + D_800C5F64[i].x;
                     pos.y = mover->to->y + D_800C5F64[i].y;
                     if (func_8003D2F4(&pos) && func_8003BD90(&pos, mover->to)) {
-                        mover->unk2C = func_8007E144(&pos, &mover->cost);
+                        mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                         if (mover->unk2C != 0) {
                             func_800A7284(mover, &pos, mover->distance, mover->unk16 | 2, score);
                         }

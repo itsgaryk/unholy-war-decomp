@@ -146,8 +146,8 @@ extern SheetRef g_selectSheets[8];
 extern SheetRef D_800E07EC[16];
 extern SheetRef D_800E086C[16];
 extern SfxBank *D_800DE950;
-extern s32 D_800DE914; /* how many of D_80123E3C are used */
-extern MapPos D_80123E3C[6];
+extern s32 g_targetCellCount; /* how many of g_targetCells are used */
+extern MapPos g_targetCells[6];
 extern MoveMarks D_8011BEB4;
 extern s8 D_8011BEB0; /* the sound that plays with them, -1 for none */
 

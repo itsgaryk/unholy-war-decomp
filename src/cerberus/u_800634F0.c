@@ -1040,19 +1040,19 @@ s32 func_80067438(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if ((mover->flags & 2) && mover->distance == 0 &&
-            (mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost)) != 0) {
+            (mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost)) != 0) {
             MapPos pos;
             MapPos *home;
 
             if ((mover->flags & 0x88) ||
-                (home = &pos, func_80079224(home, 1 - mover->side) &&
+                (home = &pos, GetBaseCell(home, 1 - mover->side) &&
                                   func_8003D9F4(home, (MapPos *)mover->to) == 1) ||
-                (home = NULL, D_800DE914 != 0)) {
+                (home = NULL, g_targetCellCount != 0)) {
                 s32 score;
 
                 if ((mover->flags & 0x88) || home != NULL) {
-                    if (!(mover->flags & 0x88) && mover->side == D_8011C1C8.state.side &&
-                        D_8011C1C8.state.actionsLeft == 1) {
+                    if (!(mover->flags & 0x88) && mover->side == g_match.state.side &&
+                        g_match.state.actionsLeft == 1) {
                         break;
                     }
                     score = 0x32000;
@@ -1345,7 +1345,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if (mover->flags & 2) {
-            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 side;
                 s32 unit;
@@ -1355,7 +1355,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
                 s32 value;
 
                 GET_CELL_OWNER(mover->to, &side, &unit);
-                piece = &D_8011C1C8.teams[side].units[unit];
+                piece = &g_match.teams[side].units[unit];
                 taken = (u32)mover->unk2C >> 16;
                 if (taken > piece->health) {
                     taken = piece->health;
@@ -1796,7 +1796,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if (mover->flags & 2) {
-            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 side;
                 s32 unit;
@@ -1804,7 +1804,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
                 s32 value; /* the health, then what the damage is worth */
 
                 GET_CELL_OWNER(mover->to, &side, &unit);
-                piece = &D_8011C1C8.teams[side].units[unit];
+                piece = &g_match.teams[side].units[unit];
                 value = piece->health;
                 if ((value < piece->maxHealth - 50 || piece->insaneTurns > 0) && piece->overloadTurns == 0) {
                     if (piece->insaneTurns > 0) {
@@ -2073,7 +2073,7 @@ s32 func_8006B7DC(Object *object, s32 event, void *arg)
         if ((mover->flags & 2) && mover->distance == 0 && mover->unk18 < 0) {
             MapPos home;
 
-            if (func_80079224(&home, mover->side)) {
+            if (GetBaseCell(&home, mover->side)) {
                 s32 i;
 
                 for (i = 0; i < 6; i++) {
@@ -2083,7 +2083,7 @@ s32 func_8006B7DC(Object *object, s32 event, void *arg)
                     pos.y = mover->from->y + D_800C5F64[i].y;
                     if (func_8003D2F4(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
                                                 func_800A5CB4(mover->side, &pos) == 0x40)) {
-                        mover->unk2C = func_8007E144(&pos, &mover->cost);
+                        mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                         if (mover->unk2C != 0 && func_800A5ED4(&pos, mover) < mover->unk18) {
                             func_800A7284(mover, &pos, 0, 2, -mover->unk18);
                         }
@@ -2128,7 +2128,7 @@ void func_8006BC14(void)
                 if (slot->wanted != slot->last) {
                     slot->last = slot->wanted;
                     if ((slot->wanted & 3) == side && ((slot->wanted >> 8) & 7) == 1) {
-                        if (side == D_8011C1C8.state.side) {
+                        if (side == g_match.state.side) {
                             QueueBankSfx(D_800DE9B0, 4);
                         } else {
                             QueueBankSfx(D_800DE9B0, 5);
@@ -2158,7 +2158,7 @@ void func_8006BC14(void)
             if (slot->time > 0) {
                 SelectPanel panel;
                 Picture *picture;
-                TeamUnit *unit = &D_8011C5B4[side].units[(slot->shown >> 2) & 0x3F];
+                TeamUnit *unit = &g_teams[side].units[(slot->shown >> 2) & 0x3F];
                 s32 x;
                 s32 step;
                 s32 start;
@@ -2173,7 +2173,7 @@ void func_8006BC14(void)
                 panel.unk0A = 0;
                 panel.flags = 1;
                 panel.picture = g_hudSheets[unit->character + 26].id;
-                panel.value = D_800C91F0[unit->character][unit->number];
+                panel.value = g_unitNames[unit->character][unit->number];
                 FillData((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
                 func_8006409C(&panel, slot->time, 0, i * 60);
                 turns = unit->insaneTurns;
@@ -2215,7 +2215,7 @@ void func_8006BC14(void)
                         } while (--marks);
                     }
                 }
-                if (side != D_8011C1C8.state.side) {
+                if (side != g_match.state.side) {
                     SET_FADE_LEVEL(level, slot->time, 10);
                     if (level >= 0) {
                         char text[20];
@@ -2228,7 +2228,7 @@ void func_8006BC14(void)
                             x = 304;
                             kind = 10;
                         }
-                        sprintf(text, D_800DDDC0, D_8011C5B4[side].aur);
+                        sprintf(text, D_800DDDC0, g_teams[side].aur);
                         DrawShadowedText(POSITION(x, 50), (s32)text, kind, (s32)g_fontSheets);
                         g_drawColor = 0;
                     }
@@ -2240,25 +2240,25 @@ void func_8006BC14(void)
 
 void func_8006C1E8(void)
 {
-    if (D_8011BEB4.objects[0] != NULL || D_800DE914 == 0) {
+    if (D_8011BEB4.objects[0] != NULL || g_targetCellCount == 0) {
         if (D_8011BEB0 != -1) {
             return;
         }
     } else {
         s32 i;
 
-        for (i = 0; i < D_800DE914; i++) {
-            Object *mark = func_8003DC44(D_8011C1C8.state.side + 1);
+        for (i = 0; i < g_targetCellCount; i++) {
+            Object *mark = func_8003DC44(g_match.state.side + 1);
 
             if (mark != NULL) {
                 Vec3 delta;
                 s32 pitch;
 
                 mark->flags |= 0x100;
-                func_8003A700(&D_80123E3C[i], &delta);
+                func_8003A700(&g_targetCells[i], &delta);
                 VEC_MIDDLE(&mark->position, &D_8011BEB4.from, &delta);
                 VEC_SUBTRACT(&delta, &D_8011BEB4.from);
-                pitch = -ArcSine(delta.y, D_800DE958->unk04) & 0xFFF;
+                pitch = -ArcSine(delta.y, g_map->unk04) & 0xFFF;
                 func_8009ED08(&mark->rotation, pitch, VectorAngle(delta.z, delta.x));
                 D_8011BEB4.objects[i] = mark;
             }
@@ -2272,17 +2272,17 @@ s32 func_8006C3CC(MapPos *from)
     s32 i;
 
     func_8003A700(from, &D_8011BEB4.from);
-    D_800DE914 = 0;
+    g_targetCellCount = 0;
     for (i = 0; i < 6; i++) {
         MapPos to;
 
         to.x = from->x + D_800C5F64[i].x;
         to.y = from->y + D_800C5F64[i].y;
         if (func_8003D2F4(&to) && func_8003BD90(from, (CellRef *)&to) &&
-            func_8003CBEC(1 - D_8011C1C8.state.side, &to) != NO_UNIT &&
-            func_8003A648(D_8011C1C8.state.side, D_8011BF0C[0]->character, (CellRef *)&to) == 0) {
-            D_80123E3C[D_800DE914++] = to;
+            func_8003CBEC(1 - g_match.state.side, &to) != NO_UNIT &&
+            func_8003A648(g_match.state.side, D_8011BF0C[0]->character, (CellRef *)&to) == 0) {
+            g_targetCells[g_targetCellCount++] = to;
         }
     }
-    return D_800DE914;
+    return g_targetCellCount;
 }

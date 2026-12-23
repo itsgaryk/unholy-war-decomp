@@ -500,7 +500,7 @@ s32 GetPieceMoveCost(CellRef *from, CellRef *to, Mover *mover)
     steps = func_8003D9F4(mover->from, to);
     if (steps <= mover->leader->distance) {
         cost = 1;
-        if (func_8007B93C(to, mover->info, -1) >= 0) {
+        if (GetCellRefusal(to, mover->info, -1) >= 0) {
             if (steps != mover->leader->distance) {
                 goto done;
             }
@@ -565,7 +565,7 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if ((mover->flags & 2) && mover->distance == 0 && mover->leader == mover) {
-            PowerCost *power = func_8007DE2C(mover->side, mover->unit);
+            PowerCost *power = BeginPowerUse(mover->side, mover->unit);
             Mover other;
             s32 i;
             MapPos pos;
@@ -590,8 +590,8 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
                         continue;
                     }
                 }
-                other.unit = &D_8011C5B4[other.side].units[other.index];
-                other.info = &D_800DE980[other.unit->character];
+                other.unit = &g_teams[other.side].units[other.index];
+                other.info = &g_pieceInfo[other.unit->character];
                 func_8003F778(other.from, (u32 (*)())GetPieceMoveCost, (s32)&other);
                 mover->from = &pos;
                 func_800AA370(&other);

@@ -32,12 +32,12 @@ extern SVECTOR
     g_lowerViewNormals[5]; /* the same as Camera.normals for a view that is 52 lines lower */
 
 s32 func_8003D9F4(MapPos *from, MapPos *to);
-s32 func_8007B93C(CellRef *to, PieceInfo *info, s32 a);
+s32 GetCellRefusal(CellRef *to, PieceInfo *info, s32 a);
 s32 func_80078604(CellRef *cell, s32 side);
 s32 func_800A8698(CellRef *from, CellRef *to, Mover *mover);
 s32 GetComputerButtons(Object *object, WarriorData *data);
 s32 HandleComputerEvent(Object *object, s32 event, void *arg);
-PowerCost *func_8007DE2C(s32 side, TeamUnit *unit);
+PowerCost *BeginPowerUse(s32 side, TeamUnit *unit);
 s32 func_8003CBEC(s32 side, MapPos *pos);
 void func_8003F778(MapPos *from, u32 (*cost)(), s32 arg);
 void func_800AA370(Mover *mover);
