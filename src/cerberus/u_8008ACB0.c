@@ -110,7 +110,7 @@ void func_8008B5E4(u8 *choice, s32 count)
         }
     }
     if (dx != 0 || dy != 0) {
-        func_8005CBDC(D_800DE8E4, 0, 0);
+        func_8005CBDC(D_800DE8E4, 0);
         next = (column + dx) * 2 + (row + dy);
         if (next < 0 || next >= count) {
             return;
