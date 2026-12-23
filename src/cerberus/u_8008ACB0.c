@@ -72,7 +72,7 @@ void func_8008AE30(void)
     D_800DE63C = 0;
 }
 
-/* No bank of sounds and no sequence is open. */
+/* No bank of sounds and no sequence is open. -1 is in a local to match. */
 #define FORGET_MUSIC()                                                        \
     do {                                                                      \
         s8 none = -1;                                                         \
@@ -223,7 +223,8 @@ s8 func_8008AE44(void)
     return 1;
 }
 
-/* Picks a random level other than `previous`. With 14 or 16 levels every pick will do. */
+/* Picks a random level other than `previous`. With 14 or 16 levels every pick will do. To match,
+ * the two counts are a switch, the answer goes through `result`, and 15 is pick++. */
 __inline__ u32 func_8008B52C(u32 previous)
 {
     u32 count = D_800DE8B8 - 2;

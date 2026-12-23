@@ -26,9 +26,6 @@ static s16 D_800DE7AC; /* the cost of all that the winner had */
 static s16 D_800DE7B0; /* the part of it that is left, in percent */
 static PingPong D_800DE7B4;
 
-/* The buttons that a player has pressed since the last frame. */
-#define NEWLY_HELD(player) (D_800DDD00[player] & ~D_800DDD08[player])
-
 void func_8006082C(s32 index)
 {
     D_800DE7A0 = index;
@@ -393,6 +390,8 @@ s8 func_800616A0(s8 open)
     if (D_800DE790.speed == 0) {
         func_8005E9FC(&D_800DE790, 7, 0x30003, 0xFF007F);
     }
+    /* Below, x is first how far the slide has got and then a position, and y is a shade before it
+     * is a height: needed to match. */
     if (shown != NULL &&
         (!(g_flags & 0x40000) || !(g_flags & (4 << (shown - D_800E06FC)))) &&
         shown->unk02 >= 18) {
@@ -432,18 +431,18 @@ s8 func_800616A0(s8 open)
         func_80061140(i);
     }
     if (!(g_flags & 0xC00)) {
-    for (i = 0; i < 2; i++) {
-        Object *object = func_800572CC(i);
+        for (i = 0; i < 2; i++) {
+            Object *object = func_800572CC(i);
 
-        if (object != NULL) {
-            s32 state = ((WarriorData *)object->data)->unk3F8;
+            if (object != NULL) {
+                s32 state = ((WarriorData *)object->data)->unk3F8;
 
-            if (state != 0 && state != 3 && state != 8) {
-                return 0;
+                if (state != 0 && state != 3 && state != 8) {
+                    return 0;
+                }
             }
         }
-    }
-    return 1;
+        return 1;
     }
     return 0;
 }
@@ -771,6 +770,7 @@ s8 func_80062C0C(void)
             s32 i;
 
             object = func_800572CC(side);
+            /* BUG: data is not set without an object, but is read below. */
             if (object != NULL) {
                 data = object->data;
             }

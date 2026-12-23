@@ -37,6 +37,8 @@ typedef struct {
 
 /* The buttons that a player has just pressed. */
 #define PRESSED(player) (D_800DDD10[player] & ~D_800DDD18[player])
+/* The same, from the buttons as read for the fight. */
+#define NEWLY_HELD(player) (D_800DDD00[player] & ~D_800DDD08[player])
 
 /* Opaque, for D_800DE994. */
 #define GREY(level) (((level) & 0xFF) << 16 | ((level) & 0xFF) << 8 | (level) | 0x80000000)

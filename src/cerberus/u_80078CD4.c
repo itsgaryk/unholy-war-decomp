@@ -5,6 +5,8 @@
 s32 D_800DE8D4;
 s32 D_800DE978;
 
+/* Marks the ground faces of the listed cells with flag 4, and those of every other cell of the map
+ * with flag 2. */
 void func_80078CD4(void)
 {
     GroundFace *faces[2];
@@ -14,6 +16,7 @@ void func_80078CD4(void)
     s32 x;
     s32 y;
 
+    /* count and x are used again as loop counters over the two faces of a cell: needed to match. */
     count = D_800DE9C4;
     if (count != 0) {
         D_800DE8D4 = D_800DE978 = 0x808080;
@@ -41,6 +44,7 @@ void func_80078CD4(void)
     }
 }
 
+/* Removes both marks. */
 void func_80078F34(void)
 {
     CellRef ref;
@@ -65,6 +69,7 @@ void func_80078F34(void)
     }
 }
 
+/* Pulses the grey of one mark and fades that of the other. */
 void func_800790B0(void)
 {
     s32 pulse;
