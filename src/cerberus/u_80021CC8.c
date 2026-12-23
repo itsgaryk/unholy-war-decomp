@@ -123,7 +123,7 @@ void func_80021CC8(void)
                   eye.vz * camera->planes[j].z);
         }
     }
-    func_8002130C(D_800DE988, 0, 0);
+    func_8002130C((ObjectNode *)D_800DE988, NULL, 0);
     STACK_TO_SCRATCHPAD();
     func_8001DBAC();
     STACK_FROM_SCRATCHPAD();

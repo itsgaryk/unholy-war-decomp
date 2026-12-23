@@ -1274,4 +1274,250 @@ void func_800211B0(ObjectNode *node, ObjectNode *parent)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8002130C);
+/* Makes the model of a node ready to be drawn, from its start if bit 8 of unk52 is set. Returns 0
+ * if there is nothing to draw. */
+static __inline__ s8 StartModel(ObjectNode *node)
+{
+    if (!func_800350F0(node->unk58)) {
+        if (!(*(u16 *)&node->unk52 & 8)) {
+            node->flags |= NODE_VISIBLE;
+            return 0;
+        }
+        func_800350C4(node->unk58, 0);
+        func_800350F0(node->unk58);
+    }
+    *(u16 *)&node->unk52 &= ~8;
+    return 1;
+}
+
+/* Updates and draws what hangs on a part or an object, with all parts below it. Object is the one
+ * that the part belongs to. */
+void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
+{
+    ObjectNode *node;
+    ObjectNode **link;
+    Object *owner;
+    s32 state; /* the flags for this node: NODE_, and 8 to start again */
+    s32 kind;
+    s32 bits; /* of the flags of the node: first the lowest one from before, then the new ones */
+    s32 count;
+    s32 i;
+    Camera *camera;
+    ObjectTrack *trail;
+
+    flags &= ~0x32;
+    link = &parent->child;
+    for (node = *link; node != NULL; node = *link) {
+        kind = node->kind;
+        if (kind == 0) {
+            if (!(s8)func_8001E40C(parent, (Object *)node)) {
+                *link = node->next;
+            } else {
+                link = &node->next;
+            }
+            continue;
+        }
+        link = &node->next;
+        owner = object;
+        if (kind == 1) {
+            owner = (Object *)node;
+        }
+        state = flags;
+        if ((state & 0x81) == 1) {
+            node->flags |= NODE_VISIBLE;
+            goto show;
+        }
+        if (!(state & 0x80) && kind == 1) {
+            state &= ~8;
+            bits = node->flags & 1;
+            if (!(node->flags & 0x81)) {
+                node->flags &= ~4;
+            }
+            D_801246D8[owner->unk91](owner);
+            if (owner->flags & 0x400) {
+                state |= 0x80;
+            } else if ((node->flags & 1) != bits) {
+                if (bits) {
+                    state |= 8;
+                } else {
+                    state |= 1;
+                }
+            } else {
+                if (bits) {
+                    goto done;
+                }
+                if ((owner->flags & 0x3000) == 0x3000) {
+                    state |= 0x40;
+                }
+            }
+        }
+        if (state & 0x88) {
+            func_800211B0(node, (ObjectNode *)object);
+            func_800303A8(owner, parent, node);
+            if (kind == 1) {
+                if (!(state & 0x80) && (owner->flags & 0x8000)) {
+                    node->flags &= ~NODE_VISIBLE;
+                    owner->flags &= ~0x800;
+                }
+                state &= 0x84;
+                if (node->flags & 1) {
+                    state |= 1;
+                } else {
+                    state |= 8;
+                    owner->flags |= 8;
+                }
+                VEC_ADD(&owner->lastPosition, (Vec3 *)&owner->unkA4, &owner->position);
+            }
+        }
+        if (!(node->flags & 1)) {
+            bits = parent->flags & 0x80;
+            if (!bits && node->anim.indices[2] >= 0) {
+                KeyTrack *track = &((Anim *)owner->unk7C)->tracks[2][node->anim.indices[2]];
+
+                track->flags &= ~8;
+                bits = ((u8)func_8002E680(track->time, track) != 0) << 7;
+            }
+            if (bits || (parent->flags & 4)) {
+                bits |= 4;
+            }
+            if (state & 4) {
+                node->flags |= bits;
+            } else {
+                s32 old = node->flags;
+
+                state |= old & 0x66;
+                if ((old & 0x90) == 0x10) {
+                    state |= 0x10;
+                }
+                if ((old & 0x84) != (bits & 0x84)) {
+                    state |= 0x40;
+                    node->flags = old & ~0x84;
+                    if (bits) {
+                        node->flags |= bits;
+                        if (state & 0x80) {
+                            state &= ~0x10;
+                        }
+                    } else if ((state & 4) && node != (ObjectNode *)owner) {
+                        func_800303A8(owner, parent, node);
+                    }
+                }
+                state &= ~4;
+            }
+        }
+        if (state) {
+        show:
+            g_viewPosition = node->position;
+            if (kind == 1) {
+                node->flags &= ~NODE_RELIGHT;
+                if (state & 0x10) {
+                    if (owner->flags & 0x100) {
+                        state &= ~0x10;
+                    }
+                    if ((s8)func_8001D090(&owner->lastPosition, owner->unk7A) &&
+                        (s8)func_800394C8(&owner->lastPosition, owner->unk7A, -1, -1, NULL)) {
+                        owner->flags &= ~1;
+                        if (state & 0x10) {
+                            STACK_TO_SCRATCHPAD();
+                            func_800350F0(owner->unk60);
+                            func_8001D494(owner, node, (MeshPart *)&owner->spheres, state);
+                            STACK_FROM_SCRATCHPAD();
+                        }
+                    } else {
+                        state &= ~0x10;
+                    unseen:
+                        if (!(state & 0x40) || (owner->flags & 0x205) != 1) {
+                            owner->flags |= 1;
+                            state &= ~2;
+                        } else {
+                            state &= ~0x40;
+                        }
+                        owner->nodeFlags |= NODE_RELIGHT;
+                    }
+                    if (owner->flags & 1) {
+                        owner->nodeFlags |= 4;
+                    }
+                } else {
+                    if (object != NULL && (object->flags & 1)) {
+                        goto unseen;
+                    }
+                    owner->flags &= ~1;
+                }
+            } else if (kind == 5) {
+                if (state & 0x10) {
+                    STACK_TO_SCRATCHPAD();
+                    func_8001D494(owner, node, (MeshPart *)&node->unk54, state);
+                    STACK_FROM_SCRATCHPAD();
+                }
+            } else if (kind == 7) {
+                ObjectNode *sprite = node;
+
+                if (owner != NULL && (owner->flags & 0x1000)) {
+                    *(u16 *)&node->unk52 |= 8;
+                }
+                if (state & 0x10) {
+                    if (owner == NULL) {
+                        s16 size;
+
+                        func_80030B44(sprite);
+                        size = sprite->unk5C + sprite->unk5E;
+                        if (!(s8)func_8001D090(&g_viewPosition, size) ||
+                            !(s8)func_800394C8(&sprite->position, size, -1, -1, NULL)) {
+                            state &= ~0x10;
+                        }
+                    } else if (owner->flags & 1) {
+                        state &= ~0x10;
+                    }
+                    if (state & 0x10) {
+                        STACK_TO_SCRATCHPAD();
+                        if (StartModel(sprite)) {
+                            for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+                                if (camera->flags & 2) {
+                                    D_800DDD58 = camera;
+                                    func_80093278(sprite);
+                                }
+                            }
+                        }
+                        STACK_FROM_SCRATCHPAD();
+                        if (sprite->flags & 1) {
+                            state = 1;
+                        }
+                    }
+                }
+                if (*(u16 *)&sprite->unk52 & 8) {
+                    StartModel(sprite);
+                }
+            } else if (kind == 3) {
+                node->unk52 |= 0x40;
+            } else if (kind == 4) {
+                if (state & 0xC9) {
+                    node->unk52 |= 1;
+                }
+            }
+            func_800303A8(owner, parent, node);
+            node->unk40.x = node->position.x - g_viewPosition.x;
+            node->unk40.y = node->position.y - g_viewPosition.y;
+            node->unk40.z = node->position.z - g_viewPosition.z;
+            if (state && node->child != NULL) {
+                func_8002130C(node, owner, state);
+            }
+        }
+    done:
+        if (owner != object) {
+            if ((owner->flags & 8) && (count = owner->trackCount) != 0) {
+                trail = owner->tracks;
+                do {
+                    if (trail->unk0A != 0 && trail->unk09 == 0 &&
+                        (s8)func_8001D2BC((Trail *)trail, NULL, NULL, 0)) {
+                        for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+                            D_800DDD58 = camera;
+                            func_800942EC((Trail *)trail, NULL, NULL);
+                        }
+                    }
+                    trail->unk09 = 0;
+                    trail++;
+                } while (--count != 0);
+            }
+            VEC_ADD(&owner->lastPosition, (Vec3 *)&owner->unkA4, &owner->position);
+        }
+    }
+}
