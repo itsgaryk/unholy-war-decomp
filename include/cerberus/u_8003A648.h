@@ -50,7 +50,7 @@ extern s32 D_800DE758;
 s32 func_80057E64(s32 side, s32 second);
 void func_80077E70(TeamUnit *unit, s32 side, s32 index);
 void func_800781D4(Object *object, s32 side, s32 index);
-void func_800AAC54(s32 mode, s32 *flags);
+void UpdateComputer(s32 mode, s32 *flags);
 
 void func_8003ACA0(TeamUnit *unit, s32 side);
 void func_8003B33C(Team *team);

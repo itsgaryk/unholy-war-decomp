@@ -927,7 +927,7 @@ void func_800A43B8(void)
 
 void func_800A53C8(s32 index, s32 value)
 {
-    D_800DE8AC[index] = value;
+    g_computerButtons[index] = value;
 }
 
 /* Turns the strengths of two pieces into the health (0x1000 is 1) that each loses. The stronger one
@@ -1242,7 +1242,7 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
     unit = NULL;
     ours = &D_8011DCF4[mover->side][-1];
     theirs = &D_8011DCF4[1 - mover->side][-1];
-    total = mover->unit->unk0E << 5;
+    total = mover->unit->bias << 5;
     while (1) {
         u8 steps;
 
@@ -1502,7 +1502,7 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
     same = NULL;
     worstIncome = NULL;
     worst = NULL;
-    for (i = 0, plan = D_80118494[mover->leader->index]; i < PLANS; i++, plan++) {
+    for (i = 0, plan = g_unitPlans[mover->leader->index]; i < PLANS; i++, plan++) {
         if (plan->score == NO_SCORE) {
             worst = plan;
             break;

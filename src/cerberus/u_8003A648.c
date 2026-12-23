@@ -287,7 +287,7 @@ void func_8003B394(void)
     TeamUnit *winner;
 
     CloseMessage();
-    func_800AAC14();
+    ResetComputer();
     D_800DE758 = 0;
     D_800DE754 = 0;
     if (g_flags & 0x200000) {
@@ -1517,7 +1517,7 @@ void func_8003F524(s32 side, s8 done)
 __inline__ s32 func_8003F6CC(void)
 {
     if (g_flags & (4 << g_match.state.side)) {
-        func_800AAC54(D_800DE754, &D_800DE758);
+        UpdateComputer(D_800DE754, &D_800DE758);
     }
     if ((D_800DE758 & 3) == 1) {
         D_800DE758 &= ~1;

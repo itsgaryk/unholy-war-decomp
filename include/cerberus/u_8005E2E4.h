@@ -34,13 +34,13 @@ extern SVECTOR
 s32 func_8003D9F4(MapPos *from, MapPos *to);
 s32 GetCellRefusal(CellRef *to, PieceInfo *info, s32 a);
 s32 func_80078604(CellRef *cell, s32 side);
-s32 func_800A8698(CellRef *from, CellRef *to, Mover *mover);
+s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover);
 s32 GetComputerButtons(Object *object, WarriorData *data);
 s32 HandleComputerEvent(Object *object, s32 event, void *arg);
 PowerCost *BeginPowerUse(s32 side, TeamUnit *unit);
 s32 func_8003CBEC(s32 side, MapPos *pos);
 void func_8003F778(MapPos *from, u32 (*cost)(), s32 arg);
-void func_800AA370(Mover *mover);
+void FindPlans(Mover *mover);
 s32 GetPieceMoveCost(CellRef *from, CellRef *to, Mover *mover);
 
 /* The pause menu. */

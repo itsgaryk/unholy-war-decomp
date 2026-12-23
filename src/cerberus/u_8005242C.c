@@ -677,7 +677,7 @@ s32 func_800539F8(Object *object, s32 event, s32 arg)
                    ~(D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2] | D_800DE6BC[3]);
         }
         if (g_flags & 2) {
-            func_800ABEAC(object, data->side->side);
+            SteerComputerWalk(object, data->side->side);
             return g_playerButtons[data->side->side];
         }
         if (!(g_playerButtons[data->side->side] & D_800DE6BC[3])) {
@@ -805,7 +805,7 @@ void func_800541D4(Object *object)
     D_80123E3B = 0;
     g_flags |= 0x80;
     if (enemy != NULL && enemy->unk3F8 == 0) {
-        func_800ABDCC(enemy->side->side, enemy->health);
+        SetBattleHealth(enemy->side->side, enemy->health);
         enemy->unk3F8 = 4;
     }
     if (data->unk3F8 != 3) {
@@ -1498,7 +1498,7 @@ void func_80056108(Object *object, WarriorData *data)
     }
     if (data->health <= 0) {
         if (data->unk3F8 != 1) {
-            func_800ABDCC(data->side->side, 0);
+            SetBattleHealth(data->side->side, 0);
             data->health = -0x1400;
             object->unk93 = 1;
             object->nodeFlags &= ~5;

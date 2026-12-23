@@ -41,7 +41,7 @@
 extern RotMatrix g_rotationX; /* a turn around the x axis, */
 extern RotMatrix g_rotationY; /* the y axis, */
 extern RotMatrix g_rotationZ; /* and the z axis */
-extern s32 D_800DE8AC[];
+extern s32 g_computerButtons[];
 extern u16 D_800CA10C[][16]; /* how likely a character beats another, 0x1000 for sure */
 extern s16 D_800CA30C[][16]; /* what the terrain adds to that for each character */
 

@@ -225,7 +225,7 @@ s32 AddUnit(MapPos *pos, s32 side, s32 character)
     unit->heading = side << 11;
     unit->overloadTurns = 0;
     unit->insaneTurns = 0;
-    unit->unk0E = func_800A8E20();
+    unit->bias = RandomUnitBias();
     if (pos == NULL) {
         unit->object = NULL;
     } else {

@@ -189,7 +189,7 @@ void InitSound(void)
     SpuReverbAttr reverb;
 
     _96_remove();
-    func_800AC134();
+    InitSpu();
     reverb.mode = 0x100;
     reverb.depth.left = 0;
     reverb.depth.right = 0;

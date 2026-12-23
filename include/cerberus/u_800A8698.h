@@ -19,8 +19,8 @@ typedef struct {
 #define PLANS 3 /* kept for each piece, best first */
 #define NO_SCORE ((s32)0x80001000)
 
-extern jmp_buf D_80118464; /* where a search that takes too long goes back to */
-extern Plan D_80118494[TEAM_SLOTS][PLANS];
+extern jmp_buf g_searchAbort; /* where a search that takes too long goes back to */
+extern Plan g_unitPlans[TEAM_SLOTS][PLANS];
 /* The entries of the menu of pieces? */
 typedef struct {
     s32 unit;
@@ -28,25 +28,25 @@ typedef struct {
 } PieceEntry;
 
 extern PieceEntry D_8011DCF4[2][12];
-extern u8 D_801183E0[TEAM_SLOTS];    /* the units to find a plan for */
-extern Plan *D_801183FC[TEAM_SLOTS]; /* the plan that is tried for each of them, or NULL */
-extern s32 D_800DE8AC[2]; /* the buttons that the computer player presses for each side */
+extern u8 g_planOrder[TEAM_SLOTS];    /* the units to find a plan for */
+extern Plan *g_chosenPlans[TEAM_SLOTS]; /* the plan that is tried for each of them, or NULL */
+extern s32 g_computerButtons[2]; /* the buttons that the computer player presses for each side */
 
-s32 func_800A8698(CellRef *from, CellRef *to, Mover *mover);
-s32 func_800A8B70(MapPos *from, MapPos *to, u32 piece);
-s32 func_800A8E20(void);
-void func_800A8E6C(void);
-void func_800A8FDC(s32 index, Plan *plan, s32 flags);
-void func_800A9C98(void);
-void func_800AA13C(Mover *mover, MapPos *to, s32 flags);
-void func_800AA370(Mover *mover);
-void func_800AA8FC(void);
-void func_800AAC14(void);
-void func_800AAC54(s32 player, s32 *flags);
-void func_800ABDCC(s32 side, s32 health);
+s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover);
+s32 MeasureUnitStep(MapPos *from, MapPos *to, u32 piece);
+s32 RandomUnitBias(void);
+void AddPlannedUnits(void);
+void SearchPlans(s32 index, Plan *plan, s32 flags);
+void StartBestPlan(void);
+void ConsiderCell(Mover *mover, MapPos *to, s32 flags);
+void FindPlans(Mover *mover);
+void PlanTurn(void);
+void ResetComputer(void);
+void UpdateComputer(s32 player, s32 *flags);
+void SetBattleHealth(s32 side, s32 health);
 s32 func_800ABE70(s32 side, s32 entry, s32 enemy, s32 terrain);
-void func_800ABEAC(Object *object, s32 side);
-s32 func_800AC118(s32 side);
+void SteerComputerWalk(Object *object, s32 side);
+s32 TakeComputerButtons(s32 side);
 
 /* Functions of other areas that no header declares yet. */
 void ClearGroundCellMarks(void);
