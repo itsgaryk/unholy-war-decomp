@@ -541,7 +541,7 @@ void func_8009B4E0(LoadedBank *bank, s32 base, s32 kind)
             } else if (image->flags & 0x400) {
                 image->flags |= 4;
             }
-            image->unk10 = image->unk14;
+            image->scroll = image->unk14;
             image++;
         } while (--i != 0);
         image = bank->images;
@@ -602,8 +602,8 @@ void func_8009B4E0(LoadedBank *bank, s32 base, s32 kind)
             if (part->image != NULL) {
                 part->image = (BankImage *)(base + (s32)part->image);
             }
-            if (part->unk08 != NULL) {
-                part->unk08 = (BankFrames *)(base + (s32)part->unk08);
+            if (part->data != NULL) {
+                part->data = base + (s32)part->data;
             }
             if (part->kind == 0) {
                 part->frames = (BankFrame *)(base + (s32)part->frames);
@@ -615,7 +615,7 @@ void func_8009B4E0(LoadedBank *bank, s32 base, s32 kind)
                         clut = part->image->clut;
                     }
                     frame = part->frames;
-                    n = part->unk08->last + 1;
+                    n = ((BankFrames *)part->data)->last + 1;
                     do {
                         /* Changes nothing, but the original loads and stores it. */
                         frame->page = frame->page;
