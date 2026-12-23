@@ -1,6 +1,9 @@
 #include "common.h"
+#include "fixed.h"
+#include "sdk.h"
 #include "u_8002F7F4.h"
 #include "u_8009D838.h"
+#include "u_8005BAE0.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_8002F7F4);
 
@@ -12,10 +15,6 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_8003083C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80030B44);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80030C04);
-#else
-/* What is left: 59 words: flat and rise sit in each other's registers, which shifts the middle. */
 void func_80030C04(Orbit *orbit, s32 distance, s32 flat, s32 rise)
 {
     s32 side;
@@ -34,9 +33,27 @@ void func_80030C04(Orbit *orbit, s32 distance, s32 flat, s32 rise)
     side = FixedMul(side, flat, 12);
     orbit->eye.z = orbit->target.z - side;
 }
-#endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80030D60);
+s32 func_80030D60(Orbit *orbit)
+{
+    Vec3 delta;
+    s32 length;
+    s32 angle;
+
+    delta.x = orbit->target.x - orbit->eye.x;
+    delta.y = orbit->target.y - orbit->eye.y;
+    delta.z = orbit->target.z - orbit->eye.z;
+    length = VEC_LENGTH(&delta);
+    angle = func_8005BD64(delta.z, delta.x);
+    if ((s16)angle != 0x1000) {
+        orbit->yaw = angle;
+    }
+    angle = func_8005BE40(delta.y, length);
+    if ((s16)angle != 0x1000) {
+        orbit->pitch = -angle & 0xFFF;
+    }
+    return length;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80030EF0);
 

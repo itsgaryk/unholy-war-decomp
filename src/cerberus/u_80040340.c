@@ -2,6 +2,7 @@
 #include "u_80040340.h"
 #include "u_800451F4.h"
 #include "u_800539F8.h"
+#include "u_8005CCB0.h"
 
 void func_80040340(void)
 {
@@ -70,7 +71,16 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800430F4);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004330C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_800433AC);
+void func_800433AC(void)
+{
+    s32 i;
+
+    for (i = 0; i < 4; i++) {
+        if (D_800DE904->unk64[i].kind != 0) {
+            D_800DE904->unk64[i].object = func_800430F4(-1, --D_800DE904->unk64[i].kind);
+        }
+    }
+}
 
 u8 func_80043434(Object *projectile)
 {

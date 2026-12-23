@@ -100,10 +100,6 @@ void func_8007ECE4(void)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007EDC8);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007F0B4);
-#else
-/* What is left: 3 words: the original loads D_800DE9A4 between the lui and ori of 0x26800. */
 void func_8007F0B4(s32 menu)
 {
     s32 index;
@@ -133,7 +129,6 @@ void func_8007F0B4(s32 menu)
     func_800401E4(0, file);
     func_80040028(D_8011CDD8[menu], index, 0);
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007F1E0);
 
@@ -239,18 +234,12 @@ void func_8007F7B0(void)
 }
 #endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007F868);
-#else
-/* What is left: the original loads D_800DE7E8 before moving $sp and splits the lui/ori of the flag
- * mask around other instructions. No C spelling tried does that. */
 void func_8007F868(void)
 {
     D_800DE9A0 = 0;
     D_800DE7E8->flags &= ~0x400000;
     func_8002F238(D_800DE7E8, 0, 0);
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007F8A8);
 

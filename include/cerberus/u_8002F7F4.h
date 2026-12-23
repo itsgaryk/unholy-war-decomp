@@ -18,5 +18,6 @@ typedef struct {
 } Orbit;
 
 void func_80030C04(Orbit *orbit, s32 distance, s32 flat, s32 rise);
+s32 func_80030D60(Orbit *orbit);
 
 #endif

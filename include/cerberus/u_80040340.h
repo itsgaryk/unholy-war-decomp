@@ -41,4 +41,6 @@ s32 func_800437FC(Object *projectile);
 s32 func_80043834(Object *projectile);
 
 s32 func_80043548(Weapon *weapon);
+Object *func_800430F4(s32 side, s32 kind);
+
 #endif
