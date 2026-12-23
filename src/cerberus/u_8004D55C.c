@@ -1438,34 +1438,28 @@ void func_800521F4(Object *object)
     object->unk4C = NULL;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800521FC);
-#else
-/* What is left: the flag updates are done in steps that a plain s32 folds together; Object.flags is probably made of bit-fields there (include/object.h). */
-void func_800521FC(Object *object, s32 frames, s32 fadeIn)
+__inline__ void func_800521FC(Object *object, s32 frames, s32 fadeIn)
 {
-    u8 alpha;
+    s32 light;
 
     if (!fadeIn) {
         if (!(object->flags & 0x100000)) {
-            object->flags = (object->flags & 0xFFF1FFFF) | 0x40000 | 0x100000;
+            object->flags &= ~0xE0000;
+            object->flags |= 0x40000;
+            object->flags |= 0x100000;
             object->red = 0x7F;
         }
-        alpha = object->red - object->red / (frames + 1);
+        light = object->red - object->red / (frames + 1);
     } else {
-        alpha = object->red + (0x7F - object->red) / (frames + 1);
+        light = object->red + (0x7F - object->red) / (frames + 1);
         if (frames == 0) {
-            object->flags = object->flags & 0xFFF1FFFF & 0xFFEFFFFF;
+            object->flags &= ~0xE0000;
+            object->flags &= ~0x100000;
         }
     }
-    object->red = object->green = object->blue = alpha;
+    object->red = object->green = object->blue = light;
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800522EC);
-#else
-/* What is left: the flag updates are done in steps that a plain s32 folds together; Object.flags is probably made of bit-fields there (include/object.h). */
 s32 func_800522EC(Object *object, u16 time)
 {
     if (object->flags & 0x01000000) {
@@ -1489,4 +1483,3 @@ s32 func_800522EC(Object *object, u16 time)
     }
     return 0;
 }
-#endif

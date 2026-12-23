@@ -1011,10 +1011,6 @@ s32 func_8003D9F4(MapPos *from, MapPos *to)
     return total;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DA60);
-#else
-/* What is left: 2 words: one register in the address of the unit. */
 void func_8003DA60(void)
 {
     s32 side;
@@ -1046,7 +1042,6 @@ void func_8003DA60(void)
         }
     }
 }
-#endif
 
 s8 func_8003DBEC(s32 side)
 {

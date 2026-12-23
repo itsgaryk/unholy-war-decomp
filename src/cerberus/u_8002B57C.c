@@ -137,49 +137,45 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
     return result;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002BB58);
-#else
-/* What is left: a nop behind the range check of the switch. */
 s16 func_8002BB58(Vec3 *direction, s32 *buttons)
 {
     s32 x = direction->x;
     s16 sector;
 
-    if (x == 0 && direction->z == 0) {
-        return 0x1000;
+    if (x != 0 || direction->z != 0) {
+        sector =
+            (((s16)func_8005BD64(direction->z, x) - D_80124764[0].view.heading + 0x100) & 0xFFF) >>
+            9;
+        switch (sector) {
+        case 0:
+            *buttons |= 0x1000;
+            break;
+        case 1:
+            *buttons |= 0x9000;
+            break;
+        case 2:
+            *buttons |= 0x8000;
+            break;
+        case 3:
+            *buttons |= 0xC000;
+            break;
+        case 4:
+            *buttons |= 0x4000;
+            break;
+        case 5:
+            *buttons |= 0x6000;
+            break;
+        case 6:
+            *buttons |= 0x2000;
+            break;
+        case 7:
+            *buttons |= 0x3000;
+            break;
+        }
+        return (D_80124764[0].view.heading + (sector << 9)) & 0xFFF;
     }
-    sector = (((s16)func_8005BD64(direction->z, x) - D_80124764[0].view.heading + 0x100)
-              & 0xFFF) >> 9;
-    switch (sector) {
-    case 0:
-        *buttons |= 0x1000;
-        break;
-    case 1:
-        *buttons |= 0x9000;
-        break;
-    case 2:
-        *buttons |= 0x8000;
-        break;
-    case 3:
-        *buttons |= 0xC000;
-        break;
-    case 4:
-        *buttons |= 0x4000;
-        break;
-    case 5:
-        *buttons |= 0x6000;
-        break;
-    case 6:
-        *buttons |= 0x2000;
-        break;
-    case 7:
-        *buttons |= 0x3000;
-        break;
-    }
-    return ((sector << 9) + D_80124764[0].view.heading) & 0xFFF;
+    return 0x1000;
 }
-#endif
 
 /* The sine of the angle between two directions on the ground, times their lengths. */
 static __inline__ s32 CrossGround(Vec3 *a, Vec3 *b)
@@ -372,25 +368,20 @@ LinkedNode *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range
     return best;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002C4BC);
-#else
-/* What is left: the original jumps from a failed search straight to clearing the target. */
 Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase)
 {
     Object *target = NULL;
 
-    if (g_time < chase->until && chase->target != NULL) {
+    if (chase->until > g_time && chase->target != NULL) {
         if (chase->target->unk50 != 0 || !(chase->target->flags & 0x10) || data->unk400 != 0) {
             target = chase->target;
         }
     } else if (data->unk400 != 0) {
-        target = func_8002C1C4(object, data->unk400, chase, 0x32000);
-        chase->target = target;
-        if (target == NULL) {
-            return target;
+        chase->target = func_8002C1C4(object, data->unk400, chase, 0x32000);
+        target = chase->target;
+        if (target != NULL) {
+            chase->until = g_time + 15;
         }
-        chase->until = g_time + 15;
     }
     if (target != NULL) {
         Vec3 delta;
@@ -404,7 +395,6 @@ Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase)
     }
     return target;
 }
-#endif
 
 /* Picks whom the computer goes after: its opponent, something else of interest if that is close and
  * roughly in the same direction, or a place to retreat to. A choice is kept for 15 frames. */
@@ -1213,24 +1203,20 @@ s32 func_8002F134(Object *object)
     return index & 0xFF;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002F164);
-#else
-/* What is left: the original puts the bit 0 set case after the end of the function, so GetAnimPlace is not quite this. */
 s32 func_8002F164(Object *object)
 {
-    AnimPlace place;
+    s32 frame;
+    Anim *anim;
 
-    GetAnimPlace(object, &place);
-    if (place.anim != NULL && place.anim->frameCount >= 2) {
-        if (place.frame <= 0) {
+    GET_ANIM_PLACE(object, &frame, &anim);
+    if (anim != NULL && anim->frameCount >= 2) {
+        if (frame <= 0) {
             return 0;
         }
-        return (place.frame << 5) / (place.anim->frameCount - 1);
+        return (frame << 5) / (anim->frameCount - 1);
     }
     return 0x1000;
 }
-#endif
 
 /* Changes some bits of one entry of unkA4, or of unkA4 itself if it holds the only one. */
 #define SET_CHANNEL(object, index, mask, bits)                                \

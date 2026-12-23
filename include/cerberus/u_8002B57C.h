@@ -111,22 +111,24 @@ extern u32 D_800C59A0[]; /* 0x100000 divided by the index, up to 0x100 */
 
 s32 func_8002D3B8(s32 time, u32 when, u32 from, u32 to, u32 *keys);
 
+/* What a part of an object is playing: frame << 12 | animation << 4. */
 typedef struct {
-    s32 frame;
-    Anim *anim;
-} AnimPlace;
+    s32 place;
+} AnimChannel;
 
-/* unkA4 holds frame << 12 | animation << 4, or with bit 0 clear points to it. */
-static __inline__ void GetAnimPlace(Object *object, AnimPlace *place)
-{
-    if (!(object->unkA4.value & 1)) {
-        place->frame = object->unkA4.array[0] >> 12;
-        place->anim = ((Anim **)object->unk7C)[(object->unkA4.array[0] >> 4) & 0xFF];
-    } else {
-        place->frame = object->unkA4.value >> 12;
-        place->anim = object->unk7C;
-    }
-}
+/* unkA4 holds the place itself, or with bit 0 clear points to one for each part. */
+#define GET_ANIM_PLACE(object, frame, anim)                                                    \
+    do {                                                                                       \
+        AnimChannel *channel_ = (AnimChannel *)(object)->unkA4.array;                          \
+                                                                                               \
+        if ((s32)channel_ & 1) {                                                               \
+            *(frame) = (s32)channel_ >> 12;                                                    \
+            *(anim) = (object)->unk7C;                                                         \
+        } else {                                                                               \
+            *(frame) = channel_->place >> 12;                                                  \
+            *(anim) = ((Anim **)(object)->unk7C)[(channel_->place >> 4) & 0xFF];               \
+        }                                                                                      \
+    } while (0)
 
 s32 func_8002F164(Object *object);
 /* In u_80022C9C: finds the way to a sector, into D_800DF7F0. */

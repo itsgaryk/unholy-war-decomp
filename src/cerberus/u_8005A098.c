@@ -58,18 +58,13 @@ void func_8005A21C(Object *object)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A2F0);
-#else
-/* What is left: 12 of 14 words, registers only: the original copies the second argument to $a2 and builds its constant in $a1. */
 s32 func_8005A2F0(s32 unused, Object *object)
 {
-    if (object->unk50 != 3 || object->unk53 != 0x13) {
-        return 0;
+    if (object->unk50 == 3 && object->unk53 == 0x13 && (s32)object->unk60 < 0) {
+        return -1;
     }
-    return (s32)object->unk60 >> 31;
+    return 0;
 }
-#endif
 
 void func_8005A328(s32 a, s32 b, s32 c)
 {
@@ -78,36 +73,29 @@ void func_8005A328(s32 a, s32 b, s32 c)
     }
 }
 
-/* Turns a letter or digit into its place among the 62 of them. */
-static __inline__ s32 ToDigit(u32 *c)
-{
-    if (*c - '0' < 10) {
-        *c -= '0';
-    } else if (*c - 'a' < 26) {
-        *c -= 'a' - 10;
-    } else if (*c - 'A' < 26) {
-        *c -= 'A' - 36;
-    } else {
-        return -1;
-    }
-    return 0;
-}
+/* Turns a letter or digit into its place among the 62 of them. c is the address of a variable. */
+#define TO_DIGIT(c) \
+    do { \
+        if (*(c) - '0' < 10) { \
+            *(c) -= '0'; \
+        } else if (*(c) - 'a' < 26) { \
+            *(c) -= 'a' - 10; \
+        } else if (*(c) - 'A' < 26) { \
+            *(c) -= 'A' - 36; \
+        } else { \
+            return -1; \
+        } \
+    } while (0)
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A37C);
-#else
-/* What is left: the original keeps both arguments on the stack (an address is taken, probably by an inline function converting one character in place), and shares one return -1. */
 s32 func_8005A37C(u32 first, u32 second)
 {
     if (first == '_' || second == '_') {
         return 0;
     }
-    if (ToDigit(&first) == -1 || ToDigit(&second) == -1) {
-        return -1;
-    }
+    TO_DIGIT(&first);
+    TO_DIGIT(&second);
     return first * 62 + second + 1;
 }
-#endif
 
 s8 func_8005A444(s32 *ids, s32 count)
 {
@@ -142,19 +130,17 @@ s8 func_8005A444(s32 *ids, s32 count)
     return 0;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A4E4);
-#else
-/* What is left: registers only. */
 void func_8005A4E4(SoundEmitter *emitter)
 {
     SfxSample *sample = SoundSample(emitter);
     s32 voice = emitter->voice;
+    s32 channel;
 
-    emitter->voice = (func_8005C72C(sample, (voice >> 16) & 0x3FFF, (voice >> 8) & 0xFF, sample->frequency,
-                          &emitter->position, emitter->unk5A << 5, voice & 0xFF, 1, 1) & 0xFF) | (emitter->voice & ~0xFF);
+    channel = func_8005C72C(sample, (voice >> 16) & 0x3FFF, (voice >> 8) & 0xFF, sample->frequency,
+                            &emitter->position, emitter->unk5A << 5, voice & 0xFF, 1, 1) &
+              0xFF;
+    emitter->voice = (emitter->voice & ~0xFF) | channel;
 }
-#endif
 
 __inline__ void func_8005A5A4(SoundEmitter *emitter)
 {
