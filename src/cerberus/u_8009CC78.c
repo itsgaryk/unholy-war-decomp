@@ -1,6 +1,6 @@
 #include "common.h"
 #include "u_8009CC78.h"
-#include "system_scratch.h"
+#include "scratch.h"
 #include "sdk.h"
 
 s32 D_800DE880;
@@ -42,9 +42,9 @@ retry:
         D_800DE888 = dest;
     }
     if (wait) {
-        SCRATCH->cdStatus &= 0x7FFFFFFF;
+        SCRATCHPAD->flags &= 0x7FFFFFFF;
     } else {
-        SCRATCH->cdStatus |= 0x80000000;
+        SCRATCHPAD->flags |= 0x80000000;
     }
     return dest;
 }
@@ -62,10 +62,10 @@ s32 func_8009CDA0(void)
     s32 index;
     void *dest;
 
-    if (SCRATCH->cdStatus < 0) {
+    if (SCRATCHPAD->flags < 0) {
         status = CdReadSync(1, 0);
         if (status == 0) {
-            SCRATCH->cdStatus &= 0x7FFFFFFF;
+            SCRATCHPAD->flags &= 0x7FFFFFFF;
         } else if (status < 0) {
             index = D_800DE884;
             entry = &D_80117C60[index];
@@ -82,11 +82,11 @@ s32 func_8009CDA0(void)
                 D_800DE8F8 = dest;
                 D_800DE884 = index;
                 D_800DE888 = dest;
-                SCRATCH->cdStatus |= 0x80000000;
+                SCRATCHPAD->flags |= 0x80000000;
             }
         }
     }
-    return ((u32)SCRATCH->cdStatus >> 31) ^ 1;
+    return ((u32)SCRATCHPAD->flags >> 31) ^ 1;
 }
 #endif
 
