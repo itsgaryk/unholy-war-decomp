@@ -346,8 +346,8 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
                 GET_CELL_OWNER(mover->to, &side, &unit);
                 piece = &D_8011C1C8.teams[side].units[unit];
                 value = piece->health;
-                if ((value < piece->maxHealth - 50 || piece->unk02 > 0) && piece->unk01 == 0) {
-                    if (piece->unk02 > 0) {
+                if ((value < piece->maxHealth - 50 || piece->insaneTurns > 0) && piece->overloadTurns == 0) {
+                    if (piece->insaneTurns > 0) {
                         value -= piece->health >> 1;
                     }
                     value = ((piece->maxHealth - value) << 12) / piece->maxHealth *
@@ -596,21 +596,21 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
     case 19: {
         Mover *mover = arg;
 
-        if ((mover->flags & 0xA) == 2 && (mover->distance >> 12) > mover->info->power) {
+        if ((mover->flags & 0xA) == 2 && (mover->distance >> 12) > mover->info->movement) {
             s32 turns;
             s32 score;
 
             mover->distance = 0;
             turns = func_80078604(mover->to, mover->unit->character);
             if (turns != 0) {
-                mover->distance += (mover->info->power << 12) * ((turns + 1) >> 1);
+                mover->distance += (mover->info->movement << 12) * ((turns + 1) >> 1);
             }
             score = func_800A81B0(mover);
-            mover->distance += mover->info->power << 13;
+            mover->distance += mover->info->movement << 13;
             if (mover->unk16 == 0x40 &&
                 (mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost)) != 0) {
                 func_800A7284(mover, (MapPos *)mover->to, mover->distance, mover->unk16 | 2, score);
-            } else if ((mover->distance >> 12) > mover->info->power + 1) {
+            } else if ((mover->distance >> 12) > mover->info->movement + 1) {
                 s32 i;
 
                 for (i = 0; i < 6; i++) {

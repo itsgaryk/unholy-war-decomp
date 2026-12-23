@@ -15,7 +15,7 @@ void UpdateFightFrame(void)
     Object *object;
 
     if ((g_flags & 0x202) == 2) {
-        func_8006D6F8();
+        DrawMapHud();
         UpdateMessageBox();
         return;
     }

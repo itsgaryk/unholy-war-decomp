@@ -96,7 +96,7 @@ static __inline__ void ShowSources(void)
     s32 i;
 
     for (i = 0; i < TEAM_UNITS; i++) {
-        MapPos *pos = &D_8011C1C8.state.sources[i];
+        MapPos *pos = &D_8011C1C8.state.aurSites[i];
 
         if (pos->x != -1 && D_8011BF10[i] == NULL) {
             D_8011BF10[i] = func_8003C678(pos, 0);

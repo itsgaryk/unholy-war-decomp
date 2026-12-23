@@ -15,13 +15,13 @@
 #include "u_8009D838.h"
 #include "u_800A8698.h"
 
-void func_8006CA3C(s32 side, Team *team)
+void DrawSummonPanel(s32 side, Team *team)
 {
     SelectPanel panel;
     char text[40];
     Side *stats;
 
-    panel.portrait = D_8011BEE4[side + 1];
+    panel.portrait = g_summonPick[side + 1];
     panel.side = side;
     stats = &D_800DE8EC[panel.portrait];
     panel.visible = panel.unk06 = stats->maxHealth;
@@ -30,13 +30,13 @@ void func_8006CA3C(s32 side, Team *team)
     panel.picture = g_hudSheets[panel.portrait + 26].id;
     panel.value = (s32)stats->name;
     FillData((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
-    if (D_8011BEE4[0] < 20) {
-        D_8011BEE4[0]++;
+    if (g_summonPick[0] < 20) {
+        g_summonPick[0]++;
     }
-    func_8006409C(&panel, D_8011BEE4[0], 70, 136);
+    func_8006409C(&panel, g_summonPick[0], 70, 136);
     sprintf(text, "Player %d  -  Summon Warrior", side + 1);
     DrawShadowedText(XY(160, 20), (s32)text, 9, (s32)g_fontSheets);
-    sprintf(text, "You have %d AUR", team->unk04);
+    sprintf(text, "You have %d AUR", team->aur);
     DrawShadowedText(XY(160, 30), (s32)text, 9, (s32)g_fontSheets);
     if (!((team->characters >> panel.portrait) & 1)) {
         DrawShadowedText(XY(160, 80), (s32) "UNAVAILABLE", 9, (s32)g_fontSheets);
@@ -79,7 +79,7 @@ void func_8006CA3C(s32 side, Team *team)
     } while (0)
 
 /* The buttons of a side that picks the next piece to place, and the model of the character. */
-void func_8006CC2C(s32 side, Team *team)
+void UpdateSummonPick(s32 side, Team *team)
 {
     u32 allowed;
     s32 current;
@@ -93,18 +93,18 @@ void func_8006CC2C(s32 side, Team *team)
     if (team->characters & 0x3F80) {
         allowed |= 0x3F80;
     }
-    current = D_8011BEE4[side + 1];
+    current = g_summonPick[side + 1];
     if (!(allowed & (1 << current))) {
         do {
             current++;
         } while (!(allowed & (1 << current)));
-        D_8011BEE4[side + 1] = current;
+        g_summonPick[side + 1] = current;
     }
     cost = D_800DE8EC[current].unk3E;
     before = current;
-    D_8011BE5C.unk02 = 0;
-    if (((team->characters >> current) & 1) && team->unk04 >= cost) {
-        D_8011BE5C.unk02 = 1;
+    D_8011BE5C.choices = 0;
+    if (((team->characters >> current) & 1) && team->aur >= cost) {
+        D_8011BE5C.choices = 1;
     }
     pressed = g_playerButtons[side] & ~g_lastPlayerButtons[side];
     if (pressed & 0x10) {
@@ -114,7 +114,7 @@ void func_8006CC2C(s32 side, Team *team)
     } else if (pressed & 0x40) {
         if (!((team->characters >> before) & 1)) {
             QueueBankSfx(D_800DE9B0, 25);
-        } else if (D_8011BE5C.unk02 & 1) {
+        } else if (D_8011BE5C.choices & 1) {
             if (func_8007B420(side)) {
                 QueueBankSfx(D_800DE9B0, 17);
                 current = -1;
@@ -155,63 +155,63 @@ void func_8006CC2C(s32 side, Team *team)
             } while (!(allowed & (1 << current)));
         }
     }
-    if (before != current || D_8011BEE8[0] == NULL) {
-        if (D_8011BEE8[0] != NULL) {
-            D_8011BEE8[0]->nodeFlags |= NODE_DELETE;
-            if (D_8011BEE8[0]->unkC8 != NULL) {
-                D_8011BEE8[0]->unkC8->flags &= ~NODE_HIDDEN;
+    if (before != current || g_summonModel[0] == NULL) {
+        if (g_summonModel[0] != NULL) {
+            g_summonModel[0]->nodeFlags |= NODE_DELETE;
+            if (g_summonModel[0]->unkC8 != NULL) {
+                g_summonModel[0]->unkC8->flags &= ~NODE_HIDDEN;
             }
-            D_8011BEE8[0] = NULL;
+            g_summonModel[0] = NULL;
         }
         if (current != -1) {
-            D_8011BEE4[0] = 0;
-            D_8011BEE4[side + 1] = current;
-            D_8011BEE8[0] = model = func_8003DC44(current + 12);
+            g_summonPick[0] = 0;
+            g_summonPick[side + 1] = current;
+            g_summonModel[0] = model = func_8003DC44(current + 12);
             if (model != NULL) {
                 if (model->unkC8 != NULL) {
                     model->unkC8->flags |= NODE_HIDDEN;
                 }
                 if (!((team->characters >> current) & 1)) {
-                    D_8011BEE8[0]->flags |= 0x100000;
-                    *(s32 *)&D_8011BEE8[0]->red = 0x404040;
+                    g_summonModel[0]->flags |= 0x100000;
+                    *(s32 *)&g_summonModel[0]->red = 0x404040;
                 }
-                D_8011BEE8[0]->flags |= 0x8100;
-                D_8011BEE8[0]->heading = D_8011BEE8[0]->targetHeading = 0x800;
-                PLACE_BEFORE_VIEW(&D_8011BEE8[0]->position, g_cameras[0].view,
+                g_summonModel[0]->flags |= 0x8100;
+                g_summonModel[0]->heading = g_summonModel[0]->targetHeading = 0x800;
+                PLACE_BEFORE_VIEW(&g_summonModel[0]->position, g_cameras[0].view,
                                   FixedMul(0x19000, D_800DE980[current].distance, 12));
-                D_8011BEE8[0]->lastPosition = D_8011BEE8[0]->position;
-                D_8011BEE8[0]->unk74 = D_8011BEE8[0]->unk76 =
-                    D_8011BEE8[0]->unk78 = D_8011BEE8[0]->unk7A = D_800DE958->unk04 >> 5;
+                g_summonModel[0]->lastPosition = g_summonModel[0]->position;
+                g_summonModel[0]->unk74 = g_summonModel[0]->unk76 =
+                    g_summonModel[0]->unk78 = g_summonModel[0]->unk7A = D_800DE958->unk04 >> 5;
             }
         }
     }
-    if (D_8011BEE8[0] != NULL) {
+    if (g_summonModel[0] != NULL) {
         Vec3 axis;
         Vec3 turned;
         RotMatrix rotation;
         Turn turn;
         RotMatrix saved;
 
-        axis.x = D_8011BEE8[0]->position.x - g_cameras[0].view.from.x;
-        axis.y = D_8011BEE8[0]->position.y - g_cameras[0].view.from.y;
-        axis.z = D_8011BEE8[0]->position.z - g_cameras[0].view.from.z;
+        axis.x = g_summonModel[0]->position.x - g_cameras[0].view.from.x;
+        axis.y = g_summonModel[0]->position.y - g_cameras[0].view.from.y;
+        axis.z = g_summonModel[0]->position.z - g_cameras[0].view.from.z;
         /* Turns it a quarter around, with y to hold the old x. */
         axis.y = axis.x;
         axis.x = -axis.z;
         axis.z = axis.y;
         axis.y = 0;
-        func_8009EB70(&rotation, -(D_8011BEE8[0]->heading + 0x800));
+        func_8009EB70(&rotation, -(g_summonModel[0]->heading + 0x800));
         ROTATE_VECTOR(&rotation, &axis, &turned, &saved);
         VEC_NORMALIZE(&turned);
         SET_AXIS_TURN(&turn, &turned, (g_cameras[0].view.unk00 - 0x155) & 0xFFF);
-        func_8009EB70(&D_8011BEE8[0]->rotation, D_8011BEE8[0]->heading + 0x800);
-        gte_SetRotMatrix(&D_8011BEE8[0]->rotation);
-        func_8009E338((MATRIX *)&D_8011BEE8[0]->rotation, &turn);
-        D_8011BEE8[0]->heading = (D_8011BEE8[0]->heading + 0x33) & 0xFFF;
+        func_8009EB70(&g_summonModel[0]->rotation, g_summonModel[0]->heading + 0x800);
+        gte_SetRotMatrix(&g_summonModel[0]->rotation);
+        func_8009E338((MATRIX *)&g_summonModel[0]->rotation, &turn);
+        g_summonModel[0]->heading = (g_summonModel[0]->heading + 0x33) & 0xFFF;
     }
 }
 
-void func_8006D530(void)
+void DrawScenarioTip(void)
 {
     s32 scene = func_8003C768();
     s32 tip;
@@ -286,7 +286,7 @@ void func_8006D530(void)
 
 /* Draws what is over the map: whose turn it is, the ground under the cursor and what the buttons
  * do. */
-void func_8006D6F8(void)
+void DrawMapHud(void)
 {
     ButtonHint hints[5];
     char text[40];
@@ -297,8 +297,8 @@ void func_8006D6F8(void)
     s32 confirm;
     s32 x;
 
-    if (D_8011BE5C.unk03 < 0) {
-        if (D_8011BE5C.state == TURN_MOVE && D_8011BE5C.unk03 == -5) {
+    if (D_8011BE5C.phase < 0) {
+        if (D_8011BE5C.state == TURN_MOVE && D_8011BE5C.phase == -5) {
             s32 names[2];
             TextSize size;
 
@@ -307,7 +307,7 @@ void func_8006D6F8(void)
             DrawShadowedText(XY(160, 40), (s32)text, 9, (s32)g_fontSheets);
             func_8009D7E8();
             if (g_settings.unk03 != 0) {
-                func_8006D530();
+                DrawScenarioTip();
             }
             GetOpponentNames(g_settings.unk03, names);
             sprintf(text, "%s (%s) goes first", names[D_8011C1C8.state.side],
@@ -336,7 +336,7 @@ void func_8006D6F8(void)
         Picture *icon;
 
         if (IS_MAP_FREE()) {
-            sprintf(number, D_800DDDD0, ((D_8011C1C8.state.unk02 - 1) >> 1) + 1);
+            sprintf(number, D_800DDDD0, ((D_8011C1C8.state.turn - 1) >> 1) + 1);
             DrawShadowedText(XY(160, 26), (s32)number, 9, (s32)g_fontSheets);
             if (D_8011C1C8.state.side == 0) {
                 g_drawColor = 0x80A04B4B;
@@ -345,7 +345,7 @@ void func_8006D6F8(void)
             }
             DrawShadowedText(XY(160, 36), GetSideName(D_8011C1C8.state.side), 9, (s32)g_fontSheets);
             g_drawColor = 0;
-            sprintf(number, D_800DDDC0, team->unk04);
+            sprintf(number, D_800DDDC0, team->aur);
             DrawShadowedText(XY(160, 46), (s32)number, 9, (s32)g_fontSheets);
         }
         func_8006BC14();
@@ -360,8 +360,8 @@ void func_8006D6F8(void)
             if (D_8011BE5C.state == TURN_MOVE) {
                 func_8003C8F4(&func_800572CC(D_8011C1C8.state.side)->position, &pos);
                 terrain = MAP_CELL(&pos)->terrain - 1;
-            } else if (func_8003D2F4(&D_800DE8CC)) {
-                terrain = MAP_CELL(&D_800DE8CC)->terrain - 1;
+            } else if (func_8003D2F4(&g_cursorCell)) {
+                terrain = MAP_CELL(&g_cursorCell)->terrain - 1;
             } else {
                 terrain = -1;
             }
@@ -401,11 +401,11 @@ void func_8006D6F8(void)
             break;
         }
         case 2:
-            if (D_8011BEE8[0] != NULL) {
+            if (g_summonModel[0] != NULL) {
                 func_80038EB0(0x800, 0x800);
             }
-            func_8006CA3C(side, team);
-            ADD_HINT_TEXT(hint, 3, D_8011BE5C.unk02 & 1, D_800DDDE0);
+            DrawSummonPanel(side, team);
+            ADD_HINT_TEXT(hint, 3, D_8011BE5C.choices & 1, D_800DDDE0);
             break;
         case 11:
             confirm = 1;
@@ -421,39 +421,39 @@ void func_8006D6F8(void)
                 goto none;
             }
             confirm = 1;
-            ADD_HINT(hint, 3, D_8011BE5C.unk01 != -1, D_800DDDF4);
+            ADD_HINT(hint, 3, D_8011BE5C.action != -1, D_800DDDF4);
             break;
         case 9:
             ADD_HINT(hint, 3, 1, D_800DDDFC);
-            ADD_HINT(hint, 6, (D_8011BE5C.unk02 >> 1) & 1, D_800DDE04);
-            ADD_HINT(hint, 4, D_8011BE5C.unk02 & 1, D_800DDE0C);
+            ADD_HINT(hint, 6, (D_8011BE5C.choices >> 1) & 1, D_800DDE04);
+            ADD_HINT(hint, 4, D_8011BE5C.choices & 1, D_800DDE0C);
             break;
         case 3:
-            if (D_8011BE5C.unk03 == -2) {
+            if (D_8011BE5C.phase == -2) {
                 goto none;
             }
             ADD_HINT(hint, 3, 1, D_800DDE14);
             break;
         case 1:
             SHOW_CANCEL(canCancel, 0);
-            if (D_8011BE5C.unk03 == 0 && D_8011BE5C.unk06 == 0) {
+            if (D_8011BE5C.phase == 0 && D_8011BE5C.baseAction == 0) {
                 confirm = 1;
             }
-            if (D_8011BE5C.unk03 == -2 || (g_flags & 0x6000) || func_800311E8()) {
+            if (D_8011BE5C.phase == -2 || (g_flags & 0x6000) || func_800311E8()) {
                 goto none;
             }
-            if (D_8011BE5C.unk01 == 3) {
+            if (D_8011BE5C.action == 3) {
                 ADD_HINT(hint, 3, 1, D_800DDE1C);
                 ADD_HINT(hint, 6, 1, D_800DDE24);
-            } else if (D_8011BE5C.unk01 == 1) {
-                ADD_HINT(hint, 3, D_8011BE5C.unk02 & 1, D_800DDE2C);
-                ADD_HINT(hint, 6, (D_8011BE5C.unk02 >> 2) & 1,
+            } else if (D_8011BE5C.action == 1) {
+                ADD_HINT(hint, 3, D_8011BE5C.choices & 1, D_800DDE2C);
+                ADD_HINT(hint, 6, (D_8011BE5C.choices >> 2) & 1,
                          (char *)D_800DE980[D_8011BF0C[0]->character].special.unk00);
-            } else if (D_8011BE5C.unk01 == 2) {
+            } else if (D_8011BE5C.action == 2) {
                 ADD_HINT(hint, 3, 1, D_800DDDE0);
                 ADD_HINT(hint, 6, 1, D_800DDDEC);
             }
-            if (D_8011BE5C.unk06 != 0) {
+            if (D_8011BE5C.baseAction != 0) {
                 SHOW_CANCEL(canCancel, 1);
             } else {
                 s32 next;
@@ -461,7 +461,7 @@ void func_8006D6F8(void)
                 hint->icon = 5;
                 hint->text = D_800DDE34;
                 next = FindNextUnit(team, team->current,
-                                    D_8011C1C8.state.first ^ D_8011C1C8.state.second,
+                                    D_8011C1C8.state.movedUnits ^ D_8011C1C8.state.poweredUnits,
                                     func_80079224(&pos, side) &&
                                         func_8003CBEC(side, &pos) == NO_UNIT);
                 if (next == NO_UNIT || next == team->current) {
@@ -477,15 +477,15 @@ void func_8006D6F8(void)
             SHOW_CANCEL(canCancel, 0);
             break;
         }
-        if ((g_flags & (4 << D_8011C1C8.state.side)) || D_8011BE5C.unk03 != 0 ||
-            (g_flags & 0xC00000) || D_8011C1C8.state.highlight == 0) {
-            if (D_8011C1C8.state.highlight == 0) {
+        if ((g_flags & (4 << D_8011C1C8.state.side)) || D_8011BE5C.phase != 0 ||
+            (g_flags & 0xC00000) || D_8011C1C8.state.actionsLeft == 0) {
+            if (D_8011C1C8.state.actionsLeft == 0) {
                 g_hudFlashFrames = 0;
             }
             confirm = 0;
         }
         DrawMarkedPiecesHud(confirm);
-        if (func_80082598() || D_8011BE5C.unk07 != 0 || hint == hints) {
+        if (func_80082598() || D_8011BE5C.loading != 0 || hint == hints) {
             return;
         }
         hint->icon = END_OF_HINTS;
@@ -518,17 +518,17 @@ void func_8006D6F8(void)
     }
 }
 
-void func_8006E454(void)
+void StartWarriorAction(void)
 {
     if (!func_80058DD8(D_8011C1C8.state.side, 1)) {
-        if (D_8011BE5C.unk07 == 0) {
-            D_8011BE5C.unk07 = 1;
-            if (D_8011BE5C.unk01 == 0) {
-                if (D_8011BE5C.unk03 != -2) {
+        if (D_8011BE5C.loading == 0) {
+            D_8011BE5C.loading = 1;
+            if (D_8011BE5C.action == 0) {
+                if (D_8011BE5C.phase != -2) {
                     QueueBankSfx(D_800DE9B0, 13);
                     MarkGroundCells();
                 }
-            } else if (D_8011BE5C.unk01 == 2) {
+            } else if (D_8011BE5C.action == 2) {
                 QueueBankSfx(D_800DE9B0, 7);
                 ClearGroundCellMarks();
                 func_8007E9D8(1);
@@ -546,27 +546,27 @@ void func_8006E454(void)
         D_800DE90C = 0;
         object->flags |= 0x8000;
         func_8003C8F4(&object->position, D_8011D670);
-        if (D_8011BE5C.unk01 == 0) {
+        if (D_8011BE5C.action == 0) {
             D_8011BE5C.state = TURN_MOVE;
-            if (D_8011BE5C.unk03 != -2) {
+            if (D_8011BE5C.phase != -2) {
                 object->flags &= ~0x400;
-                if (D_8011BE5C.unk07 == 0) {
+                if (D_8011BE5C.loading == 0) {
                     QueueBankSfx(D_800DE9B0, 13);
                     MarkGroundCells();
                 }
             }
-        } else if (D_8011BE5C.unk01 == 2) {
+        } else if (D_8011BE5C.action == 2) {
             func_8003BF1C();
             D_8011BE5C.state = TURN_POWER;
-            D_8011BE5C.unk01 = -1;
-            if (D_8011BE5C.unk07 == 0) {
+            D_8011BE5C.action = -1;
+            if (D_8011BE5C.loading == 0) {
                 QueueBankSfx(D_800DE9B0, 7);
                 ClearGroundCellMarks();
                 func_8007E9D8(1);
                 MarkGroundCells();
             }
         }
-        D_8011BE5C.unk07 = 0;
+        D_8011BE5C.loading = 0;
     }
 }
 
@@ -578,7 +578,7 @@ static __inline__ void ChangeCount(s8 *count, s32 change)
 
 /* The piece whose turn it is has arrived somewhere: moves the camera there and gives it the
  * cell. */
-void func_8006E6A0(void)
+void FinishMove(void)
 {
     MapPos from;
     MapPos to;
@@ -602,23 +602,23 @@ void func_8006E6A0(void)
     object->position = D_8011BE5C.unit->object->position;
     index = D_8011C1C8.teams[D_8011C1C8.state.side].current;
     SET_CELL_OWNER(&to, D_8011C1C8.state.side, index);
-    if (D_8011BE5C.unk03 != -2 && D_8011BE5C.state != TURN_ATTACK && func_8006C3CC(&to)) {
+    if (D_8011BE5C.phase != -2 && D_8011BE5C.state != TURN_ATTACK && func_8006C3CC(&to)) {
         QueueBankSfx(D_800DE9B0, 14);
         D_8011BE5C.state = TURN_ATTACK;
         return;
     }
     func_8003F524(D_8011C1C8.state.side, !SAME_CELL(&from, &to));
-    if (D_8011BE5C.unk03 == -2) {
+    if (D_8011BE5C.phase == -2) {
         D_8011BE5C.unit->position = D_8011BE5C.unit->object->position;
         func_8007809C(D_8011BE5C.unit, D_8011C1C8.state.side, index);
-        D_8011C1C8.state.first |= 1 << index;
-        D_8011C1C8.state.second |= 1 << index;
+        D_8011C1C8.state.movedUnits |= 1 << index;
+        D_8011C1C8.state.poweredUnits |= 1 << index;
     } else if (!SAME_CELL(&from, &to)) {
         QueueBankSfx(D_800DE9B0, 14);
         QueueBankSfx(D_800DE9B0, 12);
         g_hudFlashFrames = 7;
-        ChangeCount(&D_8011C1C8.state.highlight, -1);
-        D_8011C1C8.state.first |= 1 << index;
+        ChangeCount(&D_8011C1C8.state.actionsLeft, -1);
+        D_8011C1C8.state.movedUnits |= 1 << index;
     }
 }
 
@@ -627,24 +627,24 @@ static __inline__ void BringWarrior(void)
 {
     func_800572F0(D_8011C1C8.state.side, D_8011BF0C[0]->character);
     func_80058DD8(D_8011C1C8.state.side, 0);
-    D_8011BE5C.unk01 = 0;
-    D_8011BE5C.unk02 = 0;
-    if (D_800DE980[D_8011BF0C[0]->character].power != 0) {
-        D_8011BE5C.unk02++; /* sets it to 1, but the original adds */
+    D_8011BE5C.action = 0;
+    D_8011BE5C.choices = 0;
+    if (D_800DE980[D_8011BF0C[0]->character].movement != 0) {
+        D_8011BE5C.choices++; /* sets it to 1, but the original adds */
     }
 }
 
-/* Goes on with the first piece of a side that has a turn to lose (TeamUnit.unk02): the computer
+/* Goes on with the first piece of a side that has a turn to lose (TeamUnit.insaneTurns): the computer
  * moves it to one of the nearest cells. Returns 0 when there is none left. */
-s8 func_8006EBF4(Team *team, PieceInfo **info)
+s8 MoveInsaneUnit(Team *team, PieceInfo **info)
 {
     s32 side;
     MapPos pos;
     View view;
 
-    if (D_8011BE5C.unk07 != 0) {
-        func_8006E454();
-        if (D_8011BE5C.unk07 != 0) {
+    if (D_8011BE5C.loading != 0) {
+        StartWarriorAction();
+        if (D_8011BE5C.loading != 0) {
             return 1;
         }
     }
@@ -654,7 +654,7 @@ s8 func_8006EBF4(Team *team, PieceInfo **info)
         TeamUnit *unit;
 
         for (i = 0, unit = team->units; i < TEAM_UNITS; i++, unit++) {
-            if (unit->health > 0 && !((D_8011C1C8.state.first >> i) & 1) && unit->unk02 > 0) {
+            if (unit->health > 0 && !((D_8011C1C8.state.movedUnits >> i) & 1) && unit->insaneTurns > 0) {
                 if (!(g_flags & 0x6000) && !func_800311E8()) {
                     team->current = i;
                     D_8011BF0C[0] = unit;
@@ -668,7 +668,7 @@ s8 func_8006EBF4(Team *team, PieceInfo **info)
                     D_8011BE5C.state = TURN_WAIT;
                     BringWarrior();
                     func_80058DD8(side, 1);
-                    func_8006E454();
+                    StartWarriorAction();
                     func_80082498(0x80000035);
                     D_8011BE5C.goal.to = &unit->position;
                     D_8011BE5C.viewTime = 7;
@@ -680,9 +680,9 @@ s8 func_8006EBF4(Team *team, PieceInfo **info)
         return 0;
     }
     if (D_8011BE5C.state == TURN_MOVE && !(g_flags & 0x6000) && !func_800311E8()) {
-        if (D_8011BE5C.unk01 == -1) {
+        if (D_8011BE5C.action == -1) {
             if ((g_playerButtons[side] & 0x40) && !(g_lastPlayerButtons[side] & 0x40)) {
-                func_8006E6A0();
+                FinishMove();
             }
         } else {
             MapPos found[50];
@@ -708,25 +708,25 @@ s8 func_8006EBF4(Team *team, PieceInfo **info)
                 GET_VIEW(&view);
                 view.to = D_8011BF0C[0]->object->position;
                 func_80031220(&view, 0);
-                D_8011BE5C.unk01 = -1;
+                D_8011BE5C.action = -1;
                 func_8003A700(&pos, &D_8011BF0C[0]->object->position);
             } else {
                 func_8003F524(side, 1);
-                D_8011C1C8.state.first |= 1 << team->current;
-                D_8011C1C8.state.second |= 1 << team->current;
+                D_8011C1C8.state.movedUnits |= 1 << team->current;
+                D_8011C1C8.state.poweredUnits |= 1 << team->current;
             }
         }
     }
     return 1;
 }
 
-void func_8006F2AC(s32 side, s32 index)
+void RetireUnit(s32 side, s32 index)
 {
     s32 value;
 
     QueueBankSfx(D_800DE9B0, 18);
     value = D_800DE8EC[D_8011C1C8.teams[side].units[index].character].unk3E >> 1;
-    D_8011C1C8.teams[side].unk04 += value;
+    D_8011C1C8.teams[side].aur += value;
     D_8011C1C8.teams[side].totals[TOTAL_AUR] += value;
     func_8003DF18(&D_8011C1C8.teams[side].units[index], side, index, 0);
 }

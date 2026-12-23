@@ -1052,7 +1052,7 @@ s32 func_80067438(Object *object, s32 event, void *arg)
 
                 if ((mover->flags & 0x88) || home != NULL) {
                     if (!(mover->flags & 0x88) && mover->side == D_8011C1C8.state.side &&
-                        D_8011C1C8.state.highlight == 1) {
+                        D_8011C1C8.state.actionsLeft == 1) {
                         break;
                     }
                     score = 0x32000;
@@ -1806,8 +1806,8 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
                 GET_CELL_OWNER(mover->to, &side, &unit);
                 piece = &D_8011C1C8.teams[side].units[unit];
                 value = piece->health;
-                if ((value < piece->maxHealth - 50 || piece->unk02 > 0) && piece->unk01 == 0) {
-                    if (piece->unk02 > 0) {
+                if ((value < piece->maxHealth - 50 || piece->insaneTurns > 0) && piece->overloadTurns == 0) {
+                    if (piece->insaneTurns > 0) {
                         value -= piece->health >> 1;
                     }
                     value = ((piece->maxHealth - value) << 12) / piece->maxHealth *
@@ -2176,8 +2176,8 @@ void func_8006BC14(void)
                 panel.value = D_800C91F0[unit->character][unit->number];
                 FillData((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
                 func_8006409C(&panel, slot->time, 0, i * 60);
-                turns = unit->unk02;
-                marks = unit->unk01;
+                turns = unit->insaneTurns;
+                marks = unit->overloadTurns;
                 if (turns > 0 || marks > 0) {
                     x = 50;
                     if (side == 0) {
@@ -2228,7 +2228,7 @@ void func_8006BC14(void)
                             x = 304;
                             kind = 10;
                         }
-                        sprintf(text, D_800DDDC0, D_8011C5B4[side].unk04);
+                        sprintf(text, D_800DDDC0, D_8011C5B4[side].aur);
                         DrawShadowedText(POSITION(x, 50), (s32)text, kind, (s32)g_fontSheets);
                         g_drawColor = 0;
                     }

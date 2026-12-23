@@ -1126,7 +1126,7 @@ s32 func_800A5CB4(s32 side, MapPos *pos)
         }
     }
     for (i = 0; i < TEAM_UNITS; i++) {
-        MapPos *source = &D_8011C1C8.state.sources[i];
+        MapPos *source = &D_8011C1C8.state.aurSites[i];
 
         if (source->x != -1 && source->x == pos->x && source->y == pos->y) {
             flags |= 0x40;
@@ -1148,7 +1148,7 @@ s32 func_800A5CB4(s32 side, MapPos *pos)
         if (piece != known) {                                                                      \
             steps = cell->steps[team][(entry)->unit];                                              \
             if (steps >= 2) {                                                                      \
-                time = (steps - 2) / D_800DE980[piece->character].power;                           \
+                time = (steps - 2) / D_800DE980[piece->character].movement;                           \
                 if (time > 0) {                                                                    \
                     part /= time + 1;                                                              \
                 }                                                                                  \
@@ -1187,16 +1187,16 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
     oldSteps = cell->steps[mover->side][mover->index];
     cell->steps[mover->side][mover->index] = mover->distance >> 12;
     if (mover->flags & 1) {
-        if (cell->steps[mover->side][mover->index] <= mover->info->power) {
+        if (cell->steps[mover->side][mover->index] <= mover->info->movement) {
             cell->steps[mover->side][mover->index] = 0;
         } else {
-            cell->steps[mover->side][mover->index] -= mover->info->power;
+            cell->steps[mover->side][mover->index] -= mover->info->movement;
             if (mover->unk16 & 0x10) {
                 cell->steps[mover->side][mover->index]--;
             }
         }
     }
-    turns = cell->steps[mover->side][mover->index] / mover->info->power + 1;
+    turns = cell->steps[mover->side][mover->index] / mover->info->movement + 1;
     if (turns >= 6) {
         cell->steps[mover->side][mover->index] = oldSteps;
         return NO_SCORE;
@@ -1214,10 +1214,10 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
                 if (time == 0 ||
                     ((!func_80079224(&home, side) || SAME_CELL(pos, &home) ||
                       (func_8003C8F4(&unit->position, &at), !SAME_CELL(&home, &at))) &&
-                     (unit->unk02 < 2 || time <= 0x1000))) {
-                    time /= D_800DE980[unit->character].power;
+                     (unit->insaneTurns < 2 || time <= 0x1000))) {
+                    time /= D_800DE980[unit->character].movement;
                     if (side == mover->side && unit->object != (Object *)-1 &&
-                        (D_8011C1C8.state.first >> i & 1)) {
+                        (D_8011C1C8.state.movedUnits >> i & 1)) {
                         time += 0x1000;
                     }
                     if (time >> 12 <= turns) {
@@ -1226,7 +1226,7 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
                         while (entry->unit != -1 &&
                                (cell->steps[side][entry->unit] << 12) /
                                        D_800DE980[D_8011C5B4[side].units[entry->unit].character]
-                                           .power <
+                                           .movement <
                                    time) {
                             entry++;
                         }
@@ -1270,7 +1270,7 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
                     unit = NULL;
                     break;
                 }
-                time = (steps - 2) / D_800DE980[unit->character].power;
+                time = (steps - 2) / D_800DE980[unit->character].movement;
                 if (time > 0) {
                     unit->health = health / (time + 1);
                     if (unit->health == 0) {
@@ -1296,7 +1296,7 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
                     foe = NULL;
                     break;
                 }
-                time = (steps - 2) / D_800DE980[foe->character].power;
+                time = (steps - 2) / D_800DE980[foe->character].movement;
                 if (time > 0) {
                     foe->health = foeHealth / (time + 1);
                     if (foe->health == 0) {
@@ -1363,7 +1363,7 @@ s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
     } else {
         *last = *found;
         GET_CELL_OWNER(found, &owner, &unit);
-        power = mover->info->power;
+        power = mover->info->movement;
     }
     while (distance >> 12 > power || (power == 0 && (u32)distance >= 2) ||
            (distance != 0 && ((u32)owner < 2 || IS_CELL_BLOCKED(mover, found)))) {
@@ -1406,7 +1406,7 @@ s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
 }
 
 /* What a source of income is worth to a side: more when it has little AUR. */
-#define INCOME_WORTH(side) ((400 - D_8011C1C8.teams[side].unk04) << 12 >> 3)
+#define INCOME_WORTH(side) ((400 - D_8011C1C8.teams[side].aur) << 12 >> 3)
 
 /* For these two characters it counts twice. */
 #define GAINS_FROM_SOURCES(unit) ((unit)->character == 3 || (unit)->character == 10)
@@ -1459,14 +1459,14 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
     if (turns <= 0) {
         turns = 0;
     } else {
-        turns /= mover->info->power;
+        turns /= mover->info->movement;
     }
-    if (D_8011C1C8.teams[mover->side].unk04 < total) {
+    if (D_8011C1C8.teams[mover->side].aur < total) {
         income = func_8007836C(mover->side);
         if (income == 0) {
             return;
         }
-        missing = total - D_8011C1C8.teams[mover->side].unk04 - 1;
+        missing = total - D_8011C1C8.teams[mover->side].aur - 1;
         turns += (missing + income) / income;
     }
     factor = 0x1000 - (turns << 10);
@@ -1554,7 +1554,7 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
         stop = *mover->from;
         next = *pos;
     } else {
-        if (func_800A6C08(pos, mover, &stop, &next) >> 12 < mover->info->power &&
+        if (func_800A6C08(pos, mover, &stop, &next) >> 12 < mover->info->movement &&
             !SAME_CELL(&stop, pos) && !SAME_CELL(&next, pos)) {
             s32 least = NO_DISTANCE;
             s32 j;
@@ -1597,11 +1597,11 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
         }
     }
     if (mover->leader->unit->object == NULL) {
-        old = mover->info->power;
-        mover->info->power = 0;
+        old = mover->info->movement;
+        mover->info->movement = 0;
         while ((u32)func_800A6C08(&stop, mover, &stop, &next) >= 2) {
         }
-        mover->info->power = old;
+        mover->info->movement = old;
         if (SAME_CELL(mover->from, &stop) && func_8003CBEC(mover->side, &stop) != NO_UNIT) {
             s32 start;
             s32 j;
@@ -1725,7 +1725,7 @@ void func_800A7FF4(Mover *mover, s32 score)
             score += loss;
         }
         flags = mover->flags & 1;
-        if (flags && mover->info->power >= distance >> 12 && at == (MapPos *)mover->to) {
+        if (flags && mover->info->movement >= distance >> 12 && at == (MapPos *)mover->to) {
             flags |= 2;
         }
     }
@@ -1779,11 +1779,11 @@ s32 func_800A81B0(Mover *mover)
         s32 owner;
         s32 unit;
 
-        if (mover->unit->unk01 != 0) {
+        if (mover->unit->overloadTurns != 0) {
             bonus = 200 << 12;
         }
         GET_CELL_OWNER(mover->to, &owner, &unit);
-        unit = (&D_8011C1C8.teams[owner].units[unit])->unk02;
+        unit = (&D_8011C1C8.teams[owner].units[unit])->insaneTurns;
         if (unit > 0) {
             bonus = bonus >= 0 ? bonus >> unit : bonus << unit;
         }

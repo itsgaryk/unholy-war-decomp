@@ -9,7 +9,7 @@ extern char g_demoText[]; /* "Demo" */
 
 s8 UpdateCharacterSelect(s32 open);
 s8 UpdateFightAftermath(void);
-void func_8006D6F8(void);
+void DrawMapHud(void);
 void UpdateMessageBox(void);
 s32 DrawShadowedText(s32 xy, char *text, s32 style, SheetRef *sheet);
 
