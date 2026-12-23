@@ -50,12 +50,16 @@ Things that every part has to know:
 - **Sizes** of the structs are checked by the compiler. After a struct changes, run `tools/port/struct_sizes.py`.
 - **Comparing runs**: with `--headless --fixed-clock --stop-after N` a run ends with a checksum of all
   memory. The same program gives the same one each time.
+  Use `setarch -R`: path finding (`g_pathEdges`) and face cutting (`corners` in the scratchpad) leave addresses
+  of stack variables in the memory, as they do in the original.
 - **Drawing** can be checked with `--draw-test`, which needs a window but no disc. It compares blending,
   textures, lines and more with the console's rules, pixel by pixel. GitHub's machines have no OpenGL
   3.3, so run it under Wine with `Xvfb` after a change to `port/draw_list.c` or `port/render*`.
 - **Sound**: `--write-sound F` writes what is played to a `.wav` file, also with `--headless`.
   `tools/port/compare_sound.py` plays the sequenced music with the port and with the original's machine code
   and compares every note.
+- **Mistakes in game code** are found with [tools/reference](../tools/reference/README.md), which runs the original
+  next to the port and names the function that differs. Run it after changes to `src/` or `gte.c`.
 - **Division by zero** ends the program on Windows. The original has a `break` there, so it never
   divides by zero either: such a crash means that a value before it is wrong.
 
@@ -232,6 +236,8 @@ Threads work on Linux. Three levels, from fast to complete:
 | 2. Lockstep | The whole game without a window, port against original, with the same recorded buttons and a fixed clock. All game memory is compared after each frame. The first difference names the variable and the frame. | Linux, minutes |
 | 3. Picture and sound | Screenshots with a software OpenGL driver, sound written to a file | Linux, looked at by a person or thread |
 
+Levels 1 and 2 are one tool, [tools/reference](../tools/reference/README.md).
+
 In lockstep, both sides call the same replacements for Sony's libraries. The interpreter hands a call to a
 library address over to the C function in `port/`, so no console, firmware or emulator is needed. Left out of
 the comparison: the stack, and function addresses, which are translated first. Lockstep cannot find a mistake
@@ -252,7 +258,7 @@ Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty
 |---|---|---|---|
 | 1 | **Skeleton**: build files, `PORT` versions of the macros, memory block, symbol addresses, data from the disc, empty libraries. The game links and starts. | `port.h`, `main.c`, `memory.c`, `heap.c`, `setjmp.c`, `port_stack.h`, `CMakeLists.txt`, `tools/port/`, shared headers | done |
 | 2a | **Coprocessor** and libgte, with tests | `port/gte.c`, `port/gte_test.c`, `port/port_gte.h` | done |
-| 2b | **Interpreter** and function tests, then the lockstep runner | `tools/reference/` | 1 |
+| 2b | **Interpreter** and function tests, then the lockstep runner | `tools/reference/` | done |
 | 2c | **Source clean-up**: prototypes, unset values, missing returns | `src/`, `include/cerberus/` | 1 |
 | 2d | **Platform and disc**: window, controllers, time, file reading | `port/platform.c`, `port/host*`, `port/disc.*` | 1 |
 | 2e | **Drawing** | `port/draw_list.c`, `port/render*` | 1 |
