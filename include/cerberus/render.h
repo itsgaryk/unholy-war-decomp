@@ -156,6 +156,24 @@ typedef struct {
         (packet)->uv2 = (material)->u.uv[3];                                    \
     } while (0)
 
+/* The same for a material that may move or shine. The words of a corner are `step` apart. */
+#define SET_FACE_UVS(packet, material, corners, flags, step)                  \
+    do {                                                                      \
+        if (!((flags) & MATERIAL_CORNERS)) {                                  \
+            SET_QUAD_UVS(packet, material);                                   \
+        } else {                                                              \
+            func_8008E61C(material, corners, &(packet)->uv0, step);           \
+        }                                                                     \
+    } while (0)
+
+/* The last of the four colors that are kept for a face also has marks in the high byte. */
+#define KEEP_LAST_COLOR(colors, packet)                                       \
+    do {                                                                      \
+        u32 mark_ = (colors)[3] | 0x40000000;                                 \
+                                                                              \
+        (colors)[3] = mark_ | ((packet)->color3 & 0xFFFFFF);                  \
+    } while (0)
+
 /* The place in the ordering table for a depth of the coprocessor (times 4), so much further back. */
 #define GET_ORDER(depth, offset, order)                                       \
     do {                                                                      \
@@ -306,10 +324,7 @@ typedef struct {
         *(slot) = ((next) & 0xFF000000) | ((u32)(packet) & 0xFFFFFF);         \
     } while (0)
 
-#define ADD_PACKETS_WITH(packet, last, words, order, slot, next, word)        \
-    do {                                                                      \
-        FIND_SLOT(order, slot)                                                \
-    } while (0);                                                              \
+#define LINK_PACKETS(packet, last, words, slot, next, word)                   \
     do {                                                                      \
         u32 first_;                                                           \
                                                                               \
@@ -320,6 +335,35 @@ typedef struct {
         *(slot) = ((next) & 0xFF000000) | (first_ & 0xFFFFFF);                \
     } while (0)
 
+#define ADD_PACKETS_WITH(packet, last, words, order, slot, next, word)        \
+    do {                                                                      \
+        FIND_SLOT(order, slot)                                                \
+    } while (0);                                                              \
+    LINK_PACKETS(packet, last, words, slot, next, word)
+
+/*
+ * For a face that is near: cuts it at the front, and takes its packet out of the
+ * ordering table again if that didn't draw it. `next` is what the table had before.
+ */
+#define CLIP_NEAR_FACE(corners, flag, color, slot, next)                     \
+    do {                                                                      \
+        if ((flag) == 0) {                                                    \
+            gte_stflg(&(flag));                                               \
+            (flag) &= 0x20000;                                                \
+        }                                                                     \
+        if ((slot) > &SCRATCHPAD->orderingTable[10]) {                        \
+            if ((slot) > &SCRATCHPAD->orderingTable[200]) {                   \
+                break;                                                        \
+            }                                                                 \
+            ClipNearFace(corners, flag, color);                               \
+            if (SCRATCHPAD->done != 0) {                                      \
+                break;                                                        \
+            }                                                                 \
+        }                                                                     \
+        *(slot) = (next);                                                     \
+    } while (0)
+
+void func_800A43B8(void);
 extern Material *D_8011D63C; /* what a shiny face shows */
 
 s32 func_80039ACC(s32 count);

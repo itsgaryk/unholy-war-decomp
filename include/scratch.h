@@ -43,6 +43,12 @@ typedef struct {
     u32 *orderingTable;
     void *nextPrim; /* where the next drawing packet goes */
     volatile u32 ticks; /* counted up by an interrupt, and waited on in loops */
+    void *corners; /* of the face that func_800A43B8 looks at: ModelVertex *[4] */
+    u32 flags; /* bit 17 of the coprocessor's FLAG for that face: a corner is too near */
+    u32 code; /* the code of its packet */
+    s32 done; /* the face is drawn after all */
+    u8 unk144[0x10];
+    void *savedStack; /* $sp during that call */
 } Scratch;
 
 /* Two ways to the same memory. SCRATCHPAD gives the plain `lui`, `lw 0xB0` form, and a second `lui`
@@ -69,6 +75,18 @@ typedef struct {
         __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->unkC8));           \
         SCRATCHPAD->unkC8 = NULL;                                             \
     } while (0)
+
+/* Back to the stack that unkC8 holds, for a call from code that runs on another one. */
+#define STACK_TO_SAVED_SCRATCH()                                              \
+    do {                                                                      \
+        void *stack_;                                                         \
+        __asm__ volatile("move %0,$29" : "=r"(stack_));                       \
+        SCRATCHPAD->savedStack = stack_;                                      \
+        __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->unkC8));           \
+    } while (0)
+#define STACK_FROM_SAVED_SCRATCH()                                            \
+    __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->savedStack))
+
 extern Scratch g_scratch;
 
 /* Words in the same memory that are variables of their own: the original never takes their address
