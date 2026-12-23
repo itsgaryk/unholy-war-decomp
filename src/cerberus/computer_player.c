@@ -1,7 +1,7 @@
 #include "common.h"
 #include "pad.h"
-#include "u_8002F7F4.h"
-#include "u_8003A648.h"
+#include "camera.h"
+#include "map_board.h"
 #include "u_800539F8.h"
 #include "random_trig.h"
 #include "u_8005CCB0.h"
@@ -916,14 +916,14 @@ void SteerComputerWalk(Object *object, s32 side)
             PositionToCell(&object->position, g_movePath);
             GetCellCentre(g_movePath, &to);
             TrimMovePath(&D_8011BF0C[0]->object->position);
-            object->unk40.x = to.x - object->position.x;
-            object->unk40.y = to.y - object->position.y;
-            object->unk40.z = to.z - object->position.z;
-            if (FixedMul(object->unk40.x, object->unk40.x, 12) +
-                        FixedMul(object->unk40.z, object->unk40.z, 12) <=
+            object->lastStep.x = to.x - object->position.x;
+            object->lastStep.y = to.y - object->position.y;
+            object->lastStep.z = to.z - object->position.z;
+            if (FixedMul(object->lastStep.x, object->lastStep.x, 12) +
+                        FixedMul(object->lastStep.z, object->lastStep.z, 12) <=
                     0x4000 ||
-                FixedMul(object->unk40.x, object->velocity.x, 12) +
-                        FixedMul(object->unk40.z, object->velocity.z, 12) <
+                FixedMul(object->lastStep.x, object->velocity.x, 12) +
+                        FixedMul(object->lastStep.z, object->velocity.z, 12) <
                     0) {
                 if (g_movePathLength == 0) {
                     g_movePathLength = 0;
@@ -933,9 +933,9 @@ void SteerComputerWalk(Object *object, s32 side)
                     return;
                 }
                 GetCellCentre(&g_movePath[1], &to);
-                object->unk40.x = to.x - object->position.x;
-                object->unk40.y = to.y - object->position.y;
-                object->unk40.z = to.z - object->position.z;
+                object->lastStep.x = to.x - object->position.x;
+                object->lastStep.y = to.y - object->position.y;
+                object->lastStep.z = to.z - object->position.z;
             }
             g_playerButtons[side] |= PAD_LEFT | PAD_RIGHT;
         }

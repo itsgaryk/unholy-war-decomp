@@ -1,11 +1,11 @@
 #include "common.h"
-#include "u_8002F7F4.h"
+#include "camera.h"
 #include "scene.h"
 #include "ui_common.h"
 #include "scene_load.h"
 #include "lighting.h"
-#include "u_8003A648.h"
-#include "u_8004D55C.h"
+#include "map_board.h"
+#include "object_update.h"
 #include "computer.h"
 #include "u_800539F8.h"
 #include "random_trig.h"
@@ -294,7 +294,7 @@ void UpdateBriefingScreen(void)
             g_flags2 |= 0x20000;
         }
         if (g_flags2 & 0x40000) {
-            s32 number = func_8003C768();
+            s32 number = GetScenarioId();
 
             level = number - 0xC6;
             if (g_flags & 4) {
@@ -353,7 +353,7 @@ void UpdateBriefingScreen(void)
         g_world->sceneStarted |= 1;
         object = CloneObject(g_loadingScreen.object);
         if (object != NULL) {
-            object->unk90 = -1;
+            object->controlIndex = -1;
             object->heading = object->unkB8 = 0;
             object->position = g_cameras[0].view.to;
             SET_IDENTITY(&object->rotation);
@@ -364,8 +364,8 @@ void UpdateBriefingScreen(void)
         g_drawMenuCallback = DrawLoadingBackground;
         g_drawPromptsCallback = DrawLoadingPrompts;
         SetCameraWait(0);
-        D_8011DFC0.from = NULL;
-        D_8011DFC0.to = NULL;
+        g_shownView.from = NULL;
+        g_shownView.to = NULL;
         g_flags = (g_flags | 0x10) & ~0x17040;
         StartScreenFade(0);
         g_loadingScreen.time = 0;
@@ -403,7 +403,7 @@ void UpdateBriefingScreen(void)
                 FadeOutScreen(0);
                 g_flags = (g_flags & ~0x10) | 0x10000;
                 if (g_flags2 & 0x40000) {
-                    g_levelId = func_8003C768() + 1;
+                    g_levelId = GetScenarioId() + 1;
                     ResetSceneLoad();
                     g_flags |= 0x200000;
                 }

@@ -15,7 +15,7 @@
 #include "movie.h"
 #include "draw_2d.h"
 #include "u_800539F8.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 #include "u_8005E2E4.h"
 #include "message_screens.h"
 #include "pad.h"
@@ -839,7 +839,7 @@ void UpdateMenus(void)
                         ShowMemoryCardWarning();
                         g_flags2 |= 0x20000;
                         if (g_levelId != 200) {
-                            func_8003C778(g_levelId - 1);
+                            SetScenarioId(g_levelId - 1);
                             g_flags2 |= 0x40000;
                         }
                     }
@@ -925,7 +925,7 @@ void UpdateMenus(void)
                     g_levelId++;
                 }
             }
-            D_800DDD30 = 2;
+            g_sideCount = 2;
             ResetSceneLoad();
             g_flags |= 0x10C00;
         }
@@ -1097,7 +1097,7 @@ s8 UpdateDemo(void)
                 g_levelId = NextRandom() % 14;
                 ClearStageList();
                 ResetSceneLoad();
-                D_800DDD30 = 2;
+                g_sideCount = 2;
                 g_flags |= 0x101100C;
             }
         } else if (g_demoTimer != 0) {

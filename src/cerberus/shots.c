@@ -1,21 +1,21 @@
 #include "common.h"
-#include "u_800451F4.h"
+#include "shots.h"
 #include "random_trig.h"
 #include "gte.h"
-#include "u_80040340.h"
-#include "u_8004D55C.h"
+#include "weapons.h"
+#include "object_update.h"
 #include "sfx_queue.h"
 #include "sound_memory.h"
 #include "u_800539F8.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 #include "u_8005CCB0.h"
 #include "object_load.h"
 #include "package_file.h"
 #include "u_8009D838.h"
-#include "u_8005242C.h"
+#include "fighters.h"
 #include "u_800386AC.h"
-#include "u_8002B57C.h"
-#include "u_8002F398.h"
+#include "computer_fighter.h"
+#include "animation.h"
 #include "u_80034748.h"
 #include "u_80083BBC.h"
 #include "strategy.h"
@@ -57,7 +57,7 @@ Object *SpawnHitEffect(Weapon *weapon, Object *projectile, Object *target)
         ProjectileData *data = projectile->data;
 
         if (data->unk21 != 0) {
-            if (attack->changeFrames != 0 && target->unk93 <= 0) {
+            if (attack->changeFrames != 0 && target->overrideIndex <= 0) {
                 AddChange(target, projectile, attack->kind, attack->changeFrames, attack);
             }
             return NULL;
@@ -72,7 +72,7 @@ Object *SpawnHitEffect(Weapon *weapon, Object *projectile, Object *target)
     if (target != NULL) {
         s32 frames = attack->changeFrames;
 
-        if (frames != 0 && target->unk93 <= 0) {
+        if (frames != 0 && target->overrideIndex <= 0) {
             frames = AddChange(target, effect != NULL ? effect : projectile, attack->kind, frames,
                                attack) +
                      1;
@@ -107,7 +107,8 @@ void func_80045930(void)
 {
 }
 
-void func_80045938(Object *object, Object *projectile, Vec3 *position)
+/* Name guessed. */
+void DeflectShot(Object *object, Object *projectile, Vec3 *position)
 {
     if (!(*(s32 *)PROJECTILE_ATTACK((ProjectileData *)projectile->data) & 0x114)) {
         ProjectileData *data;
@@ -234,7 +235,7 @@ void StepShot(Object *object)
     }
     kind = object->unkC2;
     if (object->flags & 0x1000000) {
-        if ((s8)func_800522EC(object, 0) && kind == 2) {
+        if ((s8)FadeAwayObject(object, 0) && kind == 2) {
             StopShotSound(object);
             weapon = ((ProjectileData *)object->data)->slot.weapon;
             weapon->unk09--;
@@ -244,22 +245,22 @@ void StepShot(Object *object)
     if (g_flags & 0x80) {
         other = ((ProjectileData *)object->data)->owner;
         if (other != NULL && IS_WARRIOR(other) && IsDone(other)) {
-            func_800522EC(object, 14);
+            FadeAwayObject(object, 14);
             return;
         }
-        other = object->unk4C;
+        other = object->holder;
         if (other != NULL && IS_WARRIOR(other) && IsDone(other)) {
-            func_800522EC(object, 14);
+            FadeAwayObject(object, 14);
             return;
         }
         if (HasStageList()) {
-            func_800522EC(object, 7);
+            FadeAwayObject(object, 7);
             return;
         }
     } else if (g_flags & 0x100000) {
-        other = object->unk4C;
+        other = object->holder;
         if (other != NULL && IS_WARRIOR(other) && IsDone(other)) {
-            func_800522EC(object, 14);
+            FadeAwayObject(object, 14);
             return;
         }
     }
@@ -300,7 +301,7 @@ void StepShot(Object *object)
             s32 found = -1;
 
             while (i-- != 0) {
-                if (data->hitTimes[i] <= object->unkA2) {
+                if (data->hitTimes[i] <= object->hitTime) {
                     Object *hit = data->hits[i];
                     s32 damage;
 
@@ -323,7 +324,7 @@ void StepShot(Object *object)
                         break;
                     case 5:
                         damage = 0;
-                        if (hit->unk4C == NULL && hit->timer != 0) {
+                        if (hit->holder == NULL && hit->timer != 0) {
                             CollectPickup(hit, 0x1E, object);
                             if (IS_WARRIOR(data->owner)) {
                                 g_characterHandlers[((WarriorData *)data->owner->data)->side->character](
@@ -348,19 +349,19 @@ void StepShot(Object *object)
             }
             if (attack->unk00_23) {
                 while (count-- != 0) {
-                    func_80045938(object, data->hits[shots[count]], &data->pushes[shots[count]]);
+                    DeflectShot(object, data->hits[shots[count]], &data->pushes[shots[count]]);
                 }
             }
             if (found >= 0) {
                 other = SpawnHitEffect(weapon, object, data->hits[found]);
                 if (other == NULL) {
                     other = (Object *)1;
-                } else if (data->hitTimes[found] < object->unkA2 && !attack->unk00_1) {
+                } else if (data->hitTimes[found] < object->hitTime && !attack->unk00_1) {
                     other->position = data->pushes[found];
                 }
             }
             if ((((ProjectileData *)object->data)->unk100 <= 0 && attack->unk3A > 0) ||
-                (object->unkA2 < 0x1000 && data->unkFC == 0)) {
+                (object->hitTime < 0x1000 && data->unkFC == 0)) {
                 if (other == NULL) {
                     SpawnHitEffect(weapon, object, NULL);
                     other = (Object *)1;
@@ -368,7 +369,7 @@ void StepShot(Object *object)
                 object->timer = 1;
             } else if (g_flags & 0x80) {
                 if (!attack->unk00_8) {
-                    func_800522EC(object, 10);
+                    FadeAwayObject(object, 10);
                     return;
                 }
             } else if (attack->unk00_30) {
@@ -408,7 +409,7 @@ void StepShot(Object *object)
                 Object *trail = CreateShot(weapon, object, data->owner, 3);
 
                 if (trail != NULL) {
-                    trail->unk91 = 0;
+                    trail->updateIndex = 0;
                     trail->unkB8 = object->unkB8;
                     MakeRotationYX(&trail->rotation, -trail->unkB8, trail->heading + 0x800);
                 }
@@ -424,7 +425,7 @@ void StepShot(Object *object)
             PlayWeaponSound(object, weapon, kind);
         }
     } else if (kind == 1) {
-        if (object->unk4C != NULL && !(object->flags & 0x800000) &&
+        if (object->holder != NULL && !(object->flags & 0x800000) &&
             (object->timer == 0 || --object->timer == 0)) {
             if (IsSideDefeated(weapon->side) == 0 && weapon->unk40 == 0) {
                 FireWeaponPart(object, weapon, 0);
@@ -441,7 +442,7 @@ void StepShot(Object *object)
         }
         if (g_flags & 2) {
             g_powerAnim.time = GetAnimProgress(object);
-            if (object->unk84 < 0 && g_powerAnim.time <= 0) {
+            if (object->animSpeed < 0 && g_powerAnim.time <= 0) {
                 object->nodeFlags |= NODE_DELETE;
             }
         }
@@ -515,7 +516,7 @@ s32 CollideSummon(Object *object, Object *other, s32 amount)
             if (kind->side != -1 && (other == GetSideObject(kind->side) || IsSideDefeated(1 - kind->side))) {
                 return 0;
             }
-            if (target->unk93 != 0) {
+            if (target->overrideIndex != 0) {
                 return 0;
             }
             AimWeapons(&data->slot, 1, object, target);
@@ -594,7 +595,7 @@ s32 SummonReactToNearby(Object *object, Object *other, s32 distance)
                 return -1;
             }
             if (GetShotDamage(other, NULL) > 0) {
-                func_8004DF28(data->mover.contacts, other, GetShotFiredTime(other),
+                RecordContact(data->mover.contacts, other, GetShotFiredTime(other),
                               (distance << 16) | func_80043518(other));
             }
             return 0;
@@ -604,7 +605,7 @@ s32 SummonReactToNearby(Object *object, Object *other, s32 distance)
                 return -1;
             }
             if ((((WarriorData *)other->data)->flags & 0x40000)
-                && func_8004DF28(data->mover.contacts, other, 0, (distance << 16) | 30)) {
+                && RecordContact(data->mover.contacts, other, 0, (distance << 16) | 30)) {
                 return -1;
             }
             return 0;
@@ -776,7 +777,7 @@ void StepSummon(Object *object)
         return;
     }
     if (object->flags & 0x1000000) {
-        if ((s8)func_800522EC(object, 0)) {
+        if ((s8)FadeAwayObject(object, 0)) {
             ((SummonData *)object->data)->kind->count--;
         }
         return;
@@ -785,7 +786,7 @@ void StepSummon(Object *object)
     kind = data->kind;
     if ((g_flags & 0x80) && (IsSideDefeated(kind->side) || HasStageList())) {
         StopSummonSound(object);
-        func_800522EC(object, 10);
+        FadeAwayObject(object, 10);
         return;
     }
     state = UpdateMover(object, data, &frames);
@@ -793,12 +794,12 @@ void StepSummon(Object *object)
         data->mover.move = kind->move;
         data->mover.unk12 = kind->unk14;
     } else if (state == -1) {
-        func_800522EC(object, 10);
+        FadeAwayObject(object, 10);
         return;
     }
     object->timer += frames;
     if (object->flags & 0x4000000) {
-        if (object->unkA2 < 0x1000 || --object->timer == 0) {
+        if (object->hitTime < 0x1000 || --object->timer == 0) {
             Object *remains;
 
             func_800443A4(object, GetShotWeapon(*(Object **)&object->red));
@@ -812,10 +813,10 @@ void StepSummon(Object *object)
                     remains->unkC8->flags |= NODE_HIDDEN;
                 }
                 remains->timer = 30;
-                remains->unk91 = 11;
-                remains->unk90 = 0;
+                remains->updateIndex = 11;
+                remains->controlIndex = 0;
                 remains->kind = 0;
-                remains->unk7C = NULL;
+                remains->animData = NULL;
                 remains->unkA4.value = 1;
             }
             object->nodeFlags |= NODE_DELETE;
@@ -833,10 +834,10 @@ void StepSummon(Object *object)
                 PlaySummonSound(object, sample, 0);
             }
             QueueAnimEvent(2);
-            object->unk90 = 0;
-            object->unk91 = 0;
+            object->controlIndex = 0;
+            object->updateIndex = 0;
             object->kind = 0;
-            object->unk93 = 3;
+            object->overrideIndex = 3;
             object->velocity.x = object->velocity.y = object->velocity.z = 0;
             object->flags |= 0x400000;
             EndSummon(data, kind);
@@ -938,12 +939,12 @@ void InitSummon(Object *object, Object *source)
     FillData((u8 *)&data->unk3D4, 0, 4);
     kind = data->kind;
     data->voice = -1;
-    object->unk7C = kind->unk4C;
+    object->animData = kind->unk4C;
     SetAnimFrame(object, 0, 0);
-    object->unk90 = 4;
+    object->controlIndex = 4;
     object->kind = OBJECT_SUMMONED;
-    object->unk91 = 10;
-    object->unk93 = 0;
+    object->updateIndex = 10;
+    object->overrideIndex = 0;
     object->timer = kind->unk04;
     object->heading = object->targetHeading = NextRandom() & 0xFFF;
     if (object->unkC8 != NULL) {
@@ -1030,7 +1031,7 @@ void InitSummonHandlers(void)
     D_8011B798 = CollideSummon;
     D_8011DCC0 = SteerSummon;
     D_80124700 = StepSummon;
-    D_8011B780 = func_80048330;
+    D_8011B780 = FadeAwayAfterAnim;
 }
 
 void LoadSceneSummons(void)
@@ -1044,10 +1045,11 @@ void LoadSceneSummons(void)
     }
 }
 
-void func_80048330(Object *object)
+/* Name guessed. */
+void FadeAwayAfterAnim(Object *object)
 {
     if (object->flags & 0x200000) {
-        func_800522EC(object, 10);
+        FadeAwayObject(object, 10);
     }
 }
 
@@ -1435,11 +1437,11 @@ void CollideWithEmitter(Object *object, SoundEmitter *emitter)
         /* The original works out solid and then does the same either way: the compiler merged the
          * two branches, but only after it had given solid a register. */
         if (solid) {
-            first = object->unkA2 + 1;
+            first = object->hitTime + 1;
             hit = -1;
             sphere = object->spheres;
         } else {
-            first = object->unkA2 + 1;
+            first = object->hitTime + 1;
             hit = -1;
             sphere = object->spheres;
         }
@@ -1453,9 +1455,9 @@ void CollideWithEmitter(Object *object, SoundEmitter *emitter)
             sphere = sphere->next;
         } while (sphere != NULL);
         when = first;
-        if (object->unkA2 >= first
-            && D_8011D658[object->kind](object, emitter, (first << 3) | hit)) {
-            object->unkA2 = when;
+        if (object->hitTime >= first
+            && g_hitHandlers[object->kind](object, emitter, (first << 3) | hit)) {
+            object->hitTime = when;
         }
     }
 }
@@ -1735,9 +1737,9 @@ s8 CollideWithGround(Object *object, Ground *ground, GroundFace *faces, s32 coun
                     }
                     TURN_POINT(&tip, &planes[i].x);
                 }
-                planes[i].distance = -(((planes + i)->x * (corners + D_800C5F7C[i][0])->vx +
-                                        (planes + i)->y * (corners + D_800C5F7C[i][0])->vy +
-                                        (planes + i)->z * (corners + D_800C5F7C[i][0])->vz) >>
+                planes[i].distance = -(((planes + i)->x * (corners + g_sideCorners[i][0])->vx +
+                                        (planes + i)->y * (corners + g_sideCorners[i][0])->vy +
+                                        (planes + i)->z * (corners + g_sideCorners[i][0])->vz) >>
                                        3);
             }
         }
@@ -1786,16 +1788,16 @@ s8 CollideWithGround(Object *object, Ground *ground, GroundFace *faces, s32 coun
                     s32 n = j >> 1;
 
                     tip.vx =
-                        (corners + D_800C5F7C[i][n + 1])->vx - (corners + D_800C5F7C[i][n])->vx;
+                        (corners + g_sideCorners[i][n + 1])->vx - (corners + g_sideCorners[i][n])->vx;
                     tip.vy =
-                        (corners + D_800C5F7C[i][n + 1])->vy - (corners + D_800C5F7C[i][n])->vy;
+                        (corners + g_sideCorners[i][n + 1])->vy - (corners + g_sideCorners[i][n])->vy;
                     tip.vz =
-                        (corners + D_800C5F7C[i][n + 1])->vz - (corners + D_800C5F7C[i][n])->vz;
+                        (corners + g_sideCorners[i][n + 1])->vz - (corners + g_sideCorners[i][n])->vz;
                     CROSS(&side, way.x, way.y, way.z, tip.vx, tip.vy, tip.vz);
                 }
-                side.distance = -((side.x * (corners + D_800C5F7C[i][(j + 1) & ~5])->vx +
-                                  side.y * (corners + D_800C5F7C[i][(j + 1) & ~5])->vy +
-                                  side.z * (corners + D_800C5F7C[i][(j + 1) & ~5])->vz) >>
+                side.distance = -((side.x * (corners + g_sideCorners[i][(j + 1) & ~5])->vx +
+                                  side.y * (corners + g_sideCorners[i][(j + 1) & ~5])->vy +
+                                  side.z * (corners + g_sideCorners[i][(j + 1) & ~5])->vz) >>
                                 3);
                 start = first;
                 first = NULL;
@@ -1873,9 +1875,9 @@ s8 CollideWithGround(Object *object, Ground *ground, GroundFace *faces, s32 coun
             b = FixedMul(a, 0x40000000 / speed, 18);
         hit:
             if (object->flags & 0x200) {
-                if (b < object->unkA2) {
-                    object->unkA2 = b;
-                    D_8011D658[object->kind](object, ground, &face->normalX);
+                if (b < object->hitTime) {
+                    object->hitTime = b;
+                    g_hitHandlers[object->kind](object, ground, &face->normalX);
                 }
                 goto next_face;
             }
@@ -2281,18 +2283,18 @@ void PrepareObjectHits(Object *object)
             return;
         }
     }
-    object->unkA2 = 0x1000;
+    object->hitTime = 0x1000;
     grounded = object->flags & 0x20;
-    if (object->unk90 > 0) {
-        (&D_8011DCB0)[object->unk90](object);
+    if (object->controlIndex > 0) {
+        (&g_controlHandlers)[object->controlIndex](object);
     }
-    holder = object->unk4C;
+    holder = object->holder;
     if (holder != NULL) {
         if (holder->unk50 == 0) {
-            VEC_ADD(&object->velocity, &object->unk40, &holder->velocity);
+            VEC_ADD(&object->velocity, &object->lastStep, &holder->velocity);
         } else {
-            VEC_SUB(&object->position, &object->position, &object->unk40);
-            object->velocity = object->unk40;
+            VEC_SUB(&object->position, &object->position, &object->lastStep);
+            object->velocity = object->lastStep;
         }
         if (object->flags & 4) {
             object->velocity.x = object->velocity.y = object->velocity.z = 0;
@@ -2305,14 +2307,14 @@ void PrepareObjectHits(Object *object)
         Ground *ground = object->ground;
 
         if (ground == NULL || ground->kind == 2) {
-            object->unk40.x = object->unk40.y = object->unk40.z = 0;
+            object->lastStep.x = object->lastStep.y = object->lastStep.z = 0;
         } else {
             RotMatrix saved;
 
-            ROTATE_VECTOR(&ground->rotation, &object->offset, &object->unk40, &saved);
-            VEC_ADD(&object->unk40, &object->unk40, &ground->position);
-            VEC_SUB(&object->unk40, &object->unk40, &object->position);
-            VEC_ADD(&object->velocity, &object->velocity, &object->unk40);
+            ROTATE_VECTOR(&ground->rotation, &object->offset, &object->lastStep, &saved);
+            VEC_ADD(&object->lastStep, &object->lastStep, &ground->position);
+            VEC_SUB(&object->lastStep, &object->lastStep, &object->position);
+            VEC_ADD(&object->velocity, &object->velocity, &object->lastStep);
         }
     }
     {
@@ -2334,11 +2336,11 @@ void PrepareObjectHits(Object *object)
             object->lastPosition.y -= object->velocity.y;
             object->lastPosition.z -= object->velocity.z;
             if (object->kind == OBJECT_PROJECTILE && func_800437C4(object)) {
-                if (object->unkA2 >= 0x1000) {
-                    object->unk40.x = object->unk40.y = object->unk40.z = 0;
+                if (object->hitTime >= 0x1000) {
+                    object->lastStep.x = object->lastStep.y = object->lastStep.z = 0;
                 } else {
                     BounceShot(object, 0);
-                    VEC_ADD(&object->velocity, &object->velocity, &object->unk40);
+                    VEC_ADD(&object->velocity, &object->velocity, &object->lastStep);
                 }
             }
         }

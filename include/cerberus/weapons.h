@@ -1,5 +1,5 @@
-#ifndef U_80040340_H
-#define U_80040340_H
+#ifndef WEAPONS_H
+#define WEAPONS_H
 
 #include "object.h"
 #include "sfx_queue.h"
@@ -131,7 +131,7 @@ static __inline__ s32 AddChange(Object *object, Object *source, s32 kind, s32 fr
     s32 i;
 
     if (kind == 7 || kind == 5) {
-        if (object->unk4C != NULL) {
+        if (object->holder != NULL) {
             return 0;
         }
         data = object->data;

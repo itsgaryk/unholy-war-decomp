@@ -1,9 +1,9 @@
 #include "common.h"
 #include "settings.h"
 #include "gte.h"
-#include "u_8002F7F4.h"
+#include "camera.h"
 #include "ui_common.h"
-#include "u_8003A648.h"
+#include "map_board.h"
 #include "u_800539F8.h"
 #include "u_8005CCB0.h"
 #include "u_800634F0.h"
@@ -213,7 +213,7 @@ void UpdateSummonPick(s32 side, Team *team)
 
 void DrawScenarioTip(void)
 {
-    s32 scene = func_8003C768();
+    s32 scene = GetScenarioId();
     s32 tip;
     s32 y; /* the colour and the number of lines before */
     char *text;
@@ -303,7 +303,7 @@ void DrawMapHud(void)
             TextSize size;
 
             ScaleLighting(0x800, 0x800);
-            sprintf(text, "Scenario %d: %s", func_8003C768() - 199, FindText(func_8003C768()));
+            sprintf(text, "Scenario %d: %s", GetScenarioId() - 199, FindText(GetScenarioId()));
             DrawShadowedText(XY(160, 40), (s32)text, 9, (s32)g_fontSheets);
             func_8009D7E8();
             if (g_settings.unk03 != 0) {

@@ -1,6 +1,6 @@
 #include "common.h"
-#include "u_8002F7F4.h"
-#include "u_8003A648.h"
+#include "camera.h"
+#include "map_board.h"
 #include "u_800539F8.h"
 #include "random_trig.h"
 #include "u_8005CCB0.h"

@@ -1,5 +1,5 @@
-#ifndef U_800451F4_H
-#define U_800451F4_H
+#ifndef SHOTS_H
+#define SHOTS_H
 
 #include "object.h"
 #include "world.h"
@@ -34,7 +34,7 @@ extern void (*D_8011D664)();
 extern void (*D_8011DCC0)();
 extern void (*D_80124700)();
 
-/* Defined in u_80040340. */
+/* Defined in weapons. */
 s32 ShotReactToNearby(Object *projectile, Object *target, s32 when);
 void UpdateShot();
 
@@ -60,10 +60,10 @@ s32 func_80046AE4(Object *object);
 void InitSummon(Object *object, Object *source);
 Summon *LoadSummon(s32 side, s32 kind);
 void FreeSummon(Summon *summon);
-void func_80048330(Object *object);
+void FadeAwayAfterAnim(Object *object);
 /* StopBankSfx is in sound_memory.h. */
 
 void CollideWithScenery(Object *object);
-extern u8 D_800C5F7C[6][4]; /* the corners of each side of a box (CollideWithGround) */
+extern u8 g_sideCorners[6][4]; /* the corners of each side of a box (CollideWithGround) */
 s8 CollideWithGround(Object *object, Ground *ground, GroundFace *faces, s32 count);
 #endif

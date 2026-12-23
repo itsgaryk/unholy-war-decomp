@@ -23,7 +23,7 @@ extern SfxSlot g_sfxSlots[SFX_VOICES];
 extern SfxOwner g_sfxVoices[SFX_VOICES];
 extern s16 g_sfxVolume; /* sound effect volume */
 
-extern SfxBank *D_800DE8BC;
+extern SfxBank *g_titleSounds;
 extern SfxBank *g_menuSounds;
 extern s32 g_nextFile;
 extern u8 *g_fileData;
@@ -37,13 +37,13 @@ extern s8 g_padUnplugged[2]; /* no controller there, */
 extern s8 g_lastPadUnplugged[2]; /* and in the last frame */
 
 /* Callbacks filled in by InstallObjectHandlers. */
-extern void (*D_8011B774[])(); /* the same, by Object.unk93 */
+extern void (*g_overrideHandlers[])(); /* the same, by Object.overrideIndex */
 /* By Object.kind: does an object touch another, and how far along its way does it get to one? */
-extern s32 (*D_8011D658[])();
-extern s32 (*D_8011B78C[])();
+extern s32 (*g_hitHandlers[])();
+extern s32 (*g_nearHandlers[])();
 extern s32 (*D_8011D668)();
-extern void (*D_8011DCB0)();
-extern void (*D_801246D8[])(); /* what moves an object, by Object.unk91 */
+extern void (*g_controlHandlers)();
+extern void (*g_updateHandlers[])(); /* what moves an object, by Object.updateIndex */
 extern void (*D_8011DCB4[])(); /* another handler for the warrior of each side */
 extern void (*D_801246E8)();
 extern void (*D_801246EC)();
@@ -112,7 +112,7 @@ s8 MatchEvents();
 
 Object *CloneDisplayObject(Object *source);
 void MakeRotationY(RotMatrix *matrix, s16 angle);
-s32 func_8002CF00(s32 port);
+s32 ReadComputerInput(s32 port);
 void func_80034748(void);
 void func_80034750(void);
 void func_8004020C(void);
@@ -121,7 +121,7 @@ void func_800402C4(void);
 void func_80040340(void);
 void InitShotHandlers(void);
 void InitSummonHandlers(void);
-void func_80059338(void);
+void InitFighterFiles(void);
 void UnloadFighters(void);
 void SetViewRect(s32 x, s32 y, s32 width, s32 height);
 

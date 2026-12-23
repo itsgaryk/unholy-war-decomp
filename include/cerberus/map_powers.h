@@ -113,7 +113,7 @@ extern Power g_powers[][3]; /* by character */
 extern PowerUse g_powerUse;
 extern PowerClock g_powerAnim;
 extern s32 g_unitNames[][20]; /* by character and number */
-extern MapPos D_800DE924;
+extern MapPos g_battleCell;
 
 void DestroyInvadedBase(s32 side);
 s8 GetBaseCell(MapPos *pos, s32 side);

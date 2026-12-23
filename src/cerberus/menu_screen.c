@@ -6,8 +6,8 @@
 #include "scratch.h"
 #include "ui_common.h"
 #include "draw_2d.h"
-#include "u_8002F7F4.h"
-#include "u_8004D55C.h"
+#include "camera.h"
+#include "object_update.h"
 #include "message_box.h"
 #include "pad.h"
 #include "object_load.h"
@@ -147,7 +147,7 @@ void LoadMenuFiles(void)
             }
             g_modelPartCounts[i]++;
         }
-        object->unk7C = g_modelParts[i];
+        object->animData = g_modelParts[i];
         g_loadedModels[i] = object;
         g_nextFile += 2;
     }
@@ -198,7 +198,7 @@ void UpdateMenuModel(void)
     s32 size;
 
     if (g_hurryState == 2) {
-        model->unk84 = 0x200;
+        model->animSpeed = 0x200;
         g_hurryState = 3;
     }
     if (g_nextAnim != -1) {
@@ -210,7 +210,7 @@ void UpdateMenuModel(void)
     g_lastMenuLine = g_menuLine;
     time = GetAnimProgress(g_shownModels[0]);
     if (time >= 0xE66) {
-        model->unk84 = 0x80;
+        model->animSpeed = 0x80;
     }
     if (g_backgroundPicture == 0 && g_currentAnim >= 1 && g_currentAnim <= 6) {
         if (g_currentAnim & 1) {
@@ -234,7 +234,7 @@ void UpdateMenuModel(void)
     if (time >= 0x1000 && g_currentAnim != 7) {
         g_shownModels[0]->flags |= 0x400000;
         g_hurryState = 0;
-        model->unk84 = 0x80;
+        model->animSpeed = 0x80;
         if (g_menuTransition == 1) {
             g_menuTransition = 2;
         }
@@ -287,9 +287,9 @@ void StartModelMove(s32 to, s32 from)
     if (anim != -1) {
         SetAnimFrame(g_movingModel, 0, anim);
         if (loop != 0) {
-            g_movingModel->unk84 = 0x100;
+            g_movingModel->animSpeed = 0x100;
         } else {
-            g_movingModel->unk84 = 0xC0;
+            g_movingModel->animSpeed = 0xC0;
         }
         g_movingModel->flags |= 0x400000;
     }
@@ -977,7 +977,7 @@ static __inline__ Object *ShowModel(s32 index, Object *type, s32 x, s32 y, s32 z
     model->unkB8 = 0;
     MakeRotationYX(&model->rotation, 0, model->heading);
     model->flags |= 0x500;
-    model->unk90 = -1;
+    model->controlIndex = -1;
     g_shownModels[index] = model;
     return model;
 }
@@ -1014,8 +1014,8 @@ void SetUpMenuScene(void)
     g_drawMenuCallback = DrawMenu;
     g_drawPromptsCallback = DrawMenuPrompts;
     SetCameraWait(0);
-    D_8011DFC0.from = NULL;
-    D_8011DFC0.to = NULL;
+    g_shownView.from = NULL;
+    g_shownView.to = NULL;
     g_flags = (g_flags | 0x10) & ~0x7000;
     InitPingPong(&g_linePulse, 7, 0x70000, 0x7F003F);
 }

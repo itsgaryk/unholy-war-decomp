@@ -3,7 +3,7 @@
 
 #include "strategy.h"
 #include "computer.h"
-#include "u_8003A648.h"
+#include "map_board.h"
 #include "image_sheets.h"
 #include "u_80083BBC.h"
 #include "sound_memory.h"

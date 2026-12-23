@@ -1,7 +1,7 @@
 #include "common.h"
 #include "u_8005CCB0.h"
 #include "sfx_queue.h"
-#include "u_8004D55C.h"
+#include "object_update.h"
 #include "scratch.h"
 #include "draw_2d.h"
 #include "u_80034748.h"
@@ -160,14 +160,14 @@ void ReadControllers(void)
         g_playerButtons[1] = g_padButtons[1];
         g_playerButtons[0] = g_padButtons[0];
     } else if (flags == 0xC) {
-        g_playerButtons[0] = func_8002CF00(0);
-        g_playerButtons[1] = func_8002CF00(1);
+        g_playerButtons[0] = ReadComputerInput(0);
+        g_playerButtons[1] = ReadComputerInput(1);
     } else if (g_flags & 4) {
-        g_playerButtons[0] = func_8002CF00(0);
+        g_playerButtons[0] = ReadComputerInput(0);
         g_playerButtons[1] = g_padButtons[0];
     } else {
         g_playerButtons[0] = g_padButtons[0];
-        g_playerButtons[1] = func_8002CF00(1);
+        g_playerButtons[1] = ReadComputerInput(1);
     }
 }
 
@@ -271,11 +271,11 @@ void UpdateCounterObject(Object *object)
     object->flags = flags & 0xFFBFEFFF;
     if (COUNTER(object)->condition == 0) {
         if (COUNTER(object)->change == 0) {
-            met = g_counters[object->unk90] == COUNTER(object)->value;
+            met = g_counters[object->controlIndex] == COUNTER(object)->value;
         } else if (COUNTER(object)->change < 0) {
-            met = g_counters[object->unk90] < COUNTER(object)->value;
+            met = g_counters[object->controlIndex] < COUNTER(object)->value;
         } else {
-            met = g_counters[object->unk90] > COUNTER(object)->value;
+            met = g_counters[object->controlIndex] > COUNTER(object)->value;
         }
         if (met) {
             if (object->nodeFlags & NODE_HIDDEN) {
@@ -295,14 +295,14 @@ void UpdateCounterObject(Object *object)
             if (COUNTER(object)->change == 0) {
                 count = COUNTER(object)->value;
             } else {
-                count = g_counters[object->unk90] + COUNTER(object)->value;
+                count = g_counters[object->controlIndex] + COUNTER(object)->value;
                 if (count < 0) {
                     count = 0;
                 } else if (count > 99) {
                     count = 99;
                 }
             }
-            g_counters[object->unk90] = count;
+            g_counters[object->controlIndex] = count;
         }
     }
     if (object->flags & 0x84000) {
@@ -318,10 +318,10 @@ s32 InstallObjectHandlers(void)
     func_80034750();
     SetViewRect(0, 0, 320, 240);
     D_8011D668 = ReturnZeroHandler;
-    D_8011D658[0] = ReturnZeroHandler;
-    D_8011DCB0 = DoNothingHandler;
-    D_8011B774[0] = DoNothingHandler;
-    D_801246D8[0] = DoNothingHandler;
+    g_hitHandlers[0] = ReturnZeroHandler;
+    g_controlHandlers = DoNothingHandler;
+    g_overrideHandlers[0] = DoNothingHandler;
+    g_updateHandlers[0] = DoNothingHandler;
     D_80124704 = FadeOutObject;
     D_801246E8 = func_8005DC6C;
     D_801246EC = UpdateEventObject;
@@ -350,8 +350,8 @@ void func_8005D8DC(void)
     g_nextFile = 0;
     g_fileTable = (PkgEntry *)(g_loadBuffer + 0x8F000);
     func_8004020C();
-    D_800DE8BC = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile)));
-    func_80059338();
+    g_titleSounds = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile)));
+    InitFighterFiles();
     InitSummonHandlers();
     InitShotHandlers();
 }
@@ -378,7 +378,7 @@ void LoadCommonFiles(void)
 void func_8005DB14(void)
 {
     UnloadFighters();
-    FREE_SOUNDS(D_800DE8BC);
+    FREE_SOUNDS(g_titleSounds);
     func_8004029C();
 }
 
@@ -399,11 +399,11 @@ void FadeOutObject(Object *object)
     s32 level;
 
     if (object->flags & 0x1000000) {
-        func_800522EC(object, 0);
+        FadeAwayObject(object, 0);
         return;
     }
     if (--object->timer == 0) {
-        object->unk91 = 0;
+        object->updateIndex = 0;
         object->nodeFlags |= NODE_DELETE;
         return;
     }

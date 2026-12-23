@@ -1,6 +1,6 @@
 #include "common.h"
 #include "card_menu.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 #include "scratch.h"
 #include "sfx_queue.h"
 #include "u_8005CCB0.h"

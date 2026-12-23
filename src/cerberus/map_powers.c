@@ -1,9 +1,9 @@
 #include "common.h"
 #include "settings.h"
-#include "u_8002B57C.h"
-#include "u_8002F7F4.h"
-#include "u_8003A648.h"
-#include "u_80040340.h"
+#include "computer_fighter.h"
+#include "camera.h"
+#include "map_board.h"
+#include "weapons.h"
 #include "scene_load.h"
 #include "question.h"
 #include "random_trig.h"
@@ -12,7 +12,7 @@
 #include "u_80071BFC.h"
 #include "map_powers.h"
 #include "message_box.h"
-#include "u_8005944C.h"
+#include "pickups.h"
 #include "music_and_relocate.h"
 #include "settings_changes.h"
 #include "draw_2d.h"
@@ -103,7 +103,7 @@ static __inline__ void FirePower(void)
         } else {                                                              \
             place_++;                                                         \
         }                                                                     \
-        *place_ = (*place_ & 0xFFF) | ((((Anim *)(object)->unk7C)->frameCount - 1) << 19); \
+        *place_ = (*place_ & 0xFFF) | ((((Anim *)(object)->animData)->frameCount - 1) << 19); \
     } while (0)
 
 /* The same, but the shot runs backwards from its last frame. */
@@ -122,7 +122,7 @@ static __inline__ void FirePowerBack(void)
         slot.unk10 = 0;
         object = FireWeaponShots(object, object, &slot);
         g_powerUse.reversed = 1;
-        object->unk84 = -object->unk84;
+        object->animSpeed = -object->animSpeed;
         START_AT_END(object);
     }
 }
@@ -301,7 +301,7 @@ void SetBattleEntries(s32 side, MapPos *center) /* Name guessed. */
         }
         *name = -1;
         entry->unit = -1;
-        if (center == &D_800DE924) {
+        if (center == &g_battleCell) {
             SetSelectableCharacters(side, names, values);
         }
         side = 1 - side;
@@ -329,7 +329,7 @@ void LoadMatch(SavedMatch *slots, s32 index)
         *(UnitList *)g_match.teams[i].units = *(UnitList *)saved->teams[i].units;
         FillData((u8 *)&g_match.teams[i].units[TEAM_UNITS], 0, 0x200);
     }
-    g_levelId = func_8003C768();
+    g_levelId = GetScenarioId();
     ResetSceneLoad();
     g_settings.unk03 = g_match.state.mapNumber;
     if (g_match.state.side < 0) {
@@ -644,7 +644,7 @@ s32 ShowMatchResults(s32 side)
                     g_settings.levels[g_match.state.mapNumber] = g_match.state.unk04 - 200;
                 }
                 UpdateUnlockedLevels();
-                if (func_8003C768() == 211) {
+                if (GetScenarioId() == 211) {
                     g_flags2 |= 0x680000;
                 } else {
                     g_flags2 |= 0x40C0000;

@@ -1,9 +1,9 @@
 #include "common.h"
-#include "u_8003A648.h"
-#include "u_8004D55C.h"
-#include "u_8005240C.h"
+#include "map_board.h"
+#include "object_update.h"
+#include "object_list.h"
 #include "u_800539F8.h"
-#include "u_8005944C.h"
+#include "pickups.h"
 #include "u_8005CCB0.h"
 #include "u_800634F0.h"
 #include "u_80071BFC.h"
@@ -53,7 +53,7 @@ s32 ThinkBlaster(Object *object, WarriorData *data)
         buttons = g_actionButtons[0];
     }
     if (chase->unk01 == 2) {
-        target = func_8002C4BC(object, data, chase);
+        target = PickChaseTarget(object, data, chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                (busy == 0 && data->opponent != NULL && data->opponentDistance <= 0x1E000 && chase->unk01 != 3 &&
                 IS_WEAPON_LOADED(data, 0) && IS_LEAVING(object, data->opponent, &delta)) ||
@@ -223,9 +223,9 @@ void UpdateLeaper(Object *object)
             if (data->health > 0) {
                 if (!(object->flags & 0x40) &&
                     object->position.y - object->unkC8->position.y > 0xF000) {
-                    object->unk93 = 1;
-                    object->unk90 = 0;
-                    object->unk91 = 0;
+                    object->overrideIndex = 1;
+                    object->controlIndex = 0;
+                    object->updateIndex = 0;
                     data->unk3F8 = 1;
                     object->nodeFlags |= NODE_HIDDEN;
                     object->flags |= 0x100;
@@ -258,7 +258,7 @@ void UpdateLeaper(Object *object)
     }
     UpdateWarriorState(object, data);
     if (own->state == LEAP_NONE) {
-        if (object->unk91 == 3) {
+        if (object->updateIndex == 3) {
             if (data->flags & 8) {
                 if (own->time == 0) {
                     if (data->energy >= LEAP_COST) {
@@ -459,7 +459,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
         if (g_settings.unk00 != 0 && data->health <= 150 && enemy->health > enemy->maxHealth >> 1 &&
             !(NextRandom() & 0x1F)) {
             SET_CHASE_STATE(&own->chase, 5, 0);
-            func_8002C4BC(object, data, &own->chase);
+            PickChaseTarget(object, data, &own->chase);
             own->chase.until = 0;
         } else if (own->chase.unk01 != 4 &&
                    (enemy->mover.unk10 != 0 ||
@@ -472,7 +472,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
         }
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if ((own->chase.unk01 != 5 && IS_OPPONENT_MARKED(data, enemy) &&
                 own->chase.unk01 != 4) ||
                (own->chase.unk01 != 3 && data->opponent != NULL && data->opponentDistance <= 0x1E000 &&
@@ -494,7 +494,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
                 (NextRandom() & 1)) {
                 SET_CHASE_STATE(&own->chase, 3, 150);
                 own->chase.until = 0;
-                func_8002C4BC(object, data, &own->chase);
+                PickChaseTarget(object, data, &own->chase);
             } else {
                 SET_CHASE_STATE(&own->chase, 1, 90 + NextRandom() % 210);
             }
@@ -510,7 +510,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
                 }
                 own->chase.unk08 = g_time;
             }
-            if (func_8002BFA4(object, data, 30, 1) >= 2) {
+            if (ChooseDefence(object, data, 30, 1) >= 2) {
                 target = (Object *)FindRetreatPlace(object, data->threat, &own->chase, 0x4B000);
                 if (target != NULL) {
                     if (object->position.y - object->unkC8->position.y <= 0x13FFF &&
@@ -560,7 +560,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
                     }
                 }
             }
-            target = func_8002C4BC(object, data, &own->chase);
+            target = PickChaseTarget(object, data, &own->chase);
             if (target != NULL && isNear) {
                 buttons |= g_actionButtons[3];
             }
@@ -1013,7 +1013,7 @@ s32 ThinkDiver(Object *object, WarriorData *data)
         own->chase.unk02 = 2;
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if ((own->state != 1 &&
                 (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy))) ||
                (busy == 0 && data->opponent != NULL && data->opponentDistance <= 0x1E000 &&
@@ -1073,7 +1073,7 @@ s32 ThinkDiver(Object *object, WarriorData *data)
                 }
                 if (busy != 0 || (data->opponent != NULL &&
                                   (enemy->mover.unk10 != 0 || (enemy->flags & 0x40000)))) {
-                    target = func_8002C4BC(object, data, &own->chase);
+                    target = PickChaseTarget(object, data, &own->chase);
                 } else {
                     Object *node = own->chase.target;
 
@@ -1258,7 +1258,7 @@ s32 ThinkOverloader(Object *object, WarriorData *data)
         buttons = g_actionButtons[0];
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                (busy == 0 && data->opponent != NULL && data->opponentDistance <= 0x14000 &&
                 IS_WEAPON_LOADED(data, 0) && IS_LEAVING(object, data->opponent, &delta)) ||
@@ -1588,7 +1588,7 @@ void AgeBarriers(void)
             Object *object = g_barrierObjects[i];
 
             if (object != NULL) {
-                object->unk91 = 0;
+                object->updateIndex = 0;
                 object->nodeFlags |= NODE_DELETE;
                 g_barrierObjects[i] = NULL;
             }
@@ -1640,7 +1640,7 @@ void UnloadMapAssets(void)
     FREE_SOUNDS(D_800DE9B0);
     func_800351FC(g_mapObjectModels, 12);
     for (i = 12; i < 28; i++) {
-        func_800582C0(g_unitModels, i - 12);
+        ClearFighterSlot(g_unitModels, i - 12);
     }
 }
 

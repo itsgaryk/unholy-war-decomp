@@ -1,5 +1,5 @@
-#ifndef U_8005A098_H
-#define U_8005A098_H
+#ifndef GAME_TURN_H
+#define GAME_TURN_H
 
 #include "object.h"
 
@@ -26,13 +26,13 @@ void DrawScene(void);
 void UpdateLoadGameScreen(void);
 
 void UpdatePickup(Object *object);
-s32 func_8005A2F0(s32 unused, Object *object);
+s32 FilterPickupHit(s32 unused, Object *object);
 void PostEvent(s32 a, s32 b, s32 c);
 s32 TwoCharId(u32 first, u32 second);
 void UpdateEmitters(void);
 void StartScreenFade(s32 colour);
 void UpdateFade(void);
-void func_8005BA58(void);
+void DrawBackground(void);
 void func_8005BAC0(void);
 
 extern SfxBank *g_levelSounds;
@@ -77,7 +77,7 @@ static __inline__ SfxSample *SoundSample(SoundEmitter *emitter)
     return NULL;
 }
 
-extern u8 D_800DDCF4[];
+extern u8 g_levelTitlePrefix[];
 extern s16 g_levelId;
 extern SfxBank *g_selectSounds;
 extern s8 g_pendingEventCount;    /* entries in g_pendingEvents */

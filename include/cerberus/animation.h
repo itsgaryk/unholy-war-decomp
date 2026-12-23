@@ -1,7 +1,7 @@
-#ifndef U_8002F398_H
-#define U_8002F398_H
+#ifndef ANIMATION_H
+#define ANIMATION_H
 
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 
 /* A list filled from the front; g_animEventCount counts the entries. */
 extern s32 g_animEvents[];

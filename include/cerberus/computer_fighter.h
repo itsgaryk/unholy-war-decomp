@@ -1,5 +1,5 @@
-#ifndef U_8002B57C_H
-#define U_8002B57C_H
+#ifndef COMPUTER_FIGHTER_H
+#define COMPUTER_FIGHTER_H
 
 #include "object.h"
 #include "u_8001D088.h"
@@ -26,7 +26,7 @@ typedef struct PathStep {
 extern PathStep g_objectPath[];
 extern s32 (*g_characterHandlers[])(Object *object, s32 event, s32 arg);
 
-/* In u_800451F4. */
+/* In shots. */
 s8 IsWithinSweep(Object *object, Vec3 *position, Vec3 *step, s32 radius);
 
 /* The points and faces that a shape is made of. */
@@ -108,7 +108,7 @@ typedef struct {
     s32 start;
 } Ease;
 
-extern u32 D_800C59A0[]; /* 0x100000 divided by the index, up to 0x100 */
+extern u32 g_reciprocals[]; /* 0x100000 divided by the index, up to 0x100 */
 
 s32 GetKeyBlend(s32 time, u32 when, u32 from, u32 to, u32 *keys);
 
@@ -124,13 +124,13 @@ typedef struct {
                                                                                                \
         if (value_ & 1) {                                                                      \
             *(frame) = value_ >> 12;                                                           \
-            *(anim) = (object)->unk7C;                                                         \
+            *(anim) = (object)->animData;                                                         \
         } else {                                                                               \
             /* the order of the sum is that of the original */                                 \
             AnimChannel *channel_ = (AnimChannel *)((index) * sizeof(AnimChannel) + value_);   \
                                                                                                \
             *(frame) = channel_->place >> 12;                                                  \
-            *(anim) = ((Anim **)(object)->unk7C)[(channel_->place >> 4) & 0xFF];               \
+            *(anim) = ((Anim **)(object)->animData)[(channel_->place >> 4) & 0xFF];               \
         }                                                                                      \
     } while (0)
 
@@ -185,6 +185,6 @@ typedef struct {
 } Chase;
 
 LinkedNode *FindRetreatPlace(Object *object, Object *enemy, Chase *chase, s32 range);
-Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase);
+Object *PickChaseTarget(Object *object, WarriorData *data, Chase *chase);
 
 #endif

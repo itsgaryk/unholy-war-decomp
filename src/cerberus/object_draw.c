@@ -3,14 +3,14 @@
 #include "render.h"
 #include "u_8001D088.h"
 #include "object_draw.h"
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 #include "u_80034748.h"
 #include "u_800634F0.h"
 #include "image_sheets.h"
 #include "u_800539F8.h"
 #include "scene.h"
 #include "lighting.h"
-#include "u_8004D55C.h"
+#include "object_update.h"
 #include "u_8005CCB0.h"
 #include "effects.h"
 #include "u_8009D838.h"
@@ -61,9 +61,9 @@ Object *g_drawnObject; /* the one that is drawn */
 #define GET_PART_ANIM(part, frame, anim)                                                      \
     do {                                                                                      \
         if (g_drawnObject->unkA4.value & 1) {                                                    \
-            anim = g_drawnObject->unk7C;                                                         \
+            anim = g_drawnObject->animData;                                                         \
         } else {                                                                              \
-            anim = ((Anim **)g_drawnObject->unk7C)[((part)->place >> 4) & 0xFF];                 \
+            anim = ((Anim **)g_drawnObject->animData)[((part)->place >> 4) & 0xFF];                 \
         }                                                                                     \
         frame = (part)->place >> 12;                                                          \
     } while (0)
@@ -295,7 +295,7 @@ void DrawProps(void)
  * Returns 0 if there is no such part, or if it is gone and the object goes too. */
 s32 PlaceAttachedObject(ObjectNode *parent, Object *object)
 {
-    Ground *part = (Ground *)object->unk4C;
+    Ground *part = (Ground *)object->holder;
     s32 face;
 
     if (part == NULL) {
@@ -326,9 +326,9 @@ s32 PlaceAttachedObject(ObjectNode *parent, Object *object)
         object->offset = object->position;
     }
     if (part->kind == 1) {
-        object->unk40 = parent->unk40;
+        object->lastStep = parent->unk40;
     } else {
-        VEC_SUB(&object->unk40, &parent->unk40, &part->movement);
+        VEC_SUB(&object->lastStep, &parent->unk40, &part->movement);
     }
     if (object->unk98.pad & 1) {
         ApplyTurn((MATRIX *)&object->rotation, &object->turn);
@@ -370,20 +370,20 @@ static __inline__ s8 UpdatePart(ObjectNode *node)
 /* Which animation a part of an object shows, and where in it. */
 static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame, Anim **anim)
 {
-    *anim = object->unk7C;
+    *anim = object->animData;
     /* The loop keeps the load of unkA4 behind the store. */
     do {
         s32 places = object->unkA4.value;
 
         if (places & 1) {
             *frame = places >> 12;
-            *anim = object->unk7C;
+            *anim = object->animData;
         } else {
             s32 index = node->anim.indices[0]; /* and then that of the animation */
 
             *frame = ((s32 *)places)[index] >> 12;
             index = (((s32 *)places)[index] >> 4) & 0xFF;
-            *anim = ((Anim **)object->unk7C)[index];
+            *anim = ((Anim **)object->animData)[index];
         }
     } while (0);
 }
@@ -397,7 +397,7 @@ static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame
             s32 above = (parent)->nodeFlags & 4;                              \
                                                                               \
             if (anim != NULL && (index = (node)->anim.indices[2]) >= 0 &&     \
-                (u8)func_8002E680(frame, &anim->tracks[2][index])) {          \
+                (u8)IsKeyedOn(frame, &anim->tracks[2][index])) {          \
                 hidden = above | 0x80;                                        \
             } else {                                                          \
                 hidden = above;                                               \
@@ -549,7 +549,7 @@ void DrawChildParts(Object *parent)
             node->flags |= NODE_RELIGHT;
         } else if (kind == 8) {
             if ((g_flags & 0x10) && !(node->flags & 4) && anim != NULL) {
-                D_8011DFC0.from = node;
+                g_shownView.from = node;
             }
             if (anim != NULL) {
                 if ((index = (s8)node->unk52) >= 0) {
@@ -561,7 +561,7 @@ void DrawChildParts(Object *parent)
             }
         } else if (kind == 9) {
             if ((g_flags & 0x10) && !(node->flags & 4) && anim != NULL) {
-                D_8011DFC0.to = node;
+                g_shownView.to = node;
             }
         }
         gte_SetRotMatrix(&parent->rotation);
@@ -610,7 +610,7 @@ void DrawChildParts(Object *parent)
                     index = 0;
                     found[0] = NULL;
                 } else {
-                    index = D_8011B78C[g_drawnObject->kind](g_drawnObject, found, -index);
+                    index = g_nearHandlers[g_drawnObject->kind](g_drawnObject, found, -index);
                 }
                 AimChannelAt(channel, found[0], index);
             }
@@ -680,7 +680,7 @@ void PrepareObjectDraw(Object *object)
         s32 rise;
 
         object->flags |= 1;
-        VEC_DIFFERENCE(place, object->lastPosition, object->unk40);
+        VEC_DIFFERENCE(place, object->lastPosition, object->lastStep);
         if ((s8)IsInView(&place, object->flags & 0x10 ? -1 : object->unk7A)) {
             if (object->flags & 0x4000000) {
                 SCRATCHPAD->unkAC = D_8011D644[0].id;
@@ -700,14 +700,14 @@ void PrepareObjectDraw(Object *object)
                 SCRATCHPAD->unkA4 = lit | effect;
             } else {
                 if (object->flags & 0x1000) {
-                    s32 level = (D_800DE93C >> 5) + 0x7F;
+                    s32 level = (g_darkness >> 5) + 0x7F;
 
                     shade = &color;
                     if ((u32)level > 0xFF) {
                         level = 0xFF;
                     }
                     *(s32 *)&color = ((level & 0xFF) << 16) | ((level & 0xFF) << 8) | level;
-                    brightness = 0x1000 - D_800DE93C;
+                    brightness = 0x1000 - g_darkness;
                     ambient = 0x1000;
                 } else {
                     shade = NULL;
@@ -739,7 +739,7 @@ void PrepareObjectDraw(Object *object)
                     object->unkC8->flags &= ~4;
                 } else if (!(object->unkC8->flags & 1)) {
                     VEC_DIFFERENCE(ground, object->unkC8->position, object->unkC8->unk40);
-                    rise = object->position.y - object->unk40.y - ground.y;
+                    rise = object->position.y - object->lastStep.y - ground.y;
                     SCRATCHPAD->shadowCenter.vx = ground.x >> 5;
                     SCRATCHPAD->shadowCenter.vy = ground.y >> 5;
                     SCRATCHPAD->shadowCenter.vz = ground.z >> 5;
@@ -761,7 +761,7 @@ void PrepareObjectDraw(Object *object)
                     }
                 } else {
                     VEC_DIFFERENCE(g_viewPosition, shadow->position, shadow->unk40);
-                    height = object->position.y - object->unk40.y - g_viewPosition.y;
+                    height = object->position.y - object->lastStep.y - g_viewPosition.y;
                     shadow->unk60.half[1] = object->targetHeading;
                     width = shadow->unk5C;
                     length = shadow->unk5E;
@@ -898,7 +898,7 @@ void UpdateObjects(void)
 draw:
         next = object->next;
         if ((object->nodeFlags & NODE_DELETE) && !(object->flags & 0x2000)) {
-            if (object->unk4C == NULL) {
+            if (object->holder == NULL) {
                 LINK_AFTER(last, next);
                 if (object->flags & 0x10) {
                     object->flags &= ~0x10;
@@ -908,8 +908,8 @@ draw:
             }
         } else {
             MoveObject(object);
-            if (object->unk4C != NULL && object->unk4C->unk50 == 0
-                && (object->unk4C->flags & 0x2000)) {
+            if (object->holder != NULL && object->holder->unk50 == 0
+                && (object->holder->flags & 0x2000)) {
                 LINK_AFTER(last, next);
                 object->next = held;
                 held = object;
@@ -1100,7 +1100,7 @@ void DrawShapedPartFaces(ObjectNode *node, s32 track)
     }
     anim = NULL;
     if (track >= 0) {
-        anim = g_drawnObject->unk7C;
+        anim = g_drawnObject->animData;
         time = node->unk54.word >> 12;
     }
     *(RotMatrix *)&g_partMatrix = node->rotation;
@@ -1207,7 +1207,7 @@ void DrawObjectIfInView(Object *object)
     s32 brightness;
 
     AdvanceAnimation(object);
-    if (object->unk4C != NULL) {
+    if (object->holder != NULL) {
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = object->unk7A;
     }
@@ -1335,7 +1335,7 @@ void DrawAttachments(ObjectNode *parent, Object *object, s32 flags)
             if (!(node->flags & 0x81)) {
                 node->flags &= ~4;
             }
-            D_801246D8[owner->unk91](owner);
+            g_updateHandlers[owner->updateIndex](owner);
             if (owner->flags & 0x400) {
                 state |= 0x80;
             } else if ((node->flags & 1) != bits) {
@@ -1374,10 +1374,10 @@ void DrawAttachments(ObjectNode *parent, Object *object, s32 flags)
         if (!(node->flags & 1)) {
             bits = parent->flags & 0x80;
             if (!bits && node->anim.indices[2] >= 0) {
-                KeyTrack *track = &((Anim *)owner->unk7C)->tracks[2][node->anim.indices[2]];
+                KeyTrack *track = &((Anim *)owner->animData)->tracks[2][node->anim.indices[2]];
 
                 track->flags &= ~8;
-                bits = ((u8)func_8002E680(track->time, track) != 0) << 7;
+                bits = ((u8)IsKeyedOn(track->time, track) != 0) << 7;
             }
             if (bits || (parent->flags & 4)) {
                 bits |= 4;

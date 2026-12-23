@@ -2,7 +2,7 @@
 #include "ui_common.h"
 #include "scene_load.h"
 #include "u_800386AC.h"
-#include "u_8005944C.h"
+#include "pickups.h"
 #include "u_8005CCB0.h"
 #include "question.h"
 #include "draw_2d.h"

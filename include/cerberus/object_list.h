@@ -1,5 +1,5 @@
-#ifndef U_8005240C_H
-#define U_8005240C_H
+#ifndef OBJECT_LIST_H
+#define OBJECT_LIST_H
 
 #include "object.h"
 

@@ -3,10 +3,10 @@
 #include "render.h"
 #include "scene_draw.h"
 #include "object_draw.h"
-#include "u_8002F7F4.h"
+#include "camera.h"
 #include "scene.h"
 #include "u_80034748.h"
-#include "u_8004D55C.h"
+#include "object_update.h"
 #include "u_8009D838.h"
 
 Object *g_unshadowedObjects; /* the lists of what is drawn, */

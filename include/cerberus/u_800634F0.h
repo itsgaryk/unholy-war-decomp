@@ -3,7 +3,7 @@
 
 #include "strategy.h"
 #include "computer.h"
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 #include "image_sheets.h"
 #include "u_8005CCB0.h"
 #include "character_select.h"

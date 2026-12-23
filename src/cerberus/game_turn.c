@@ -1,6 +1,6 @@
 #include "common.h"
-#include "u_8005A098.h"
-#include "u_8004CF94.h"
+#include "game_turn.h"
+#include "hit_test.h"
 #include "ui_common.h"
 #include "u_8009D798.h"
 #include "u_800386AC.h"
@@ -15,12 +15,12 @@
 #include "character_select.h"
 #include "u_800539F8.h"
 #include "turn.h"
-#include "u_8005944C.h"
+#include "pickups.h"
 #include "level_load.h"
 #include "lighting.h"
-#include "u_8002F7F4.h"
+#include "camera.h"
 
-/* The three functions before this file, from the address in its name on, are in u_8005944C.c: they
+/* The three functions before this file, from the address in its name on, are in pickups.c: they
  * do not reach g_pendingEventCount through $gp. */
 s8 g_eventCount;
 s8 g_pendingEventCount;
@@ -446,7 +446,7 @@ void RunGameTurn(void)
             }
             g_flags = (g_flags | 0x1020) & 0xFFFEDFFF;
             g_levelPackage->sceneStarted &= ~1;
-            if (D_800DDD30 != 0 && !(g_flags & 0x40002)) {
+            if (g_sideCount != 0 && !(g_flags & 0x40002)) {
                 SetCameraWait(0);
                 g_fadeFrames = FADE_STEPS;
                 g_fadeColor = 0;
@@ -464,7 +464,7 @@ void RunGameTurn(void)
         g_world = g_levelPackage;
         StartScene();
         g_drawPromptsCallback = func_8005BAC0;
-        g_drawMenuCallback = func_8005BA58;
+        g_drawMenuCallback = DrawBackground;
         g_flags &= ~0x20;
     }
     STACK_TO_SCRATCHPAD();
@@ -478,7 +478,7 @@ void RunGameTurn(void)
     if (!(g_flags & 0x49C1BEE0) && !(g_flags2 & 0x7C0000)) {
         if (g_flags & 2) {
             UpdateTurn();
-        } else if (!(g_flags & 0x4000) && D_800DDD30 != 0) {
+        } else if (!(g_flags & 0x4000) && g_sideCount != 0) {
             UpdatePickupSpawns();
             if (g_unkBA >= -1) {
                 g_unkBA--;
@@ -493,7 +493,7 @@ void DrawLevelTitle(void)
 
     FillScreen(0);
     if (g_titleFrames == 0) {
-        g_titleSound = StartBankSfx(D_800DE8BC, 2, -1, -1);
+        g_titleSound = StartBankSfx(g_titleSounds, 2, -1, -1);
     }
     if (++g_titleFrames < 30) {
         x = g_titleFrames * 260 / 30 - 100;
@@ -501,7 +501,7 @@ void DrawLevelTitle(void)
         x = 160;
     }
     func_8009D7E8();
-    DrawString((x & 0xFFFF) | 0x780000, (s32)D_800DDCF4, 1, (s32)g_fontSheets);
+    DrawString((x & 0xFFFF) | 0x780000, (s32)g_levelTitlePrefix, 1, (s32)g_fontSheets);
     if (g_titleFrames >= 31) {
         if (g_titleFrames < 60) {
             x = -((g_titleFrames - 30) * 260) / 30 + 420;
@@ -532,7 +532,7 @@ void DrawGameFrame(void)
             if (!(g_flags & 0x40000)) {
                 g_titleFrames = 0;
                 if (g_titleSound != -1) {
-                    StopSfx(D_800DE8BC, 2, g_titleSound);
+                    StopSfx(g_titleSounds, 2, g_titleSound);
                     g_titleSound = -1;
                 }
             }
@@ -556,7 +556,7 @@ void DrawGameFrame(void)
     }
 }
 
-void func_8005BA58(void)
+void DrawBackground(void)
 {
     s32 first;
 

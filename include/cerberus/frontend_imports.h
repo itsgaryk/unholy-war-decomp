@@ -38,7 +38,7 @@ void func_8005D8DC(void);
 void UpdateLoadGameScreen(void);
 void ShowMemoryCardWarning(void);
 void LoadSavedGame(s8 merge);
-void func_8003C778();
+void SetScenarioId();
 void OpenMusic(s32 header, s32 body, s32 a, MusicHandle *music);
 
 #endif

@@ -1,7 +1,7 @@
 #include "common.h"
 #include "u_800386AC.h"
-#include "u_8003A648.h"
-#include "u_8004D55C.h"
+#include "map_board.h"
+#include "object_update.h"
 #include "u_800539F8.h"
 #include "swapper_burrower.h"
 #include "u_80034748.h"
@@ -105,12 +105,12 @@ void UpdateSwapper(Object *object)
         }
         QueueBankSfx(data->side->sounds, 5);
     }
-    if (object->unk91 != 3 && data->unk3F8 == 0 && pressed) {
+    if (object->updateIndex != 3 && data->unk3F8 == 0 && pressed) {
         if (data->energy < GetWeaponCost(weapon)) {
             data->flags |= 0x80;
         } else {
             other = GetSideObject(1 - data->side->side);
-            if (other != NULL && !(other->nodeFlags & NODE_HIDDEN) && other->unk4C == NULL) {
+            if (other != NULL && !(other->nodeFlags & NODE_HIDDEN) && other->holder == NULL) {
                 WarriorData *otherData = other->data;
 
                 if (otherData->unk3F8 == 0 && otherData->mover.unk10 == 0 &&
@@ -184,12 +184,12 @@ s32 ThinkSwapper(Object *object, WarriorData *data)
     }
     if (g_settings.unk00 != 0 && data->energy >= GetWeaponCost(data->weapons[2].weapon) &&
         ((data->opponent != NULL && enemy->other != NULL && enemy->otherDistance <= 0x1E000) ||
-         ((use = func_8002BFA4(object, data, 7, 1)) != 0 && use != 1) ||
+         ((use = ChooseDefence(object, data, 7, 1)) != 0 && use != 1) ||
          IS_CREATURE_NEAR(object, data, 0xC00))) {
         buttons = g_actionButtons[2];
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                (data->opponent != NULL && data->opponentDistance <= 0x14000 && data->mover.unk0A == 0 &&
                 IS_WEAPON_LOADED(data, 0) && IS_LEAVING(object, data->opponent, &delta))) {
@@ -377,7 +377,7 @@ void UpdateBurrower(Object *object)
     UpdateWarriorWeapons(object, data);
     fire = ((u32)data->flags >> 2) & 1;
     if ((object->velocity.x != 0 || object->velocity.y != 0 || object->velocity.z != 0) &&
-        object->unkA2 != 0 && data->unk3D0 == 0) {
+        object->hitTime != 0 && data->unk3D0 == 0) {
         u16 unk9C = data->side->unk9C;
 
         data->side->unk9C = unk9C * 2;
@@ -389,7 +389,7 @@ void UpdateBurrower(Object *object)
     } else {
         UpdateWarriorEnergy(object, data);
     }
-    if (object->unk91 != 3 && data->unk3F8 == 0) {
+    if (object->updateIndex != 3 && data->unk3F8 == 0) {
         Burrow *burrow = data->unk4C0;
 
         if (fire && burrow->timer == 0) {
@@ -410,7 +410,7 @@ void UpdateBurrower(Object *object)
                     object->velocity.x = object->velocity.y = object->velocity.z = 0;
                     object->flags &= ~0x20;
                     WarpWarrior(object, &burrow->unk64, 10);
-                    object->unk91 = data->side->side + 1;
+                    object->updateIndex = data->side->side + 1;
                     D_801246DC[data->side->side] = UpdateBurrowedShot;
                 }
             }
@@ -432,7 +432,7 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
 
     busy = func_8002C9FC(data, &enemy);
     if (data->energy >= GetWeaponCost(data->weapons[1].weapon) &&
-        ((func_8002BFA4(object, data, 7, 0) &&
+        ((ChooseDefence(object, data, 7, 0) &&
           (g_settings.unk00 == 2 || (g_settings.unk00 == 0 && !(NextRandom() & 31)) ||
            (g_settings.unk00 == 1 && !(NextRandom() & 3)))) ||
          (data->opponent != NULL && (enemy->side->character == 11 || enemy->side->character == 14) &&
@@ -460,7 +460,7 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
         }
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                (data->opponent != NULL && data->opponentDistance <= 0x1E000 && IS_WEAPON_LOADED(data, 0) &&
                 IS_LEAVING(object, data->opponent, &delta))) {
@@ -507,7 +507,7 @@ s32 ThinkBurrower(Object *object, WarriorData *data)
                 }
             }
             if (target == NULL) {
-                target = func_8002C4BC(object, data, &own->chase);
+                target = PickChaseTarget(object, data, &own->chase);
                 if (target == NULL) {
                     target = data->opponent;
                     if (target != NULL) {

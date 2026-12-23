@@ -15,7 +15,7 @@ void FreeSceneData(void)
             UnloadMapAssets();
         } else {
             UnloadSelectAssets();
-            func_80059208();
+            PutAwayFighters();
         }
         g_sceneData = NULL;
     }

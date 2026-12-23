@@ -2,7 +2,7 @@
 #include "scratch.h"
 #include "u_800539F8.h"
 #include "u_800634F0.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 #include "fight_frame.h"
 
 s8 g_choiceLoopVoice;
@@ -20,7 +20,7 @@ void UpdateFightFrame(void)
         return;
     }
     if (!(g_flags & 0x8200) && g_levelId < 200) {
-        for (side = 0; side < D_800DDD30; side++) {
+        for (side = 0; side < g_sideCount; side++) {
             if (!(g_flags & (0x400 << side))) {
                 GetFighterInfo(side, (FighterInfo *)&info);
                 UpdateSelectPanel(&info);
@@ -32,12 +32,12 @@ void UpdateFightFrame(void)
     }
     func_8009D7E8();
     if (g_flags & 0xE00) {
-        for (side = 0; side < D_800DDD30; side++) {
+        for (side = 0; side < g_sideCount; side++) {
             if (g_flags & ((0x400 << side) | 0x200)) {
                 object = GetSideObject(side);
                 if (object != NULL && !(object->flags & 0x10) &&
                     (object->nodeFlags & NODE_DELETE)) {
-                    func_800591BC(object);
+                    RemoveWarrior(object);
                 }
             }
         }
@@ -57,7 +57,7 @@ void UpdateFightFrame(void)
         }
     } else {
         if (!(g_flags & 0x1008000)) {
-            for (side = 0; side < D_800DDD30; side++) {
+            for (side = 0; side < g_sideCount; side++) {
                 object = GetSideObject(side);
                 if (object != NULL) {
                     g_characterHandlers[((WarriorData *)object->data)->side->character](object, 15, 0);

@@ -1,9 +1,9 @@
 #include "common.h"
-#include "u_8004D55C.h"
-#include "u_8005240C.h"
-#include "u_8005242C.h"
-#include "u_80040340.h"
-#include "u_8005944C.h"
+#include "object_update.h"
+#include "object_list.h"
+#include "fighters.h"
+#include "weapons.h"
+#include "pickups.h"
 #include "u_800634F0.h"
 #include "draw_2d.h"
 #include "gte.h"
@@ -11,18 +11,19 @@
 #include "u_800539F8.h"
 #include "character_select.h"
 #include "settings.h"
-#include "u_8002F7F4.h"
+#include "camera.h"
 #include "object_load.h"
 #include "u_8009B4E0.h"
 #include "package_file.h"
 #include "u_800386AC.h"
 #include "lighting.h"
 #include "music_and_relocate.h"
-#include "u_8003A648.h"
+#include "map_board.h"
 #include "scene.h"
-#include "u_8002F398.h"
+#include "animation.h"
 
-s32 D_800DE93C;
+/* Name guessed. */
+s32 g_darkness;
 u8 *D_800DE774;
 u8 *D_800DE778;
 Side *g_characters;
@@ -69,7 +70,7 @@ void MoveObjectToList(Object *object, Object **from, Object **to)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", StepAngle);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/fighters", StepAngle);
 #else
 /* What is left: register use and the order of the tests. TurnObjectTowards is probably StepAngle
  * inlined; no signature tried gives either. */
@@ -96,7 +97,7 @@ s32 StepAngle(s16 target, s16 current, s16 range)
 #endif
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", TurnObjectTowards);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/fighters", TurnObjectTowards);
 #else
 /* What is left: register use and the order of the tests. TurnObjectTowards is probably StepAngle
  * inlined; no signature tried gives either. */
@@ -126,7 +127,7 @@ void TurnObjectTowards(Object *object, s16 target, s32 step)
 #endif
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", FaceVelocity);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/fighters", FaceVelocity);
 #else
 /* What is left: registers around the calls of TurnTowards' arguments. */
 void FaceVelocity(Object *object, Vec3 *velocity, s32 maxTurn)
@@ -157,8 +158,8 @@ void FaceVelocity(Object *object, Vec3 *velocity, s32 maxTurn)
 void DismissEffect(Object **slot)
 {
     if (*slot != NULL) {
-        func_800522EC(*slot, 15);
-        (*slot)->unk91 = 11;
+        FadeAwayObject(*slot, 15);
+        (*slot)->updateIndex = 11;
         *slot = NULL;
     }
 }
@@ -354,8 +355,8 @@ void WarpWarrior(Object *object, Vec3 *to, s32 frames)
     VEC_SUB(&object->velocity, &data->entry.position, &object->position);
     VEC_SCALE(&object->velocity, &object->velocity, 0x1000000 / (frames << 12), 12);
     object->flags |= 0x100;
-    object->unk90 = 0;
-    object->unk91 = 3;
+    object->controlIndex = 0;
+    object->updateIndex = 3;
     object->kind = 0;
     object->nodeFlags |= NODE_HIDDEN;
     data->threat = NULL;
@@ -364,7 +365,8 @@ void WarpWarrior(Object *object, Vec3 *to, s32 frames)
     UpdateWeaponSlots(data->weapons, 3, data->energy);
 }
 
-s32 func_800530AC(Object *object, Object *other, s32 distance)
+/* Name guessed. */
+s32 SenseNearby(Object *object, Object *other, s32 distance)
 {
     WarriorData *data = object->data;
     s32 kind;
@@ -443,15 +445,15 @@ s32 CollideWarriors(Object *object, Object *other, s32 distance, WarriorData *da
     s8 blocked;
 
     data->flags |= 0x20000;
-    if (other->unk4C == object) {
+    if (other->holder == object) {
         return 0;
     }
     if (((WarriorData *)other->data)->flags & 0x40000) {
-        if (func_8004DF28(data->mover.contacts, other, 0, (distance << 16) | 30)) {
+        if (RecordContact(data->mover.contacts, other, 0, (distance << 16) | 30)) {
             return -1;
         }
     } else {
-        if ((data->flags & 0x40000) || object->unk4C != NULL) {
+        if ((data->flags & 0x40000) || object->holder != NULL) {
             return 0;
         }
         step.x = object->velocity.x - other->velocity.x;
@@ -551,7 +553,7 @@ ignore:
             if (GetShotDamage(other, NULL) <= 0 && !(data->flags & 0x40000)) {
                 return 0;
             }
-            if (func_8004DF28(data->mover.contacts, other, GetShotFiredTime(other),
+            if (RecordContact(data->mover.contacts, other, GetShotFiredTime(other),
                               distance << 16 | func_80043518(other)) &&
                 !(data->flags & 0x40000)) {
                 return -1;
@@ -566,7 +568,7 @@ ignore:
             if (other->flags & 0x4000000) {
                 return 0;
             }
-            func_8004DF28(data->mover.contacts, other, func_80046AE4(other), distance << 16 | 30);
+            RecordContact(data->mover.contacts, other, func_80046AE4(other), distance << 16 | 30);
             break;
         }
         break;
@@ -624,7 +626,7 @@ s32 HandleDefaultEvent(Object *object, s32 event, s32 arg)
     case 0:
         if (arg == 0) {
             D_8011DCB4[data->side->side] = SteerWarrior;
-            D_801246D8[data->side->side + 1] = StepWarrior;
+            g_updateHandlers[data->side->side + 1] = StepWarrior;
         }
         break;
     case 7:
@@ -764,10 +766,10 @@ void UpdateDyingWarrior(Object *object)
 
     if (!(object->nodeFlags & NODE_HIDDEN) && data->unk3F8 == 1 && (object->flags & 0x4020) &&
         data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
-        D_801246D8[object->unk91]();
+        g_updateHandlers[object->updateIndex]();
         return;
     }
-    object->unk90 = 0;
+    object->controlIndex = 0;
     object->flags |= 0x100;
     if (data->unk3F8 == 1) {
         data->unk3F8 = 2;
@@ -775,7 +777,7 @@ void UpdateDyingWarrior(Object *object)
         if (object->nodeFlags & NODE_HIDDEN) {
             data->unk3FA = 60;
         } else {
-            Anim *anim = ((Anim **)object->unk7C)[1];
+            Anim *anim = ((Anim **)object->animData)[1];
 
             if (anim != NULL && (frames = anim->frameCount) > 60) {
                 data->unk3FA = frames;
@@ -802,7 +804,7 @@ void UpdateDyingWarrior(Object *object)
     if (data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
         return;
     }
-    D_80123E3B = 0;
+    g_sceneHasStarted = 0;
     g_flags |= 0x80;
     if (enemy != NULL && enemy->unk3F8 == 0) {
         SetBattleHealth(enemy->side->side, enemy->health);
@@ -837,19 +839,19 @@ void UpdateDyingWarrior(Object *object)
     }
 }
 
-void func_800545F8(s32 value)
+void SetDarkness(s32 value)
 {
-    D_800DE93C = value;
+    g_darkness = value;
 }
 
-/* Lowers D_800DE93C by the given amount and keeps it between 0 and 0x1000 (1.0). */
-void func_80054604(s32 amount)
+/* Lowers g_darkness by the given amount and keeps it between 0 and 0x1000 (1.0). */
+void LowerDarkness(s32 amount)
 {
-    D_800DE93C -= amount;
-    if (D_800DE93C <= 0) {
-        D_800DE93C = 0;
-    } else if (D_800DE93C > 0x1000) {
-        D_800DE93C = 0x1000;
+    g_darkness -= amount;
+    if (g_darkness <= 0) {
+        g_darkness = 0;
+    } else if (g_darkness > 0x1000) {
+        g_darkness = 0x1000;
     }
 }
 
@@ -887,7 +889,7 @@ s8 AimVictoryCamera(Object *object)
     View view;
     s32 frames;
 
-    if (eye != NULL && (anim = ((Anim **)object->unk7C)[9]) != NULL &&
+    if (eye != NULL && (anim = ((Anim **)object->animData)[9]) != NULL &&
         anim->tracks[2][eye->anim.indices[2]].length != 0) {
         ObjectNode *target;
         RotMatrix rotation;
@@ -938,8 +940,8 @@ s8 AimVictoryCamera(Object *object)
         eye->flags &= ~4;
         target->flags &= ~4;
         if (data->unk3F8 == 5) {
-            D_8011DFC0.from = NULL;
-            D_8011DFC0.to = NULL;
+            g_shownView.from = NULL;
+            g_shownView.to = NULL;
             g_flags |= 0x10;
             return 1;
         }
@@ -989,7 +991,7 @@ void UpdateVictory(Object *object, WarriorData *data)
         }
         return;
     }
-    if ((object->flags & 0x4020) || data->health <= 0 || object->unk91 == 3) {
+    if ((object->flags & 0x4020) || data->health <= 0 || object->updateIndex == 3) {
         return;
     }
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
@@ -1074,7 +1076,8 @@ s16 ButtonsToDirection(Vec3 *direction, s32 buttons)
     return heading;
 }
 
-s32 func_800550D8(Object *object, WarriorData *data, s8 held)
+/* Name guessed. */
+s32 CatchShot(Object *object, WarriorData *data, s8 held)
 {
     Object *clone;
 
@@ -1112,10 +1115,10 @@ s32 func_800550D8(Object *object, WarriorData *data, s8 held)
             clone->flags = ((clone->flags | 0xC100500) & ~0xE0000) | 0x40000;
             clone->unk74 = clone->unk76 = clone->unk78 = clone->unk7A = 0x500;
             clone->timer = 30;
-            clone->unk91 = 11;
+            clone->updateIndex = 11;
             clone->unkA4.value = 1;
             *(u32 *)&clone->red = 0x808080;
-            clone->unk7C = NULL;
+            clone->animData = NULL;
         }
     }
     return 0;
@@ -1127,7 +1130,7 @@ void ApplyInput(Object *object, WarriorData *data)
     Vec3 velocity;
     s32 i;
 
-    if ((s8)func_800550D8(object, data, 1)) {
+    if ((s8)CatchShot(object, data, 1)) {
         input |= 0xF000;
     }
     if (g_flags & 0xC00000) {
@@ -1146,7 +1149,7 @@ void ApplyInput(Object *object, WarriorData *data)
                 velocity = object->velocity;
                 velocity.y = 0;
             } else {
-                velocity = object->unk40;
+                velocity = object->lastStep;
                 input &= ~0xA000;
                 velocity.y = 0;
             }
@@ -1342,7 +1345,7 @@ __inline__ void ReadAttackButtons(Object *object, WarriorData *data)
         return;
     }
     other = GetSideObject(1 - data->side->side);
-    if (other != NULL && other->unk4C == object) {
+    if (other != NULL && other->holder == object) {
         return;
     }
     for (i = 0; i < 3; i++) {
@@ -1372,10 +1375,10 @@ void SteerEnteringWarrior(Object *object)
     s32 grounded;
 
     SumStatChanges(data, data->health > 0 && data->unk3F8 < 4);
-    holder = object->unk4C;
+    holder = object->holder;
     entry = &data->entry;
     if (holder != NULL) {
-        if (holder->unk91 == 3) {
+        if (holder->updateIndex == 3) {
             return;
         }
         data->entry.delay = 1;
@@ -1393,8 +1396,8 @@ void SteerEnteringWarrior(Object *object)
             object->position = entry->position;
         }
         object->nodeFlags &= ~(NODE_HIDDEN | 0x04);
-        object->unk90 = data->side->side + 1;
-        object->unk91 = data->side->side + 1;
+        object->controlIndex = data->side->side + 1;
+        object->updateIndex = data->side->side + 1;
         object->kind = OBJECT_WARRIOR;
         object->velocity = entry->velocity;
         ResetTracks(object);
@@ -1437,7 +1440,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
         }
         data->unk3D2 = 0;
         QueueBankSfx(data->side->sounds, 1);
-    } else if (!(object->flags & 0x20) || object->unk4C != NULL) {
+    } else if (!(object->flags & 0x20) || object->holder != NULL) {
         data->unk3D2 = 0;
     } else if (data->unk3D2 != 0) {
         data->unk3D2--;
@@ -1458,7 +1461,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
         do {
             change += enemyData->mover.totals[4];
         } while (0);
-        if (enemy->unk4C == object) {
+        if (enemy->holder == object) {
             /* The match needs this loop: perhaps a macro. */
             do {
                 if (mover->unk10 == 0 && mover->totals[10] == 0) {
@@ -1490,7 +1493,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
     if (data->health <= 0) {
         object->flags &= ~0x4000000;
     }
-    func_800550D8(object, data, 0);
+    CatchShot(object, data, 0);
     if (mover->unk08 == 7) {
         data->unk3D6 = 0;
         if (mover->unk10 == 0 && mover->totals[10] == 0) {
@@ -1501,7 +1504,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
         if (data->unk3F8 != 1) {
             SetBattleHealth(data->side->side, 0);
             data->health = -0x1400;
-            object->unk93 = 1;
+            object->overrideIndex = 1;
             object->nodeFlags &= ~5;
             data->unk3F8 = 1;
             data->unk3FA = 300;
@@ -1516,10 +1519,10 @@ void UpdateWarriorState(Object *object, WarriorData *data)
         UpdateVictory(object, data);
         return;
     }
-    if (enemy != NULL && object->unk4C == enemy) {
-        if (enemy->unk91 == 3) {
-            object->unk90 = 0;
-            object->unk91 = 3;
+    if (enemy != NULL && object->holder == enemy) {
+        if (enemy->updateIndex == 3) {
+            object->controlIndex = 0;
+            object->updateIndex = 3;
             object->kind = 0;
             object->flags |= 0x100;
             object->nodeFlags |= 1;
@@ -1621,7 +1624,7 @@ jump:
                 found = i + 5;
             }
         }
-        if (found != -1 && ((Anim **)object->unk7C)[found] == NULL) {
+        if (found != -1 && ((Anim **)object->animData)[found] == NULL) {
             found = 5;
         }
         attack = found;
@@ -1633,7 +1636,7 @@ jump:
         anim = 4;
     }
     if (attack != -1) {
-        Anim *shown = ((Anim **)object->unk7C)[attack];
+        Anim *shown = ((Anim **)object->animData)[attack];
 
         if (shown->flags & 4) {
             anim = attack;
@@ -1642,7 +1645,7 @@ jump:
         }
     }
     if (anim != last) {
-        Anim *shown = ((Anim **)object->unk7C)[anim];
+        Anim *shown = ((Anim **)object->animData)[anim];
 
         if (shown != NULL) {
             if (shown->flags & 4) {
@@ -1686,8 +1689,8 @@ void UpdateWarriorEnergy(Object *object, WarriorData *data)
             if (--data->fullEnergyFrames != 0) {
                 data->energy = data->maxEnergy;
             } else if (data->unk4A4 != NULL) {
-                func_800522EC(data->unk4A4, 15);
-                data->unk4A4->unk91 = 11;
+                FadeAwayObject(data->unk4A4, 15);
+                data->unk4A4->updateIndex = 11;
                 data->unk4A4 = NULL;
             }
         } else if (data->energy < 0) {
@@ -1884,7 +1887,7 @@ void BindAnimTracks(void *data, ObjectNode *root, ObjectNode *parent, s32 mode)
 /* A file of a character. */
 static __inline__ s32 CharacterFile(s32 character, s32 index)
 {
-    return D_800C5F94[character] + index;
+    return g_characterSfxStarts[character] + index;
 }
 
 /* Where the files of the fighter of a side are loaded to. */
@@ -2000,7 +2003,7 @@ void SetUpFighter(s32 side, s32 character)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", LoadCharacterFiles);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/fighters", LoadCharacterFiles);
 #else
 /* What is left: six words: in case 4 the register of place->y + place->h and that of the shifted part.y
  * are swapped ($v0 and $v1). The `do { } while (0)` around the switch and the `break`s for `return 0`
@@ -2035,7 +2038,7 @@ s8 LoadCharacterFiles(s32 side, s32 character)
         g_fighterLoadStep[side] = 5;
         /* fall through */
     case 4: {
-        RECT *place = &D_800C90F4[side];
+        RECT *place = &g_portraitRects[side];
         s32 file;
         u16 *data;
         s32 size;
@@ -2176,7 +2179,7 @@ void LoadFighterModel(Object **objects, s32 side)
         object = (Object *)(g_fileData + GetFileOffset(g_nextFile));
         RelocateObjectFile(object, bank);
         object->unkA4.value = 1;
-        object->unk7C = NULL;
+        object->animData = NULL;
         object->flags |= 0x10000000;
         object->nodeFlags |= 8;
         if (object->unkC8 != NULL) {
@@ -2193,7 +2196,7 @@ void LoadFighterModel(Object **objects, s32 side)
     g_nextFile++;
 }
 
-void func_800582C0(Object **slots, s32 index)
+void ClearFighterSlot(Object **slots, s32 index)
 {
     if (slots[index] != NULL) {
         slots[index] = NULL;
@@ -2225,7 +2228,8 @@ s32 func_800582E4(Object **fighters, s32 arg)
     return 0;
 }
 
-void func_800583FC(s32 side, s16 event)
+/* Name guessed. */
+void ChangeFighterModel(s32 side, s16 event)
 {
     Object *object = g_sides[side].object;
     Vec3 from;
@@ -2256,7 +2260,7 @@ s32 LoadNextFighter(void)
         if (StepFighterLoad(g_loadingSide[0], 1)) {
             other = 1 - g_loadingSide[0];
             StepFighterLoad(g_loadingSide[0], 2);
-            if (D_800DDD30 == 1 || g_fighterLoadStep[other] == 8) {
+            if (g_sideCount == 1 || g_fighterLoadStep[other] == 8) {
                 return 1;
             }
             if (g_flags & (0x400 << other)) {
@@ -2269,7 +2273,8 @@ s32 LoadNextFighter(void)
     return 1;
 }
 
-void func_8005861C(void)
+/* Name guessed. */
+void FinishFighterLoads(void)
 {
     s32 i;
 
@@ -2289,7 +2294,7 @@ void func_8005861C(void)
             StepFighterLoad(i, 2);
         } while (++i < 2);
     } else {
-        for (i = 0; i < D_800DDD30; i++) {
+        for (i = 0; i < g_sideCount; i++) {
             g_fighterLoadStep[i] = 7;
             if ((g_flags & 0x40080) == 0x40000) {
                 g_loadKind[i] = 1;
@@ -2303,7 +2308,7 @@ void func_8005861C(void)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", ReadyFighter);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/fighters", ReadyFighter);
 #else
 /* What is left: one register: the yes/no value of FaceEnemy is in s5, the original has it in s1,
  * which data still holds where the scheduler puts the 1. Other places for the first assignment
@@ -2313,7 +2318,7 @@ static __inline__ s32 FaceEnemy(Object *object, Object *enemy)
 {
     s8 turned = 1;
 
-    if (D_800DDD30 != 1) {
+    if (g_sideCount != 1) {
         if (enemy != NULL) {
             Vec3 way;
             s32 angle;
@@ -2370,18 +2375,18 @@ void ReadyFighter(s32 side, s32 kind)
         data->fullEnergyFrames = 0;
         FillData((u8 *)data, 0, sizeof(MoverData));
         data->mover.unk4C = fighter->unkBC;
-        object->unk90 = side + 1;
-        object->unk91 = side + 1;
+        object->controlIndex = side + 1;
+        object->updateIndex = side + 1;
         object->kind = 1;
-        object->unk93 = 0;
-        object->unk7C = fighter->anims;
+        object->overrideIndex = 0;
+        object->animData = fighter->anims;
         animated = HasAnimation(object);
         ResetObject(object);
         object->ground = NULL;
         if (g_flags & 2) {
             do {
                 D_8011DCB4[fighter->side] = SteerWarrior;
-                D_801246D8[fighter->side + 1] = StepWarrior;
+                g_updateHandlers[fighter->side + 1] = StepWarrior;
             } while (0);
             data->mover.move = *(MoveParams *)D_800DE778;
             RESET_TURN_RATE(&data->mover);
@@ -2507,7 +2512,7 @@ void UnloadSide(s32 side)
     }
 }
 
-void func_800591BC(Object *object)
+void RemoveWarrior(Object *object)
 {
     WarriorData *data = object->data;
 
@@ -2515,7 +2520,8 @@ void func_800591BC(Object *object)
     UnloadSide(data->side->side);
 }
 
-void func_80059208(void)
+/* Name guessed. */
+void PutAwayFighters(void)
 {
     s32 side;
 
@@ -2545,13 +2551,14 @@ void func_80059208(void)
     }
 }
 
-void func_80059338(void)
+/* Name guessed. */
+void InitFighterFiles(void)
 {
     g_loadingSide[0] = -1;
     D_801246E4 = SteerEnteringWarrior;
     D_8011B778 = UpdateDyingWarrior;
     D_8011D65C = ReactToNearby;
-    D_8011B790 = func_800530AC;
+    D_8011B790 = SenseNearby;
     g_flags |= 0x80000;
     D_800DE774 = &g_fileData[GetFileOffset(++g_nextFile)];
     D_800DE778 = &g_fileData[GetFileOffset(++g_nextFile)];

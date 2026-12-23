@@ -1,9 +1,9 @@
-#ifndef U_8005242C_H
-#define U_8005242C_H
+#ifndef FIGHTERS_H
+#define FIGHTERS_H
 
 #include "object.h"
 #include "random_trig.h"
-#include "u_8004D55C.h"
+#include "object_update.h"
 
 /* A place in the scene where something can appear. It starts like an ObjectNode. */
 typedef struct ScenePlace {
@@ -42,8 +42,8 @@ void TurnObjectTowards(Object *object, s16 target, s32 step);
 static __inline__ void ReleaseObject(Object **slot)
 {
     if (*slot != NULL) {
-        func_800522EC(*slot, 15);
-        (*slot)->unk91 = 11;
+        FadeAwayObject(*slot, 15);
+        (*slot)->updateIndex = 11;
         *slot = NULL;
     }
 }

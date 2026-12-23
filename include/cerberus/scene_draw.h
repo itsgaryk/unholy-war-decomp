@@ -1,7 +1,7 @@
 #ifndef SCENE_DRAW_H
 #define SCENE_DRAW_H
 
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 #include "world.h"
 
 /* A place that a path over the ground comes through: an edge between two faces. */

@@ -127,8 +127,8 @@ struct Object {
     Turn turn;   /* the same way, or relative to the parent */
     RotMatrix rotation;
     Vec3 position;
-    Vec3 unk40;
-    Object *unk4C; /* the warrior that holds this one? */
+    Vec3 lastStep;
+    Object *holder; /* the warrior that holds this one. Name guessed. */
     u8 unk50;
     u8 nodeFlags; /* NODE_ */
     u8 unk52;
@@ -143,21 +143,21 @@ struct Object {
     s16 unk76;
     s16 unk78;
     s16 unk7A;
-    void *unk7C;
+    void *animData;
     s32 unk80;
-    s16 unk84;
+    s16 animSpeed;
     u8 trackCount;
     u8 channelCount;
     ObjectTrack *tracks;
     ObjectChannel *channels;
-    s8 unk90;
-    s8 unk91;
+    s8 controlIndex; /* into g_controlHandlers */
+    s8 updateIndex;  /* into g_updateHandlers */
     s8 kind; /* OBJECT_ */
-    s8 unk93;
+    s8 overrideIndex; /* into g_overrideHandlers, instead of updateIndex when above 0 */
     HitSphere *spheres;
     SVECTOR unk98;
     s16 timer;
-    s16 unkA2;
+    s16 hitTime;
     /* A pointer to an array, or with bit 0 set the one element itself. */
     union {
         s32 value;
@@ -438,9 +438,9 @@ struct WarriorData {
     s16 unk3F8;
     u16 unk3FA;
     s32 opponentDistance; /* how far unk400 is, */
-    Object *opponent; /* an opponent (func_8002BFA4) */
+    Object *opponent; /* an opponent (ChooseDefence) */
     s32 otherDistance;     /* how far unk408 is, */
-    Object *other; /* something else of interest, with unk92 == 5 (func_800530AC) */
+    Object *other; /* something else of interest, with unk92 == 5 (SenseNearby) */
     s32 threatDistance; /* how far unk410 is, */
     Object *threat; /* a projectile or creature that comes near */
     WeaponSlot weapons[3];
@@ -455,7 +455,7 @@ struct WarriorData {
     void *unk4B0;
     void *unk4B4;
     Object *unk4B8; /* what holds the warrior, */
-    Weapon *unk4BC; /* and the weapon it came from (func_800550D8) */
+    Weapon *unk4BC; /* and the weapon it came from (CatchShot) */
     void *unk4C0;
 };
 

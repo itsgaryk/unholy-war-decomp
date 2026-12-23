@@ -2,7 +2,7 @@
 #include "gte.h"
 #include "scene_draw.h"
 #include "path_find.h"
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 #include "u_800539F8.h"
 #include "u_8009D838.h"
 
@@ -1587,7 +1587,7 @@ void FindPath(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSe
         if (answer > 0) {
             if (((g_world->level->sectors + sector)->flags & 6) &&
                 object->position.y - object->unkC8->position.y < 0x3000 &&
-                (!(object->flags & 0x20) || object->unk40.y < 0)) {
+                (!(object->flags & 0x20) || object->lastStep.y < 0)) {
                 VEC_SUB_PLAIN(&delta, &g_objectPath[0].position, &object->position);
                 if (SQUARE_XZ(&delta) <= 0x1000) {
                     g_objectPath[0].sector = 0xFF;
