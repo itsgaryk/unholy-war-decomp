@@ -33,10 +33,12 @@ typedef struct {
     Chase chase;
     NodeList others;
     u8 state;
-    u8 unk35[7];
+    u8 unk35; /* frames until it can swallow again? */
+    s16 unk36; /* frames until the next sound and effect while it holds one */
+    s32 unk38; /* how fast Object.unkC2 falls, 12 fraction bits */
     s8 times[2][16]; /* for each button of either side, from 0x8000 down. They count to 0 */
     HitLog log;
-    void *unkB8[1];
+    Object *unkB8[1];
 } Swallower;
 
 extern void (*D_801246DC[])(); /* what moves the warrior of each side, and then the default */
@@ -53,8 +55,6 @@ s32 func_800869F4(Object *object, WarriorData *data);
 s32 func_800879C0(Object *object, s32 event, void *arg);
 
 /* Functions of other areas that no header declares yet. */
-void func_8003517C(void **a, s32 count, s32 b);
-void func_800351FC(void **a, s32 count);
 void func_800353B4(Ground *ground, s16 face, Vec3 *position, Vec3 *to);
 Ground *func_8003642C(Object *object, s16 *face);
 void func_8003697C(Object *object);

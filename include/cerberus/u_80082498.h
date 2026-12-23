@@ -31,7 +31,8 @@ typedef struct {
 typedef struct {
     s8 current;
     s32 time;
-    SheetRef sheets[1];
+    SheetRef sheets[2];
+    Object *object; /* turns in front of the second sheet (func_8008310C) */
 } LoadingScreen;
 
 /* The buttons that a player has just pressed. */
@@ -52,6 +53,9 @@ extern char *D_800C9DF0[];
 extern LoadingScreen D_800C9F84;
 extern Picture *D_8011BF50;
 extern MusicHandle D_8011B7A4;
+extern s16 D_800DE9AC;
+extern s32 D_8011DFC0;
+extern s32 D_8011DFC4;
 
 s32 func_80082498(s32 index);
 void func_80082510(s32 index, s32 kind, s8 *answer);
@@ -66,6 +70,8 @@ void func_80082D90(void);
 void func_80083788(void);
 
 /* Functions of other areas that no header declares yet. */
+void func_8003517C(Object **objects, s32 count, s32 flags);
+void func_800351FC(Object **objects, s32 count);
 void func_8005AFEC(s32 colour);
 void func_8005B010(void);
 void func_8005D1B4(s32 a);

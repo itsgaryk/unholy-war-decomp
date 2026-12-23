@@ -1505,15 +1505,7 @@ void func_800781D4(Object *object, s32 side, s32 index)
 
 __inline__ void func_800782DC(void)
 {
-    s32 i;
-
-    for (i = 0; i < TEAM_UNITS; i++) {
-        MapPos *pos = &D_8011C1C8.state.sources[i];
-
-        if (pos->x != -1 && D_8011BF10[i] == NULL) {
-            D_8011BF10[i] = func_8003C678(pos, 0);
-        }
-    }
+    ShowSources();
 }
 
 __inline__ s32 func_8007836C(s32 side)
@@ -1547,7 +1539,7 @@ void func_8007845C(s32 side)
     s32 income = func_8007836C(side);
 
     D_8011C1C8.teams[side].unk04 += income;
-    D_8011C1C8.teams[side].unk0C += income;
+    D_8011C1C8.teams[side].totals[TOTAL_AUR] += income;
     func_800782DC();
 }
 
@@ -1583,14 +1575,7 @@ void func_8007867C(MapPos *pos, s32 side)
 
 __inline__ void func_8007871C(void)
 {
-    s32 i;
-    CellEffect *effect = D_8011C1C8.state.effects;
-
-    for (i = 0; i < 20; i++, effect++) {
-        if (effect->turns != 0 && D_80123738[i] == NULL) {
-            D_80123738[i] = func_8003C678(&effect->pos, effect->side == 5 ? 7 : 8);
-        }
-    }
+    ShowEffects();
 }
 
 void func_800787D0(void)

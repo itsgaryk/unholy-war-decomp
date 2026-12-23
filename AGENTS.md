@@ -134,6 +134,17 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - `if (!(flag = f() == 7) || ...)` with an `s8` flag keeps a register of its own for the test.
 - Compare the branch targets first: a store that belongs inside the `if` looks like a scheduling
   difference.
+- The local of an inline function lands 8 bytes off when its place on the stack was still taken.
+  Each call that is given the address of a local (`f(&other)`) keeps that local alive one block
+  further out, so count the blocks around it: `if (same) { ... } return 0;` against `if (!same)
+  return 0;` (func_8007CAF4).
+- `if (a) f(1); else f(2);` is not `f(a ? 1 : 2)`: the first loads the argument straight into its
+  register, twice (func_8008310C).
+- `goto` into the other arm of an `if` is real when a branch jumps backwards into a long block
+  (func_80083BBC).
+- One pointer that is counted up (`unit++`) puts the address of the last member used in the
+  register; `units[i]` puts the address of the element there. A loop that counts down to 0 and is
+  followed by one without `i = 0` was written `for (i = N; i != 0; i--)` (func_8007ACEC).
 - Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
   Run `make` after a rename.
 

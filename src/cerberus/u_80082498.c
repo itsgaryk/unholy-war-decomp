@@ -1,10 +1,18 @@
 #include "common.h"
+#include "u_8002F7F4.h"
+#include "u_8003427C.h"
 #include "u_80037384.h"
+#include "u_80038560.h"
+#include "u_80038CA0.h"
+#include "u_8003A648.h"
+#include "u_8004D55C.h"
+#include "computer.h"
 #include "u_800539F8.h"
 #include "u_8005BAE0.h"
 #include "u_8005CCB0.h"
 #include "u_800821EC.h"
 #include "u_80082498.h"
+#include "u_8008ACB0.h"
 #include "u_80098270.h"
 #include "u_800991D4.h"
 #include "u_8009A3DC.h"
@@ -15,17 +23,18 @@
 static __inline__ s8 UpdateTimers(s8 *timers, s32 now, s32 before)
 {
     s32 pressed = 0;
+    s8 *time = timers;
     u32 bit = 0x8000;
 
     do {
-        if (*timers != 0) {
-            (*timers)--;
+        if (*time != 0) {
+            (*time)--;
         } else if ((now & bit) && !(before & bit)) {
-            *timers = 15;
+            *time = 15;
             pressed = 1;
         }
         bit >>= 1;
-        timers++;
+        time++;
     } while (bit != 0);
     return pressed;
 }
@@ -82,27 +91,13 @@ void func_800825E8(void)
     g_flags2 &= ~2;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_80082624);
-#else
-/* What is left: how the four input bits are combined (12 words). The original adds 0xF000 to the
- * last one first. */
+/* Starts the timers of the buttons that a side has just pressed. Every fifth press counts. */
 s8 func_80082624(s8 *timers, s32 side)
 {
-    s32 pressed;
-    s32 react;
-    s32 mask = 0xF000 | D_800DE6BC[3];
-
-    mask |= D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2];
-    pressed = UpdateTimers(timers, D_800DDD00[side] & mask, D_800DDD08[side] & mask);
-    if (pressed) {
-        react = (u32)func_8005BAE0() % 5 == 0;
-    } else {
-        react = 0;
-    }
-    return react;
+    return UpdateTimers(timers, D_800DDD00[side] & USED_BUTTONS, D_800DDD08[side] & USED_BUTTONS)
+               ? (u32)func_8005BAE0() % 5 == 0
+               : 0;
 }
-#endif
 
 /* The hits that a side has taken, flying off its bar. */
 static __inline__ void DrawHits(HitLog *log, s32 x, s32 y)
@@ -288,7 +283,136 @@ void func_80082D90(void)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80082498", func_8008310C);
+void func_8008310C(void)
+{
+    if (D_800C9F84.current == -1) {
+        s32 level;
+        Object *object;
+
+        if (!(g_flags2 & 0x20000)) {
+            g_flags2 |= 0x20000;
+        }
+        if (g_flags2 & 0x40000) {
+            s32 number = func_8003C768();
+
+            level = number - 0xC6;
+            if (g_flags & 4) {
+                level = number - 0xBA;
+            }
+        } else {
+            level = 0;
+        }
+        D_800DE944 = D_800DE9A4 + 0x42000;
+        func_8009CC78(0x24, D_800DE944, 0);
+        func_80037710(0);
+        while (!(s8)func_8009CDA0()) {
+        }
+        func_80098E9C(D_800DE944 + func_8009CED0(2), 11, 1);
+        D_800DE920 = (ImageBank *)(D_800DE944 + func_8009CED0(1));
+        func_8009CAB8((s32)D_800DE920, 11);
+        func_800401E4(4, D_800DE920);
+        D_800DE91C = 0;
+        func_8003517C(&D_800C9F84.object, 1, 0);
+        D_800DE944 += func_8009CED0(2);
+        func_8009CC78(level + 0x25, D_800DE944, 1);
+        D_800DE998 = (s32)D_800DE944;
+        D_800DE9A8 = D_800DE998 + func_8009CED0(0);
+        D_800DE920 = (ImageBank *)(D_800DE944 + func_8009CED0(1));
+        if (level == 0) {
+            func_80098E9C(D_800DE944 + func_8009CED0(2), 12, 1);
+        } else {
+            func_80098E9C(D_800DE944 + func_8009CED0(2), 13, 1);
+        }
+        func_8009CAB8((s32)D_800DE920, 12);
+        func_800401E4(0, D_800DE920);
+        if (level == 0) {
+            func_80040028(&D_800C9F84.sheets[0], 1, 0);
+        } else {
+            func_80040028(&D_800C9F84.sheets[1], 1, 0);
+        }
+        if (level == 0) {
+            D_800DE944 += func_8009CED0(2);
+            D_800C9F84.current = 0;
+            if (g_flags & 4) {
+                func_8009CC78(0x32, D_800DE944, 1);
+            } else {
+                func_8009CC78(0x26, D_800DE944, 1);
+            }
+            func_80098E9C(D_800DE944 + func_8009CED0(1), 13, 0);
+            D_800DE920 = (ImageBank *)(D_800DE944 + func_8009CED0(0));
+            func_8009CAB8((s32)D_800DE920, 13);
+            func_800401E4(1, D_800DE920);
+            func_80040028(&D_800C9F84.sheets[1], 1, 0);
+        } else {
+            D_800C9F84.current = 1;
+        }
+        func_8003427C();
+        D_800DE988->unkA0.vz = D_800DE988->unkA0.vy = D_800DE988->unkA0.vx = 0x100;
+        func_80038E54();
+        D_800DE988->unk52 |= 1;
+        object = func_800518CC(D_800C9F84.object);
+        if (object != NULL) {
+            object->unk90 = -1;
+            object->heading = object->unkB8 = 0;
+            object->position = D_80124764[0].view.to;
+            SET_IDENTITY(&object->rotation);
+            object->lastPosition = object->position;
+            object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x3200;
+            object->flags |= 0x500;
+        }
+        D_80124834 = func_80083788;
+        D_80124830 = func_80082A88;
+        func_80031210(0);
+        D_8011DFC0 = 0;
+        D_8011DFC4 = 0;
+        g_flags = (g_flags | 0x10) & ~0x17040;
+        func_8005AFEC(0);
+        D_800C9F84.time = 0;
+    }
+    if (D_800DE9BD == 0) {
+        if (PRESSED(0) & 0x40) {
+            func_8005CBDC(D_800DE8E4, 2);
+            func_8005CA00();
+            if (D_800C9F84.time < 75) {
+                D_800C9F84.time = 75;
+            } else if (D_800C9F84.current++ <= 0) {
+                D_800C9F84.time = 0;
+            } else {
+                D_800C9F84.current = -1;
+                func_80034480();
+                func_8009A884();
+                g_flags2 &= ~0x4000000;
+                if (g_flags2 & 0x8000000) {
+                    g_flags2 &= ~0x8000000;
+                    func_8008ADB0();
+                } else {
+                    func_8009A92C(&D_8011B7A4);
+                }
+                D_80124834 = NULL;
+                D_80124830 = NULL;
+                if (D_800C9F84.object != NULL) {
+                    func_800351FC(&D_800C9F84.object, 1);
+                    D_800C9F84.object = NULL;
+                }
+                func_800401DC(&D_800C9F84.sheets[0], 1);
+                if (D_800C9F84.sheets[1].id != 0) {
+                    func_800401DC(&D_800C9F84.sheets[1], 1);
+                }
+                func_80037624();
+                func_80037710(0);
+                g_flags = (g_flags & ~0x10) | 0x10000;
+                if (g_flags2 & 0x40000) {
+                    D_800DE9AC = func_8003C768() + 1;
+                    func_80038560();
+                    g_flags |= 0x200000;
+                }
+                g_flags2 &= ~0x60000;
+            }
+        } else {
+            D_800C9F84.time++;
+        }
+    }
+}
 
 void func_80083788(void)
 {

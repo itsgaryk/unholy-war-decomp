@@ -3,6 +3,7 @@
 
 #include "strategy.h"
 #include "computer.h"
+#include "u_8003A648.h"
 #include "u_80040028.h"
 #include "u_80083BBC.h"
 #include "u_8009D0BC.h"
@@ -85,5 +86,35 @@ void func_80078B78(void);
 /* Functions of other areas that no header declares yet. */
 void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken);
 void func_80058194(Object **slots, s32 index);
+
+/* func_800782DC and func_8007871C are these two. func_8007ACEC has copies of them, so its file may
+ * be the same one. */
+
+/* Puts the marker on each cell that gives income, where it is missing. */
+static __inline__ void ShowSources(void)
+{
+    s32 i;
+
+    for (i = 0; i < TEAM_UNITS; i++) {
+        MapPos *pos = &D_8011C1C8.state.sources[i];
+
+        if (pos->x != -1 && D_8011BF10[i] == NULL) {
+            D_8011BF10[i] = func_8003C678(pos, 0);
+        }
+    }
+}
+
+/* The same for the cells with an effect on them. */
+static __inline__ void ShowEffects(void)
+{
+    s32 i;
+    CellEffect *effect = D_8011C1C8.state.effects;
+
+    for (i = 0; i < 20; i++, effect++) {
+        if (effect->turns != 0 && D_80123738[i] == NULL) {
+            D_80123738[i] = func_8003C678(&effect->pos, effect->side == 5 ? 7 : 8);
+        }
+    }
+}
 
 #endif

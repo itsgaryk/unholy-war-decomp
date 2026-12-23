@@ -767,7 +767,7 @@ void func_800AAC54(s32 player, s32 *flags)
         }
         if (!(D_800DE8A8->object->nodeFlags & NODE_VISIBLE)) {
             D_800DE8A0 = 5;
-            D_8011C1C8.teams[D_8011C1C8.state.side].unk08++;
+            D_8011C1C8.teams[D_8011C1C8.state.side].totals[TOTAL_WARRIORS]++;
         } else {
             MapPos other;
 
