@@ -15,6 +15,7 @@
 #include "u_80098270.h"
 #include "u_80099EA8.h"
 #include "u_800821EC.h"
+#include "u_8009D838.h"
 #include "u_800A8698.h"
 
 s32 D_800DE890; /* the best sum of scores so far */
@@ -897,9 +898,9 @@ void func_800ABDCC(s32 side, s32 health)
     }
 }
 
-s32 func_800ABE70(s32 side, s32 current, s32 other, s32 step)
+s32 func_800ABE70(s32 side, s32 entry, s32 enemy, s32 terrain)
 {
-    return !(g_flags & 0x40000) ? 0 : func_800A57D0();
+    return !(g_flags & 0x40000) ? 0 : func_800A57D0(side, entry, enemy, terrain);
 }
 
 void func_800ABEAC(Object *object, s32 side)

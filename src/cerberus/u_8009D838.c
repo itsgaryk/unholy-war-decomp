@@ -3,11 +3,13 @@
 #include "scratch.h"
 #include "strategy.h"
 #include "u_80034748.h"
+#include "u_800539F8.h"
 #include "u_8005E2E4.h"
 #include "u_80079138.h"
 #include "u_80083BBC.h"
 #include "u_8008824C.h"
 #include "u_8009D838.h"
+#include "u_800A8698.h"
 
 void func_8009D838(s32 x, s32 y, s32 z)
 {
@@ -362,9 +364,164 @@ void func_800A53C8(s32 index, s32 value)
     D_800DE8AC[index] = value;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A53E4);
+/* Turns the strengths of two pieces into the health (0x1000 is 1) that each loses. The stronger one
+ * may still have too little health left to finish the other. */
+#define GET_LOSSES(a, b, strength, weakness)                                                      \
+    {                                                                                             \
+        s32 lost = FixedMul(strength, 0x40000000 / (weakness), 18) * (a)->health;                 \
+                                                                                                  \
+        if (lost >> 12 < (b)->health) {                                                           \
+            weakness = (a)->health << 12;                                                         \
+        } else {                                                                                  \
+            weakness = FixedMul(weakness, 0x40000000 / (strength), 18) * (b)->health;             \
+            if ((a)->health < weakness >> 12) {                                                   \
+                weakness = (a)->health << 12;                                                     \
+            }                                                                                     \
+            lost = (b)->health << 12;                                                             \
+        }                                                                                         \
+        strength = lost;                                                                          \
+    }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A57D0);
+
+/* Works out a fight between two pieces that the computer thinks about, and takes the health that it
+ * costs from both. Returns what the first one's side gains in AUR (0x1000 is 1), less than 0 for a
+ * loss. */
+s32 func_800A53E4(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
+{
+    s32 ours = D_800CA10C[unit->character][enemy->character];
+    s32 theirs = 0x1000 - ours; /* then how much better the enemy is, then what the unit loses */
+    s32 loss;                   /* of the enemy. First what makes ours and theirs 0x1000 together */
+    s32 gain;
+
+    ours += D_800CA30C[terrain][unit->character];
+    theirs += D_800CA30C[terrain][enemy->character];
+    if (ours + theirs != 0x1000) {
+        loss = 0x1000000 / (ours + theirs);
+        ours = FixedMul(ours, loss, 12);
+        theirs = FixedMul(theirs, loss, 12);
+    }
+    theirs -= ours;
+    loss = (0x1000 - theirs) * D_800DE8EC[enemy->character].maxHealth;
+    theirs = (theirs + 0x1000) * D_800DE8EC[unit->character].maxHealth;
+    if (loss >= theirs) {
+        GET_LOSSES(unit, enemy, loss, theirs);
+    } else {
+        GET_LOSSES(enemy, unit, theirs, loss);
+    }
+    unit->health -= theirs >> 12;
+    enemy->health -= loss >> 12;
+    gain = loss / D_800DE8EC[enemy->character].maxHealth * D_800DE8EC[enemy->character].unk3E;
+    if (enemy->health <= 0) {
+        gain += 0x14000;
+    }
+    gain -= theirs / D_800DE8EC[unit->character].maxHealth * D_800DE8EC[unit->character].unk3E;
+    if (unit->health <= 0) {
+        gain -= 0x14000;
+    }
+    return gain;
+}
+
+/* Looks ahead at the fights of a piece on one kind of terrain, each named by its entry in the menus.
+ * With a piece (entry): what its side gains when it fights the given enemy and then, as long as it has
+ * health, the enemy that costs it most. Without one: tries all pieces that are left. Returns
+ * the best gain, or the entry of the best piece if there is an enemy: -1 if none of them gains. */
+s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
+{
+    MapPos pos;
+    MapPos *home;
+    PieceEntry *piece;
+    TeamUnit *unit;
+    TeamUnit *foe;
+    s32 best;
+    s32 least;
+    s32 gain;
+    s32 total;
+    s32 health;
+    s32 foeHealth;
+    s32 left;
+    u32 tried;
+    s32 i;
+
+    if (entry < 0 ||
+        (unit = &D_8011C5B4[side].units[D_8011DCF4[side][entry].unit])->health == 0) {
+        home = &pos;
+        if (!func_80079224(home, side)) {
+            home = NULL;
+        }
+        best = NO_SCORE;
+        i = entry;
+        if (i > 0) {
+            i = 0;
+        }
+        piece = &D_8011DCF4[side][i];
+        for (piece++, i++; piece->unit != -1; i++, piece++) {
+            unit = &D_8011C5B4[side].units[piece->unit];
+            if (unit->health > 0 && (home == NULL || !SAME_CELL(&piece->pos, home))) {
+                gain = func_800A57D0(side, i, enemy, terrain);
+                if (best < gain) {
+                    best = gain;
+                    entry = i;
+                }
+            }
+        }
+        if (enemy < 0) {
+            return best;
+        }
+        if (best > 0 || (home != NULL && SAME_CELL(&D_800DE924, home))) {
+            return entry;
+        }
+        return -1;
+    }
+    home = &pos;
+    health = unit->health;
+    if (!func_80079224(home, 1 - side)) {
+        home = NULL;
+    }
+    if (enemy < 0 ||
+        (foe = &D_8011C5B4[1 - side].units[D_8011DCF4[1 - side][enemy].unit])->health == 0) {
+        total = 0;
+    } else {
+        foeHealth = foe->health;
+        total = func_800A53E4(side, unit, foe, terrain);
+        foe->health = foeHealth;
+    }
+    tried = 0;
+    while (unit->health > 0) {
+        least = NO_DISTANCE;
+        i = enemy;
+        if (i >= 0) {
+            tried |= 1 << i;
+            i = 0;
+        }
+        piece = &D_8011DCF4[1 - side][i];
+        for (piece++, i++; piece->unit != -1; i++, piece++) {
+            foe = &D_8011C5B4[1 - side].units[piece->unit];
+            if (foe->health > 0 && !(tried & (1u << i)) &&
+                (home == NULL || !SAME_CELL(&piece->pos, home))) {
+                s32 oldHealth;
+                s32 result;
+
+                foeHealth = foe->health;
+                oldHealth = unit->health;
+                result = func_800A53E4(side, unit, foe, terrain);
+                foe->health = foeHealth;
+                if (result < least) {
+                    left = unit->health;
+                    least = result;
+                    enemy = i;
+                }
+                unit->health = oldHealth;
+            }
+        }
+        if (least == NO_DISTANCE) {
+            break;
+        }
+        unit->health = left;
+        total += least;
+    }
+    unit->health = health;
+    return total;
+}
 
 /* What a cell is to a side: 0x04 held by it, 0x10 held by the other, 0x08 its home, 0x20 the home of
  * the other, 0x80 next to its home, 0x40 a source of income. */
