@@ -47,6 +47,9 @@ GCC 2.7.2 with one changed number (below) and `-O2 -G8 -mcpu=8000`, then Sony's 
   file that defines a small variable reaches it through `$gp`. Boundaries between two such groups
   are a guess. Moving one is fine: edit `config/cerberus/splat.yaml` and `config/units.csv`. Rename a
   unit when its purpose is clear.
+- Read-only data also shows the boundaries. A file's strings come before its jump tables, and a table
+  starts at a multiple of 8 bytes from the start of the file's data. When strings and tables come out in
+  the wrong order, the unit is several source files.
 - Functions stay in address order. `INCLUDE_ASM` stands in for one that is not C yet: replace it
   with the C.
 - Keep a function that does not match yet as a draft. It is not built or counted:
@@ -67,6 +70,10 @@ GCC 2.7.2 with one changed number (below) and `-O2 -G8 -mcpu=8000`, then Sony's 
 - Shared types: `include/object.h` (objects, weapons, attacks, warriors, sides), `include/scratch.h`
   (scratchpad), `include/gte.h` (coprocessor macros), `include/fixed.h` (`Vec3`, `FixedMul`). Run
   `tools/decomp.py layout` after changing a struct: it checks that every `unkXX` member is at 0xXX.
+- Reach a global that is part of a struct as a struct member (`D_800E09A8.kind`, not `D_800E09B1`). The
+  compiler orders loads and stores differently around a separate variable.
+- The original sometimes uses one local for two values in turn. A sign extension or a register that has
+  no other reason is the evidence. Say what both values are in a comment.
 - `include/world.h` has the ground, sectors, lights and the world; `include/strategy.h` has the map, the
   teams and the pieces of the strategy mode. `VEC_ADD` in `include/fixed.h` and `GET_CELL_FACES` in
   `include/strategy.h` are `do { } while (0)` macros because the original's were: the compiler moves no
