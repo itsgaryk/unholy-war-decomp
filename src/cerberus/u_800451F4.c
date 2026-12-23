@@ -1405,8 +1405,9 @@ s32 func_80049510(Object *object, Object *other, Vec3 *step)
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80049888);
 #else
-/* What is left: only $s2 and $s3 are swapped (object and emitter). The two equal branches
- * on solid stand for code that has to use solid and then merge into one. */
+/* What is left: two words, the load of spheres comes after the sum for first. The branches on solid
+ * are equal here: the original uses solid for something that both ways do alike, and has all three
+ * values of the loop in one block. The loop around the test of solid sets the registers. */
 void func_80049888(Object *object, SoundEmitter *emitter)
 {
     Vec3 delta;
@@ -1421,17 +1422,17 @@ void func_80049888(Object *object, SoundEmitter *emitter)
         HitSphere *sphere;
         s32 first;
 
-        if (emitter->unk53 == 0x12
-            || ((u32)emitter->unk53 < 12 && ((emitter->unk52 >> 2) & 0xF) == 3)) {
-            solid = 1;
-        }
+        do {
+            if (emitter->unk53 == 0x12
+                || ((u32)emitter->unk53 < 12 && ((emitter->unk52 >> 2) & 0xF) == 3)) {
+                solid = 1;
+            }
+        } while (0);
+        first = object->unkA2 + 1;
+        hit = -1;
         if (solid) {
-            first = object->unkA2 + 1;
-            hit = -1;
             sphere = object->spheres;
         } else {
-            first = object->unkA2 + 1;
-            hit = -1;
             sphere = object->spheres;
         }
         do {

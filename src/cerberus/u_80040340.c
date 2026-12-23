@@ -192,11 +192,6 @@ s32 func_80040AC4(Object *projectile, Object *target, s32 when)
     return 0;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80040C5C);
-#else
-/* What is left: 32 of 375 words: s1, s2 and s3 (result, target, when) are rotated, and the
- * return value for a target of type 3 is built with negu instead of a branch. */
 static __inline__ s32 IsNewContact(ShotContact *contacts, Object *target, u32 fired)
 {
     s32 i;
@@ -231,13 +226,26 @@ static __inline__ s32 AddContact(ShotContact *contacts, Object *target)
     return 1;
 }
 
-static __inline__ s8 KindResult(s8 kind)
+/* What a hit on a sound does: -1 stops the projectile. The match needs the 0 to go through kind. */
+static __inline__ s32 KindResult(s8 kind)
 {
     if (kind == 0x14) {
         return -1;
     }
-    return kind >= 0 && kind < 12 ? -1 : 0;
+    if (kind >= 0 && kind < 12) {
+        return -1;
+    }
+    kind = 0;
+    return kind;
 }
+
+#define PUSH_IF(attack, result, push)                                         \
+    do {                                                                      \
+        if ((attack)->unk00_19) {                                             \
+            (result) = 0;                                                     \
+            (push) = 1;                                                       \
+        }                                                                     \
+    } while (0)
 
 s32 func_80040C5C(Object *projectile, Object *target, s32 when)
 {
@@ -309,16 +317,10 @@ s32 func_80040C5C(Object *projectile, Object *target, s32 when)
                 if (attack->damage == 0) {
                     break;
                 }
-                if (attack->unk00_19) {
-                    result = 0;
-                    push = 1;
-                }
+                PUSH_IF(attack, result, push);
             }
         } else if (other->unk92 == OBJECT_SUMMONED) {
-            if (attack->unk00_19) {
-                result = 0;
-                push = 1;
-            }
+            PUSH_IF(attack, result, push);
         } else if (other->unk92 == 5) {
             result = 0;
             push = 1;
@@ -339,7 +341,6 @@ hit:
     }
     return 0;
 }
-#endif
 
 void func_80041238(Object *projectile, Object *target, SVECTOR *direction)
 {
@@ -996,7 +997,8 @@ void func_800438DC(WeaponSlot *slots, s32 count, u32 energy)
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80043ABC);
 #else
 /* What is left: the address of the rotation is set in the delay slot of the test of pitch, here one
- * place later. */
+ * place later. The branch goes to the top of a loop in the original. The code is exact when the test
+ * jumps to a label inside a do-while around the second TRANSPOSE, which is no likely source. */
 void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
 {
     Vec3 delta;
@@ -1085,14 +1087,14 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
                 }
                 ROTATE_VECTOR(&inverse, &delta, &local, &saved);
                 turn = (turn + func_8005BD64(local.vz, local.vx)) & 0xFFF;
-                if (func_800524D0(turn, 0, maxTurn) == turn) {
+                if ((s16)func_800524D0(turn, 0, maxTurn) == turn) {
                     length =
                         (s32)length < 0 ? SquareRoot12(length >> 2) << 1 : SquareRoot12(length);
                     tilt = (tilt + func_8005BE40(-local.vy, length)) & 0xFFF;
-                    if (func_800524D0(tilt, 0, maxTilt) == tilt) {
+                    if ((s16)func_800524D0(tilt, 0, maxTilt) == tilt) {
                         if (turn < 0) {
                             tilt = (0x800 - tilt) & 0xFFF;
-                            if (func_800524D0(tilt, 0, maxTilt) != tilt) {
+                            if ((s16)func_800524D0(tilt, 0, maxTilt) != tilt) {
                                 goto next;
                             }
                         }

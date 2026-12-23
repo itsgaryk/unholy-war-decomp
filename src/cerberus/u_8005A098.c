@@ -163,13 +163,6 @@ void func_8005A74C(SoundEmitter *emitter, s32 time)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005A864);
-#else
-/* What is left: 19 words, all one swap: volume should be in $s3 and sample in $s4. In greg.sh volume
- * has 30 references over 70 instructions and sample 10 over 17: volume needs 2 instructions less or
- * sample one more. The `do { } while (0)` around the sound that stops gives the right registers there
- * (a macro shared with func_8005A640?). About 900 forms of the volume and pitch steps were tried. */
 void func_8005A864(void)
 {
     SoundEmitter *emitter;
@@ -305,8 +298,11 @@ finish:
                             }
                             pan = (emitter->voice >> 8) & 0xFF;
                             if (pan == 0) {
-                                func_8005C384(&emitter->position, emitter->unk5A << 5,
-                                              volume > 0x1000 ? &level : NULL, &pan);
+                                /* The loop, probably a macro, is needed for the match. */
+                                do {
+                                    func_8005C384(&emitter->position, emitter->unk5A << 5,
+                                                  volume > 0x1000 ? &level : NULL, &pan);
+                                } while (0);
                                 if (volume > 0x1000) {
                                     if (volume > 0x2000) {
                                         volume -= 0x1000;
@@ -340,7 +336,6 @@ finish:
         }
     }
 }
-#endif
 
 void func_8005AFEC(s32 colour)
 {
