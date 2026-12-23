@@ -1,15 +1,15 @@
 #include "common.h"
 #include "ui_common.h"
-#include "u_80038560.h"
+#include "scene_load.h"
 #include "u_800386AC.h"
 #include "u_8005944C.h"
 #include "u_8005CCB0.h"
 #include "u_80087CCC.h"
-#include "u_80098270.h"
-#include "u_800991D4.h"
-#include "u_8009D6A8.h"
+#include "draw_2d.h"
+#include "frame.h"
+#include "timer.h"
 #include "u_8009D798.h"
-#include "u_80099C40.h"
+#include "pad.h"
 
 s8 AskYesNo(char *question, s32 player)
 {

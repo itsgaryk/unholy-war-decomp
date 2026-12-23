@@ -3,7 +3,7 @@
 
 #include "u_8005A098.h"
 #include "u_8005E2E4.h"
-#include "u_8009A3DC.h"
+#include "music_and_relocate.h"
 #include "world.h"
 
 extern World D_800DFEAC;

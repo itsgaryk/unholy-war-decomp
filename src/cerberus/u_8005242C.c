@@ -5,19 +5,19 @@
 #include "u_80040340.h"
 #include "u_8005944C.h"
 #include "u_800634F0.h"
-#include "u_80098270.h"
+#include "draw_2d.h"
 #include "gte.h"
 #include "u_8005CCB0.h"
 #include "u_800539F8.h"
 #include "character_select.h"
 #include "settings.h"
 #include "u_8002F7F4.h"
-#include "u_8009CAB8.h"
+#include "object_load.h"
 #include "u_8009B4E0.h"
-#include "u_8009CC78.h"
+#include "package_file.h"
 #include "u_800386AC.h"
 #include "u_80038CA0.h"
-#include "u_8009A3DC.h"
+#include "music_and_relocate.h"
 #include "u_8003A648.h"
 #include "u_8003427C.h"
 #include "u_8002F398.h"
@@ -2181,7 +2181,7 @@ void func_80058194(Object **objects, s32 side)
         if (object->unkC8 != NULL) {
             Side *fighter = D_800DE8EC + side;
 
-            object->unkC8->unk54.word = D_8011D62C[fighter->sheet].id;
+            object->unkC8->unk54.word = g_gameSheets[fighter->sheet].id;
             object->unkC8->unk5C = fighter->unk38;
             object->unkC8->unk5E = fighter->unk3A;
         }

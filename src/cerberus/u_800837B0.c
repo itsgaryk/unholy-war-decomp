@@ -1,17 +1,17 @@
 #include "common.h"
 #include "u_800837B0.h"
-#include "u_8009A3DC.h"
+#include "music_and_relocate.h"
 
 void ChangeSfxVolume(s32 steps)
 {
-    s16 step = g_settings.unk0C + steps * 455;
+    s16 step = g_settings.sfxVolume + steps * 455;
 
     step /= 455;
-    g_settings.unk0C = step * 455;
-    if (g_settings.unk0C < 0) {
-        g_settings.unk0C = 0;
-    } else if (g_settings.unk0C > 0x1000) {
-        g_settings.unk0C = 0x1000;
+    g_settings.sfxVolume = step * 455;
+    if (g_settings.sfxVolume < 0) {
+        g_settings.sfxVolume = 0;
+    } else if (g_settings.sfxVolume > 0x1000) {
+        g_settings.sfxVolume = 0x1000;
     }
 }
 

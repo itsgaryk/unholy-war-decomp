@@ -3,7 +3,7 @@
 
 #include "object.h"
 #include "world.h"
-#include "u_8009D0BC.h"
+#include "sound_memory.h"
 
 /* A place in the scene where creatures appear, one at a time. It starts like an ObjectNode. */
 typedef struct {
@@ -61,7 +61,7 @@ void func_80047E24(Object *object, Object *source);
 Summon *func_80048090(s32 side, s32 kind);
 void func_8004822C(Summon *summon);
 void func_80048330(Object *object);
-/* StopBankSfx is in u_8009D0BC.h. */
+/* StopBankSfx is in sound_memory.h. */
 
 void func_8004C084(Object *object);
 extern u8 D_800C5F7C[6][4]; /* the corners of each side of a box (func_80049C44) */

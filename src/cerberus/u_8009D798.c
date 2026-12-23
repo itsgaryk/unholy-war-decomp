@@ -1,7 +1,7 @@
 #include "common.h"
 #include "u_8009D798.h"
-#include "u_800991D4.h"
-#include "u_80098270.h"
+#include "frame.h"
+#include "draw_2d.h"
 
 s32 *D_800DE970;
 

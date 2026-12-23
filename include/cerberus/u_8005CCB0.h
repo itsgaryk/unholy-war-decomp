@@ -3,7 +3,7 @@
 
 #include "object.h"
 #include "types.h"
-#include "u_8009D0BC.h"
+#include "sound_memory.h"
 
 /* Which sound has a sound effect voice. */
 typedef struct {
@@ -36,7 +36,7 @@ extern s32 g_lastPadButtons[2];
 extern s8 g_padUnplugged[2]; /* no controller there, */
 extern s8 g_lastPadUnplugged[2]; /* and in the last frame */
 
-/* Callbacks filled in by func_8005D800. */
+/* Callbacks filled in by InstallObjectHandlers. */
 extern void (*D_8011B774[])(); /* the same, by Object.unk93 */
 /* By Object.kind: does an object touch another, and how far along its way does it get to one? */
 extern s32 (*D_8011D658[])();
@@ -75,7 +75,7 @@ typedef struct {
     s32 value;
 } CounterTrigger;
 
-extern u8 D_80123DD8[]; /* counters, 0 to 99 */
+extern u8 g_counters[]; /* counters, 0 to 99 */
 
 /* What a scene keeps loaded. */
 typedef struct {
@@ -136,12 +136,12 @@ void UpdateCounterObject();
 void func_8005D8BC(void);
 void func_8005DB14(void);
 void FreeCommonFiles(void);
-void func_8005DB8C(void);
+void DoNothingHandler(void);
 void FadeOutObject(Object *object);
 void func_8005DC6C();
 void LoadSurfaceEffects(void);
 void UpdateAttachedEffect(Object *object);
 void DropSurfaceEffect(Object *object);
-s32 func_8005DC64(void);
+s32 ReturnZeroHandler(void);
 
 #endif

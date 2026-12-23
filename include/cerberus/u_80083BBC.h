@@ -3,7 +3,7 @@
 
 #include "object.h"
 #include "strategy.h"
-#include "u_80040028.h"
+#include "image_sheets.h"
 #include "u_800634F0.h"
 #include "u_80082498.h"
 

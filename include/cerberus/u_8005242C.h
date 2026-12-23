@@ -2,7 +2,7 @@
 #define U_8005242C_H
 
 #include "object.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 #include "u_8004D55C.h"
 
 /* A place in the scene where something can appear. It starts like an ObjectNode. */

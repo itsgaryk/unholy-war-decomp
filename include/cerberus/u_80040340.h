@@ -2,7 +2,7 @@
 #define U_80040340_H
 
 #include "object.h"
-#include "u_8005C068.h"
+#include "sfx_queue.h"
 #include "u_8005CCB0.h"
 
 /* A flat picture. The words are those of a drawing packet: a corner in its texture (v << 8 | u),

@@ -2,7 +2,7 @@
 #define UI_COMMON_H
 
 #include "types.h"
-#include "u_80040028.h"
+#include "image_sheets.h"
 
 /* Guess: a lookup table from an id to a string or resource. */
 typedef struct {

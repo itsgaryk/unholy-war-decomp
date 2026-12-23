@@ -10,7 +10,7 @@
 #include "u_8005E2E4.h"
 #include "strategy.h"
 #include "u_8005CCB0.h"
-#include "u_8009CAB8.h"
+#include "object_load.h"
 
 /* Guess: one move of a character shown on the select screen. */
 typedef struct {

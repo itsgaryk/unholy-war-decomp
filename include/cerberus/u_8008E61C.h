@@ -4,7 +4,7 @@
 #include "card_menu.h"
 #include "scratch.h"
 #include "render.h"
-#include "u_8009D0BC.h"
+#include "sound_memory.h"
 
 extern char D_800DE6D4[]; /* the format of a slot's title */
 extern SfxBank *D_800DE8E0;

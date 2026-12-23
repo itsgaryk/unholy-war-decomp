@@ -2,7 +2,7 @@
 #include "u_8002F7F4.h"
 #include "u_8003A648.h"
 #include "u_800539F8.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 #include "u_8005CCB0.h"
 #include "u_800634F0.h"
 #include "u_8006CA3C.h"
@@ -12,8 +12,8 @@
 #include "u_80079138.h"
 #include "message_box.h"
 #include "u_80082498.h"
-#include "u_8008E254.h"
-#include "u_80099C40.h"
+#include "picture_choice.h"
+#include "pad.h"
 
 s8 g_retireAnswer;
 

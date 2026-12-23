@@ -5,7 +5,7 @@
 #include "settings.h"
 #include "strategy.h"
 #include "types.h"
-#include "u_80040028.h"
+#include "image_sheets.h"
 #include "u_8005E2E4.h"
 #include "u_80079138.h"
 #include "u_8009B4E0.h"
@@ -42,7 +42,7 @@ typedef struct {
 typedef struct {
     u16 flags;
     s8 player; /* whose controller works the menus */
-    s8 status; /* the card's answer: an index in D_800CA0A0, -1 while reading, -2 while unknown */
+    s8 status; /* the card's answer: an index in g_cardStatusMessages, -1 while reading, -2 while unknown */
     s8 choice; /* a slot, or the answer to the question whether to format the card */
     s8 timer;  /* frames until the screen closes, or the answer whether to overwrite a game */
     s8 event;  /* the command that has ended, with its result */
@@ -70,11 +70,11 @@ typedef struct {
 #define CARD_FULL 0x1000
 
 extern CardMenu g_cardMenu;
-extern char *D_800CA0A0[]; /* the message for each status */
-extern IconPixels D_800CA000;
-extern IconPalette D_800CA080;
-extern char D_800DE6DC[]; /* "Yes" */
-extern char D_800DE6E0[]; /* "No" */
+extern char *g_cardStatusMessages[]; /* the message for each status */
+extern IconPixels g_saveIcon;
+extern IconPalette g_saveIconPalette;
+extern char g_yesText[]; /* "Yes" */
+extern char g_noText[]; /* "No" */
 extern char D_800DE6E4[]; /* "Load" */
 extern char D_800DE6EC[]; /* "Save" */
 extern char D_800DE6F4[]; /* "Accept" */

@@ -1,7 +1,7 @@
 #include "common.h"
 #include "u_8003427C.h"
 #include "u_800386AC.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 
 s8 D_800DDCDF;
 

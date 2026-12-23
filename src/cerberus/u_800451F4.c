@@ -1,16 +1,16 @@
 #include "common.h"
 #include "u_800451F4.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 #include "gte.h"
 #include "u_80040340.h"
 #include "u_8004D55C.h"
-#include "u_8005C068.h"
-#include "u_8009D0BC.h"
+#include "sfx_queue.h"
+#include "sound_memory.h"
 #include "u_800539F8.h"
 #include "u_8005A098.h"
 #include "u_8005CCB0.h"
-#include "u_8009CAB8.h"
-#include "u_8009CC78.h"
+#include "object_load.h"
+#include "package_file.h"
 #include "u_8009D838.h"
 #include "u_8005242C.h"
 #include "u_800386AC.h"
@@ -1012,7 +1012,7 @@ Summon *func_80048090(s32 side, s32 kind)
     if (summon->model->unkC8 != NULL) {
         summon->model->unkC8->unk5C = summon->unk08;
         summon->model->unkC8->unk5E = summon->unk0A;
-        summon->model->unkC8->unk54.word = D_8011D62C[summon->sheet].id;
+        summon->model->unkC8->unk54.word = g_gameSheets[summon->sheet].id;
     }
     RelocateModels((s32 *)(g_fileData + GetFileOffset(g_nextFile + 3)), (Model **)summon->unk4C, 4);
     g_nextFile += 4;
@@ -2321,7 +2321,7 @@ void func_8004CAE8(Object *object)
         object->flags = flags & ~0x4000;
         if ((flags & 5) != 1 && (flags & 0x110) != 0x110) {
             VEC_ADD(&object->lastPosition, &object->lastPosition, &object->velocity);
-            if (SCRATCHPAD->unkC8 != NULL) {
+            if (SCRATCHPAD->scratchStack != NULL) {
                 s32 saved;
 
                 USE_SCRATCH_STACK(saved);

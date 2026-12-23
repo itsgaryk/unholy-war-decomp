@@ -7,7 +7,7 @@
 #include "u_8004D55C.h"
 #include "u_8005242C.h"
 #include "u_8005CCB0.h"
-#include "u_80098270.h"
+#include "draw_2d.h"
 
 World *g_world;
 
@@ -99,7 +99,7 @@ void func_80034544(void)
 
     if (!(g_world->unk52 & 1)) {
         g_time = 0;
-        FillData(D_80123DD8, 0, 0x19);
+        FillData(g_counters, 0, 0x19);
         D_80123E3B = 0;
         func_80038E54();
         g_world->unk52 |= 1;

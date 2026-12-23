@@ -5,7 +5,7 @@
 #include "gte.h"
 #include "character_select.h"
 #include "settings.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 #include "u_8009D838.h"
 #include "u_800539F8.h"
 #include "computer.h"

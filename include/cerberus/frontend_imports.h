@@ -5,8 +5,8 @@
 #include "object.h"
 #include "strategy.h"
 #include "u_8005CCB0.h"
-#include "u_8009A3DC.h"
-#include "u_80040028.h"
+#include "music_and_relocate.h"
+#include "image_sheets.h"
 
 /* What the menu and text code uses from other areas and no header declares yet. Remove a line
  * once the owning unit's header has it. */
@@ -27,7 +27,7 @@ void EndFrame(void);
 void CopyShownFrame(s32 a);
 s32 DrawString(s32 xy, s32 a, s32 b, s32 c);
 u32 NextRandom(void);
-#include "u_8005C068.h"
+#include "sfx_queue.h"
 void func_80034480(void);
 void func_80031220(View *view, s32 time);
 s8 func_8003D2F4(MapPos *pos);

@@ -3,8 +3,8 @@
 
 #include "u_8002B57C.h"
 #include "u_8001D088.h"
-#include "u_80040028.h"
-#include "u_8005BAE0.h"
+#include "image_sheets.h"
+#include "random_trig.h"
 
 /*
  * What the functions share that steer the computer's warriors. Each character has its own, which

@@ -2,9 +2,9 @@
 #include "frontend_imports.h"
 #include "scratch.h"
 #include "u_80082498.h"
-#include "u_80098270.h"
-#include "u_80099C40.h"
-#include "u_8009CC78.h"
+#include "draw_2d.h"
+#include "pad.h"
+#include "package_file.h"
 #include "ui_common.h"
 
 s32 g_drawColor;
