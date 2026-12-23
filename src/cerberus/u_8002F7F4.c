@@ -17,8 +17,8 @@
 #include "gte.h"
 #include "strategy.h"
 
-s16 D_800DE724; /* frames left of a shake (func_80032844), */
-s16 D_800DE726; /* and how strong it is */
+s16 g_shakeFrames; /* frames left of a shake (ShakeCamera), */
+s16 g_shakeStrength; /* and how strong it is */
 /* How far the camera of a fight stays away while there is nobody to follow, or -1. */
 s32 D_800DE720;
 
@@ -55,7 +55,7 @@ s32 D_800DE720;
 
 /* Moves something along the places of a track, but no further than distance. Returns whether it
  * moved. */
-s8 func_8002F7F4(KeyTrack *track, Vec3 *place, s32 step, s32 distance)
+s8 MoveAlongTrack(KeyTrack *track, Vec3 *place, s32 step, s32 distance)
 {
     s32 whole = distance; /* distance is what is left of it */
 
@@ -64,13 +64,13 @@ s8 func_8002F7F4(KeyTrack *track, Vec3 *place, s32 step, s32 distance)
 
         ADVANCE_TRACK(track, step, end);
         if (track->time != old + step && (track->flags & 3) != 3) {
-            func_8002D78C(track->time, track, place);
+            GetTrackPosition(track->time, track, place);
         } else {
             Vec3 delta;
             Vec3 next;
             s32 length;
 
-            func_8002D78C(track->time, track, &next);
+            GetTrackPosition(track->time, track, &next);
             VEC_SUB(&delta, &next, place);
             length = VEC_LENGTH(&delta);
             if (length < distance) {
@@ -109,7 +109,7 @@ end:
     }
 
 /* Turns the part of a channel towards the target, or back without one. */
-void func_8002FBD4(ObjectChannel *channel, Object *target, s32 always)
+void AimChannelAt(ObjectChannel *channel, Object *target, s32 always)
 {
     RotMatrix rotation;
     RotMatrix inverse;
@@ -149,7 +149,7 @@ void func_8002FBD4(ObjectChannel *channel, Object *target, s32 always)
 }
 
 /* Finds where the animation of an object has put one of its parts, and places the part. */
-void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
+void PoseNode(Object *object, ObjectNode *parent, ObjectNode *node)
 {
     Anim *anim;
     KeyTrack *track;
@@ -166,7 +166,7 @@ void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
                 track = &anim->tracks[0][i];
                 if (track->flags & 8) {
                     track->flags &= ~8;
-                    func_8002D78C(track->time, track, &node->offset);
+                    GetTrackPosition(track->time, track, &node->offset);
                 }
             }
             i = node->anim.indices[1];
@@ -174,7 +174,7 @@ void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
                 track = &anim->tracks[1][i];
                 if (track->flags & 8) {
                     track->flags &= ~8;
-                    func_8002E170(track->time, track, (Quaternion *)&node->turn);
+                    GetTrackTurn(track->time, track, (Quaternion *)&node->turn);
                 }
             }
             i = node->anim.indices[3];
@@ -182,7 +182,7 @@ void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
                 track = &anim->tracks[3][i];
                 if (track->flags & 8) {
                     track->flags &= ~8;
-                    func_8002D78C(track->time, track, &value);
+                    GetTrackPosition(track->time, track, &value);
                     if (kind == 3) {
                         VectorNode *v = (VectorNode *)node;
 
@@ -215,7 +215,7 @@ void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
                     track = &anim->tracks[4][i];
                     if (track->flags & 8) {
                         track->flags &= ~8;
-                        func_8002ECE0(track->time, track, (Mesh *)object, part);
+                        MorphPart(track->time, track, (Mesh *)object, part);
                     }
                 }
             }
@@ -236,14 +236,14 @@ void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
                 } else {
                     i = GetSlotTarget(*(WeaponSlot **)&object->heading, 1, i, &target);
                 }
-                func_8002FBD4(channel, target, i);
+                AimChannelAt(channel, target, i);
             }
         }
     }
 }
 
 /* Moves the animations of an object on by direction frames, or for 0 to where it says it starts. */
-void func_8003083C(Object *object, s32 direction)
+void StepObjectAnim(Object *object, s32 direction)
 {
     s32 start;
     s8 changed;
@@ -279,7 +279,7 @@ void func_8003083C(Object *object, s32 direction)
                 if (track->flags & 4) {
                     if (i == 0) {
                         if (direction != 0) {
-                            if (func_8002F7F4(track, &object->offset, direction,
+                            if (MoveAlongTrack(track, &object->offset, direction,
                                               object->unk84 << 5)) {
                                 changed = 1;
                             }
@@ -337,7 +337,7 @@ next:
     object->nodeFlags |= 0x40;
 }
 
-void func_80030B44(ObjectNode *node)
+void ScrollNodeTexture(ObjectNode *node)
 {
     KeyTrack *track = node->anim.track;
     Vec3 value;
@@ -363,13 +363,13 @@ void func_80030B44(ObjectNode *node)
                 track->time = 0;
             }
         }
-        func_8002D78C(track->time, track, &value);
+        GetTrackPosition(track->time, track, &value);
         node->unk5C = value.x >> 5;
         node->unk5E = value.y >> 5;
     }
 }
 
-__inline__ void func_80030C04(View *view, s32 distance, s32 flat, s32 rise)
+__inline__ void OrbitView(View *view, s32 distance, s32 flat, s32 rise)
 {
     s32 side;
 
@@ -388,7 +388,7 @@ __inline__ void func_80030C04(View *view, s32 distance, s32 flat, s32 rise)
     view->from.z = view->to.z - side;
 }
 
-__inline__ s32 func_80030D60(View *view)
+__inline__ s32 MeasureView(View *view)
 {
     Vec3 delta;
     s32 length;
@@ -409,7 +409,7 @@ __inline__ s32 func_80030D60(View *view)
     return length;
 }
 
-void func_80030EF0(s32 side, MapView *view)
+void HandleMapViewInput(s32 side, MapView *view)
 {
     s32 pressed = g_playerButtons[side] & ~g_lastPlayerButtons[side];
     s32 goal;
@@ -491,17 +491,17 @@ void func_80030EF0(s32 side, MapView *view)
     }
 }
 
-s32 func_800311E8(void)
+s32 GetCameraWait(void)
 {
     if (g_flags & 0x10) {
         return 1;
     }
-    return D_800DFE58[0];
+    return g_cameraWait[0];
 }
 
-void func_80031210(s16 value)
+void SetCameraWait(s16 value)
 {
-    D_800DFE58[0] = value;
+    g_cameraWait[0] = value;
 }
 
 #define SET_ANGLE_CHANGE(change, from, to)                                    \
@@ -517,98 +517,98 @@ void func_80031210(s16 value)
 /* Lets a move take no fewer frames than this. */
 static __inline__ void AtLeast(s32 frames)
 {
-    if (D_800DFE58[0] < frames) {
-        D_800DFE58[0] = frames;
+    if (g_cameraWait[0] < frames) {
+        g_cameraWait[0] = frames;
     }
 }
 /* Starts to move the camera to a view, in `time` frames or, for 0 or less, in as many as fit the
- * way but at least -time. Without a view, func_800311E8 gives `time` from now on. */
-void func_80031220(View *view, s32 time)
+ * way but at least -time. Without a view, GetCameraWait gives `time` from now on. */
+void MoveCameraTo(View *view, s32 time)
 {
     Vec3 delta;
     s32 distance;
 
     if (view == NULL) {
-        D_800DFE58[0] = time;
-        D_800DFE5C.done = 0x1000;
-        D_800DFE5C.step = 0;
+        g_cameraWait[0] = time;
+        g_cameraMove.done = 0x1000;
+        g_cameraMove.step = 0;
         return;
     }
     if (view->unk00 < 0) {
-        distance = func_80030D60(view);
+        distance = MeasureView(view);
     } else {
         distance = view->from.x;
-        func_80030C04(view, distance, 0x1000, 0x1000);
+        OrbitView(view, distance, 0x1000, 0x1000);
     }
     if (view->screen == 0) {
         view->screen = GetDefaultScreenDistance(g_cameras);
     }
-    D_800DFE5C.start = g_cameras[0].view;
-    SET_ANGLE_CHANGE(D_800DFE5C.change.unk00, D_800DFE5C.start.unk00, view->unk00);
-    SET_ANGLE_CHANGE(D_800DFE5C.change.heading, D_800DFE5C.start.heading, view->heading);
-    SET_ANGLE_CHANGE(D_800DFE5C.change.unk04, D_800DFE5C.start.unk04, view->unk04);
-    D_800DFE5C.change.screen = view->screen - D_800DFE5C.start.screen;
-    D_800DFE5C.change.to.x = view->to.x - D_800DFE5C.start.to.x;
-    D_800DFE5C.change.to.y = view->to.y - D_800DFE5C.start.to.y;
-    D_800DFE5C.change.to.z = view->to.z - D_800DFE5C.start.to.z;
+    g_cameraMove.start = g_cameras[0].view;
+    SET_ANGLE_CHANGE(g_cameraMove.change.unk00, g_cameraMove.start.unk00, view->unk00);
+    SET_ANGLE_CHANGE(g_cameraMove.change.heading, g_cameraMove.start.heading, view->heading);
+    SET_ANGLE_CHANGE(g_cameraMove.change.unk04, g_cameraMove.start.unk04, view->unk04);
+    g_cameraMove.change.screen = view->screen - g_cameraMove.start.screen;
+    g_cameraMove.change.to.x = view->to.x - g_cameraMove.start.to.x;
+    g_cameraMove.change.to.y = view->to.y - g_cameraMove.start.to.y;
+    g_cameraMove.change.to.z = view->to.z - g_cameraMove.start.to.z;
 
     if (time > 0) {
-        D_800DFE58[0] = time;
+        g_cameraWait[0] = time;
     } else {
-        delta.x = view->from.x - D_800DFE5C.start.from.x;
-        delta.y = view->from.y - D_800DFE5C.start.from.y;
-        delta.z = view->from.z - D_800DFE5C.start.from.z;
+        delta.x = view->from.x - g_cameraMove.start.from.x;
+        delta.y = view->from.y - g_cameraMove.start.from.y;
+        delta.z = view->from.z - g_cameraMove.start.from.z;
 
         delta.x = VEC_LENGTH_LONG(&delta);
         if (delta.x <= 20 << 12) {
-            D_800DFE58[0] = time != 0 ? -time : 10;
+            g_cameraWait[0] = time != 0 ? -time : 10;
         } else {
             if (delta.x > 0x63FFF) {
-                D_800DFE58[0] = 45;
+                g_cameraWait[0] = 45;
             } else {
                 s32 way = delta.x - (20 << 12);
 
-                D_800DFE58[0] = (FixedMul(way, 0xCCC, 18) * 35 >> 12) + 10;
+                g_cameraWait[0] = (FixedMul(way, 0xCCC, 18) * 35 >> 12) + 10;
             }
-            if (time != 0 && D_800DFE58[0] < -time) {
-                D_800DFE58[0] = -time;
+            if (time != 0 && g_cameraWait[0] < -time) {
+                g_cameraWait[0] = -time;
             }
         }
-        delta.x = D_800DFE5C.change.heading;
+        delta.x = g_cameraMove.change.heading;
         if (delta.x < 0) {
             delta.x = -delta.x;
         }
         delta.x >>= 6;
         AtLeast(delta.x);
     }
-    delta.x = D_800DFE5C.start.to.x - D_800DFE5C.start.from.x;
-    delta.y = D_800DFE5C.start.to.y - D_800DFE5C.start.from.y;
-    delta.z = D_800DFE5C.start.to.z - D_800DFE5C.start.from.z;
-    D_800DFE5C.start.from.x = VEC_LENGTH_LONG(&delta);
-    D_800DFE5C.step = 0x1000000 / (D_800DFE58[0] << 12);
-    D_800DFE5C.done = 0;
-    D_800DFE5C.change.from.x = distance - D_800DFE5C.start.from.x;
+    delta.x = g_cameraMove.start.to.x - g_cameraMove.start.from.x;
+    delta.y = g_cameraMove.start.to.y - g_cameraMove.start.from.y;
+    delta.z = g_cameraMove.start.to.z - g_cameraMove.start.from.z;
+    g_cameraMove.start.from.x = VEC_LENGTH_LONG(&delta);
+    g_cameraMove.step = 0x1000000 / (g_cameraWait[0] << 12);
+    g_cameraMove.done = 0;
+    g_cameraMove.change.from.x = distance - g_cameraMove.start.from.x;
 }
 
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80031B8C);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", StepCameraMove);
 #else
 /* What is left: the eased part is in $v1, not $s0, just before it is taken from 0x1000 (4
  * words). The loops around slope are a trick, which gives it the right register. */
 /* Moves the view on by one frame, slowly at the start and at the end. */
-void func_80031B8C(View *view)
+void StepCameraMove(View *view)
 {
     Vec3 step;
     s32 done;
 
-    if (D_800DFE5C.done < 0x1000) {
-        D_800DFE5C.done += D_800DFE5C.step;
-        if (D_800DFE5C.done >= 0x1000) {
-            D_800DFE5C.step = 0;
-            D_800DFE5C.done = 0x1000;
+    if (g_cameraMove.done < 0x1000) {
+        g_cameraMove.done += g_cameraMove.step;
+        if (g_cameraMove.done >= 0x1000) {
+            g_cameraMove.step = 0;
+            g_cameraMove.done = 0x1000;
         }
-        done = D_800DFE5C.done;
+        done = g_cameraMove.done;
         if (done < 0x800) {
             s32 slope;
             s32 square;
@@ -631,13 +631,13 @@ void func_80031B8C(View *view)
             done = 0x1000 - done;
         }
         view->unk00 =
-            (D_800DFE5C.start.unk00 + FixedMul(D_800DFE5C.change.unk00, done, 12)) & 0xFFF;
+            (g_cameraMove.start.unk00 + FixedMul(g_cameraMove.change.unk00, done, 12)) & 0xFFF;
         view->heading =
-            (D_800DFE5C.start.heading + FixedMul(D_800DFE5C.change.heading, done, 12)) & 0xFFF;
+            (g_cameraMove.start.heading + FixedMul(g_cameraMove.change.heading, done, 12)) & 0xFFF;
         view->unk04 =
-            (D_800DFE5C.start.unk04 + FixedMul(D_800DFE5C.change.unk04, done, 12)) & 0xFFF;
+            (g_cameraMove.start.unk04 + FixedMul(g_cameraMove.change.unk04, done, 12)) & 0xFFF;
         {
-            s32 screen = D_800DFE5C.start.screen + FixedMul(D_800DFE5C.change.screen, done, 12);
+            s32 screen = g_cameraMove.start.screen + FixedMul(g_cameraMove.change.screen, done, 12);
 
             if (view == &g_cameras[0].view) {
                 SetCameraScreenDistance((Camera *)((u8 *)view - 4), screen);
@@ -645,11 +645,11 @@ void func_80031B8C(View *view)
                 view->screen = screen;
             }
         }
-        VEC_SCALE(&step, &D_800DFE5C.change.to, done, 12);
-        VEC_ADD(&view->to, &D_800DFE5C.start.to, &step);
+        VEC_SCALE(&step, &g_cameraMove.change.to, done, 12);
+        VEC_ADD(&view->to, &g_cameraMove.start.to, &step);
         /* The distance. */
-        step.x = D_800DFE5C.start.from.x + FixedMul(D_800DFE5C.change.from.x, done, 12);
-        func_80030C04(view, step.x, 0x1000, 0x1000);
+        step.x = g_cameraMove.start.from.x + FixedMul(g_cameraMove.change.from.x, done, 12);
+        OrbitView(view, step.x, 0x1000, 0x1000);
         g_cameras[0].flags |= 1;
     }
 }
@@ -671,7 +671,7 @@ void func_80031B8C(View *view)
 
 /* Turns the camera around what it looks at, by part of the way to the direction and the distance
  * that `to` has from `from`. */
-void func_80031F98(Vec3 *from, Vec3 *to, s32 part)
+void TurnCameraTowards(Vec3 *from, Vec3 *to, s32 part)
 {
     Vec3 delta;
     s32 distance;
@@ -712,10 +712,10 @@ void func_80031F98(Vec3 *from, Vec3 *to, s32 part)
     g_cameras[0].flags &= ~1;
 }
 
-void func_80032844(s16 value)
+void ShakeCamera(s16 value)
 {
-    D_800DE724 = 10;
-    D_800DE726 = value;
+    g_shakeFrames = 10;
+    g_shakeStrength = value;
 }
 
 #define RAISE_VIEW(view, by)                                                  \
@@ -728,9 +728,9 @@ void func_80032844(s16 value)
 
 /* Moves a view by the next step of a shake. */
 #define SHAKE_VIEW(view)                                                      \
-    if (D_800DE724 != 0) {                                                    \
-        D_800DE724--;                                                         \
-        RAISE_VIEW(view, FixedMul(D_800C5DB0[D_800DE724], D_800DE726, 12));   \
+    if (g_shakeFrames != 0) {                                                    \
+        g_shakeFrames--;                                                         \
+        RAISE_VIEW(view, FixedMul(g_shakeCurve[g_shakeFrames], g_shakeStrength, 12));   \
     }
 
 /* Puts a view in place, looking down 45 degrees. */
@@ -757,7 +757,7 @@ void func_80032844(s16 value)
     }
 
 /* Turns the view of a fight so that both fighters are seen, and goes as far back as that takes. */
-void func_80032858(Object **fighters, View *view, s8 start)
+void FrameFighters(Object **fighters, View *view, s8 start)
 {
     SVECTOR normals[PLANE_COUNT];
     Vec3 delta;
@@ -896,7 +896,7 @@ void func_80032858(Object **fighters, View *view, s8 start)
 }
 
 /* The camera, once a frame: stays, moves to another view, or follows the map or the fight. */
-void func_80033848(void)
+void UpdateCamera(void)
 {
     View moving;
     Object *fighters[2];
@@ -905,7 +905,7 @@ void func_80033848(void)
     s8 start;
     s8 moved;
 
-    if (D_800DFE58[0] < 0) {
+    if (g_cameraWait[0] < 0) {
         g_cameras[0].flags |= 1;
         return;
     }
@@ -931,7 +931,7 @@ void func_80033848(void)
             }
             g_cameras[0].view.unk00 = 0x200;
             g_cameras[0].view.to.x = g_cameras[0].view.to.y = g_cameras[0].view.to.z = 0;
-            func_80030C04(&g_cameras[0].view, distance, 0xB50, 0xB50);
+            OrbitView(&g_cameras[0].view, distance, 0xB50, 0xB50);
             g_cameras[0].flags |= 1;
         }
         return;
@@ -944,10 +944,10 @@ follow:
         moving.unk04 = 0;
         moving.screen = 0;
     }
-    if (D_800DFE58[0] != 0) {
-        D_800DFE58[0]--;
+    if (g_cameraWait[0] != 0) {
+        g_cameraWait[0]--;
         g_flags |= 0x4000;
-        func_80031B8C(view);
+        StepCameraMove(view);
         return;
     }
     if (g_flags & 0x10) {
@@ -987,7 +987,7 @@ follow:
         }
         map = (MapView *)func_8003C714(D_800DE94C);
         if (moved) {
-            func_80030EF0(D_800DE94C, map);
+            HandleMapViewInput(D_800DE94C, map);
         }
         if (start || g_flags & 0x2000) {
             distance = g_flags & 2 ? map->distanceStep * (20 << 12) + (40 << 12)
@@ -1002,7 +1002,7 @@ follow:
             view->heading = map->pitch & 0xFFF;
             view->unk00 = map->height & 0xFFF;
         }
-        func_80030C04(view, distance, 0x1000, 0x1000);
+        OrbitView(view, distance, 0x1000, 0x1000);
     } else {
         distance = func_800582E4(fighters, (s32)view);
         if (distance != 0) {
@@ -1016,17 +1016,17 @@ follow:
                     delta.z = view->from.z - view->to.z;
                     D_800DE720 = VEC_LENGTH(&delta);
                 }
-                func_80030C04(view, D_800DE720, 0x1000, 0x1000);
+                OrbitView(view, D_800DE720, 0x1000, 0x1000);
             }
             SHAKE_VIEW(view);
             return;
         }
         D_800DE720 = -1;
-        func_80032858(fighters, view, start);
+        FrameFighters(fighters, view, start);
     }
     if (g_flags & 0x2000) {
         g_flags = (g_flags & ~0x2000) | 0x4000;
         view->unk00 = -1;
-        func_80031220(view, 0);
+        MoveCameraTo(view, 0);
     }
 }

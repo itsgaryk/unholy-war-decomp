@@ -4,15 +4,15 @@
 #include "object.h"
 #include "u_8001D088.h"
 
-s32 func_8002F134(Object *object);
-void func_8002F238(Object *object, u32 frame, s32 anim);
+s32 GetAnimIndex(Object *object);
+void SetAnimFrame(Object *object, u32 frame, s32 anim);
 void PlaceOnGround(void *object, void *source, s32 (*place)(), ...);
 s8 IsShotClear(Object *projectile, Object *object);
-s32 func_8002F164(Object *object);
+s32 GetAnimProgress(Object *object);
 /* In path_find: finds the way to a sector, into g_objectPath. */
 void FindPath(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
                    s32 targetAnswer);
-s16 func_8002BB58(Vec3 *direction, s32 *buttons);
+s16 DirectionToButtons(Vec3 *direction, s32 *buttons);
 
 /* A step on the way that the computer player walks. */
 typedef struct PathStep {
@@ -110,7 +110,7 @@ typedef struct {
 
 extern u32 D_800C59A0[]; /* 0x100000 divided by the index, up to 0x100 */
 
-s32 func_8002D3B8(s32 time, u32 when, u32 from, u32 to, u32 *keys);
+s32 GetKeyBlend(s32 time, u32 when, u32 from, u32 to, u32 *keys);
 
 /* What a part of an object is playing: frame << 12 | animation << 4. */
 typedef struct {
@@ -147,7 +147,7 @@ typedef struct {
         *channel_ = (*channel_ & (mask)) | (bits);                            \
     } while (0)
 
-s32 func_8002F164(Object *object);
+s32 GetAnimProgress(Object *object);
 /* In path_find: finds the way to a sector, into g_objectPath. */
 void FindPath(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
                    s32 targetAnswer);
@@ -184,7 +184,7 @@ typedef struct {
     NodeList nodes;
 } Chase;
 
-LinkedNode *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range);
+LinkedNode *FindRetreatPlace(Object *object, Object *enemy, Chase *chase, s32 range);
 Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase);
 
 #endif

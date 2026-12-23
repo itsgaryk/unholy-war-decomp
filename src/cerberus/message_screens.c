@@ -363,7 +363,7 @@ void UpdateBriefingScreen(void)
         }
         g_drawMenuCallback = DrawLoadingBackground;
         g_drawPromptsCallback = DrawLoadingPrompts;
-        func_80031210(0);
+        SetCameraWait(0);
         D_8011DFC0.from = NULL;
         D_8011DFC0.to = NULL;
         g_flags = (g_flags | 0x10) & ~0x17040;

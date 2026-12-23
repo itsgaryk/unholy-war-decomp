@@ -66,7 +66,7 @@ Object *func_80045404(Weapon *weapon, Object *projectile, Object *target)
     }
     PlayWeaponSound(projectile, weapon, 1);
     if (weapon->unk46 != 0) {
-        func_80032844(weapon->unk46);
+        ShakeCamera(weapon->unk46);
     }
     effect = CreateShot(weapon, projectile, ((ProjectileData *)projectile->data)->owner, 1);
     if (target != NULL) {
@@ -440,7 +440,7 @@ void func_80045B54(Object *object)
             }
         }
         if (g_flags & 2) {
-            g_powerAnim.time = func_8002F164(object);
+            g_powerAnim.time = GetAnimProgress(object);
             if (object->unk84 < 0 && g_powerAnim.time <= 0) {
                 object->nodeFlags |= NODE_DELETE;
             }
@@ -843,9 +843,9 @@ void func_800473A4(Object *object)
             return;
         }
     }
-    track = func_8002F134(object);
+    track = GetAnimIndex(object);
     last = track;
-    if (track == 3 && func_8002F164(object) >= 0x1000) {
+    if (track == 3 && GetAnimProgress(object) >= 0x1000) {
         last = -1;
     }
     if ((object->flags & 0x4020) == 0x20) {
@@ -939,7 +939,7 @@ void func_80047E24(Object *object, Object *source)
     kind = data->kind;
     data->voice = -1;
     object->unk7C = kind->unk4C;
-    func_8002F238(object, 0, 0);
+    SetAnimFrame(object, 0, 0);
     object->unk90 = 4;
     object->kind = OBJECT_SUMMONED;
     object->unk91 = 10;

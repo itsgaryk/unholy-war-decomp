@@ -116,7 +116,7 @@ Object *FireWeaponShots(Object *object, Object *owner, WeaponSlot *slot)
     }
     D_800DE948 = extra;
     if (weapon->unk44 != 0) {
-        func_80032844(weapon->unk44);
+        ShakeCamera(weapon->unk44);
     }
     return shot;
 }

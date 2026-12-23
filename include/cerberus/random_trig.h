@@ -15,7 +15,7 @@ u32 SeedRandom(u32 seed);
 s32 Sine(s16 angle);
 s32 FastVectorAngle(s32 x, s32 y);
 s32 VectorAngle(s32 x, s32 y);
-/* ArcSine, the arcsine, returns an s16, but func_80030D60 calls it without a declaration. */
+/* ArcSine, the arcsine, returns an s16, but MeasureView calls it without a declaration. */
 s16 ArcCosine(s32 adjacent, s32 hypotenuse);
 
 #endif

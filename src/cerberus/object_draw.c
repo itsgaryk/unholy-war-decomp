@@ -73,7 +73,7 @@ Object *g_drawnObject; /* the one that is drawn */
 #define SHAPE_MODEL_PART(frame, anim, track, index, model, part)                              \
     index = track;                                                                            \
     if (index >= 0 && (model)->unk80 != 0) {                                                  \
-        func_8002ECE0(frame, &anim->tracks[4][index], (Mesh *)(model), part);                 \
+        MorphPart(frame, &anim->tracks[4][index], (Mesh *)(model), part);                 \
     }
 
 /* Draws the faces of one part of an object, or its trail, for each camera, and its shadow. */
@@ -409,10 +409,10 @@ static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame
 #define ANIMATE_PART(node, frame, anim, index)                                          \
     if (anim != NULL) {                                                                 \
         if ((index = (node)->anim.indices[0]) >= 0) {                                   \
-            func_8002D78C(frame, &anim->tracks[0][index], &(node)->offset);             \
+            GetTrackPosition(frame, &anim->tracks[0][index], &(node)->offset);             \
         }                                                                               \
         if (!((node)->flags & 8) && (index = (node)->anim.indices[1]) >= 0) {           \
-            func_8002E170(frame, &anim->tracks[1][index], (Quaternion *)&(node)->turn); \
+            GetTrackTurn(frame, &anim->tracks[1][index], (Quaternion *)&(node)->turn); \
         }                                                                               \
     }
 
@@ -439,7 +439,7 @@ static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame
 
 /* What the last track of a part gives: a size, a radius or a colour. */
 #define GET_TRACK_VALUE(frame, anim, index, value)                            \
-    func_8002D78C(frame < 0 ? 0 : frame, &anim->tracks[3][index], value)
+    GetTrackPosition(frame < 0 ? 0 : frame, &anim->tracks[3][index], value)
 
 /* Flags of an object whose parts fly off, all on their own: the first when they start to. */
 #define FLAGS_APART 0x8000004
@@ -553,10 +553,10 @@ void DrawChildParts(Object *parent)
             }
             if (anim != NULL) {
                 if ((index = (s8)node->unk52) >= 0) {
-                    func_8002E79C(frame, &anim->tracks[5][index], &node->unk54.half[0]);
+                    GetTrackValue(frame, &anim->tracks[5][index], &node->unk54.half[0]);
                 }
                 if ((index = (s8)node->unk53) >= 0) {
-                    func_8002E79C(frame, &anim->tracks[5][index], &node->unk54.half[1]);
+                    GetTrackValue(frame, &anim->tracks[5][index], &node->unk54.half[1]);
                 }
             }
         } else if (kind == 9) {
@@ -612,7 +612,7 @@ void DrawChildParts(Object *parent)
                 } else {
                     index = D_8011B78C[g_drawnObject->kind](g_drawnObject, found, -index);
                 }
-                func_8002FBD4(channel, found[0], index);
+                AimChannelAt(channel, found[0], index);
             }
             DrawChildParts((Object *)node);
         }
@@ -1081,7 +1081,7 @@ hidden:
 #define SHAPE_PART(time, anim, track, part)                                               \
     do {                                                                                  \
         if (track >= 0 && g_drawnObject->unk80 != 0) {                                       \
-            func_8002ECE0(time, &anim->tracks[4][track], (Mesh *)g_drawnObject, part);       \
+            MorphPart(time, &anim->tracks[4][track], (Mesh *)g_drawnObject, part);       \
         }                                                                                 \
     } while (0)
 
@@ -1260,7 +1260,7 @@ void ResetScenePart(ObjectNode *node, ObjectNode *parent)
         if (object->flags & 0x10000) {
             object->flags |= 0x4000;
         }
-        func_8003083C(object, 0);
+        StepObjectAnim(object, 0);
     } else if (node->kind == 2) {
         node->flags |= NODE_RELIGHT;
         StartModelAnimation(((Prop *)node)->model, 0);
@@ -1355,7 +1355,7 @@ void DrawAttachments(ObjectNode *parent, Object *object, s32 flags)
         }
         if (state & 0x88) {
             ResetScenePart(node, (ObjectNode *)object);
-            func_800303A8(owner, parent, node);
+            PoseNode(owner, parent, node);
             if (kind == 1) {
                 if (!(state & 0x80) && (owner->flags & 0x8000)) {
                     node->flags &= ~NODE_HIDDEN;
@@ -1400,7 +1400,7 @@ void DrawAttachments(ObjectNode *parent, Object *object, s32 flags)
                             state &= ~0x10;
                         }
                     } else if ((state & 4) && node != (ObjectNode *)owner) {
-                        func_800303A8(owner, parent, node);
+                        PoseNode(owner, parent, node);
                     }
                 }
                 state &= ~4;
@@ -1460,7 +1460,7 @@ void DrawAttachments(ObjectNode *parent, Object *object, s32 flags)
                     if (owner == NULL) {
                         s16 size;
 
-                        func_80030B44(sprite);
+                        ScrollNodeTexture(sprite);
                         size = sprite->unk5C + sprite->unk5E;
                         if (!(s8)IsInView(&g_viewPosition, size) ||
                             !(s8)SetLightLevels(&sprite->position, size, -1, -1, NULL)) {
@@ -1495,7 +1495,7 @@ void DrawAttachments(ObjectNode *parent, Object *object, s32 flags)
                     node->unk52 |= 1;
                 }
             }
-            func_800303A8(owner, parent, node);
+            PoseNode(owner, parent, node);
             node->unk40.x = node->position.x - g_viewPosition.x;
             node->unk40.y = node->position.y - g_viewPosition.y;
             node->unk40.z = node->position.z - g_viewPosition.z;

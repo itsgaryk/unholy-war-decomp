@@ -17,7 +17,7 @@ extern s32 g_menuImageFiles[];
 extern u8 g_commonMenuSheet[];
 extern SfxBank *D_800DE8E0;
 
-void func_8002F238(Object *object, u32 frame, s32 anim);
+void SetAnimFrame(Object *object, u32 frame, s32 anim);
 void RequestCharacter(s32 side, s32 character);
 s8 StepFighterLoad(s32 side, s32 event);
 void DrawImage(s32 xy, s32 a, s32 b, s32 c);
@@ -29,7 +29,7 @@ s32 DrawString(s32 xy, s32 a, s32 b, s32 c);
 u32 NextRandom(void);
 #include "sfx_queue.h"
 void EndScene(void);
-void func_80031220(View *view, s32 time);
+void MoveCameraTo(View *view, s32 time);
 s8 IsCellOnMap(MapPos *pos);
 s32 ShowMessage(s32 a);
 void StartScreenFade(s32 a);

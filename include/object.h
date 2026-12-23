@@ -46,7 +46,7 @@ struct ObjectNode {
     Vec3 position;
     Vec3 unk40;
     union {
-        KeyTrack *track; /* moves the texture (func_80030B44) */
+        KeyTrack *track; /* moves the texture (ScrollNodeTexture) */
         s8 indices[4];   /* as loaded: into the first of Anim.tracks (BindAnimTracks) */
     } anim;
     u8 kind; /* 0 is an unused part */
@@ -263,7 +263,7 @@ typedef struct {
     s32 unk3C;
     s16 unk40;
     s16 delay; /* frames before the first shot */
-    s16 unk44; /* for func_80032844 */
+    s16 unk44; /* for ShakeCamera */
     s16 unk46;
     u8 chances[8]; /* of each attack, for a shot that is over: the first at least as high as a
                     * random number (UpdateShot) */
