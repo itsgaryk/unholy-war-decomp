@@ -8,14 +8,14 @@
 #include "u_80083BBC.h"
 #include "sound_memory.h"
 
-/* WarriorData.unk4C0 of the character of func_800758C0. */
+/* WarriorData.unk4C0 of the character of ThinkDiver. */
 typedef struct {
     Chase chase;
     u8 state; /* DIVER_ */
     u8 unk2D;
     u16 time;  /* frames left of DIVER_FIRING */
     u16 delay; /* frames until the next shot */
-    Weapon *weapon; /* taken out of the third slot, so that only func_80075334 fires it */
+    Weapon *weapon; /* taken out of the third slot, so that only UpdateDiver fires it */
     SheetRef sheet;
 } Diver;
 
@@ -30,7 +30,7 @@ enum {
     ((data)->opponentDistance <= 0x14000 || ((data)->mover.unk0A != 0 && g_settings.unk00 == 2) ||           \
      (own)->state == 2)
 
-/* The same for the character of func_8007357C, who can leap up and come down on the others. */
+/* The same for the character of ThinkLeaper, who can leap up and come down on the others. */
 typedef struct {
     Chase chase;
     s8 state; /* LEAP_ */
@@ -61,33 +61,33 @@ enum {
 
 extern SheetRef g_hudSheets[42]; /* four for each side first */
 
-s32 func_80071BFC(void);
+s32 IsMapBusy(void);
 s32 func_80071C48(Object *object, WarriorData *data);
 s32 func_800728D4(Object *object, s32 event, void *arg);
-void func_80072B54(Object *object);
-s32 func_8007357C(Object *object, WarriorData *data);
-void func_80075334(Object *object);
-s32 func_800758C0(Object *object, WarriorData *data);
+void UpdateLeaper(Object *object);
+s32 ThinkLeaper(Object *object, WarriorData *data);
+void UpdateDiver(Object *object);
+s32 ThinkDiver(Object *object, WarriorData *data);
 s32 func_80076C70(Object *object, WarriorData *data);
 s32 func_80077BC0(Object *object, s32 event, void *arg);
-void func_80077E70(TeamUnit *unit, s32 side, s32 index);
-void func_80078000(Object *object, s32 side, s32 index);
-void func_8007809C(TeamUnit *unit, s32 side, s32 index);
-void func_800782DC(void);
-s32 func_8007836C(s32 side);
-void func_8007845C(s32 side);
-void func_8007867C(MapPos *pos, s32 side);
-void func_8007871C(void);
-void func_800787D0(void);
-void func_800788F4(void);
-void func_80078AB0(void);
-void func_80078B78(void);
+void UpdateStatusMarks(TeamUnit *unit, s32 side, s32 index);
+void AttachStatusMarks(Object *object, s32 side, s32 index);
+void PlaceStatusMarks(TeamUnit *unit, s32 side, s32 index);
+void RefreshAurSites(void);
+s32 GetSideIncome(s32 side);
+void PayIncome(s32 side);
+void AddBarrier(MapPos *pos, s32 side);
+void RefreshBarriers(void);
+void AgeBarriers(void);
+void ApplyTurnEffects(void);
+void UnloadMapAssets(void);
+void LoadMapAssets(void);
 
 /* Functions of other areas that no header declares yet. */
 void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken);
 void func_80058194(Object **slots, s32 index);
 
-/* func_800782DC and func_8007871C are these two. BeginTurn has copies of them, so its file may
+/* RefreshAurSites and RefreshBarriers are these two. BeginTurn has copies of them, so its file may
  * be the same one. */
 
 /* Puts the marker on each cell that gives income, where it is missing. */

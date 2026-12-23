@@ -40,7 +40,7 @@ s32 func_8003A648(s32 unused, s32 character, CellRef *cell)
     PieceInfo *info = &g_pieceInfo[character];
 
     if (info->terrain[MAP_CELL(cell)->terrain].effect != 7) {
-        return func_80078604(cell, character) != 0;
+        return GetBarrierTurns(cell, character) != 0;
     }
     return -1;
 }
@@ -244,7 +244,7 @@ void func_8003B1B4(void)
                         (u32)g_map->unk04 >> 5;
                 }
                 unit->object = object;
-                func_80077E70(unit, side, i);
+                UpdateStatusMarks(unit, side, i);
             }
         }
     }
@@ -438,8 +438,8 @@ void func_8003B394(void)
     g_match.state.unk04 = g_levelId;
     D_800DDD30 = 1;
     g_cursorCell.x = g_map->width + 1;
-    func_800782DC();
-    func_8007871C();
+    RefreshAurSites();
+    RefreshBarriers();
     for (i = 0; i < 2; i++) {
         Base *home = &g_match.teams[i].base;
 
@@ -1030,7 +1030,7 @@ void func_8003DA60(void)
                 if (warrior != NULL) {
                     warrior->position = unit->object->position;
                 }
-                func_800781D4(unit->object, side, move->unit);
+                MoveStatusMarks(unit->object, side, move->unit);
             }
         }
     }
@@ -1123,7 +1123,7 @@ void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken)
     if (unit->object != NULL) {
         unit->object->nodeFlags |= NODE_DELETE;
     }
-    func_80077E70(unit, side, index);
+    UpdateStatusMarks(unit, side, index);
     if (taken) {
         Object *object = func_8003C678(&pos, 11);
 
@@ -1419,7 +1419,7 @@ void func_8003EBC8(void)
                     func_80038EB0(i, i);
                     if (D_8011BE90.time == 120) {
                         for (i = 0; i < 2; i++) {
-                            func_8007809C(func_800572CC(i), i, g_teams[i].current);
+                            PlaceStatusMarks(func_800572CC(i), i, g_teams[i].current);
                         }
                     }
                 } else {
@@ -1497,7 +1497,7 @@ void func_8003F524(s32 side, s8 done)
     }
     if (!done) {
         if (D_8011BF0C[0] != NULL) {
-            func_800781D4(D_8011BF0C[0]->object, side, team->current);
+            MoveStatusMarks(D_8011BF0C[0]->object, side, team->current);
         }
     } else {
         CheckBaseVictory(side);
@@ -1661,7 +1661,7 @@ s32 func_8003FB30(MapPos *from, MapPos *to, PieceInfo *info)
     if (there == 4 && *here == there) {
         cost = 1;
     }
-    count = func_80078604((CellRef *)to, info - g_pieceInfo);
+    count = GetBarrierTurns((CellRef *)to, info - g_pieceInfo);
     if (count != 0) {
         cost += (info->movement << 12) * ((count + 1) >> 1);
     }

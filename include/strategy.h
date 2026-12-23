@@ -99,7 +99,7 @@ typedef struct {
         owner_->unit = (newUnit);                                             \
     } while (0)
 
-/* Something that lasts for some turns on a cell (func_8007867C). */
+/* Something that lasts for some turns on a cell (AddBarrier). */
 typedef struct {
     s8 turns; /* 0: not used */
     s8 side;  /* 5 draws another object than the others */
@@ -118,7 +118,7 @@ typedef struct {
     CellOwner owners[MAP_SIZE][MAP_SIZE]; /* the same indices as the cells */
     s32 unk32C[2][4];
     CellEffect effects[20];
-    MapPos aurSites[TEAM_UNITS]; /* cells that give their owner income (func_8007836C) */
+    MapPos aurSites[TEAM_UNITS]; /* cells that give their owner income (GetSideIncome) */
 } MatchState;
 
 /* A piece. */
@@ -158,7 +158,7 @@ typedef struct {
     u8 current; /* index into units */
     u8 unk01;
     u16 characters; /* a bit for each one that the side can still place */
-    s32 aur; /* AUR, what there is to spend. It grows by the income of the turn (func_8007845C) */
+    s32 aur; /* AUR, what there is to spend. It grows by the income of the turn (PayIncome) */
     s32 totals[3]; /* for the results: TOTAL_ */
     Base base;
 } TeamHeader;
@@ -192,7 +192,7 @@ typedef struct {
 
 /* What a piece can do on one kind of ground. */
 typedef struct {
-    s16 effect; /* 1: loses amount of health each turn, 2: gains it (func_800788F4), 7: no entry */
+    s16 effect; /* 1: loses amount of health each turn, 2: gains it (ApplyTurnEffects), 7: no entry */
     s16 amount;
 } TerrainRule;
 
@@ -297,8 +297,8 @@ typedef struct {
     ViewGoal goal;
     s32 viewTime; /* how long the view takes to get there (func_80031220) */
     u8 unk20[0x34]; /* D_8011BE7C and D_8011BE90 */
-    s8 markSound;    /* also D_8011BEB0: the sound that plays with the marks, -1 for none */
-    MoveMarks marks; /* also D_8011BEB4 */
+    s8 markSound;    /* also g_markSound: the sound that plays with the marks, -1 for none */
+    MoveMarks marks; /* also g_moveMarks */
     u8 unk88[0x28];  /* g_summonPick to D_8011BEEC */
     TeamUnit *unit; /* also D_8011BF0C, which most functions name by itself */
 } TurnState;

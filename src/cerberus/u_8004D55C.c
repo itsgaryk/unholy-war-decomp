@@ -924,7 +924,7 @@ void func_80050B24(Object *object, Contact *contact, s32 damage, s32 speed)
         count = 15;
     }
     do {
-        effect = func_800649F4(((WarriorData *)object->data)->side->side);
+        effect = CreateSelectModel(((WarriorData *)object->data)->side->side);
         if (contact != NULL) {
             effect->position = contact->unk04;
         } else {

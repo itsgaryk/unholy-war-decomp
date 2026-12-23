@@ -111,9 +111,9 @@ s8 UpdateLevelLoad(void)
             g_nextFile = 4;
             if (g_levelId >= 200) {
                 g_nextFile = 6;
-                func_80078B78();
+                LoadMapAssets();
             } else {
-                func_800648F0();
+                LoadSelectAssets();
                 func_80059488();
             }
             LoadSurfaceEffects();

@@ -17,12 +17,12 @@ typedef struct {
     s8 portrait;
     u8 flags;
     u8 unk03;
-    s16 visible;
-    s16 unk06;
-    s16 unk08;
-    s16 unk0A;
-    s16 unk0C[3]; /* -1 for none */
-    s32 value; /* a text, or its number? */
+    s16 health;
+    s16 maxHealth;
+    s16 energy;
+    s16 maxEnergy;
+    s16 shotCosts[3]; /* -1 for none */
+    s32 name; /* a text, or its number? */
     SheetRef *sheets;
     s32 picture;
 } SelectPanel;
@@ -45,7 +45,7 @@ typedef struct {
     Object *object;
 } Dasher;
 
-/* The same for the character of func_8006A98C. */
+/* The same for the character of UpdateCarrier. */
 typedef struct {
     Chase chase;
     NodeList others;
@@ -54,7 +54,7 @@ typedef struct {
     Object *object;
 } Carrier;
 
-/* The same for the character of func_800659C0, whose summoned weapon has to be charged first. */
+/* The same for the character of UpdateCharger, whose summoned weapon has to be charged first. */
 typedef struct {
     Chase chase;
     u16 flags; /* CHARGE_ */
@@ -87,7 +87,7 @@ typedef struct {
     Object *model;
 } Shrinker;
 
-/* The same for the character of func_80069148, the first members as in Dasher. */
+/* The same for the character of ThinkHopper, the first members as in Dasher. */
 typedef struct {
     Chase chase;
     s16 hover; /* HOVER_ */
@@ -139,50 +139,50 @@ enum {
 
 extern char D_800DDDB4[]; /* a number of three digits */
 extern char D_800DDDC0[]; /* a number and AUR */
-extern PanelSlot D_8011BDFC[2][2];
+extern PanelSlot g_panelSlots[2][2];
 extern SheetRef g_portraitSheets[20];
-extern Object *D_800E06A0[];
+extern Object *g_selectModels[];
 extern SheetRef g_selectSheets[8];
-extern SheetRef D_800E07EC[16];
-extern SheetRef D_800E086C[16];
-extern SfxBank *D_800DE950;
+extern SheetRef g_leftPanelSheets[16];
+extern SheetRef g_rightPanelSheets[16];
+extern SfxBank *g_selectSounds;
 extern s32 g_targetCellCount; /* how many of g_targetCells are used */
 extern MapPos g_targetCells[6];
-extern MoveMarks D_8011BEB4;
-extern s8 D_8011BEB0; /* the sound that plays with them, -1 for none */
+extern MoveMarks g_moveMarks;
+extern s8 g_markSound; /* the sound that plays with them, -1 for none */
 
-void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind);
-void func_80064680(SelectPanel *panel);
-void func_800647E4(void);
-void func_8006481C(void);
-void func_80064870(void);
-void func_800648F0(void);
-void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y);
-void func_80064A38(Object *object);
-void func_800678AC(WarriorData *data);
-void func_800659C0(Object *object);
-void func_80065D70(Object *object);
-s32 func_80066214(Object *object, WarriorData *data);
-s32 func_80067438(Object *object, s32 event, void *arg);
-s32 func_80067AC8(Object *object, WarriorData *data);
-s32 func_80068A44(Object *object, s32 event, void *arg);
-s32 func_8006ABDC(Object *object, WarriorData *data);
-s32 func_8006B7DC(Object *object, s32 event, void *arg);
-s32 func_80064C80(Object *object, WarriorData *data);
-s32 func_80065754(Object *object, s32 event, void *arg);
-void func_8006A98C(Object *object);
-void func_8006BC14(void);
-void func_8006C1E8(void);
-s32 func_8006C3CC(MapPos *from);
+void DrawPanelBar(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind);
+void UpdateSelectPanel(SelectPanel *panel);
+void FreePanelSheets(void);
+void BuildPanelSheets(void);
+void UnloadSelectAssets(void);
+void LoadSelectAssets(void);
+void DrawSelectPanel(SelectPanel *panel, s32 step, s32 x, s32 y);
+void UpdateDasher(Object *object);
+void UpdateShrinks(WarriorData *data);
+void UpdateCharger(Object *object);
+void ChargeUp(Object *object);
+s32 ThinkCharger(Object *object, WarriorData *data);
+s32 HandleChargerEvent(Object *object, s32 event, void *arg);
+s32 ThinkShrinker(Object *object, WarriorData *data);
+s32 HandleShrinkerEvent(Object *object, s32 event, void *arg);
+s32 ThinkCarrier(Object *object, WarriorData *data);
+s32 HandleCarrierEvent(Object *object, s32 event, void *arg);
+s32 ThinkDasher(Object *object, WarriorData *data);
+s32 HandleDasherEvent(Object *object, s32 event, void *arg);
+void UpdateCarrier(Object *object);
+void DrawUnitPanels(void);
+void ShowAttackMarks(void);
+s32 FindAttackCells(MapPos *from);
 
 /* Functions of other areas that no header declares yet. */
 s8 func_8003BD90(MapPos *from, CellRef *to);
 s16 func_80054F5C(Vec3 *direction, s32 buttons);
 void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
 
-Object *func_800649F4(s32 index);
+Object *CreateSelectModel(s32 index);
 s32 func_80064A28(void);
-void func_80068F38(Object *object);
+void UpdateShrinker(Object *object);
 s32 func_80068F90(Object *object, Object *other);
 
 #endif

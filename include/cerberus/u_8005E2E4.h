@@ -33,7 +33,7 @@ extern SVECTOR
 
 s32 func_8003D9F4(MapPos *from, MapPos *to);
 s32 GetCellRefusal(CellRef *to, PieceInfo *info, s32 a);
-s32 func_80078604(CellRef *cell, s32 side);
+s32 GetBarrierTurns(CellRef *cell, s32 side);
 s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover);
 s32 GetComputerButtons(Object *object, WarriorData *data);
 s32 HandleComputerEvent(Object *object, s32 event, void *arg);

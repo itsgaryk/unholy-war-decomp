@@ -24,16 +24,16 @@ void DrawSummonPanel(s32 side, Team *team)
     panel.portrait = g_summonPick[side + 1];
     panel.side = side;
     stats = &D_800DE8EC[panel.portrait];
-    panel.visible = panel.unk06 = stats->maxHealth;
-    panel.unk0A = 0;
+    panel.health = panel.maxHealth = stats->maxHealth;
+    panel.maxEnergy = 0;
     panel.flags = 0;
     panel.picture = g_hudSheets[panel.portrait + 26].id;
-    panel.value = (s32)stats->name;
-    FillData((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
+    panel.name = (s32)stats->name;
+    FillData((u8 *)panel.shotCosts, 0xFF, sizeof(panel.shotCosts));
     if (g_summonPick[0] < 20) {
         g_summonPick[0]++;
     }
-    func_8006409C(&panel, g_summonPick[0], 70, 136);
+    DrawSelectPanel(&panel, g_summonPick[0], 70, 136);
     sprintf(text, "Player %d  -  Summon Warrior", side + 1);
     DrawShadowedText(XY(160, 20), (s32)text, 9, (s32)g_fontSheets);
     sprintf(text, "You have %d AUR", team->aur);
@@ -348,7 +348,7 @@ void DrawMapHud(void)
             sprintf(number, D_800DDDC0, team->aur);
             DrawShadowedText(XY(160, 46), (s32)number, 9, (s32)g_fontSheets);
         }
-        func_8006BC14();
+        DrawUnitPanels();
         func_8009D7E8();
         if (g_flags & (4 << side)) {
             return;
@@ -542,7 +542,7 @@ void StartWarriorAction(void)
         func_80058DD8(g_match.state.side, 2);
         D_8011BF0C[0]->object->nodeFlags |= NODE_HIDDEN;
         object = func_800572CC(g_match.state.side);
-        func_80078000(object, g_match.state.side, team->current);
+        AttachStatusMarks(object, g_match.state.side, team->current);
         D_800DE90C = 0;
         object->flags |= 0x8000;
         func_8003C8F4(&object->position, D_8011D670);
@@ -602,7 +602,7 @@ void FinishMove(void)
     object->position = g_turn.unit->object->position;
     index = g_match.teams[g_match.state.side].current;
     SET_CELL_OWNER(&to, g_match.state.side, index);
-    if (g_turn.phase != -2 && g_turn.state != TURN_ATTACK && func_8006C3CC(&to)) {
+    if (g_turn.phase != -2 && g_turn.state != TURN_ATTACK && FindAttackCells(&to)) {
         QueueBankSfx(D_800DE9B0, 14);
         g_turn.state = TURN_ATTACK;
         return;
@@ -610,7 +610,7 @@ void FinishMove(void)
     func_8003F524(g_match.state.side, !SAME_CELL(&from, &to));
     if (g_turn.phase == -2) {
         g_turn.unit->position = g_turn.unit->object->position;
-        func_8007809C(g_turn.unit, g_match.state.side, index);
+        PlaceStatusMarks(g_turn.unit, g_match.state.side, index);
         g_match.state.movedUnits |= 1 << index;
         g_match.state.poweredUnits |= 1 << index;
     } else if (!SAME_CELL(&from, &to)) {
