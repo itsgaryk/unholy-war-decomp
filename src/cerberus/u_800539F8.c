@@ -2,8 +2,13 @@
 #include "u_8005242C.h"
 #include "u_8005CCB0.h"
 #include "u_800539F8.h"
+#include "u_8002F7F4.h"
+#include "u_8009CC78.h"
 
 s32 D_800DE93C;
+u8 *D_800DE774;
+u8 *D_800DE778;
+u8 *D_800DE8EC;
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800539F8);
 
@@ -52,7 +57,34 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800552C4);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055474);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055C3C);
+#else
+/* What is left: 7 words: the original loads g_scratch.flags before setting up the stack frame. */
+void func_80055C3C(Object *object, WarriorData *data)
+{
+    Object *other;
+    s32 i;
+
+    if (g_scratch.flags & 0xC06002 || D_800DE9BD != 0) {
+        return;
+    }
+    other = func_800572CC(1 - data->side->side);
+    if (other != NULL && other->unk4C == object) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {
+        if (!(data->mover.input & D_800DE6BC[i])) {
+            data->flags &= ~(0x10 << i);
+        } else if (!(data->flags & (0x10 << i))) {
+            data->flags |= 2 << i;
+            if ((s16)data->side->flags & (0x100 << i)) {
+                data->flags |= 0x10 << i;
+            }
+        }
+    }
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055D54);
 
@@ -113,7 +145,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80057A3C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80057E64);
 
-void func_800580D0(s32 side)
+__inline__ void func_800580D0(s32 side)
 {
     Side *fighter = &D_800E0224[side];
     s32 i;
@@ -146,7 +178,30 @@ void func_800582C0(Object **slots, s32 index)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800582E4);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800583FC);
+#else
+/* What is left: register allocation of side and object, and what the original does to velocity.y (it multiplies position.y by zero). */
+void func_800583FC(s32 side, s16 event)
+{
+    Object *object = D_800E0224[side].object;
+    Vec3 from;
+
+    object->flags &= ~0x100;
+    func_8003E488(object, event);
+    D_800E03E7[side] = 7;
+    D_800E03EB[side] = 1;
+    from = object->position;
+    func_80058DD8(side, 2);
+    object->velocity.x = object->position.x - from.x;
+    object->velocity.y = 0;
+    object->velocity.z = object->position.z - from.z;
+    object->position = from;
+    func_80031210(0);
+    object->ground = NULL;
+    object->flags = (object->flags | 0x9100) & ~4;
+}
+#endif
 
 s32 func_80058524(void)
 {
@@ -178,7 +233,26 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800587BC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80058DD8);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_8005904C);
+void func_8005904C(s32 side)
+{
+    if ((u8)(D_800E03E7[side] - 2) < 3) {
+        while (!(s8)func_8009CDA0()) {
+        }
+    }
+    if (D_800E0224[side].object != NULL) {
+        Side *fighter = &D_800E0224[side];
+
+        if (fighter->flags & 8) {
+            fighter->flags &= ~8;
+            func_8005242C(fighter->object);
+        }
+        func_800580D0(side);
+    }
+    D_800E03E7[side] = 0;
+    if (D_800E03E5[0] == side) {
+        D_800E03E5[0] = -1;
+    }
+}
 
 void func_800591BC(Object *object)
 {
@@ -190,4 +264,21 @@ void func_800591BC(Object *object)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80059208);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80059338);
+#else
+/* What is left: the original reads and writes g_scratch.flags directly; ours keeps its address in a register. */
+void func_80059338(void)
+{
+    D_800E03E5[0] = -1;
+    D_801246E4 = func_80055E88;
+    D_8011B778 = func_800541D4;
+    D_8011D65C = func_80053710;
+    D_8011B790 = func_800530AC;
+    g_scratch.flags |= 0x80000;
+    D_800DE774 = &D_800DE944[func_8009CED0(++D_800DE91C)];
+    D_800DE778 = &D_800DE944[func_8009CED0(++D_800DE91C)];
+    D_800DE8EC = &D_800DE944[func_8009CED0(++D_800DE91C)];
+    D_800DE91C += 16;
+}
+#endif
