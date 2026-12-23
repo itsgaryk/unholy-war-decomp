@@ -600,7 +600,220 @@ void func_80065D70(Object *object)
     func_800552C4(object, data);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80066214);
+/* Whether a charge would get to a target: sets the flag that makes func_80024AB8 only ask. */
+#define TEST_CHARGE(result, own, object, target)                                                   \
+    {                                                                                              \
+        (own)->flags |= CHARGE_TEST;                                                               \
+        (result) = func_80024AB8(object, target, -1);                                              \
+        (own)->flags &= ~CHARGE_TEST;                                                              \
+    }
+
+s32 func_80066214(Object *object, WarriorData *data)
+{
+    s32 buttons = 0;
+    Charger *own = data->unk4C0;
+    WarriorData *enemy;
+    Object *target = NULL;
+    s32 busy;
+    s8 rush = 0;
+    s32 way;
+    s32 charge;
+    s32 range;
+    s16 heading;
+    Vec3 delta;
+
+    busy = func_8002C9FC(data, &enemy);
+    if (own->chase.unk01 == 2) {
+        target = func_8002C4BC(object, data, &own->chase);
+    } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
+               (own->chase.unk01 == 6 && busy == 0 && data->unk400 != NULL &&
+                IS_WEAPON_LOADED(data, 0) &&
+                func_8004370C(data->weapons[0].weapon) >= data->unk3FC &&
+                IS_LEAVING(object, data->unk400, &delta)) ||
+               IS_CREATURE_NEAR(object, data, 0x400)) {
+        if (D_800C9FA4.unk00 != 0) {
+            rush = 1;
+        }
+        SET_CHASE_STATE(&own->chase, 0, 0);
+        target = data->unk400;
+    } else {
+        switch (own->chase.unk01) {
+        case 4:
+            if (own->chase.target == data->unk408) {
+                target = own->chase.target;
+                if (target != NULL && D_800C9FA4.unk00 == 2) {
+                    rush = 1;
+                }
+            } else {
+                SET_CHASE_STATE(&own->chase, 0, 0);
+            }
+            /* fall through */
+        case 0:
+            if (target == NULL) {
+                if (data->unk408 != NULL && func_80059EF4(data->unk408) != 5) {
+                    SET_CHASE(&own->chase, 4, 0, target = data->unk408, 0);
+                } else if (busy != 0 || (data->energy < data->side->maxEnergy >> 2 &&
+                                         own->chase.nodes.count != 0)) {
+                    SET_CHASE_STATE(&own->chase, 6, 0);
+                    target = func_8002C4BC(object, data, &own->chase);
+                }
+            }
+            if (data->unk400 == NULL || busy != 0 || enemy->mover.unk10 != 0 ||
+                (data->mover.unk10 == 0 && data->energy < data->side->maxEnergy >> 2)) {
+                break;
+            }
+            TEST_CHARGE(charge, own, object, data->unk400);
+            if (target == NULL && charge != 0) {
+                range = func_8004370C(data->weapons[0].weapon);
+                if (range < data->unk3FC) {
+                    target = data->unk400;
+                }
+            }
+            if (data->unk3FC <= 0x3C000 && charge > 0 && !(data->flags & 0x20)) {
+                buttons |= D_800DE6BC[1];
+                SET_CHASE(&own->chase, 3, 0, target = data->unk400, 0);
+            }
+            if (target != NULL) {
+                break;
+            }
+            if (charge <= 0) {
+                if (!(HAS_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
+                      (u32)data->weapons[0].unk10 < func_8004370C(data->weapons[0].weapon))) {
+                    target = data->unk400;
+                    if (target != NULL && D_800C9FA4.unk00 == 2) {
+                        rush = 1;
+                    }
+                }
+                break;
+            }
+            if (data->unk3FC >= range >> 1 || own->chase.nodes.count == 0) {
+                break;
+            }
+            SET_CHASE_STATE(&own->chase, 6, 0);
+            /* fall through */
+        case 6:
+            target = func_8002C4BC(object, data, &own->chase);
+            if (busy == 0 && data->unk400 != NULL && enemy->mover.unk10 == 0 &&
+                (data->mover.unk10 != 0 || data->energy >= data->side->maxEnergy >> 2)) {
+                TEST_CHARGE(charge, own, object, data->unk400);
+                if (charge > 0 || func_8004370C(data->weapons[0].weapon) < data->unk3FC) {
+                    SET_CHASE_STATE(&own->chase, 0, 0);
+                }
+            } else if (!(data->flags & 0x20) &&
+                       ((busy < 0 && data->unk3FC <= 0x27FFF) ||
+                        (busy == 0 && data->unk400 != NULL && data->unk3FC <= 0x63FFF &&
+                         func_8002A2D0(data->unk400, object)))) {
+                target = (Object *)func_8002C1C4(object, data->unk400, &own->chase, 0x4B000);
+                if (target != NULL) {
+                    own->chase.target = target;
+                    own->chase.until = g_time + 15;
+                    if (D_800C9FA4.unk00 != 0) {
+                        buttons |= D_800DE6BC[1];
+                    }
+                    if (busy == 0 && D_800C9FA4.unk00 == 2) {
+                        delta.x = target->position.x - object->position.x;
+                        delta.y = target->position.y - object->position.y;
+                        delta.z = target->position.z - object->position.z;
+                        if (FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) >
+                            0xE1000) {
+                            buttons |= D_800DE6BC[2];
+                        }
+                    }
+                }
+            }
+            break;
+        case 3:
+            target = own->chase.target;
+            if (target == data->unk400 && (own->flags & (CHARGE_STARTED | CHARGE_FULL))) {
+                charge = 0;
+                if (busy == 0 && enemy->mover.unk10 == 0) {
+                    TEST_CHARGE(charge, own, object, target);
+                }
+                if (charge > 0) {
+                    own->chase.unk08 = g_time + 30;
+                } else if (own->chase.unk08 < g_time) {
+                    goto stop;
+                }
+                buttons |= D_800DE6BC[1];
+                break;
+            }
+        stop:
+            target = NULL;
+            SET_CHASE_STATE(&own->chase, 0, 0);
+            break;
+        }
+    }
+    if ((object->flags & 0x20) && !(own->flags & (CHARGE_STARTED | CHARGE_FULL)) &&
+        data->mover.unk04 >= 0) {
+        buttons |= D_800DE6BC[3];
+    }
+    way = 0;
+    if (target != NULL) {
+        goto follow;
+    }
+search:
+    if (data->unk400 != NULL && !(buttons & D_800DE6BC[3])) {
+        delta.x = data->unk400->position.x - object->position.x;
+        delta.y = data->unk400->position.y - object->position.y;
+        delta.z = data->unk400->position.z - object->position.z;
+        heading = func_8002BB58(&delta, &buttons);
+        if (IS_HEADING_FOR(object, heading)) {
+            buttons &= 0xFFFF0FFF;
+        }
+    }
+    goto end;
+follow:
+    way = func_8002B57C(object, target, &delta);
+    if ((way & 0x1400) && D_800C9FA4.unk00 != 0) {
+        way &= ~0x20;
+        if (!(data->flags & 0x20) || (own->flags & (CHARGE_STARTED | CHARGE_FULL))) {
+            buttons |= D_800DE6BC[1];
+        }
+    }
+    if (!(own->flags & (CHARGE_STARTED | CHARGE_FULL))) {
+        if (object->flags & 0x20) {
+            if (way & 8) {
+                buttons |= D_800DE6BC[3];
+            }
+        } else {
+            if ((own->chase.unk00 & 2) && D_800C9FA4.unk00 == 2 && buttons == 0) {
+                buttons = D_800DE6BC[2];
+            }
+            STEER_CLIMB(data, way, &delta, buttons, 0x238)
+        }
+        if ((way & 0x80) &&
+            FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x18FFF) {
+            goto search;
+        }
+    }
+    buttons |= func_8002BC74(&object->position);
+end:
+    if (own->chase.unk01 != 3) {
+        if (rush && ((own->flags & (CHARGE_STARTED | CHARGE_FULL)) || !(data->flags & 0x20)) &&
+            !(way & 8) && !(buttons & D_800DE6BC[3]) &&
+            FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) > 0x64000 &&
+            (!(way & 0x80) ||
+             (delta.x == target->position.x - object->position.x &&
+              delta.z == target->position.z - object->position.z) ||
+             FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) > 0xE1000) &&
+            (!(buttons & 0xF000) || IS_SAME_WAY(object->heading, func_80054F5C(&delta, buttons)))) {
+            buttons |= D_800DE6BC[1];
+        }
+        if (HAS_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
+            (u32)data->weapons[0].unk10 < func_8004370C(data->weapons[0].weapon)) {
+            buttons |= D_800DE6BC[0];
+            buttons &= ~D_800DE6BC[1];
+        }
+        if (D_800C9FA4.unk00 != 0 && HAS_SURE_AIM(data, 2) &&
+            data->energy >= func_80043548(data->weapons[2].weapon) &&
+            (u32)data->weapons[2].unk10 <= 0x13FFF) {
+            buttons |= D_800DE6BC[2];
+            buttons &= ~D_800DE6BC[1];
+        }
+    }
+    own->chase.unk00 &= ~2;
+    return buttons;
+}
 
 s32 func_80067438(Object *object, s32 event, void *arg)
 {
@@ -686,7 +899,7 @@ s32 func_80067438(Object *object, s32 event, void *arg)
             return func_80066214(object, data);
         }
         value = 0;
-        if (!(own->flags & 0x10)) {
+        if (!(own->flags & CHARGE_TEST)) {
             value = (own->chase.unk01 != 3) * 2;
         }
         *(s32 *)arg = value;
@@ -770,7 +983,158 @@ void func_800678AC(WarriorData *data)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80067AC8);
+s32 func_80067AC8(Object *object, WarriorData *data)
+{
+    s32 buttons = 0;
+    Shrinker *own = data->unk4C0;
+    WarriorData *enemy;
+    Object *target = NULL;
+    s32 busy;
+    s32 ready;
+    s32 way;
+    s32 distance;
+    s16 heading;
+    Vec3 delta;
+
+    busy = func_8002C9FC(data, &enemy);
+    if (data->unk400 != NULL) {
+        enemy = data->unk400->data;
+        if (enemy->mover.totals[7] != 0) {
+            if (own->chase.unk01 != 3) {
+                SET_CHASE_STATE(&own->chase, 3, 0);
+            }
+        } else if (own->chase.unk01 == 3 && busy != 0) {
+            SET_CHASE_STATE(&own->chase, 0, 0);
+        }
+    }
+    if (own->chase.unk01 < 3) {
+        if (busy == 0 && IS_OPPONENT_OPEN(data, enemy) &&
+            (data->mover.unk0A != 0 || (data->unk3FC <= 0x14000 && (func_8005BAE0() & 0x3F) < 4))) {
+            SET_CHASE_STATE(&own->chase, 3, 90 + func_8005BAE0() % 150);
+        }
+        ready = IsWeaponReady(data, 0);
+        if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+            buttons |= D_800DE6BC[0];
+        }
+    }
+    if (HAS_SURE_AIM(data, 1) && data->energy >= func_80043548(data->weapons[1].weapon) &&
+        (u32)data->weapons[1].unk10 <= 0x13FFF) {
+        buttons = D_800DE6BC[1];
+        ready = 0;
+    }
+    if (own->chase.unk01 == 2) {
+        target = func_8002C4BC(object, data, &own->chase);
+    } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
+               IS_CREATURE_NEAR(object, data, 0xC00)) {
+        SET_CHASE_STATE(&own->chase, 0, 0);
+        target = data->unk400;
+    } else {
+        switch (own->chase.unk01) {
+        case 0:
+            SET_CHASE_STATE(&own->chase, 1, 90 + func_8005BAE0() % 210);
+            /* fall through */
+        case 1:
+            target =
+                func_8002C628(object, data, &own->chase, func_8004370C(data->weapons[0].weapon));
+            if (D_800C9FA4.unk00 == 2 && buttons == 0 && target != NULL && data->unk400 != NULL &&
+                target != data->unk400 && !(object->flags & 0x20) && busy == 0 &&
+                data->unk3FC <= 0x1E000 && IS_LEAVING(object, data->unk400, &delta)) {
+                buttons = D_800DE6BC[2];
+            }
+            if (own->chase.unk08 >= g_time) {
+                break;
+            }
+            if (D_800C9FA4.unk00 == 0 || own->others.count == 0 || (func_8005BAE0() & 1)) {
+                SET_CHASE_STATE(&own->chase, 0, 0);
+            } else {
+                target = PickNode(&own->others);
+                SET_CHASE(&own->chase, 4, 0, target, 0);
+            }
+            break;
+        case 4:
+            target = own->chase.target;
+            delta.x = target->position.x - object->position.x;
+            delta.y = target->position.y - object->position.y;
+            delta.z = target->position.z - object->position.z;
+            distance = FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12);
+            if (busy == 0 && IS_OPPONENT_OPEN(data, enemy) &&
+                (data->mover.unk0A != 0 ||
+                 (data->unk3FC <= 0x13FFF && (func_8005BAE0() & 0x3F) < 4))) {
+                target = data->unk400;
+                SET_CHASE_STATE(&own->chase, 3, 90 + func_8005BAE0() % 150);
+            } else if (data->unk408 != NULL && data->unk404 <= 0x13FFF &&
+                       FixedMul(data->unk404, data->unk404, 12) < distance) {
+                target = data->unk408;
+            } else if (distance <= 0x18FFF) {
+                target = NULL;
+                if (!(object->flags & 0x20) &&
+                    data->energy >= func_80043548(data->weapons[2].weapon)) {
+                    buttons |= D_800DE6BC[2];
+                    SET_CHASE_STATE(&own->chase, 0, 0);
+                }
+            }
+            break;
+        case 3:
+            target = data->unk400;
+            if (target == NULL || (enemy->flags & 0x40000) ||
+                (own->chase.unk08 < g_time && data->mover.unk0A == 0 &&
+                 !(buttons & D_800DE6BC[1]))) {
+                SET_CHASE_STATE(&own->chase, 0, 0);
+                ready = 0;
+            } else if (data->unk3FC <= 0x9FFF) {
+                target = NULL;
+            }
+            break;
+        }
+    }
+    if ((object->flags & 0x20) && data->mover.unk04 >= 0) {
+        buttons |= D_800DE6BC[3];
+    }
+    if (target != NULL) {
+        goto follow;
+    }
+search:
+    if (data->unk400 != NULL) {
+        delta.x = data->unk400->position.x - object->position.x;
+        delta.y = data->unk400->position.y - object->position.y;
+        delta.z = data->unk400->position.z - object->position.z;
+        heading = func_8002BB58(&delta, &buttons);
+        if (IS_HEADING_FOR(object, heading)) {
+            buttons &= 0xFFFF0FFF;
+            if (target == NULL && own->chase.unk01 < 2) {
+                if (D_800C9FA4.unk00 != 0 && !(object->flags & 0x20) &&
+                    !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
+                    buttons |= D_800DE6BC[3];
+                }
+                if (object->heading == object->targetHeading &&
+                    IS_TURN_DUE(object, data, buttons, ready, 0)) {
+                    TAKE_OPPONENT(&own->chase, data, target, 15);
+                    goto follow;
+                }
+            }
+        }
+    }
+    goto end;
+follow:
+    way = func_8002B57C(object, target, &delta);
+    if (object->flags & 0x20) {
+        if (way & 8) {
+            buttons |= D_800DE6BC[3];
+        }
+    } else if ((own->chase.unk00 & 2) && D_800C9FA4.unk00 == 2 && buttons == 0 &&
+               !(func_8005BAE0() & 1)) {
+        buttons |= D_800DE6BC[2];
+    } else {
+        STEER_CLIMB(data, way, &delta, buttons, 0x238)
+    }
+    if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
+        goto search;
+    }
+    buttons |= func_8002BC74(&object->position);
+end:
+    own->chase.unk00 &= ~2;
+    return buttons;
+}
 
 s32 func_80068A44(Object *object, s32 event, void *arg)
 {
@@ -925,7 +1289,179 @@ s32 func_80068F90(Object *object, Object *other)
     return 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80069148);
+s32 func_80069148(Object *object, WarriorData *data)
+{
+    s32 buttons = 0;
+    Dasher *own = data->unk4C0;
+    WarriorData *enemy;
+    Object *target;
+    s32 busy;
+    s32 range;
+    s32 ready;
+    s32 way; /* and before that what func_80068F90 returns: the match needs one variable */
+    s16 heading;
+    Vec3 delta;
+
+    busy = func_8002C9FC(data, &enemy);
+    range = func_8004370C(data->weapons[0].weapon);
+    target = NULL;
+    ready = 0;
+    if (own->chase.unk01 < 2) {
+        if (D_800C9FA4.unk00 != 0 && busy == 0 && data->unk400 != NULL &&
+            (func_80068F90(object, data->unk400) != 0 ||
+             (!(data->unk400->flags & 0x4000000) &&
+              (data->mover.unk10 != 0 ||
+               (enemy->side->character == 11 && enemy->unk3D6 > 0 && enemy->mover.unk10 == 0) ||
+               (enemy->side->character != 8 && data->unk3FC <= (range * 3 >> 2) - 0x5000 &&
+                data->unk400->position.y < object->position.y && !(func_8005BAE0() & 0xFF)))))) {
+            SET_CHASE_STATE(&own->chase, 3, 90 + func_8005BAE0() % 150);
+        } else {
+            ready = IsWeaponReady(data, 0);
+            if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+                buttons |= D_800DE6BC[0];
+            }
+        }
+    }
+    if (own->chase.unk01 == 2) {
+        target = func_8002C4BC(object, data, &own->chase);
+    } else if (own->chase.unk01 < 3 &&
+               (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
+                IS_CREATURE_NEAR(object, data, 0xE00))) {
+        SET_CHASE_STATE(&own->chase, 0, 0);
+        target = data->unk400;
+    } else {
+        switch (own->chase.unk01) {
+        case 0:
+            if (D_800C9FA4.unk00 != 0 && data->unk400 != NULL &&
+                func_80068F90(object, data->unk400) != 0) {
+                goto dash;
+            }
+            SET_CHASE_STATE(&own->chase, 1, 90 + func_8005BAE0() % 210);
+            /* fall through */
+        case 1:
+            if (func_8002BFA4(object, data, 30, 1) >= 2) {
+                target = (Object *)func_8002C1C4(object, data->unk410, &own->chase, 0x4B000);
+                if (target != NULL) {
+                    own->chase.target = target;
+                    own->chase.until = g_time + 15;
+                    break;
+                }
+            }
+        seek:
+            target = func_8002C628(object, data, &own->chase, range * 3 >> 1);
+            if (own->chase.unk08 < g_time) {
+                SET_CHASE_STATE(&own->chase, 0, 0);
+            }
+            break;
+        case 3:
+        dash:
+            target = data->unk400;
+            if (busy != 0 || target == NULL || enemy->mover.unk10 != 0 ||
+                own->chase.unk08 < g_time) {
+                goto stop;
+            }
+            if (!(target->flags & 0x4000000) &&
+                data->energy < func_80043548(data->weapons[1].weapon)) {
+                goto seek;
+            }
+            if (data->unk3FC >= 0x7800 || target->position.y >= object->position.y ||
+                func_80068F90(object, data->unk400) <= 0) {
+                break;
+            }
+            if (D_800C9FA4.unk00 == 0) {
+                if (HAS_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
+                    (u32)data->weapons[0].unk10 < func_8004370C(data->weapons[0].weapon) &&
+                    func_8002A2D0(object, data->weapons[0].target)) {
+                    buttons |= D_800DE6BC[0];
+                }
+                goto seek;
+            }
+            if (own->state == 1 && !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
+                buttons |= D_800DE6BC[3];
+            }
+            SET_CHASE_STATE(&own->chase, 4, 90 + func_8005BAE0() % 210);
+            break;
+        case 4:
+            if (object->flags & 0x20) {
+                if (data->unk400 == NULL) {
+                    goto stop;
+                }
+                if (data->unk3FC <= 0xC000) {
+                    if (own->state == 1 && !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
+                        buttons |= D_800DE6BC[3];
+                        break;
+                    }
+                    if (own->state == 0 || (own->state == 2 && data->mover.unk48 > 0)) {
+                        goto stop;
+                    }
+                    break;
+                }
+            }
+            if (data->unk400 == NULL || (way = func_80068F90(object, data->unk400)) == 0 ||
+                own->chase.unk08 < g_time) {
+            stop:
+                SET_CHASE_STATE(&own->chase, 0, 0);
+            } else if (data->unk3FC > 0xC000 || way < 0) {
+                SET_CHASE_STATE(&own->chase, 3, 0);
+                target = data->unk400;
+            } else {
+                buttons |= D_800DE6BC[2];
+            }
+            break;
+        }
+    }
+    if (((object->flags & 0x20) && own->state == 0) ||
+        (!(object->flags & 0x20) && own->chase.unk01 != 4 &&
+         !(HELD_BUTTONS(data) & D_800DE6BC[3]))) {
+        buttons |= D_800DE6BC[3];
+    }
+    if (target != NULL) {
+        goto follow;
+    }
+search:
+    if (data->unk400 != NULL) {
+        delta.x = data->unk400->position.x - object->position.x;
+        delta.y = data->unk400->position.y - object->position.y;
+        delta.z = data->unk400->position.z - object->position.z;
+        heading = func_8002BB58(&delta, &buttons);
+        buttons &= 0xFFFF0FFF;
+        if (IS_HEADING_FOR(object, heading) && target == NULL && own->chase.unk01 < 2 &&
+            object->heading == object->targetHeading && own->state == 1 &&
+            !(HELD_BUTTONS(data) & 0xF000) &&
+            (!(func_8005BAE0() & 3) ||
+             (!(buttons & D_800DE6BC[0]) &&
+              (ready || !func_8002A2D0(object, data->unk400) || IS_WEAPON_LOADED(data, 0))))) {
+            TAKE_OPPONENT(&own->chase, data, target, 15);
+            goto follow;
+        }
+    }
+    goto end;
+follow:
+    way = func_8002B57C(object, target, &delta);
+    if ((way & 0x88) && (object->flags & 0x20) && own->state == 1 &&
+        ((way & 8) || (own->chase.unk01 != 3 && target->unk50 != 3 &&
+                       target->position.y < object->position.y)) &&
+        !(HELD_BUTTONS(data) & D_800DE6BC[3]) &&
+        FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x9000) {
+        buttons |= D_800DE6BC[3];
+    }
+    if (own->chase.unk01 != 4 && !(way & 8) && HAS_SURE_AIM(data, 1) &&
+        data->energy >= func_80043548(data->weapons[1].weapon) &&
+        (u32)data->weapons[1].unk10 <= 0xBFFF &&
+        (s8)func_80043618(object, data->weapons[1].weapon) &&
+        (data->weapons[1].target != data->unk400 ||
+         !(data->weapons[1].target->flags & 0x4000000))) {
+        buttons &= ~D_800DE6BC[0];
+        buttons |= D_800DE6BC[1];
+    }
+    if ((way & 0x80) && own->chase.unk01 != 3 &&
+        FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
+        goto search;
+    }
+    buttons |= func_8002BC74(&object->position);
+end:
+    return buttons;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_8006A03C);
 
