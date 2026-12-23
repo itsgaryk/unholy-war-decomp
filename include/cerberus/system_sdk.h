@@ -68,7 +68,31 @@ u32 SpuSetTransferStartAddr(u32 addr);
 u32 SpuRead(u8 *addr, u32 size);
 s32 SpuIsTransferCompleted(s32 flag);
 
+/* libsnd */
+void SsInit(void);
+void SsStart(void);
+void SsEnd(void);
+void SsSetTableSize(char *table, s16 s_max, s16 t_max);
+void SsSetTickMode(s32 tick_mode);
+char SsSetReservedVoice(char voices);
+void SsSetMono(void);
+void SsSetStereo(void);
+s16 SsSeqOpen(u32 *addr, s16 vab_id);
+void SsSeqClose(s16 access_num);
+void SsVabClose(s16 vab_id);
+void SsSeqPlay(s16 access_num, char play_mode, s16 l_count);
+void SsSeqSetVol(s16 access_num, s16 voll, s16 volr);
+void SsSeqStop(s16 access_num);
+void SsSeqReplay(s16 access_num);
+void SsUtSetReverbDepth(s16 ldepth, s16 rdepth);
+s16 SsUtSetReverbType(s16 type);
+void SpuInit(void);
+void SpuInitHot(void);
+s32 SpuClearReverbWorkArea(s32 mode);
+
 /* libapi */
+s32 CdControlF(u8 com, u8 *param);
+void GsSetProjection(void);
 void _96_remove(void);
 void func_800AC134(void); /* unnamed library call */
 
