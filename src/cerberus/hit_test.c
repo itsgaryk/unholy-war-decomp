@@ -20,7 +20,7 @@ void TestHits(void)
     for (object = g_objectList; object != NULL; object = object->next) {
         g_hitPairCount = 0;
         if (!(object->flags & 0x2000)) {
-            PrepareObjectHits(object);
+            StartObjectMove(object);
             if (!(object->flags & 0x2000)) {
                 continue;
             }
@@ -47,7 +47,7 @@ void TestHits(void)
                 s32 reach; /* then whether they meet and when: the match needs one variable */
 
                 if (!(other->flags & 0x2000)) {
-                    PrepareObjectHits(other);
+                    StartObjectMove(other);
                     if (!(other->flags & 0x2000)) {
                         continue;
                     }

@@ -28,7 +28,7 @@ void MoveObject(Object *object)
     s32 reach;
 
     if (!(object->flags & 0x2000)) {
-        PrepareObjectHits(object);
+        StartObjectMove(object);
         if (!(object->flags & 0x2000)) {
             return;
         }
@@ -114,7 +114,7 @@ void MoveObject(Object *object)
                     object->position.y = step.y;
                 } else {
                     if (way == 2) {
-                        SetShotHitDirection(object, (Object *)ground,
+                        SetShotHitNormal(object, (Object *)ground,
                                       (SVECTOR *)&ground->faces[object->groundIndex].normalX);
                         object->position.y += reach;
                     } else {

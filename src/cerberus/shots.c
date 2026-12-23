@@ -2270,7 +2270,8 @@ void MoveSpheres(Object *object, Vec3 *step)
     object->unk7A = EstimateLength(size.x, size.y, size.z) >> 5;
 }
 
-void PrepareObjectHits(Object *object)
+/* The first part of an object's frame: its control handler, then the move and what it runs into. */
+void StartObjectMove(Object *object)
 {
     s32 grounded;
     Object *holder;

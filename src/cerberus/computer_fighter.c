@@ -514,7 +514,8 @@ s32 func_8002C9FC(WarriorData *data, WarriorData **opponent)
         (chase)->unk01 = (state);                                             \
         (chase)->unk02 = 0                                                   
 
-void StartRetreat(Object *object, Object *enemy)
+/* Starts or ends the computer's retreat from its enemy. Name guessed. */
+void UpdateRetreat(Object *object, Object *enemy)
 {
     WarriorData *data = object->data;
     Chase *chase = data->unk4C0;
@@ -598,7 +599,7 @@ s32 ReadComputerInput(s32 side)
         if (object != NULL) {
             Object *other = GetSideObject(1 - side);
 
-            StartRetreat(object, other);
+            UpdateRetreat(object, other);
             if (g_time >= 15 && !(g_flags & 0x11C073E0) && other != NULL && object->updateIndex != 3) {
                 WarriorData *data = object->data;
 

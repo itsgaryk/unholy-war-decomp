@@ -317,7 +317,7 @@ s32 ShotReactToNearby(Object *projectile, Object *target, s32 when)
             s32 length;
 
             if (func_800437C4(projectile)) {
-                SetShotHitDirection(projectile, target, (SVECTOR *)when);
+                SetShotHitNormal(projectile, target, (SVECTOR *)when);
             }
             length = VEC_LENGTH(&projectile->velocity);
             if (length != 0) {
@@ -394,7 +394,7 @@ hit:
     return 0;
 }
 
-void SetShotHitDirection(Object *projectile, Object *target, SVECTOR *direction)
+void SetShotHitNormal(Object *projectile, Object *target, SVECTOR *direction)
 {
     struct {
         s32 pad[4];

@@ -51,7 +51,7 @@ void StopSummonSound(Object *object);
 Object *CreateSummon(Object *source, Summon *summon);
 void InitSummonHandlers(void);
 void MoveSpheres(Object *object, Vec3 *step);
-void PrepareObjectHits(Object *object);
+void StartObjectMove(Object *object);
 
 s32 GetSummonDamage(Object *object);
 s32 func_80046A70();

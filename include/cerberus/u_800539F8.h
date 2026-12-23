@@ -11,14 +11,14 @@ extern Side g_sides[2];
 /* State of a fight, straight after the two sides. */
 extern s8 D_800E03E4;
 extern s8 g_loadingSide[]; /* [0]: the side whose turn it is? -1 for neither */
-extern s8 g_borrowStep[];  /* step of LoadBorrowedCharacter, which also names it g_loadingSide[1] */
+extern s8 g_loadPartStep[];  /* step of LoadFighterSounds, which also names it g_loadingSide[1] */
 extern s8 g_fighterLoadStep[2]; /* step of LoadCharacterFiles for each side, 0 when there is nothing to load */
 extern RECT g_portraitRects[2]; /* where the picture of a fighter goes in video memory */
 extern s8 g_sideCharacters[2];
 extern s8 g_loadKind[2];
 extern s8 g_unloadNeeded[2];
 extern s8 D_800E03EF[2];
-extern u16 g_characterSfxStarts[]; /* by character: the first of its sound files */
+extern u16 g_characterFileStarts[]; /* by character: the first of its files in the package */
 extern u8 g_sideCount;
 extern Object *D_800DE948;
 extern u8 g_fadeFrames; /* also in game_turn.h */
@@ -59,7 +59,7 @@ void SteerEnteringWarrior(Object *object);
 void SetUpFighter(s32 side, s32 character);
 s8 LoadCharacterFiles(s32 side, s32 character);
 void ReadyFighter(s32 side, s32 kind);
-s32 LoadBorrowedCharacter(s32 side, s32 second);
+s32 LoadFighterSounds(s32 side, s32 second);
 void UpdateDyingWarrior();
 void ChangeFighterModel(s32 side, s16 event);
 void InitFighterFiles(void);

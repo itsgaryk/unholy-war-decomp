@@ -1196,7 +1196,7 @@ void BeginFightIntro(s32 side, s32 other, s16 time)
     g_fightIntro.time = time;
     g_fightIntro.unk04 = side == g_match.state.side;
     if (g_fightIntro.unk04) {
-        LoadBorrowedCharacter(side, 1);
+        LoadFighterSounds(side, 1);
     }
     ScaleLighting(0, 0);
 }
@@ -1220,7 +1220,7 @@ void SetIntroCamera(Object *object, s32 event)
 void UpdateFightIntro(void)
 {
     if (g_fightIntro.unk04) {
-        if (LoadBorrowedCharacter(g_fightIntro.side, 1)) {
+        if (LoadFighterSounds(g_fightIntro.side, 1)) {
             g_fightIntro.unk04 = 0;
         } else if (g_fightIntro.time == 0) {
             g_fightIntro.time = 1;
@@ -1270,7 +1270,7 @@ void StartBattleAt(MapPos *pos, s32 side, s32 index)
     RequestCharacter(1 - side, teams[1 - side].units[index].character);
     g_fightIntro.unk04 = 1;
     FadeOutMusic();
-    LoadBorrowedCharacter(side, 0);
+    LoadFighterSounds(side, 0);
     g_battleCell = *pos;
     SetBattleEntries(side, &g_battleCell);
     g_fightIntro.time = 150;
@@ -1395,7 +1395,7 @@ void UpdateFightTransition(void)
             g_fightIntro.time--;
             if (g_flags & 2) {
                 if (g_fightIntro.unk04) {
-                    if (LoadBorrowedCharacter(g_match.state.side, 0)) {
+                    if (LoadFighterSounds(g_match.state.side, 0)) {
                         g_fightIntro.unk04 = 0;
                         StepFighterLoad(other, 0);
                     }
