@@ -1,0 +1,221 @@
+# The Windows build: plan
+
+The goal is a native Windows program compiled from the source in `src/`, which reads its data from the
+player's own disc image. Windows is the only target for now. Nothing here should make another system
+harder than it has to be, and the section on 64 bits says what one would still need.
+
+Numbers and claims marked **(tested)** come from experiments on 23 December 2026, described at the end.
+
+## The approach in short
+
+1. **The matched source is shared, not copied.** The port compiles the files in `src/cerberus/` with a
+   modern compiler. Only the bottom layer is new: Sony's libraries, the coprocessor macros, and one
+   unit (`movie`). It lives in `port/`.
+2. **A 32-bit program.** The game keeps addresses in `s32` variables in about 1,600 places
+   **(tested)** and its files hold 32-bit offsets that it turns into addresses in place. In 32 bits all
+   of that works as written. A 32-bit program runs on every current 64-bit Windows.
+3. **The game's memory keeps its original addresses.** The program reserves the console's 2 MB at
+   0x80000000 and its 1 KB of fast memory at 0x1F800000. Each game variable is linked at its original
+   address. The initial values come from `CERBERUS.EXE` on the player's disc when the game starts, so
+   neither the repository nor a finished program contains them.
+4. **The original is the test.** A small interpreter, used only as a development tool, runs the
+   original machine code. As both sides have the same memory layout, a test can run one frame in each
+   and compare all of the game's memory.
+
+This is not an emulator: no MIPS code runs in the finished program, and there are no hardware
+registers. The memory layout is the game's own data layout. The drawing packets are the game's own
+data structures, because the C code writes them.
+
+## What the game uses, and what replaces it
+
+The game code calls 107 named library functions and 14 without a name (nearly all of them the memory card library).
+
+| Area | Used by the game | Replacement in `port/` |
+|---|---|---|
+| Coprocessor (GTE) | 58 macros in `include/gte.h`, in 18 units; 395 of the uses are in `model_draw`. Collision, path and shot code use it too. | `gte.c`: exact whole-number functions on a plain struct, with the same rounding, limits and FLAG bits. Not floating point: the results steer the game. |
+| Fixed-point assembly | `FixedMul`, `VEC_DOT`, `VEC_DOT_SV`, `SV_DOT` | 64-bit C multiplication, in the header |
+| libgte | `SquareRoot12`, `MulRotMatrix(0)`, `ApplyRotMatrixLV`, `VectorNormalSS`, `InitGeom` | `gte.c`, exact as well (table-based, so compare with the original for all inputs that matter) |
+| libgpu | Ordering table, `DrawOTag`, `LoadImage`, `MoveImage`, `ClearImage`, draw and display settings, sync callbacks | `draw_list.c` walks the finished table once per frame and turns each packet into triangles; `render_gl.c` draws them |
+| libspu | 24 voices, keys, volume, pitch, envelope, reverb setting, sample upload | `mixer.c`: decodes the samples and mixes at 44.1 kHz |
+| libsnd | Sequenced music: open, play, pause, stop, volume, instrument bank | `sequencer.c`: plays the SEQ data through the mixer |
+| libcd | File search, `CdRead`, `TRACK*.XA` music with volume | `disc.c`: reads `.cue`/`.bin` or `.iso`; `xa.c`: decodes the music. An `.iso` has no usable XA music or video, so say so to the player. |
+| libpress, streaming | `PlayMovie` only | `movie.c` replaces the unit `movie`: reads the `.STR` file, decodes video and sound |
+| Memory card library | `card_screens`, 13 unnamed functions | `card.c`: a standard 128 KB card image next to the program, which PlayStation emulators can also use |
+| libetc, libapi | Controllers, `VSync`, timer 2, events, critical sections | `platform.c`: window, input and time, through SDL |
+| libc, heap | `sprintf`, `strcpy`, `strchr`, `setjmp`, `malloc3` | The C library, except `malloc3`: a copy of the original's allocation order, inside the original heap area, so that addresses stay comparable |
+| Boot program | `SLUS_006.76` starts the game, then a demo of another game | Not used. `port/main.c` calls the game's `main` with the same arguments and starts it again when it ends. |
+
+Not needed: `EnterCriticalSection`, `FlushCache`, `_96_remove` and the like become empty functions.
+
+`SpuRead` in `include/sdk.h` is almost certainly `SpuWrite`: `TransferSamples` uses it to upload. The
+port treats it as an upload. Rename it with the next change to `sdk.h` (DECOMP-290).
+
+### Libraries and licences
+
+| Library | For | Licence |
+|---|---|---|
+| SDL 3 | Window, input, sound output, files | zlib |
+| OpenGL 3.3, loaded through SDL | Drawing | Part of the system |
+
+Everything else is our own code. Two fitting shortcuts are left out: PsyCross, a ready-made
+stand-in for Sony's libraries, because its behaviour would be hard to compare exactly and it would set
+the structure of the port; and FFmpeg, which is large for two small, well-known formats. Do not copy code
+from emulators: many are GPL.
+
+### Drawing
+
+The console has one 1024 x 512 picture memory. The game uploads textures and palettes to places in it, and packets
+name those places. The renderer keeps that as one 16-bit texture, and the shader looks up palette
+colours. The program draws the frame into a separate, larger target, so 3D edges can be sharper than
+the original at any window size. The parts to get right are:
+
+- the four semi-transparency modes, and the "mask" bit of each texel that turns them on;
+- the texture window, 5-bit colours and dithering;
+- textures without perspective correction, which the game hides by splitting near faces;
+- `MoveImage` from the picture on screen (pause and menu backgrounds): needs the drawn frame back at
+  original size;
+- packets link by the lower 24 bits of an address. The upper 8 are always 0x80, because all packets
+  are in the memory block.
+
+Defaults are the original picture shape (4:3) and frame rate. Widescreen, or more than 30 frames a
+second, would change game code and is not part of this plan.
+
+### Time
+
+Timer 2 interrupts the original about 128 times a second and counts up `ticks`. `RunFrame` waits 4
+or 5 ticks, which gives 30 frames a second. The game also waits in empty loops, about 30 of them, for
+`ticks`, for a file and for a sample upload.
+
+- No thread or interrupt touches game memory. The port advances `ticks`, music and callbacks only at fixed
+  points: `VSync`, the "is it done" functions of the libraries, and a `WAIT_TICK()` macro in the two
+  loops that only look at `ticks` (`main_loop`, `pad`) and in the computer player's `CHECK_TIME`.
+- The original build defines `WAIT_TICK()` as nothing.
+- With `--fixed-clock`, time moves by a fixed amount per call, so a run repeats exactly. Tests use it.
+
+## What breaks with a modern compiler
+
+All 64 units compile for 32-bit Windows once the macros are replaced, apart from three small declaration
+conflicts **(tested)**. These are the things to watch:
+
+| Problem | What was found | What to do |
+|---|---|---|
+| Struct layout | All 230 struct types have the same size with the original compiler and with GCC for Windows **(tested)** | Generate a file of size checks, so it stays true |
+| Neighbouring variables | Code reaches one variable from another | Solved by the original addresses |
+| Initialised data | 348 words of the data are addresses, 31 of them of functions **(tested)** | Data addresses are right as they are. The loader replaces the 31 function addresses with the port's |
+| Variables defined in C (reached through `$gp`) | 172 names | They are "common" symbols, so the linker accepts the original address for them **(tested)** |
+| Different prototypes in different files | 22 found by link-time checks **(tested)**; 152 calls without a prototype | Fix them in headers where the match allows it, or else under `PORT`. An `s8` result that the caller reads as `s32` is a real bug on x86: the upper bits are undefined |
+| Values never set, functions without a `return` value | 54 "maybe" warnings, 4 missing returns | Look at each. The original used what was left in a register; find out what that was |
+| Reading address 0 | Works on the console, crashes on Windows | The interpreter reports each place where the original does it |
+| Stack in fast memory | 8 macros, 32 uses | Empty in the port: only a speed trick. The code that looks at `g_scratchStack` stays correct |
+| Interrupt code | `g_movieFrameDone`, `ticks` | See Time |
+| Signed overflow, aliasing | Everywhere | Compile with `-fwrapv -fno-strict-aliasing -fcommon -std=gnu89` |
+| `static` variables shared by two units | `g_shownModels` | Not `static` under `PORT` |
+
+The compiler is GCC (MinGW-w64, i686), as the source uses GCC's extensions (`({ ... })`, old `inline`).
+
+### 64 bits, later
+
+macOS, phones and most consoles run only 64-bit programs. For those, the loaded files and the structs
+need real 32-bit offset types instead of pointers, unit by unit. To keep that possible, new code in
+`port/` never stores an address in a number, and only `memory.c` knows the fixed addresses. Linux
+works in 32 bits like Windows, and threads use such a build every day.
+
+## Keeping the matching build exact
+
+- `make` keeps building only the original. The port has its own `port/CMakeLists.txt`.
+- The port defines `PORT` and `NON_MATCHING`. Each hardware macro has its port version in the same
+  header, under `#ifdef PORT`: `gte.h`, `fixed.h`, `scratch.h`, `include_asm.h`.
+- In `src/`, `#ifdef PORT` is a last resort, with a comment that says why. Prefer a macro in a header.
+- A change to `src/` or `include/` merges only after `make progress` prints both `byte-exact` lines.
+  A port-only change does not need that.
+- A real bug in the game keeps its original behaviour, unless it crashes on Windows.
+
+## The 18 parked functions
+
+The original build uses assembly for these; the port must use the C drafts
+([UNMATCHED.md](UNMATCHED.md)). Each is checked like this:
+
+1. Compile the draft with the **original** compiler, and place it at a free address in the interpreter.
+   This leaves the modern compiler out of the question.
+2. Run original and draft from the same memory and arguments. Compare the result, all memory outside
+   the stack, and the coprocessor's registers.
+3. Take inputs from two places: random ones for functions that only calculate, and memory recorded at
+   the function's entry while the original plays, for those that need real objects.
+4. Record which branches of the original ran. A function passes when every branch was reached, or when
+   the ones that weren't are listed and read by hand.
+
+This works: `StepAngle` and `TurnObjectTowards`, two of the furthest from matching, gave the same
+results as the original on 3,000 random inputs each **(tested, branches not recorded yet)**. The
+others need the coprocessor or real objects first. The results go into `UNMATCHED.md`.
+
+## Building and testing
+
+Threads work on Linux. Three levels, from fast to complete:
+
+| Level | What runs | Where |
+|---|---|---|
+| 1. Functions | Port and original side by side on many inputs: coprocessor, mathematics, parked functions | Linux, seconds |
+| 2. Lockstep | The whole game without a window, port against original, with the same recorded buttons and a fixed clock. All game memory is compared after each frame. The first difference names the variable and the frame. | Linux, minutes |
+| 3. Picture and sound | Screenshots with a software OpenGL driver, sound written to a file | Linux, looked at by a person or thread |
+
+In lockstep, both sides call the same replacements for Sony's libraries. The interpreter hands a call to a
+library address over to the C function in `port/`, so no console, firmware or emulator is needed. Left out of
+the comparison: the stack, and function addresses, which are translated first. Lockstep cannot find a mistake
+in the shared library replacements, only in the game code. For those, level 3 and Gary's own play
+are the check. The interpreter gets its own coprocessor code, so that the two check each other.
+
+The Windows program is built on Linux with MinGW-w64 and runs there under Wine **(tested)**. GitHub
+builds it for each pull request and runs the tests that need no disc on a real Windows machine. Tests
+that need the disc run only in threads, as the game may not be uploaded. The last check of each
+milestone is Gary starting it on a Windows PC.
+
+Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty environment:
+`env -i HOME=/tmp/wh PATH=/usr/bin:/bin wine program.exe`.
+
+## Order of work
+
+| Step | Part | Files it owns | Needs |
+|---|---|---|---|
+| 1 | **Skeleton**: build files, `PORT` versions of the macros, memory block, symbol addresses, data from the disc, empty libraries. The game links and starts. | `port/` layout, shared headers | - |
+| 2a | **Coprocessor** and libgte, with tests | `port/gte.c` | 1 |
+| 2b | **Interpreter** and function tests, then the lockstep runner | `tools/reference/` | 1 |
+| 2c | **Source clean-up**: prototypes, unset values, missing returns | `src/`, `include/cerberus/` | 1 |
+| 2d | **Platform and disc**: window, controllers, time, file reading | `port/platform.c`, `port/disc.c` | 1 |
+| 2e | **Drawing** | `port/draw_list.c`, `port/render_gl.c` | 1 |
+| 3 | **First picture**: title screen and menus, no sound | `port/main.c`, fixes | 2a, 2d, 2e |
+| 4a | **Sound**: mixer, sequencer, XA music | `port/mixer.c`, `port/sequencer.c`, `port/xa.c` | 1 |
+| 4b | **Movies** | `port/movie.c` | 2d, 2e |
+| 4c | **Memory card** | `port/card.c` | 1 |
+| 4d | **Parked functions** checked | drafts in `src/` | 2a, 2b |
+| 5 | **Playable**: a fight, then a strategy match, in lockstep with the original | fixes everywhere, one owner per area | all |
+| 6 | **Release**: settings, disc file chooser, error messages, instructions, zip file | `port/`, README | 5 |
+
+2a to 2e share no files, nor do 4a to 4d, so any three can run at once. Changes to the shared headers go through one
+owner, as in [WORKFLOW.md](WORKFLOW.md).
+
+**The first milestone is step 3**: a window on Windows that shows the title screen and lets you move through
+the menus with a keyboard or controller.
+
+The asset formats (M3 in the README) need no separate work first: the game's own code reads them.
+
+## Main risks
+
+| Risk | Why it matters | Plan |
+|---|---|---|
+| Behaviour that depends on leftovers in registers | Shows up as rare, odd bugs | Lockstep finds them at the frame they happen |
+| Drawing is hard to compare exactly | There is no original picture in the repository | Packets are compared exactly by lockstep. Only the last step, packets to pixels, is judged by eye |
+| Sound timing and envelopes | Easy to hear, hard to test | Late in the order; compare with recordings of the original |
+| Another program's code sits at 0x80000000 | The game could not start | 60 of 60 tries on Windows Server 2022 and 2025 got the addresses **(tested)**. The program takes them first and gives a clear message if it can't |
+| Antivirus warnings for a small unsigned 32-bit program | Players may be put off | Say so in the instructions; signing is a later choice |
+
+## The experiments
+
+- All units were compiled with MinGW-w64 for i686, `-m32` and 64-bit GCC. For the 64-bit build, GCC reported 1,458 casts of an address
+  to a smaller number, 131 back, and 20 other mix-ups.
+- The game linked as a Windows and a Linux program, with empty libraries and all variables at their
+  original addresses. It loaded the data from the disc and ran 2,000 rounds of `NextRandom`, `Sine` and
+  `VectorAngle`. Under Wine, on Linux and in the interpreter running the original code, the checksum
+  was the same.
+- A 32-bit test program reserved both address ranges 30 times on each of two real Windows versions.
+- The interpreter ran original functions and compiled drafts side by side, as described above. It had no
+  coprocessor yet.
