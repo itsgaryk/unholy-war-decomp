@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Makes the compiler that built the game out of a stock GCC 2.7.2.
 
-The original compiler waited 4 cycles for a load where the stock one waits 3, for every CPU but the
-R3000, R4600 and R4650. In config/mips/mips.md that is one number:
+The original compiler waited 4 cycles for a load where the stock one waits 3, and 12 for a whole-number
+multiply where the stock one waits 17. In config/mips/mips.md the first is one number:
 
     (define_function_unit "memory" 1 0
       (and (eq_attr "type" "load") (eq_attr "cpu" "!r3000,r4600,r4650"))
       3 0)          <- 4 0
 
-The build turns it into constants in the four functions below and in one table. Changing those gives
-the same output as building GCC with the edited file, without needing a 32-bit compiler.
+The second is in the "imuldiv" unit, in the entry for type "imul" that covers our -mcpu: 17 becomes 12.
+
+The build turns both into constants in the functions below and in one table. Changing those gives the
+same output as building GCC with the edited file, without needing a 32-bit compiler.
 
 Usage: tools/patch_cc1.py <stock cc1> <patched cc1>
 """
@@ -18,14 +20,16 @@ import os
 import sys
 
 STOCK = "f2714650b4d1903eb65d882a16e0e0d566b4dd89c98924be17832f2f145bcbd5"
-PATCHED = "1651c3115e3444ebc43b6f1ebb726ba55c62bf30bc06f662b06137b470199dec"
+PATCHED = "a9bee386282d785b7ff3212b7c82b256098041e8a190e31cdd7e7dd7e2a5593e"
 MOV_EAX = 0xB8  # mov $constant, %eax: how each of these functions returns a constant
 
-# Range in the file, and the constants to replace. Written by genattrtab from the pattern above.
+# Range in the file, and the constants to replace. Written by genattrtab from the patterns above.
 FUNCTIONS = [
-    (0x161C80, 0x163C70, {3: 4}),  # result_ready_cost
+    (0x161C80, 0x163C70, {3: 4, 17: 12}),  # result_ready_cost
+    (0x164599, 0x166057, {17: 12}),  # imuldiv_unit_ready_cost
     (0x1660BD, 0x168B1C, {3: 4}),  # memory_unit_ready_cost
     (0x168B1C, 0x16A505, {0x10002: 0x10003, 0x10003: 0x10004}),  # memory_unit_blockage_range
+    (0x175F8F, 0x176C0F, {17: 12}),  # imuldiv_unit_blockage
     (0x176C0F, 0x17C9AF, {2: 3, 3: 4}),  # memory_unit_blockage
 ]
 MAX_BLOCKAGE = 0x274FE0  # the "memory" entry of function_units[]
