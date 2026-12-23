@@ -23,9 +23,9 @@ for v in $GCC_VERSIONS; do
 done
 
 # The build uses a copy with the original's load timing: see tools/patch_cc1.py.
-mkdir -p .tools/gcc-2.7.2-load4
-cp .tools/gcc-2.7.2/cpp .tools/gcc-2.7.2-load4/
-python3 tools/patch_cc1.py .tools/gcc-2.7.2/cc1 .tools/gcc-2.7.2-load4/cc1
+mkdir -p .tools/gcc-2.7.2-game
+cp .tools/gcc-2.7.2/cpp .tools/gcc-2.7.2-game/
+python3 tools/patch_cc1.py .tools/gcc-2.7.2/cc1 .tools/gcc-2.7.2-game/cc1
 
 checkout() {
     [ -d ".tools/$2" ] || git clone -q "https://github.com/$1" ".tools/$2"

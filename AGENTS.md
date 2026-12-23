@@ -24,7 +24,7 @@ Run `make setup`, `make extract DISC=...` and `make` once first (see the README)
 
 ## The compiler
 
-GCC 2.7.2 with one changed number (below) and `-O2 -G8 -mcpu=8000`, then Sony's assembler ASPSX 2.21
+GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's assembler ASPSX 2.21
 (emulated by maspsx). This is settled, so do not change flags to fix a mismatch:
 
 - `-mcpu=8000` lets a product stay in `$lo` (`mflo` away from its `mult`, or into `$t0` or `$t7`) and
@@ -33,6 +33,8 @@ GCC 2.7.2 with one changed number (below) and `-O2 -G8 -mcpu=8000`, then Sony's 
   `make setup` patches that number into `cc1` (`tools/patch_cc1.py`). It moves loads one place
   earlier: before `$sp` is adjusted, or between the `lui` and `ori` of a constant. A build of GCC from
   source with 5 cycles, or 3, matches fewer functions.
+- It also counts 12 cycles for a whole-number multiply, not 17, and the same script patches that.
+  func_80052964 is exact only at 12, and no function that is exact at 17 is lost.
 - Drafts from before 2026-12-23 were tuned against `-mcpu=4000` and 3 cycles: compare them again
   before working on them.
 - GCC 2.7.2 was told apart from 2.6.3 on 445 raw drafts: 13 functions match only with 2.7.2, none
