@@ -16,6 +16,10 @@
 /* 59.94 pictures a second */
 #define BLANK_TIME 16683
 
+/* After a longer stop, as when the window is dragged, the time that is lost is not made up. */
+#define MOST_TICKS_DUE 64
+#define MOST_BLANKS_DUE 30
+
 /* What the fixed clock adds: a whole tick where the game only waits, little where it works. */
 #define FIXED_WAIT 7810
 #define FIXED_UPDATE 50
@@ -40,25 +44,31 @@ u64 Port_GetTime(void)
     return g_options.fixedClock ? g_fixedTime : Host_GetTime();
 }
 
+/* Fills the buffers as the console's driver did: see PadBuffer in pad.h. */
 static void UpdatePads(void)
 {
     s32 port;
 
     for (port = 0; port < 2; port++) {
         u8 *buffer = (u8 *)g_padBuffer[port];
-        s32 buttons;
+        HostPad pad;
 
         if (buffer == NULL) {
             continue;
         }
-        buttons = g_padRunning ? Host_GetButtons(port) : -1;
-        if (buttons < 0) {
+        if (!g_padRunning || !Host_GetPad(port, &pad)) {
             buffer[0] = 0xFF;
-        } else {
-            buffer[0] = 0;
-            buffer[1] = 0x41; /* a digital controller, one halfword of buttons */
-            buffer[2] = ~(buttons >> 8);
-            buffer[3] = ~buttons;
+            continue;
+        }
+        buffer[0] = 0;
+        buffer[1] = pad.analog ? 0x73 : 0x41; /* with sticks, or buttons only */
+        buffer[2] = ~(pad.buttons >> 8);
+        buffer[3] = ~pad.buttons;
+        if (pad.analog) {
+            buffer[4] = pad.rightX;
+            buffer[5] = pad.rightY;
+            buffer[6] = pad.leftX;
+            buffer[7] = pad.leftY;
         }
     }
 }
@@ -77,6 +87,9 @@ static void RunDueEvents(void)
     if (g_timerRunning) {
         u64 ticks = (now - g_timerStart) * TIMER_RATE / SECOND / g_timerTarget;
 
+        if (ticks - g_timerTicks > MOST_TICKS_DUE) {
+            g_timerTicks = ticks - MOST_TICKS_DUE;
+        }
         while (g_timerTicks < ticks) {
             g_timerTicks++;
             if (g_timerHandler != NULL) {
@@ -89,6 +102,9 @@ static void RunDueEvents(void)
         }
     }
     Gpu_Update();
+    if (now / BLANK_TIME - g_blanks > MOST_BLANKS_DUE) {
+        g_blanks = now / BLANK_TIME - MOST_BLANKS_DUE;
+    }
     while (g_blanks < now / BLANK_TIME) {
         g_blanks++;
         UpdatePads();

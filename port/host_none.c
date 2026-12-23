@@ -40,9 +40,12 @@ void Host_Sleep(u32 microseconds)
     usleep(microseconds);
 }
 
-s32 Host_GetButtons(s32 port)
+/* A digital controller on which nothing is held. */
+s32 Host_GetPad(s32 port, HostPad *pad)
 {
-    return port == 0 ? 0 : -1;
+    pad->buttons = 0;
+    pad->analog = 0;
+    return port == 0;
 }
 
 s32 Host_HasWindow(void)

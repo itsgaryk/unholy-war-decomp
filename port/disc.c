@@ -1,7 +1,7 @@
 /*
  * libcd and the disc image. DECOMP-301 owns this file with platform.c and host_*.c.
  *
- * Reads are done at once, and music only as far as xa.c goes.
+ * Reads are done at once. The commands for music are passed on to xa.c, which plays it.
  */
 #include <stdio.h>
 #include <string.h>
@@ -18,7 +18,13 @@
 
 static FILE *g_image;
 static s32 g_isRaw; /* has all 2352 bytes of each sector */
-static s32 g_position; /* set by CdlSetloc */
+
+/* The drive */
+static s32 g_position;      /* the sector it is at */
+static s32 g_filterFile;    /* which of the pieces side by side in an XA file to play */
+static s32 g_filterChannel;
+static s32 g_lastCommand;
+static u8 g_volume[4] = {0x80, 0, 0x80, 0};
 
 /* The name of the first data file in a .cue file, in the same folder. */
 static void ReadCue(const char *path, char *image, u32 size)
@@ -71,6 +77,9 @@ void Disc_Open(const char *path)
         Port_Fail("Can't read the disc image %s.", image);
     }
     g_isRaw = memcmp(start, sync, SYNC_SIZE) == 0;
+    if (!g_isRaw) {
+        Port_Log("%s has no music and no movies: use the .cue or .bin file of the disc for those.", image);
+    }
 }
 
 s32 Disc_Read(s32 sector, s32 count, void *to)
@@ -145,6 +154,14 @@ void Disc_Update(void)
 
 /* libcd */
 
+/* libcd's commands that the game sends, besides CdlSetloc */
+#define CdlPause 0x09
+#define CdlSetfilter 0x0D
+#define CdlSetmode 0x0E
+#define CdlGetlocP 0x11
+#define CdlSeekL 0x15
+#define CdlReadS 0x1B
+
 #define TO_BCD(n) ((n) / 10 << 4 | (n) % 10)
 #define FROM_BCD(n) (((n) >> 4) * 10 + ((n) & 0xF))
 
@@ -185,7 +202,14 @@ CdlFILE *CdSearchFile(CdlFILE *file, char *name)
 
 s32 CdRead(s32 sectors, u32 *buf, s32 mode)
 {
-    return Disc_Read(g_position, sectors, buf);
+    Xa_Stop(); /* the drive leaves the music */
+    /* The game would try again for ever. */
+    if (!Disc_Read(g_position, sectors, buf)) {
+        Port_Fail("Can't read sector %d of the disc image. The file may be damaged or incomplete.",
+                  (int)g_position);
+    }
+    g_position += sectors;
+    return 1;
 }
 
 /* How many sectors are left, or -1 after an error. */
@@ -197,11 +221,36 @@ s32 CdReadSync(s32 mode, u8 *result)
 
 s32 CdControl(u8 com, u8 *param, u8 *result)
 {
-    if (com == CdlSetloc) {
+    g_lastCommand = com;
+    switch (com) {
+    case CdlSetloc:
+        Xa_Stop();
         g_position = CdPosToInt((CdlLOC *)param);
-        return 1;
+        break;
+    case CdlReadS: /* plays the music from a position on */
+        if (param != NULL) {
+            g_position = CdPosToInt((CdlLOC *)param);
+        }
+        Xa_Play(g_position, g_filterFile, g_filterChannel);
+        break;
+    case CdlPause:
+        if (Xa_IsPlaying()) {
+            g_position = Xa_GetSector();
+            Xa_Stop();
+        }
+        break;
+    case CdlSetfilter:
+        g_filterFile = param[0];
+        g_filterChannel = param[1];
+        break;
+    case CdlSetmode: /* speed and kind of sectors: nothing to set here */
+    case CdlSeekL:
+    case CdlGetlocP: /* CdSync gives the answer */
+        break;
+    default:
+        PORT_TODO();
+        break;
     }
-    PORT_TODO(); /* the commands for music: play, pause, position, filter */
     return 1;
 }
 
@@ -218,17 +267,29 @@ s32 CdControlF(u8 com, u8 *param)
 s32 CdSync(s32 mode, u8 *result)
 {
     Port_Update();
+    if (result != NULL && g_lastCommand == CdlGetlocP) {
+        /* Track, index, the position in the track and, from 5, the position on the disc */
+        memset(result, 0, 8);
+        CdIntToPos(Xa_IsPlaying() ? Xa_GetSector() : g_position, (CdlLOC *)&result[5]);
+    }
     return CdlComplete;
 }
 
 s32 CdLastCom(void)
 {
-    PORT_TODO();
-    return 0;
+    return g_lastCommand;
 }
 
 s32 CdMix(CdlATV *vol)
 {
-    PORT_TODO();
+    g_volume[0] = vol->val0;
+    g_volume[1] = vol->val1;
+    g_volume[2] = vol->val2;
+    g_volume[3] = vol->val3;
     return 1;
+}
+
+void Disc_GetCdVolume(u8 volume[4])
+{
+    memcpy(volume, g_volume, sizeof(g_volume));
 }
