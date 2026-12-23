@@ -1,6 +1,6 @@
 #include "common.h"
 #include "u_8009D6A8.h"
-#include "system_scratch.h"
+#include "scratch.h"
 #include "sdk.h"
 #include "u_800991D4.h"
 
@@ -14,7 +14,7 @@ void func_8009D6A8(void)
     SetRCnt(RCntCNT2, 0x8126, RCntMdINTR);
     StartRCnt(RCntCNT2);
     ExitCriticalSection();
-    SCRATCH->timerTicks = 0;
+    g_scratch.ticks = 0;
 }
 
 void func_8009D724(void)
@@ -30,5 +30,5 @@ void func_8009D770(void)
 {
     D_800DE96C = 0;
     D_800DE95C = 0;
-    SCRATCH->nextPrim = (u8 *)D_800DE908;
+    g_scratch.nextPrim = (u8 *)D_800DE908;
 }

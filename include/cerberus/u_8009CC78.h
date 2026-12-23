@@ -10,6 +10,9 @@ typedef struct {
     s32 size;
 } PkgEntry;
 
+/* g_scratch by its address: read-modify-write of a member only matches this way. */
+#define SCRATCHPAD ((Scratch *)0x1F800000)
+
 #define PKG_ENTRIES 228
 
 
