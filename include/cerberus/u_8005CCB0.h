@@ -84,7 +84,7 @@ void func_8005D8BC(void);
 void func_8005DB14(void);
 void func_8005DB54(void);
 void func_8005DB8C(void);
-void func_8005DB94();
+void func_8005DB94(Object *object);
 void func_8005DC6C();
 void func_8005DDEC(void);
 void func_8005DCCC();
