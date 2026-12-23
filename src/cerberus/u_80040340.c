@@ -1,6 +1,7 @@
 #include "common.h"
 #include "u_8005BAE0.h"
 #include "u_80040340.h"
+#include "font.h"
 #include "u_800451F4.h"
 #include "u_800539F8.h"
 #include "u_8005CCB0.h"
@@ -15,44 +16,48 @@ void func_80040340(void)
 {
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_80040348);
-#else
-/* What is left: registers. */
-void func_80040348(Sprite *sprite)
+/* Swaps the bits of field between the first and the last corner, and gives their distance.
+ * The do-while is needed to match: it was probably part of the original macro. */
+#define MIRROR(uv0, uv1, last, size, field, one)                                        \
+    {                                                                                   \
+        u32 first_;                                                                     \
+        u32 mask_;                                                                      \
+                                                                                        \
+        last = uv1 & (field);                                                           \
+        mask_ = ~(field);                                                               \
+        first_ = uv0 & (field);                                                         \
+        do {                                                                            \
+            uv0 = (uv0 & mask_) | last;                                                 \
+            uv1 = (uv1 & mask_) | first_;                                               \
+        } while (0);                                                                    \
+        size = last - first_ + (one);                                                   \
+    }
+
+/* Turns the frame of an image (its first and last corner, the page and the palette) into a sprite:
+ * a corner with the palette, the opposite one with the page, and the width and the height. */
+__inline__ void func_80040348(BankImage *image)
 {
+    /* Nothing uses it, but the function needs its place on the stack to match. */
     s32 unused[8];
-    s32 flags = sprite->flags;
+    Sprite *sprite = (Sprite *)image;
+    s32 flags = sprite->flags; /* later the page and the palette */
     u32 uv0;
     u32 uv1;
     s32 width;
     s32 height;
-    u32 uv2, uv3;
+    u32 uv2;
+    u32 uv3; /* before that, the last corner in MIRROR */
 
     if (!(flags & 0x1F400)) {
         uv0 = sprite->uv0;
         uv1 = uv0 >> 16;
         if (flags & 8) {
-            u32 uv3, uv2;
-
-            uv3 = uv1 & 0xFF;
-            uv2 = uv0 & 0xFF;
-            uv0 = (uv0 & ~0xFF) | uv3;
-            uv1 = (uv1 & ~0xFF) | uv2;
-            uv2 = uv3 - uv2;
-            width = uv2 + 1;
+            MIRROR(uv0, uv1, uv3, width, 0xFF, 1);
         } else {
             width = (uv1 & 0xFF) - (uv0 & 0xFF) + 1;
         }
         if (flags & 0x10) {
-            u32 uv3, uv2;
-
-            uv3 = uv1 & 0xFF00;
-            uv2 = uv0 & 0xFF00;
-            uv0 = (uv0 & ~0xFF00) | uv3;
-            uv1 = (uv1 & ~0xFF00) | uv2;
-            uv2 = uv3 - uv2;
-            height = uv2 + 0x100;
+            MIRROR(uv0, uv1, uv3, height, 0xFF00, 0x100);
         } else {
             height = (uv1 & 0xFF00) - (uv0 & 0xFF00) + 0x100;
         }
@@ -60,16 +65,63 @@ void func_80040348(Sprite *sprite)
         uv3 = (uv1 & 0xFF00) | (uv0 & 0xFF);
         uv2 |= (flags & 0x60) << 16;
         flags = sprite->uv1;
+        uv0 = (uv0 & 0xFFFF) | (flags & 0xFFFF0000);
         sprite->uv2 = uv1 | (width << 16);
         sprite->uv3 = uv3 | (height << 8);
-        uv0 = (uv0 & 0xFFFF) | (flags & 0xFFFF0000);
         sprite->uv0 = uv0;
         sprite->uv1 = uv2 | (flags << 16);
     }
 }
-#endif
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", func_8004045C);
+#else
+/* What is left: 11 of 210 words, 9 with ? : in ShowFrame. $t3 and $t4 are swapped (0x1F400 and the
+ * mask ~0xFF): 0x1F400 comes second by a priority of 2545 to 4657, or to 2671 without the loop in
+ * MIRROR, which func_80040348 needs. */
+static inline s8 ShowFrame(SheetRef *sheet, DrawnImage **image, BankPart *part, s32 index)
+{
+    BankFrame *frames;
+
+    GetFont(sheet, image, &frames);
+    if (((BankFrames *)part->data)->last < index) {
+        do {
+            (*image)->at.frame = frames[0];
+            func_80040348((BankImage *)*image);
+        } while (0);
+        return 0;
+    }
+    do {
+        (*image)->at.frame = frames[index];
+        func_80040348((BankImage *)*image);
+    } while (0);
+    return 1;
+}
+
+/* Finds the image that a sheet draws with. If a part of the sheet has frames, the image is set to
+ * the one with this index, or to the first one if there is none (and the answer is 0). */
+s32 func_8004045C(SheetRef *sheet, s32 index, DrawnImage **image)
+{
+    s32 *id = sheet->parts;
+    s32 count;
+    BankPart *part;
+
+    if (id != NULL) {
+        count = *(u8 *)&id[-1];
+        do {
+            if (*id != -1) {
+                part = (BankPart *)&D_8011DDB4[*id & 7]->entries[(*id >> 3) & 0x1FF];
+                if (part->kind == PART_FRAMES) {
+                    return ShowFrame(sheet, image, part, index);
+                }
+            }
+            id++;
+        } while (--count != 0);
+    }
+    *image = (DrawnImage *)sheet->id;
+    return 1;
+}
+#endif
 
 s32 func_800407A4(Object *owner, Attack *attack, Object *target)
 {
