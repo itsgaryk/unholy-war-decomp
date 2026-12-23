@@ -1,5 +1,6 @@
 #include "common.h"
 #include "frontend_imports.h"
+#include "u_8009D838.h"
 #include "u_8005E2E4.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005E2E4", func_8005E2E4);

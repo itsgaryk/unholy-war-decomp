@@ -17,12 +17,16 @@ typedef struct {
 
 /* Guess: one record per player or slot. */
 typedef struct {
-    u16 flags;
-    u8 unk02[4];
+    u16 flags; /* one bit for each entry of characters[] that may be picked */
+    s16 unk02;
+    u8 unk04[2];
     s8 current;
-    u8 unk07[3];
-    u8 count;
-    s8 characters[0x55];
+    s8 unk07;
+    u8 unk08[2];
+    s8 count;
+    s8 characters[0x11];
+    s32 *values; /* points at valueStore when a custom list is given */
+    s32 valueStore[0x10];
 } SelectState;
 
 /* Guess: something drawn on a menu screen. */

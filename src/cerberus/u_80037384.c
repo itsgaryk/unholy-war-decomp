@@ -1,5 +1,6 @@
 #include "common.h"
 #include "frontend_imports.h"
+#include "u_8009CC78.h"
 #include "u_80037384.h"
 
 s32 D_800DE994;
@@ -53,7 +54,7 @@ void func_800374C0(s32 xy, s32 a, s32 b, s32 c)
 void func_80037600(s32 a, s32 value)
 {
     D_800DE998 = value;
-    func_8009CC78(a, value, 0);
+    func_8009CC78(a, (void *)value, 0);
 }
 
 void func_80037624(void)

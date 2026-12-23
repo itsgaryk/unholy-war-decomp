@@ -3,6 +3,8 @@
 #include "u_8007EC44.h"
 #include "sdk.h"
 #include "u_8008ACB0.h"
+#include "u_8009CC78.h"
+#include "u_8009D0BC.h"
 
 s32 D_800DE80C;
 
@@ -18,10 +20,10 @@ void func_8008ACB0(s32 a)
     func_8009D0BC(8);
     header = D_800DE944 + func_8009CED0(D_800DE91C++);
     func_8009A3DC(header, D_800DE944 + func_8009CED0(D_800DE91C++), a, &D_800E0AD4);
-    D_800DE800[0] = D_800E0AD4.vab;
+    D_800DE800[0] = D_800E0AD4.seq;
     for (i = 1; i < 4; i++) {
         D_800DE800[i] = SsSeqOpen((u32 *)(D_800DE944 + func_8009CED0(D_800DE91C++)),
-                                  D_800E0AD4.unk06);
+                                  D_800E0AD4.vab);
     }
 }
 
@@ -30,7 +32,7 @@ __inline__ void func_8008ADB0(void)
     s32 i;
 
     func_8009A884();
-    if (D_800E0AD4.unk06 != -1) {
+    if (D_800E0AD4.vab != -1) {
         for (i = 1; i < 4; i++) {
             SsSeqClose(D_800DE800[i]);
         }
