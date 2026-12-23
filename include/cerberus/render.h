@@ -120,6 +120,18 @@ typedef struct {
     APPLY_MATRIX(from, to);                                                   \
     VEC_ADD(to, to, (Vec3 *)g_worldToView.t)
 
+/* Moves a point by a vector. The sums are made first. */
+#define MOVE_POINT(point, by)                                                                      \
+    do {                                                                                           \
+        s32 x_ = (point)->x + (by)->x;                                                             \
+        s32 y_ = (point)->y + (by)->y;                                                             \
+        s32 z_ = (point)->z + (by)->z;                                                             \
+                                                                                                   \
+        (point)->x = x_;                                                                           \
+        (point)->y = y_;                                                                           \
+        (point)->z = z_;                                                                           \
+    } while (0)
+
 #define ORDER_LENGTH 0x800
 
 #define SET_QUAD_UVS(packet, material)                                        \

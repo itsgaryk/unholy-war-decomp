@@ -5,6 +5,7 @@
 #include "u_8001D494.h"
 #include "u_8002B57C.h"
 #include "u_80034748.h"
+#include "u_800634F0.h"
 #include "u_8003427C.h"
 #include "u_80038CA0.h"
 #include "u_8004D55C.h"
@@ -67,6 +68,12 @@ s32 func_8001E40C(ObjectNode *parent, Object *object)
     }
     return 1;
 }
+
+/* The second loop raises the priority of the registers in it. */
+#define MOVE_WITH_PARENT(node, parent)                                        \
+    do {                                                                      \
+        VEC_ADD_TO(&(node)->position, &(parent)->position);                   \
+    } while (0)
 
 /* Brings the texture animation of a part up to date. Returns 0 if it is not to be drawn. */
 static __inline__ s8 UpdatePart(ObjectNode *node)
@@ -162,7 +169,183 @@ static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame
 #define GET_TRACK_VALUE(frame, anim, index, value)                            \
     func_8002D78C(frame < 0 ? 0 : frame, &anim->tracks[3][index], value)
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001E6B8);
+/* Flags of an object whose parts fly off, all on their own: the first when they start to. */
+#define FLAGS_APART 0x8000004
+
+/* The offset of a part that has come off holds its turn, and how fast it turns. */
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 stepX;
+    s16 stepY;
+    s16 stepZ;
+} Tumble;
+
+/* Moves and draws the parts below another one of an object. */
+void func_8001E6B8(Object *parent)
+{
+    Vec3 value;
+    s32 frame;
+    Anim *anim;
+    ObjectNode **link;
+    ObjectNode *node;
+    s32 kind;
+    s32 index;
+    s32 state;
+    s32 hidden;
+    Camera *camera;
+    s32 i;
+
+    for (link = &parent->children; (node = *link) != NULL;) {
+        kind = node->kind;
+        if (kind == 0) {
+            if ((s8)func_8001E40C((ObjectNode *)parent, (Object *)node)) {
+                link = &node->next;
+            } else {
+                *link = node->next;
+                if (!(parent->nodeFlags & 0x10) && parent->children == NULL) {
+                    parent->nodeFlags |= 8;
+                }
+            }
+            continue;
+        }
+        link = &node->next;
+        if (D_800DE70C->flags & 4) {
+            node->flags &= ~(NODE_VISIBLE | 4 | 0x80);
+            state = PART_RESET;
+            if (kind == 7) {
+                func_800350C4(node->unk58, 1);
+            } else if (kind == 4 && node->unk70 == 0) {
+                func_80039448(D_800DE70C, (Light *)node);
+            }
+        } else {
+            state = node->flags & PART_SKIPPED;
+            if (state != 0) {
+                if (D_800DE70C->nodeFlags & (NODE_DELETE | NODE_RELIGHT)) {
+                    state = PART_RESET;
+                }
+            } else if ((node->flags & 0x91) == 0x10) {
+                state = PART_DRAWN;
+            }
+        }
+        GetPartPlace(D_800DE70C, node, &frame, &anim);
+        GET_HIDDEN(parent, node, frame, anim, index, hidden)
+        if (hidden != 0) {
+            node->flags = node->flags | 4 | hidden;
+            if (state & PART_SKIPPED) {
+                continue;
+            }
+        } else {
+            node->flags &= ~(4 | 0x80);
+            ANIMATE_PART(node, frame, anim, index)
+        }
+        g_viewPosition = node->position;
+        if (kind == 5) {
+            if (state & PART_DRAWN) {
+                STACK_TO_SCRATCHPAD();
+                index = (s8)node->unk53;
+                func_8001D494(D_800DE70C, node, (MeshPart *)&node->unk54, index);
+                STACK_FROM_SCRATCHPAD();
+            }
+            SET_SHAPE_PLACE(node, frame)
+        } else if (kind == 7) {
+            if (state & PART_DRAWN) {
+                STACK_TO_SCRATCHPAD();
+                DRAW_SPRITE_PART(node)
+                STACK_FROM_SCRATCHPAD();
+            }
+            if (anim != NULL && !(node->flags & 4) && (index = node->anim.indices[3]) >= 0) {
+                GET_TRACK_VALUE(frame, anim, index, &value);
+                node->unk5C = value.x >> 5;
+                node->unk5E = value.y >> 5;
+            }
+        } else if (kind == 6) {
+            HitSphere *sphere = (HitSphere *)node;
+
+            if (anim != NULL && (index = node->anim.indices[3]) >= 0) {
+                GET_TRACK_VALUE(frame, anim, index, &value);
+                sphere->radius = value.x;
+            }
+            sphere->next = D_800DE70C->spheres;
+            D_800DE70C->spheres = sphere;
+        } else if (kind == 4) {
+            if (anim != NULL && (index = node->anim.indices[3]) >= 0) {
+                GET_TRACK_VALUE(frame, anim, index, &value);
+                func_8003A218((Light *)node, &value);
+            }
+            node->flags |= NODE_RELIGHT;
+        } else if (kind == 8) {
+            if ((g_flags & 0x10) && !(node->flags & 4) && anim != NULL) {
+                D_8011DFC0 = (s32)node;
+            }
+            if (anim != NULL) {
+                if ((index = (s8)node->unk52) >= 0) {
+                    func_8002E79C(frame, &anim->tracks[5][index], &node->unk54.half[0]);
+                }
+                if ((index = (s8)node->unk53) >= 0) {
+                    func_8002E79C(frame, &anim->tracks[5][index], &node->unk54.half[1]);
+                }
+            }
+        } else if (kind == 9) {
+            if ((g_flags & 0x10) && !(node->flags & 4) && anim != NULL) {
+                D_8011DFC4 = (s32)node;
+            }
+        }
+        gte_SetRotMatrix(&parent->rotation);
+        if ((D_800DE70C->flags & FLAGS_APART) == 0x8000000) {
+            Tumble *tumble = (Tumble *)&node->offset;
+
+            node->unk40.y -= 0x2AA;
+            VEC_ADD(&node->position, &node->position, &node->unk40);
+            tumble->x = (tumble->x + tumble->stepX) & 0xFFF;
+            tumble->y = (tumble->y + tumble->stepY) & 0xFFF;
+            tumble->z = (tumble->z + tumble->stepZ) & 0xFFF;
+        } else {
+            ApplyRotMatrixLV((VECTOR *)&node->offset, (VECTOR *)&node->position);
+            MOVE_WITH_PARENT(node, parent);
+        }
+        if ((D_800DE70C->flags & FLAGS_APART) == FLAGS_APART) {
+            Tumble *tumble = (Tumble *)&node->offset;
+
+            node->unk40.x = 0x800 - (func_8005BAE0() & 0xFFF);
+            node->unk40.y = (func_8005BAE0() & 0xFFF) + 0x1000;
+            node->unk40.z = 0x800 - (func_8005BAE0() & 0xFFF);
+            tumble->x = func_8005BAE0() & 0xFFF;
+            tumble->y = func_8005BAE0() & 0xFFF;
+            tumble->z = func_8005BAE0() & 0xFFF;
+            tumble->stepX = func_8005BAE0() & 0x3FF;
+            tumble->stepY = func_8005BAE0() & 0x3FF;
+            tumble->stepZ = func_8005BAE0() & 0x3FF;
+        } else if (state & (PART_RESET | PART_SKIPPED)) {
+            node->unk40.x = node->unk40.y = node->unk40.z = 0;
+        } else {
+            VEC_SUB(&node->unk40, &node->position, (Vec3 *)g_partMatrix.t);
+        }
+        if (!(node->flags & 8)) {
+            if ((D_800DE70C->flags & FLAGS_APART) == 0x8000000) {
+                Tumble *tumble = (Tumble *)&node->offset;
+
+                func_8009DE98(&node->rotation, tumble->x, tumble->y, tumble->z);
+            } else {
+                func_8009E338((MATRIX *)&node->rotation, &node->turn);
+            }
+            if (kind == 5 && (index = node->unk52) != 0) {
+                Object *found[2];
+                ObjectChannel *channel = &D_800DE70C->channels[index - 1];
+
+                if (D_800DE70C->unk92 == 0) {
+                    index = 0;
+                    found[0] = NULL;
+                } else {
+                    index = D_8011B78C[D_800DE70C->unk92](D_800DE70C, found, -index);
+                }
+                func_8002FBD4(channel, found[0], index);
+            }
+            func_8001E6B8((Object *)node);
+        }
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001F108);
 
@@ -360,8 +543,7 @@ void func_8002009C(ObjectNode *parent)
         if ((node->flags & (NODE_RELIGHT | 4)) != 4) {
             gte_SetRotMatrix(&parent->rotation);
             ApplyRotMatrixLV((VECTOR *)&node->offset, (VECTOR *)&node->position);
-    do {        VEC_ADD_TO(&node->position, &parent->position);
-} while (0);
+            MOVE_WITH_PARENT(node, parent);
             if (!(node->flags & 8)) {
                 func_8009E338((MATRIX *)&node->rotation, &node->turn);
                 func_8002009C(node);
@@ -497,12 +679,6 @@ void func_80020600(ObjectNode *node, s32 track)
 
 /* func_80020A70 uses the vector of func_8009D838 for what it reads from tracks. */
 #define TRACK_VALUE ((Vec3 *)&g_scratch.normal)
-
-/* The second loop raises the priority of the registers in it. */
-#define MOVE_WITH_PARENT(node, parent)                                        \
-    do {                                                                      \
-        VEC_ADD_TO(&(node)->position, &(parent)->position);                   \
-    } while (0)
 
 /* Moves and draws the parts below another one of an object that is not a warrior. */
 void func_80020A70(Object *parent)
