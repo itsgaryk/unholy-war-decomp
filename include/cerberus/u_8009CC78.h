@@ -20,7 +20,7 @@ extern u8 *D_800DE9A4;
 extern PkgEntry D_80117C60[PKG_ENTRIES];
 
 void *func_8009CC78(s32 index, void *dest, s8 wait);
-s32 func_8009CDA0(void);
+s8 func_8009CDA0(void);
 s32 func_8009CEB8(s32 index);
 s32 func_8009CED0(s32 index);
 s8 func_8009CEE8(CdlFILE *file, char *name);

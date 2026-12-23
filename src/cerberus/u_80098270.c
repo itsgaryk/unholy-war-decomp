@@ -1,21 +1,104 @@
 #include "common.h"
 #include "u_80098270.h"
+#include "scratch.h"
 #include "u_800991D4.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80098270", func_80098270);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80098270", func_800986F0);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80098270", func_80098B2C);
+/* Scales the three parts of a colour by a level, 0x1000 being full brightness. */
+#define SCALE_COLOR(level, color)                                                   \
+    if ((level) < 0x1000) {                                                         \
+        if ((level) == 0) {                                                         \
+            (color) = 0;                                                            \
+        } else {                                                                    \
+            s32 blue_ = (s32)((level) * ((color) & 0xFF) + 0x800) >> 12;            \
+            s32 green_ = (s32)((level) * (((color) >> 8) & 0xFF) + 0x800) >> 12;    \
+            s32 red_ = (s32)((level) * (((color) >> 16) & 0xFF) + 0x800) >> 12;     \
+                                                                                    \
+            (color) = ((red_ & 0xFF) << 16) | ((green_ & 0xFF) << 8) | blue_;       \
+        }                                                                           \
+    }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80098270", func_80098C78);
+/* Adds a rectangle to the list being built. The low half of level is the brightness; a high half that
+ * isn't 0 makes it half-transparent, in the blending mode one below it. */
+void func_80098B2C(s32 position, s32 size, u32 level, u32 color)
+{
+    u32 *mode;
+    u32 *rect;
+    u32 *next;
+
+    SCALE_COLOR(level & 0xFFFF, color);
+    if (D_800DE96C == 0) {
+        D_800DE96C = (s32)SCRATCHPAD->nextPrim;
+    }
+    level = (level >> 16) & 7;
+    if (level != 0) {
+        mode = SCRATCHPAD->nextPrim;
+        rect = mode + 2;
+        SET_DRAW_MODE(mode, rect, (level - 1) << 5);
+        D_800DE95C = 0;
+        rect[1] = color | 0x62000000;
+    } else {
+        rect = SCRATCHPAD->nextPrim;
+        rect[1] = color | 0x60000000;
+    }
+    next = rect + 4;
+    rect[0] = PACKET_TAG(next, 3);
+    rect[2] = position;
+    rect[3] = size;
+    END_PACKETS(rect, next);
+}
+
+/* Adds the outline of a rectangle to the list being built. */
+void func_80098C78(s32 position, s32 size, s32 color)
+{
+    u32 *line;
+    u32 *last;
+    u32 *next;
+    s32 x;
+    s32 y;
+
+    if (D_800DE96C == 0) {
+        D_800DE96C = (s32)SCRATCHPAD->nextPrim;
+    }
+    line = SCRATCHPAD->nextPrim;
+    x = (s16)position;
+    y = position >> 16;
+    last = line + 7;
+    line[0] = PACKET_TAG(last, 6);
+    line[2] = x | (y << 16);
+    line[3] = (x + (s16)size) | (y << 16);
+    line[4] = (x + (s16)size) | ((y + (size >> 16)) << 16);
+    line[5] = x | ((y + (size >> 16)) << 16);
+    line[6] = 0x55555555;
+    line[1] = color | 0x4C000000;
+    next = last + 4;
+    last[0] = PACKET_TAG(next, 3);
+    last[1] = color | 0x40000000;
+    last[2] = line[5];
+    last[3] = line[2];
+    END_PACKETS(last, next);
+}
 
 void func_80098D6C(s32 color)
 {
     func_80099994(0, 0xF00140, color);
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80098270", func_80098D98);
+#else
+/* What is left: only one register: the third product is taken from $lo into $t0, not $v0. SCALE_COLOR itself is exact in func_80098B2C. */
+/* Adds a rectangle, darkened by a level, to the list being drawn, over the text window. */
+void func_80098D98(s32 level, u32 color)
+{
+    SCALE_COLOR(level, color);
+    func_800999E0(D_800DDD58->x | (D_800DDD58->y << 16),
+                  D_800DDD58->width | (D_800DDD58->height << 16), color);
+}
+#endif
 
 void func_80098E50(s32 arg0, s32 arg1)
 {

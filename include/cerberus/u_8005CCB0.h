@@ -47,6 +47,22 @@ extern void (*D_801246F4)();
 extern void (*D_801246F8)();
 extern void (*D_80124704)();
 
+/* One of the three things that can happen to an object, kept from offset 0xB0. */
+typedef struct {
+    u32 condition : 12;
+    u32 action : 4;
+    u32 unk2 : 16;
+} EventTrigger;
+
+/* What an object that watches one of the counters keeps from offset 0xB0. */
+typedef struct {
+    s32 condition; /* for func_8005A444; without one the object shows itself while the test fails */
+    s32 change;    /* 0 to set the counter or test for equality, else to add or compare */
+    s32 value;
+} CounterTrigger;
+
+extern u8 D_80123DD8[]; /* counters, 0 to 99 */
+
 /* What a scene keeps loaded. */
 typedef struct {
     s32 unk0;
@@ -79,7 +95,7 @@ extern SceneData *D_800DE904;
 
 /* Functions of other areas. */
 void func_8003083C(Object *object, s32 direction);
-s32 func_8005A444(void *arg0);
+s8 func_8005A444();
 
 Object *func_80035204(Object *source);
 void func_8009EB70(RotMatrix *matrix, s16 angle);
