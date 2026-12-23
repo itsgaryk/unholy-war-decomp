@@ -36,7 +36,7 @@ void func_800419E4(Weapon *weapon, s8 level);
 void func_800419EC(Weapon *weapon, s16 damage);
 void func_80041A0C(Weapon *weapon, s16 cost);
 u8 func_80043434(Object *projectile);
-s16 func_80043450(Weapon *weapon);
+s32 func_80043450(Weapon *weapon);
 s32 func_8004345C(Weapon *weapon);
 s32 func_8004349C(Object *projectile, s32 *kind);
 s32 func_800434E8(Object *projectile);
