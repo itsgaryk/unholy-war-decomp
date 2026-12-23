@@ -234,7 +234,7 @@ void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
                     i = 0;
                     target = NULL;
                 } else {
-                    i = func_80044278(*(WeaponSlot **)&object->heading, 1, i, &target);
+                    i = GetSlotTarget(*(WeaponSlot **)&object->heading, 1, i, &target);
                 }
                 func_8002FBD4(channel, target, i);
             }
@@ -976,7 +976,7 @@ follow:
 
         moved = !(g_flags & 0x20002000);
         if (g_flags & 2) {
-            if (!(s8)func_8003C788(&view->to)) {
+            if (!(s8)GetFocusPosition(&view->to)) {
                 view->to = GetSideObject(D_800DE94C)->position;
             }
             if ((s8)IsMapBusy()) {

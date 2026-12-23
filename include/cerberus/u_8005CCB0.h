@@ -89,7 +89,7 @@ typedef struct {
     } slots[3];
     PickupSlot pickups[6];
     struct {
-        s16 kind; /* one more than the argument for func_800430F4, 0 for none */
+        s16 kind; /* one more than the argument for LoadWeapon, 0 for none */
         s16 unk02;
         Weapon *weapon;
     } unk64[4];

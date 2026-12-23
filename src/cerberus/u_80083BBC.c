@@ -291,7 +291,7 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
     target = NULL;
     busy = func_8002C9FC(data, &enemy);
     if (own->chase.unk01 != 3) {
-        s32 range = func_8004370C(data->weapons[0].weapon);
+        s32 range = GetWeaponRange(data->weapons[0].weapon);
 
         if (busy >= 0 && (busy > 0 || data->mover.unk10 != 0 ||
                           (IS_OPPONENT_MARKED(data, enemy) && !(enemy->flags & 0x40000)) ||
@@ -302,12 +302,12 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
     }
     ready = IsWeaponReady(data, 0);
     if (ready &&
-        (own->chase.unk01 != 3 || data->energy >= func_80043548(data->weapons[0].weapon) + 250) &&
+        (own->chase.unk01 != 3 || data->energy >= GetWeaponCost(data->weapons[0].weapon) + 250) &&
         IsShotClear(object, data->weapons[0].target)) {
         buttons |= D_800DE6BC[0];
     } else if (g_settings.unk00 != 0 && own->chase.unk01 != 4 && !(object->flags & 0x20) &&
                data->opponent != NULL && data->opponentDistance > 0x46000 &&
-               data->energy >= func_80043548(data->weapons[2].weapon)) {
+               data->energy >= GetWeaponCost(data->weapons[2].weapon)) {
         buttons |= D_800DE6BC[2];
         if (own->chase.unk01 == 4) {
             SET_CHASE_STATE(&own->chase, 0, 0);
@@ -332,12 +332,12 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
             /* fall through */
         case 1:
             target = func_8002C628(object, data, &own->chase,
-                                   func_8004370C(data->weapons[0].weapon) * 5 >> 2);
+                                   GetWeaponRange(data->weapons[0].weapon) * 5 >> 2);
             if (own->chase.unk08 >= g_time) {
                 break;
             }
             if (g_settings.unk00 != 0 && own->others.first != NULL &&
-                func_80043548(data->weapons[2].weapon) != 0x1400 && !(NextRandom() & 1)) {
+                GetWeaponCost(data->weapons[2].weapon) != 0x1400 && !(NextRandom() & 1)) {
                 Object *node = PickNode(&own->others);
 
                 SET_CHASE(&own->chase, 4, 0, node, 0);
@@ -356,7 +356,7 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
                 FixedMul(data->otherDistance, data->otherDistance, 12) < distance) {
                 target = data->other;
             } else if (distance <= 0x18FFF && !(object->flags & 0x20) &&
-                       data->energy >= func_80043548(data->weapons[2].weapon)) {
+                       data->energy >= GetWeaponCost(data->weapons[2].weapon)) {
                 buttons |= D_800DE6BC[2];
                 SET_CHASE_STATE(&own->chase, 0, 0);
             }
@@ -530,7 +530,7 @@ s32 func_80085B4C(Object *object, WarriorData *data)
             buttons |= D_800DE6BC[1];
         }
     }
-    if (HAS_SURE_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
+    if (HAS_SURE_AIM(data, 0) && data->energy >= GetWeaponCost(data->weapons[0].weapon) &&
         (u32)data->weapons[0].unk10 <= 0x9FFF) {
         buttons = D_800DE6BC[0];
         SET_CHASE_STATE(chase, 0, 0);
@@ -555,7 +555,7 @@ s32 func_80085B4C(Object *object, WarriorData *data)
             SET_CHASE_STATE(chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
-            target = func_8002C628(object, data, chase, func_8004370C(data->weapons[1].weapon));
+            target = func_8002C628(object, data, chase, GetWeaponRange(data->weapons[1].weapon));
             if ((data->mover.unk0A == 0 || !IS_WEAPON_LOADED(data, 0) ||
                  (data->opponent != NULL && (enemy->mover.unk10 != 0 || (enemy->flags & 0x40000)))) &&
                 chase->unk08 >= g_time) {
@@ -658,7 +658,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
 
                 pos.x = mover->from->x + D_800C5F64[i].x;
                 pos.y = mover->from->y + D_800C5F64[i].y;
-                if (func_8003D2F4(&pos)) {
+                if (IsCellOnMap(&pos)) {
                     mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                     if (mover->unk2C != 0) {
                         TeamUnit *piece;
@@ -704,7 +704,7 @@ s32 func_800869F4(Object *object, WarriorData *data)
             buttons |= D_800DE6BC[0];
         }
     }
-    if (HAS_AIM(data, 1) && data->energy >= func_80043548(data->weapons[1].weapon) &&
+    if (HAS_AIM(data, 1) && data->energy >= GetWeaponCost(data->weapons[1].weapon) &&
         (u32)data->weapons[1].unk10 <= 0x7FFF) {
         buttons = D_800DE6BC[1];
     }
@@ -724,7 +724,7 @@ s32 func_800869F4(Object *object, WarriorData *data)
             /* fall through */
         case 1:
             target =
-                func_8002C628(object, data, &own->chase, func_8004370C(data->weapons[0].weapon));
+                func_8002C628(object, data, &own->chase, GetWeaponRange(data->weapons[0].weapon));
             if ((data->mover.unk0A == 0 || data->energy < data->side->maxEnergy >> 2 ||
                  (data->opponent != NULL && (enemy->mover.unk10 != 0 || (enemy->flags & 0x40000)))) &&
                 own->chase.unk08 >= g_time) {
@@ -770,7 +770,7 @@ s32 func_800869F4(Object *object, WarriorData *data)
             } else if (distance <= 0x18FFF) {
                 target = NULL;
                 if (!(object->flags & 0x20) &&
-                    data->energy >= func_80043548(data->weapons[2].weapon)) {
+                    data->energy >= GetWeaponCost(data->weapons[2].weapon)) {
                     buttons |= D_800DE6BC[2];
                     SET_CHASE_STATE(&own->chase, 0, 0);
                 }
@@ -881,7 +881,7 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
 
                     pos.x = mover->from->x + D_800C5F64[i].x;
                     pos.y = mover->from->y + D_800C5F64[i].y;
-                    if (func_8003D2F4(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
+                    if (IsCellOnMap(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
                                                 GetCellStanding(mover->side, &pos) == 0x40)) {
                         mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                         if (mover->unk2C != 0 && SimulateCellFights(&pos, mover) < mover->unk18) {

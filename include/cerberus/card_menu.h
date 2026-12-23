@@ -99,7 +99,7 @@ void FadeOutScreen(s32 colour);
 void DrawExitPrompt(s32 x);
 s32 DrawAcceptPrompt(s32 x);
 void AsciiToFontCodes(char *in, u16 *out, s32 length);
-void func_8004045C(SheetRef *sheet, s32 index, DrawnImage **image);
+void GetSheetImage(SheetRef *sheet, s32 index, DrawnImage **image);
 void StartScreenFade(s32 colour);
 void UpdateFade(void);
 void LoadMatch(SavedMatch *slots, s32 index);

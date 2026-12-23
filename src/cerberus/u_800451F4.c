@@ -25,7 +25,7 @@ void func_800451F4(Object *object, Weapon *weapon, s32 part)
 {
     if ((weapon->unk00 >> part) & 1) {
         func_80048040(object, weapon->parts[part]);
-        PlayWeaponSound(func_80044830(weapon, object, ((ProjectileData *)object->data)->owner, 1), weapon, 1);
+        PlayWeaponSound(CreateShot(weapon, object, ((ProjectileData *)object->data)->owner, 1), weapon, 1);
     } else if (weapon->unk00 & (8 << part)) {
         WeaponSlot slot;
 
@@ -68,7 +68,7 @@ Object *func_80045404(Weapon *weapon, Object *projectile, Object *target)
     if (weapon->unk46 != 0) {
         func_80032844(weapon->unk46);
     }
-    effect = func_80044830(weapon, projectile, ((ProjectileData *)projectile->data)->owner, 1);
+    effect = CreateShot(weapon, projectile, ((ProjectileData *)projectile->data)->owner, 1);
     if (target != NULL) {
         s32 frames = attack->changeFrames;
 
@@ -115,7 +115,7 @@ void func_80045938(Object *object, Object *projectile, Vec3 *position)
         projectile->position = *position;
         data = projectile->data;
         data->slot.unk06 = 0;
-        func_800438DC(&data->slot, 1, -1);
+        UpdateWeaponSlots(&data->slot, 1, -1);
         data->unk22 |= 0x14;
         if (data->owner->unk50 == 0) {
             data->slot.target = data->owner;
@@ -126,7 +126,7 @@ void func_80045938(Object *object, Object *projectile, Vec3 *position)
         data->slot.unk08 = 0;
         data->owner = ((ProjectileData *)object->data)->owner;
         projectile->heading = (projectile->heading + 0x800) & 0xFFF;
-        func_800444A0(projectile, ((ProjectileData *)projectile->data)->slot.weapon);
+        InitShot(projectile, ((ProjectileData *)projectile->data)->slot.weapon);
         ((ProjectileData *)projectile->data)->unk100 <<= 2;
         ((ProjectileData *)projectile->data)->unkFE <<= 2;
         PlayWeaponSound(object, ((ProjectileData *)object->data)->slot.weapon, 1);
@@ -181,7 +181,7 @@ static __inline__ void StopShotSound(Object *projectile)
     }
 }
 
-/* The same as func_80043618. */
+/* The same as CanFireWeapon. */
 static __inline__ s8 IsHighEnough(Object *object, Weapon *weapon)
 {
     Attack *attack = WEAPON_ATTACK(weapon);
@@ -219,12 +219,12 @@ void func_80045B54(Object *object)
                 s32 i;
 
                 slot->unk06 = 0;
-                func_800438DC(slot, 1, -1);
+                UpdateWeaponSlots(slot, 1, -1);
                 for (i = 0; i < 2; i++) {
                     Object *target = GetSideObject(i);
 
                     if (target != NULL && !(target->nodeFlags & (NODE_HIDDEN | NODE_DELETE))) {
-                        func_80043ABC(slot, 1, object, target);
+                        AimWeapons(slot, 1, object, target);
                     }
                 }
                 FireWeaponShots(object, object, slot);
@@ -287,7 +287,7 @@ void func_80045B54(Object *object)
             if (--object->timer == 0) {
                 object->nodeFlags &= ~(NODE_HIDDEN | 4);
                 object->flags |= 4;
-                func_800444A0(object, weapon);
+                InitShot(object, weapon);
                 object->flags |= 0x20;
             }
             return;
@@ -405,7 +405,7 @@ void func_80045B54(Object *object)
             }
             interval = attack->trail;
             if (interval == 0 || (weapon->unk40 - object->timer) % interval == 0) {
-                Object *trail = func_80044830(weapon, object, data->owner, 3);
+                Object *trail = CreateShot(weapon, object, data->owner, 3);
 
                 if (trail != NULL) {
                     trail->unk91 = 0;
@@ -450,8 +450,8 @@ void func_80045B54(Object *object)
 
 void func_80046A1C(void)
 {
-    D_8011DCBC = func_80042B1C;
-    D_8011D660 = func_80040C5C;
+    D_8011DCBC = UpdateShot;
+    D_8011D660 = ShotReactToNearby;
     D_801246F0 = func_80045B54;
 }
 
@@ -518,7 +518,7 @@ s32 func_80046B54(Object *object, Object *other, s32 amount)
             if (target->unk93 != 0) {
                 return 0;
             }
-            func_80043ABC(&data->slot, 1, object, target);
+            AimWeapons(&data->slot, 1, object, target);
             if (data->unk3D4 == NULL || amount < data->unk3D8) {
                 data->unk3D4 = target;
                 data->unk3D8 = amount;
@@ -528,15 +528,15 @@ s32 func_80046B54(Object *object, Object *other, s32 amount)
         } else if (type == OBJECT_SUMMONED) {
             return 0;
         } else if (type == OBJECT_PROJECTILE) {
-            if (func_80040A04(other, object)) {
-                func_80043ABC(&data->slot, 1, object, other);
+            if (TestShotOnTarget(other, object)) {
+                AimWeapons(&data->slot, 1, object, other);
                 return -1;
             }
             return 0;
         }
         return 0;
     } else {
-        s32 found = func_80044278(&data->slot, 1, -amount, (Object **)other);
+        s32 found = GetSlotTarget(&data->slot, 1, -amount, (Object **)other);
 
         if (found == 0) {
             object = data->unk3D4;
@@ -565,7 +565,7 @@ s32 func_80046CF0(Object *object, Object *other, s32 distance)
         Object *target = other;
 
         if (other->kind == OBJECT_PROJECTILE) {
-            if (func_80040A04(other, object)) {
+            if (TestShotOnTarget(other, object)) {
                 return 300 << 12;
             }
         } else if (data->mover.unk08 == 0) {
@@ -593,8 +593,8 @@ s32 func_80046CF0(Object *object, Object *other, s32 distance)
             if (object->flags & 0x4000000) {
                 return -1;
             }
-            if (func_8004349C(other, NULL) > 0) {
-                func_8004DF28(data->mover.contacts, other, func_80043504(other),
+            if (GetShotDamage(other, NULL) > 0) {
+                func_8004DF28(data->mover.contacts, other, GetShotFiredTime(other),
                               (distance << 16) | func_80043518(other));
             }
             return 0;
@@ -668,7 +668,7 @@ void func_80046F0C(Object *object)
     }
     func_8004F680(object, &step, 0);
     FillData((u8 *)&data->unk3D4, 0, 4);
-    func_800438DC(&data->slot, 1, -1);
+    UpdateWeaponSlots(&data->slot, 1, -1);
 }
 
 static __inline__ Summon *FindSummon(s32 kind)
@@ -801,7 +801,7 @@ void func_800473A4(Object *object)
         if (object->unkA2 < 0x1000 || --object->timer == 0) {
             Object *remains;
 
-            func_800443A4(object, func_80043604(*(Object **)&object->red));
+            func_800443A4(object, GetShotWeapon(*(Object **)&object->red));
             remains = func_800518CC(object);
             if (remains != NULL) {
                 remains->lastPosition = remains->position;
@@ -2337,7 +2337,7 @@ void func_8004CAE8(Object *object)
                 if (object->unkA2 >= 0x1000) {
                     object->unk40.x = object->unk40.y = object->unk40.z = 0;
                 } else {
-                    func_8004130C(object, 0);
+                    BounceShot(object, 0);
                     VEC_ADD(&object->velocity, &object->velocity, &object->unk40);
                 }
             }

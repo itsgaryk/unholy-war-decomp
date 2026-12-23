@@ -8,7 +8,7 @@
 
 s8 g_hudShown; /* whether it is shown */
 
-/* Draws the picture that func_8004045C found, centred at x. The cast matters: POSITION masks
+/* Draws the picture that GetSheetImage found, centred at x. The cast matters: POSITION masks
  * with 0xFFFF instead, and then 160 is taken from x rather than loaded again. */
 #define DRAW_CENTRED(x, y, mode)                                              \
     DrawImage((u16)((x) - (PICTURE_WIDTH(picture) >> 1)) | ((y) << 16), 0, (s32)picture, mode)
@@ -43,11 +43,11 @@ void DrawMarkedPiecesHud(s8 shown)
         mode = 0;
     }
     sheets = &g_hudSheets[g_match.state.side * 4];
-    func_8004045C(&sheets[0], 0, &picture);
+    GetSheetImage(&sheets[0], 0, &picture);
     x = 160;
     y = 146;
     DRAW_CENTRED(x, y, mode);
-    func_8004045C(&sheets[1], 0, &picture);
+    GetSheetImage(&sheets[1], 0, &picture);
     DRAW_CENTRED(x, y, mode);
     y += 18;
     if (g_match.state.actionsLeft != 0) {
@@ -56,26 +56,26 @@ void DrawMarkedPiecesHud(s8 shown)
                 s32 level;
 
                 if (g_hudFlashFrames >= 3) {
-                    func_8004045C(&sheets[2], g_match.state.actionsLeft, &picture);
+                    GetSheetImage(&sheets[2], g_match.state.actionsLeft, &picture);
                     DRAW_CENTRED(x, y, 0);
                     level = (7 - g_hudFlashFrames) * 255 / 4;
                 } else {
-                    func_8004045C(&sheets[2], g_match.state.actionsLeft - 1, &picture);
+                    GetSheetImage(&sheets[2], g_match.state.actionsLeft - 1, &picture);
                     DRAW_CENTRED(x, y, 0);
                     level = g_hudFlashFrames * 85;
                 }
                 g_drawColor = GREY(level);
-                func_8004045C(&sheets[3], 0, &picture);
+                GetSheetImage(&sheets[3], 0, &picture);
                 if (g_match.state.side != 0) {
                     y -= 7;
                 }
                 DRAW_CENTRED(x, y, 2);
             } else {
-                func_8004045C(&sheets[2], g_match.state.actionsLeft - 1, &picture);
+                GetSheetImage(&sheets[2], g_match.state.actionsLeft - 1, &picture);
                 DRAW_CENTRED(x, y, mode);
             }
         } else {
-            func_8004045C(&sheets[2], g_match.state.actionsLeft - 1, &picture);
+            GetSheetImage(&sheets[2], g_match.state.actionsLeft - 1, &picture);
             DRAW_CENTRED(x, y, mode);
         }
     }

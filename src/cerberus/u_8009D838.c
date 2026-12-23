@@ -1214,7 +1214,7 @@ s32 SimulateCellFights(MapPos *pos, Mover *mover)
                 time = cell->steps[side][i] << 12;
                 if (time == 0 ||
                     ((!GetBaseCell(&home, side) || SAME_CELL(pos, &home) ||
-                      (func_8003C8F4(&unit->position, &at), !SAME_CELL(&home, &at))) &&
+                      (PositionToCell(&unit->position, &at), !SAME_CELL(&home, &at))) &&
                      (unit->insaneTurns < 2 || time <= 0x1000))) {
                     time /= g_pieceInfo[unit->character].movement;
                     if (side == mover->side && unit->object != (Object *)-1 &&
@@ -1379,12 +1379,12 @@ s32 FindTurnStopCell(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
 
             next.x = from.x + D_800C5F64[i].x;
             next.y = from.y + D_800C5F64[i].y;
-            if (!func_8003D2F4(&next)) {
+            if (!IsCellOnMap(&next)) {
                 continue;
             }
             step = MAP_CELL(&next)->distance;
             if (((step == 0 && (u32)distance >= 0x1000) || step >= 0x1000) &&
-                !func_8003BD90(&next, (CellRef *)&from)) {
+                !AreCellsAdjacent(&next, (CellRef *)&from)) {
                 continue;
             }
             if (step == distance && (u32)step < (u32)MAP_CELL(found)->distance) {
@@ -1567,7 +1567,7 @@ void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
 
                 near.x = pos->x + D_800C5F64[j].x;
                 near.y = pos->y + D_800C5F64[j].y;
-                if (func_8003D2F4(&near) && func_8003BD90(&near, (CellRef *)pos)) {
+                if (IsCellOnMap(&near) && AreCellsAdjacent(&near, (CellRef *)pos)) {
                     old = FindTurnStopCell(&near, mover, &nearStop, &nearNext);
                     if (old != 0 && old < least) {
                         if (SAME_CELL(&nearStop, &near)) {
@@ -1591,7 +1591,7 @@ void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
             if (flags & 0x80) {
                 return;
             }
-            if (func_8003CBEC(1 - mover->side, &next) == NO_UNIT ||
+            if (GetCellUnit(1 - mover->side, &next) == NO_UNIT ||
                 GetBarrierTurns((CellRef *)&next, mover->unit->character) != 0) {
                 flags &= ~1;
             }
@@ -1603,14 +1603,14 @@ void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
         while ((u32)FindTurnStopCell(&stop, mover, &stop, &next) >= 2) {
         }
         mover->info->movement = old;
-        if (SAME_CELL(mover->from, &stop) && func_8003CBEC(mover->side, &stop) != NO_UNIT) {
+        if (SAME_CELL(mover->from, &stop) && GetCellUnit(mover->side, &stop) != NO_UNIT) {
             s32 start;
             s32 j;
 
             if (!FindSummonCells(mover->side)) {
                 return;
             }
-            if (SAME_CELL(&stop, pos) || func_8003D9F4(&stop, pos) >= 2) {
+            if (SAME_CELL(&stop, pos) || CountCellSteps(&stop, pos) >= 2) {
                 start = g_targetCellCount;
             } else {
                 for (start = 0; start < g_targetCellCount; start++) {
@@ -1695,7 +1695,7 @@ void RateAttackMove(Mover *mover, s32 score)
     if (reach == 0) {
         reach = 1;
     }
-    if (func_8003D9F4(mover->from, (MapPos *)mover->to) <= reach) {
+    if (CountCellSteps(mover->from, (MapPos *)mover->to) <= reach) {
         distance = 0;
         at = (MapPos *)mover->to;
     } else {
@@ -1703,7 +1703,7 @@ void RateAttackMove(Mover *mover, s32 score)
         pos = *(MapPos *)mover->to;
         do {
             distance = FindTurnStopCell(&pos, mover, &pos, NULL);
-            if (func_8003D9F4(&pos, (MapPos *)mover->to) <= reach) {
+            if (CountCellSteps(&pos, (MapPos *)mover->to) <= reach) {
                 found = pos;
                 best = distance;
             }
@@ -1713,7 +1713,7 @@ void RateAttackMove(Mover *mover, s32 score)
             return;
         }
         at = &found;
-        if (func_8003D9F4(at, (MapPos *)mover->to) == 1) {
+        if (CountCellSteps(at, (MapPos *)mover->to) == 1) {
             at = (MapPos *)mover->to;
         }
     }

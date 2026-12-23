@@ -361,7 +361,7 @@ void WarpWarrior(Object *object, Vec3 *to, s32 frames)
     data->threat = NULL;
     data->other = NULL;
     data->opponent = NULL;
-    func_800438DC(data->weapons, 3, data->energy);
+    UpdateWeaponSlots(data->weapons, 3, data->energy);
 }
 
 s32 func_800530AC(Object *object, Object *other, s32 distance)
@@ -396,15 +396,15 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
             }
             distance = -1;
         } else {
-            if ((other->kind != OBJECT_PROJECTILE || func_8004349C(other, &kind) > 0
+            if ((other->kind != OBJECT_PROJECTILE || GetShotDamage(other, &kind) > 0
                     || (u32)(kind - 1) < 7)
                 && (data->threat == NULL || distance < data->threatDistance)) {
                 data->threat = source;
                 data->threatDistance = distance;
             }
             distance = -1;
-            if (func_8004386C(source) >= 0 && func_80043488(source) != object) {
-                distance = -(func_80040A04(source, object) != 0);
+            if (func_8004386C(source) >= 0 && GetShotOwner(source) != object) {
+                distance = -(TestShotOnTarget(source, object) != 0);
             }
         }
         D_800C9170[data->side->character](object, 0xC, (s32)source);
@@ -414,7 +414,7 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
         *(Object **)other = NULL;
         return 0;
     }
-    result = func_80044278(data->weapons, 3, -distance, (Object **)other);
+    result = GetSlotTarget(data->weapons, 3, -distance, (Object **)other);
     if (result == 0 || *(Object **)other == NULL) {
         object = data->opponent;
         if (object == NULL || (object->nodeFlags & (NODE_HIDDEN | NODE_DELETE))) {
@@ -518,8 +518,8 @@ ignore:
                 return -2;
             }
         } else if (other->kind == OBJECT_PROJECTILE) {
-            if (!func_80040A04(other, object) &&
-                (func_8004386C(other) < 0 || func_80043488(other) == object)) {
+            if (!TestShotOnTarget(other, object) &&
+                (func_8004386C(other) < 0 || GetShotOwner(other) == object)) {
                 goto ignore;
             }
         }
@@ -548,10 +548,10 @@ ignore:
             return CollideWarriors(object, other, distance, data);
         }
         if (other->kind == OBJECT_PROJECTILE) {
-            if (func_8004349C(other, NULL) <= 0 && !(data->flags & 0x40000)) {
+            if (GetShotDamage(other, NULL) <= 0 && !(data->flags & 0x40000)) {
                 return 0;
             }
-            if (func_8004DF28(data->mover.contacts, other, func_80043504(other),
+            if (func_8004DF28(data->mover.contacts, other, GetShotFiredTime(other),
                               distance << 16 | func_80043518(other)) &&
                 !(data->flags & 0x40000)) {
                 return -1;
@@ -691,7 +691,7 @@ s32 HandleDefaultEvent(Object *object, s32 event, s32 arg)
         return g_playerButtons[data->side->side];
     case 12:
         if (((Object *)arg)->kind != 5) {
-            func_80043ABC(data->weapons, 3, object, (Object *)arg);
+            AimWeapons(data->weapons, 3, object, (Object *)arg);
         }
         break;
     case 3:
@@ -1082,7 +1082,7 @@ s32 func_800550D8(Object *object, WarriorData *data, s8 held)
         if (held) {
             object->flags |= 0x4000000;
             data->unk4B8 = (Object *)data->mover.totals[5];
-            data->unk4BC = func_80043604(data->unk4B8);
+            data->unk4BC = GetShotWeapon(data->unk4B8);
             object->velocity.x = object->velocity.y = object->velocity.z = 0;
             object->heading = object->targetHeading = (object->heading + 0x40) & 0xFFF;
             MakeRotationY(&object->rotation, object->heading + 0x800);
@@ -1163,7 +1163,7 @@ void ApplyInput(Object *object, WarriorData *data)
     data->other = NULL;
     data->opponent = 0;
     data->flags &= 0x3C037F;
-    func_800438DC(data->weapons, 3, data->energy);
+    UpdateWeaponSlots(data->weapons, 3, data->energy);
 }
 
 /* Who answers a change of a kind that reached a warrior: the enemy if it can, or the warrior. */
@@ -1524,7 +1524,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
             object->flags |= 0x100;
             object->nodeFlags |= 1;
             data->opponent = data->other = data->threat = NULL;
-            func_800438DC(data->weapons, 3, data->energy);
+            UpdateWeaponSlots(data->weapons, 3, data->energy);
         }
     } else if (data->entry.unk06 == 0) {
         ScenePlace *place = mover->effects[2].unk00;
@@ -1710,15 +1710,15 @@ void UpdateWarriorWeapons(Object *object, WarriorData *data)
                 Weapon *weapon;
 
                 if (data->weapons[i].unk06 == 0
-                    && ((weapon = data->weapons[i].weapon) == NULL || (s8)func_80043618(object, weapon))) {
+                    && ((weapon = data->weapons[i].weapon) == NULL || (s8)CanFireWeapon(object, weapon))) {
                     {
                         if (weapon != NULL) {
-                            if (data->energy < func_80043548(weapon)) {
+                            if (data->energy < GetWeaponCost(weapon)) {
                                 data->flags = (data->flags | 0x80) & ~(2 << i);
                             } else {
                                 Object *projectile;
 
-                                data->energy -= func_80043548(weapon);
+                                data->energy -= GetWeaponCost(weapon);
                                 projectile = FireWeaponShots(object, object, &data->weapons[i]);
                                 data->unk474[i] = projectile;
                                 if (projectile != NULL) {
@@ -1908,7 +1908,7 @@ static __inline__ u8 *LoadedFile(s32 index)
 #define FIND_WEAPON(slot, side)                          \
     {                                                    \
         if ((s32)(slot) != -1) {                         \
-            (slot) = func_800430F4(side, (s32)(slot));   \
+            (slot) = LoadWeapon(side, (s32)(slot));   \
         } else {                                         \
             (slot) = NULL;                               \
         }                                                \
@@ -1990,7 +1990,7 @@ void SetUpFighter(s32 side, s32 character)
     }
     for (i = 0; i < 3; i++) {
         if (data->weapons[i].weapon != NULL) {
-            fighter->shotCosts[i] = func_80043548(data->weapons[i].weapon);
+            fighter->shotCosts[i] = GetWeaponCost(data->weapons[i].weapon);
         } else {
             fighter->shotCosts[i] = -1;
         }
@@ -2152,15 +2152,15 @@ __inline__ void FreeFighter(s32 side)
     StopBankSfx(fighter->sounds);
     for (i = 0; i < 3; i++) {
         if (fighter->weapons[i] != NULL) {
-            func_8004330C(fighter->weapons[i]);
+            FreeWeapon(fighter->weapons[i]);
         }
     }
     if (fighter->unkAC != NULL) {
-        func_8004330C(fighter->unkAC);
+        FreeWeapon(fighter->unkAC);
     }
     for (i = 0; i < 1; i++) {
         if (fighter->unkB0[i] != NULL) {
-            func_8004330C(fighter->unkB0[i]);
+            FreeWeapon(fighter->unkB0[i]);
         }
     }
     fighter->object = NULL;
@@ -2231,7 +2231,7 @@ void func_800583FC(s32 side, s16 event)
     Vec3 from;
 
     object->flags &= ~0x100;
-    func_8003E488(object, event);
+    SetIntroCamera(object, event);
     g_fighterLoadStep[side] = 7;
     g_loadKind[side] = 1;
     from = object->position;
@@ -2387,7 +2387,7 @@ void ReadyFighter(s32 side, s32 kind)
             RESET_TURN_RATE(&data->mover);
             fighter->flags &= ~4;
             object->flags |= 0x400;
-            if ((s8)func_8003BD04(side, &object->position, (u16 *)&object->heading)) {
+            if ((s8)GetCurrentUnitPlace(side, &object->position, (u16 *)&object->heading)) {
                 object->targetHeading = object->heading;
                 SnapToGround(object);
             }

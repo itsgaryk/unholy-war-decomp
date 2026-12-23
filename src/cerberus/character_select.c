@@ -148,7 +148,7 @@ void DrawCharacterList(s32 side)
         } else {
             shift = 0;
         }
-        func_8004045C(&g_selectSheets[side], 0, &frame);
+        GetSheetImage(&g_selectSheets[side], 0, &frame);
         count = 5;
         if (state->unk04 != 0) {
             count = 6;
@@ -175,11 +175,11 @@ void DrawCharacterList(s32 side)
             x += shift;
             DrawImage((x & 0xFFFF) | (y << 16), 0, (s32)frame, 0);
             if (row >= 0 && row < state->count) {
-                func_8004045C(&g_portraitSheets[state->characters[row] + 4], 0, &picture);
+                GetSheetImage(&g_portraitSheets[state->characters[row] + 4], 0, &picture);
                 DrawImage(((x + 16) & 0xFFFF) | ((y + 8) << 16), 0, (s32)picture,
                               side == 0 ? 8 : 0);
                 if (!((state->flags >> row) & 1)) {
-                    func_8004045C(&g_portraitSheets[1], 0, &picture);
+                    GetSheetImage(&g_portraitSheets[1], 0, &picture);
                     DrawImage(((x + 13) & 0xFFFF) | ((y + 4) << 16), 0, (s32)picture, 0);
                 }
             }
@@ -195,11 +195,11 @@ void DrawCharacterList(s32 side)
         }
         otherX += shift;
         currentX += shift;
-        func_8004045C(&g_selectSheets[4], side, &picture);
+        GetSheetImage(&g_selectSheets[4], side, &picture);
         DrawImage((otherX & 0xFFFF) | (56 << 16), 0, (s32)picture, 0);
-        func_8004045C(&g_selectSheets[5], side, &picture);
+        GetSheetImage(&g_selectSheets[5], side, &picture);
         DrawImage((otherX & 0xFFFF) | (120 << 16), 0, (s32)picture, 0);
-        func_8004045C(&g_selectSheets[6], 0, &picture);
+        GetSheetImage(&g_selectSheets[6], 0, &picture);
         DrawImage(currentX & 0xFFFF, XY(52, 56), (s32)picture, 0);
         DrawImage((currentX & 0xFFFF) | (184 << 16), XY(52, 56), (s32)picture, 0);
         if (state->unk02 >= 8) {
@@ -361,7 +361,7 @@ void UpdateCharacterChoice(s32 side)
 /* The button that a sheet of g_fontSheets shows, and what it does. */
 #define DRAW_BUTTON(sheet, text)                                              \
     do {                                                                      \
-        func_8004045C(sheet, 0, &picture);                                    \
+        GetSheetImage(sheet, 0, &picture);                                    \
         DrawShadowedImage(POSITION(x, y), 0, (s32)picture, 0);                    \
         DRAW_ACTION(text);                                                    \
     } while (0)
@@ -399,7 +399,7 @@ s8 UpdateCharacterSelect(s8 open)
     if (shown != NULL &&
         (!(g_flags & 0x40000) || !(g_flags & (4 << (shown - g_selectStates)))) &&
         shown->unk02 >= 18) {
-        func_8004045C(&g_selectSheets[3], 0, &picture);
+        GetSheetImage(&g_selectSheets[3], 0, &picture);
         if (shown->unk02 >= 24) {
             x = (320 - PICTURE_WIDTH(picture)) >> 1;
             y = StepPingPong(&g_headingPulse);
@@ -418,7 +418,7 @@ s8 UpdateCharacterSelect(s8 open)
             x = shown->unk02 - 17;
             x = x * 184 / 7 - 100;
         }
-        func_8004045C(&g_fontSheets[3], 0, &picture);
+        GetSheetImage(&g_fontSheets[3], 0, &picture);
         DrawShadowedImage(POSITION(x, 156), 0, (s32)picture, 0);
         y = 156;
         DRAW_ACTION("Select Character");
@@ -503,12 +503,12 @@ void DrawScreenHeading(s32 kind, s32 step, s32 offset)
                 first = g_settings.unk00 + 6;
             } }
     }
-    func_8004045C(g_headingSheets, first, &picture);
+    GetSheetImage(g_headingSheets, first, &picture);
     x = PICTURE_WIDTH(picture);
-    func_8004045C(g_headingSheets, second, &picture);
+    GetSheetImage(g_headingSheets, second, &picture);
     x += 8 + PICTURE_WIDTH(picture);
     x = 0xA0 - (x >> 1);
-    func_8004045C(g_headingSheets, first, &picture);
+    GetSheetImage(g_headingSheets, first, &picture);
     if (step < 15) {
         DrawConvergingImage(step, x, y, (s32)picture);
     } else {
@@ -516,7 +516,7 @@ void DrawScreenHeading(s32 kind, s32 step, s32 offset)
     }
     if (step >= 10) {
         x += 8 + PICTURE_WIDTH(picture);
-        func_8004045C(g_headingSheets, second, &picture);
+        GetSheetImage(g_headingSheets, second, &picture);
         if (step < 25) {
             DrawConvergingImage(step - 10, x, y, (s32)picture);
         } else {

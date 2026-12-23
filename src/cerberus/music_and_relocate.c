@@ -640,7 +640,7 @@ void RelocateImageBank(LoadedBank *bank, s32 base, s32 kind)
         image = bank->images;
         do {
             if ((image->flags & 0x1F404) == 4) {
-                func_80040348(image);
+                MakeImageSprite(image);
             }
             image++;
         } while (--i != 0);

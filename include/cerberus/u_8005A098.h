@@ -17,8 +17,8 @@ extern s32 g_events[];
 /* Functions of other areas that no header declares yet. */
 void UpdateFightFrame(void);
 void UpdatePictureChoice(); /* gets a 2 that it does not read */
-void func_8003EBC8(void);
-void func_8003E730(void);
+void UpdateFightTransition(void);
+void UpdateFightIntro(void);
 void UpdateBriefingScreen(void);
 s8 UpdateDemo(void);
 void func_80033848(void);

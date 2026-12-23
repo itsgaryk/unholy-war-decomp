@@ -121,7 +121,7 @@ void StartScene(void)
     }
     if (!(g_flags & 0xC00)) {
         if (g_flags & 2) {
-            func_8003B394();
+            SetUpMap();
         } else {
             if (!(g_flags & 0x40000)) {
                 g_flags = (g_flags & ~0x1000) | 0x2000;

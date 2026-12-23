@@ -110,7 +110,7 @@ void UpdateSummonPick(s32 side, Team *team)
     if (pressed & 0x10) {
         QueueBankSfx(g_menuSounds, 1);
         current = -1;
-        func_8003E0E8();
+        ReturnToMap();
     } else if (pressed & 0x40) {
         if (!((team->characters >> before) & 1)) {
             QueueBankSfx(D_800DE9B0, 25);
@@ -126,7 +126,7 @@ void UpdateSummonPick(s32 side, Team *team)
 
                     pos.x = g_reachedCells[0].x + D_800C5F64[i].x;
                     pos.y = g_reachedCells[0].y + D_800C5F64[i].y;
-                    if (func_8003D2F4(&pos)) {
+                    if (IsCellOnMap(&pos)) {
                         g_reachedCells[g_reachedCount++] = pos;
                     }
                 }
@@ -166,7 +166,7 @@ void UpdateSummonPick(s32 side, Team *team)
         if (current != -1) {
             g_summonPick[0] = 0;
             g_summonPick[side + 1] = current;
-            g_summonModel[0] = model = func_8003DC44(current + 12);
+            g_summonModel[0] = model = CreateMapObject(current + 12);
             if (model != NULL) {
                 if (model->unkC8 != NULL) {
                     model->unkC8->flags |= NODE_HIDDEN;
@@ -270,7 +270,7 @@ void DrawScenarioTip(void)
 /* Draws a button in the row at the bottom. */
 #define DRAW_BUTTON(x, icon, picture)                                         \
     {                                                                         \
-        func_8004045C((u8 *)&g_fontSheets[icon], 0, &(picture));                \
+        GetSheetImage((u8 *)&g_fontSheets[icon], 0, &(picture));                \
         DrawShadowedImage(POSITION(x, 213), 0, (s32)(picture), 0);                \
     }
 
@@ -358,9 +358,9 @@ void DrawMapHud(void)
             s32 name;
 
             if (g_turn.state == TURN_MOVE) {
-                func_8003C8F4(&GetSideObject(g_match.state.side)->position, &pos);
+                PositionToCell(&GetSideObject(g_match.state.side)->position, &pos);
                 terrain = MAP_CELL(&pos)->terrain - 1;
-            } else if (func_8003D2F4(&g_cursorCell)) {
+            } else if (IsCellOnMap(&g_cursorCell)) {
                 terrain = MAP_CELL(&g_cursorCell)->terrain - 1;
             } else {
                 terrain = -1;
@@ -373,9 +373,9 @@ void DrawMapHud(void)
                 name = 0;
             }
             if (name != 0) {
-                func_8004045C((u8 *)&g_hudSheets[23], 0, &picture);
+                GetSheetImage((u8 *)&g_hudSheets[23], 0, &picture);
                 DrawImage(XY(10, 168), 0, (s32)picture, 0);
-                func_8004045C((u8 *)&g_hudSheets[terrain + 8], 0, &picture);
+                GetSheetImage((u8 *)&g_hudSheets[terrain + 8], 0, &picture);
                 DrawImage(XY(16, 175), 0, (s32)picture, 0);
                 DrawShadowedText(XY(16, 201), name, 8, (s32)g_fontSheets);
             }
@@ -463,7 +463,7 @@ void DrawMapHud(void)
                 next = FindNextUnit(team, team->current,
                                     g_match.state.movedUnits ^ g_match.state.poweredUnits,
                                     GetBaseCell(&pos, side) &&
-                                        func_8003CBEC(side, &pos) == NO_UNIT);
+                                        GetCellUnit(side, &pos) == NO_UNIT);
                 if (next == NO_UNIT || next == team->current) {
                     hint->enabled = 0;
                 } else {
@@ -543,9 +543,9 @@ void StartWarriorAction(void)
         D_8011BF0C[0]->object->nodeFlags |= NODE_HIDDEN;
         object = GetSideObject(g_match.state.side);
         AttachStatusMarks(object, g_match.state.side, team->current);
-        D_800DE90C = 0;
+        g_movePathLength = 0;
         object->flags |= 0x8000;
-        func_8003C8F4(&object->position, D_8011D670);
+        PositionToCell(&object->position, g_movePath);
         if (g_turn.action == 0) {
             g_turn.state = TURN_MOVE;
             if (g_turn.phase != -2) {
@@ -586,18 +586,18 @@ void FinishMove(void)
     Object *object;
     s32 index;
 
-    func_8003C8F4(&g_turn.unit->object->position, &to);
-    if (!func_8003D2F4(&to)) {
+    PositionToCell(&g_turn.unit->object->position, &to);
+    if (!IsCellOnMap(&to)) {
         return;
     }
     object = GetSideObject(g_match.state.side);
-    func_8003C8F4(&object->position, &from);
+    PositionToCell(&object->position, &from);
     if (!SAME_CELL(&from, &to)) {
         GET_VIEW(&view);
         view.to = g_turn.unit->object->position;
         func_80031220(&view, 0);
     }
-    func_8003C8F4(&g_turn.unit->position, &from);
+    PositionToCell(&g_turn.unit->position, &from);
     SET_CELL_OWNER(&from, -1, -1);
     object->position = g_turn.unit->object->position;
     index = g_match.teams[g_match.state.side].current;
@@ -607,7 +607,7 @@ void FinishMove(void)
         g_turn.state = TURN_ATTACK;
         return;
     }
-    func_8003F524(g_match.state.side, !SAME_CELL(&from, &to));
+    ReturnUnitToMap(g_match.state.side, !SAME_CELL(&from, &to));
     if (g_turn.phase == -2) {
         g_turn.unit->position = g_turn.unit->object->position;
         PlaceStatusMarks(g_turn.unit, g_match.state.side, index);
@@ -658,12 +658,12 @@ s8 MoveInsaneUnit(Team *team, PieceInfo **info)
                 if (!(g_flags & 0x6000) && !func_800311E8()) {
                     team->current = i;
                     D_8011BF0C[0] = unit;
-                    func_8003CD1C();
-                    func_8003CCF0();
-                    func_8003C8F4(&unit->position, &pos);
-                    if (!SAME_CELL(&pos, D_8011D670)) {
+                    ResetCursor();
+                    ClearCursorTargets();
+                    PositionToCell(&unit->position, &pos);
+                    if (!SAME_CELL(&pos, g_movePath)) {
                         func_8003F760();
-                        D_8011D670[0] = pos;
+                        g_movePath[0] = pos;
                     }
                     g_turn.state = TURN_WAIT;
                     BringWarrior();
@@ -692,7 +692,7 @@ s8 MoveInsaneUnit(Team *team, PieceInfo **info)
 
             while (left-- != 0) {
                 MapPos *cell = &g_reachedCells[left];
-                s32 distance = func_8003BF58(cell) >> 12;
+                s32 distance = GetCellDistance(cell) >> 12;
 
                 if (distance < nearest) {
                     break;
@@ -709,9 +709,9 @@ s8 MoveInsaneUnit(Team *team, PieceInfo **info)
                 view.to = D_8011BF0C[0]->object->position;
                 func_80031220(&view, 0);
                 g_turn.action = -1;
-                func_8003A700(&pos, &D_8011BF0C[0]->object->position);
+                GetCellCentre(&pos, &D_8011BF0C[0]->object->position);
             } else {
-                func_8003F524(side, 1);
+                ReturnUnitToMap(side, 1);
                 g_match.state.movedUnits |= 1 << team->current;
                 g_match.state.poweredUnits |= 1 << team->current;
             }
@@ -728,5 +728,5 @@ void RetireUnit(s32 side, s32 index)
     value = g_characters[g_match.teams[side].units[index].character].unk3E >> 1;
     g_match.teams[side].aur += value;
     g_match.teams[side].totals[TOTAL_AUR] += value;
-    func_8003DF18(&g_match.teams[side].units[index], side, index, 0);
+    KillUnit(&g_match.teams[side].units[index], side, index, 0);
 }

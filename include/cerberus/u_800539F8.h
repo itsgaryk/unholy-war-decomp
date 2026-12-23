@@ -73,7 +73,7 @@ void ApplyInput(Object *object, WarriorData *data);
 void UpdateWarriorInput(Object *object, WarriorData *data);
 /* The handler of each character, called with an event number. */
 extern s32 (*D_800C9170[])(Object *object, s32 event, s32 arg);
-void func_8003E488(Object *object, s32 event);
+void SetIntroCamera(Object *object, s32 event);
 
 void func_800545F8(s32 value);
 void func_80054604(s32 amount);

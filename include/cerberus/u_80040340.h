@@ -19,47 +19,47 @@ typedef struct {
 void MakeRotationX(RotMatrix *rotation, s16 angle);
 void MakeRotationYX(RotMatrix *rotation, s16 a, s16 b);
 
-s32 func_80044278(WeaponSlot *slot, s32 count, s32 key, Object **target);
-void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target);
+s32 GetSlotTarget(WeaponSlot *slot, s32 count, s32 key, Object **target);
+void AimWeapons(WeaponSlot *slots, s32 count, Object *object, Object *target);
 
 void func_800442D8(Object *object, Weapon *weapon);
 void func_800443A4(Object *object, Weapon *weapon);
 s32 StepAngle(s16 target, s16 current, s16 range);
-s32 func_800407A4(Object *owner, Attack *attack, Object *target);
-s8 func_800423F4(Object *projectile);
-void func_8004130C(Object *projectile, s8 bounce);
-s32 func_80040A04(Object *projectile, Object *target);
-s32 func_80040A50(Object *projectile, Object *target);
-Object *func_80044830(Weapon *weapon, Object *from, Object *owner, s32 index);
-s32 func_80040AC4(Object *projectile, Object *target, s32 when);
-void func_800419E4(Weapon *weapon, s8 level);
-void func_800419EC(Weapon *weapon, s16 damage);
-void func_80041A0C(Weapon *weapon, s16 cost);
+s32 TestAttackOnTarget(Object *owner, Attack *attack, Object *target);
+s8 SteerShot(Object *projectile);
+void BounceShot(Object *projectile, s8 bounce);
+s32 TestShotOnTarget(Object *projectile, Object *target);
+s32 HasShotHit(Object *projectile, Object *target);
+Object *CreateShot(Weapon *weapon, Object *from, Object *owner, s32 index);
+s32 TestShotHit(Object *projectile, Object *target, s32 when);
+void SetWeaponLevel(Weapon *weapon, s8 level);
+void SetWeaponDamage(Weapon *weapon, s16 damage);
+void SetWeaponCost(Weapon *weapon, s16 cost);
 u8 func_80043434(Object *projectile);
 s32 func_80043450(Weapon *weapon);
-s32 func_8004345C(Weapon *weapon);
-s32 func_8004349C(Object *projectile, s32 *kind);
+s32 GetWeaponKind(Weapon *weapon);
+s32 GetShotDamage(Object *projectile, s32 *kind);
 s32 func_800434E8(Object *projectile);
-s32 func_80043504(Object *projectile);
+s32 GetShotFiredTime(Object *projectile);
 u16 func_80043518(Object *projectile);
 s32 func_800436B0(Weapon *weapon);
 s32 func_800436DC(Weapon *weapon);
-s32 func_8004370C(Weapon *weapon);
-s32 func_80043764(Weapon *weapon);
+s32 GetWeaponRange(Weapon *weapon);
+s32 GetWeaponSpeed(Weapon *weapon);
 s32 func_80043788(Object *projectile);
 s32 func_800437C4(Object *projectile);
 s32 func_800437FC(Object *projectile);
 s32 func_80043834(Object *projectile);
 
-s32 func_80043548(Weapon *weapon);
-Weapon *func_80043604(Object *projectile);
-s32 func_80043618(Object *object, Weapon *weapon);
-void func_800438DC(WeaponSlot *slots, s32 count, u32 energy);
-Weapon *func_800430F4(s32 side, s32 kind);
-void func_8004330C(Weapon *weapon);
-void func_800444A0(Object *projectile, Weapon *weapon);
+s32 GetWeaponCost(Weapon *weapon);
+Weapon *GetShotWeapon(Object *projectile);
+s32 CanFireWeapon(Object *object, Weapon *weapon);
+void UpdateWeaponSlots(WeaponSlot *slots, s32 count, u32 energy);
+Weapon *LoadWeapon(s32 side, s32 kind);
+void FreeWeapon(Weapon *weapon);
+void InitShot(Object *projectile, Weapon *weapon);
 s32 func_8004386C(Object *object);
-void func_80041238(Object *projectile, Object *target, SVECTOR *direction);
+void SetShotHitDirection(Object *projectile, Object *target, SVECTOR *direction);
 
 /* One of the sounds of a weapon, at the place of an object. */
 static __inline__ SfxSample *BankSample(SfxBank *bank, s32 index)

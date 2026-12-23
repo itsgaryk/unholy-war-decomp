@@ -174,10 +174,10 @@ s8 RunTitleScreen(void)
             }
             g_drawColor = GREY(level);
             if (choice) {
-                func_8004045C(&sheets[0], 0, &picture);
+                GetSheetImage(&sheets[0], 0, &picture);
                 DrawImage(XY(71, 148), 0, (s32)picture, 2);
             } else {
-                func_8004045C(&sheets[1], 0, &picture);
+                GetSheetImage(&sheets[1], 0, &picture);
                 DrawImage(XY(24, 177), 0, (s32)picture, 2);
             }
         }
