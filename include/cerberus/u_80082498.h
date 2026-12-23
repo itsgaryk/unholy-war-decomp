@@ -3,6 +3,7 @@
 
 #include "object.h"
 #include "settings.h"
+#include "u_8001D088.h"
 #include "u_80040028.h"
 #include "u_8005E2E4.h"
 #include "u_8006082C.h"
@@ -50,7 +51,7 @@ typedef struct {
 extern char *D_800C9DF0[];
 extern LoadingScreen D_800C9F84;
 extern Picture *D_8011BF50;
-extern Widget D_80124764;
+extern Camera D_80124764[1];
 extern MusicHandle D_8011B7A4;
 
 s32 func_80082498(s32 index);

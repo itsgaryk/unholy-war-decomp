@@ -9,7 +9,7 @@ void func_800350C4(void *model, s32 frame);
 void func_80051614(Object *object);
 void func_800521FC(Object *object, s32 frames, s32 fadeIn);
 Object *func_800518CC(Object *model);
-s32 func_8004DF28(Contact *contacts, Object *object, s32 arg2, u32 arg3);
+s8 func_8004DF28(Contact *contacts, Object *object, s32 arg2, u32 arg3);
 s32 func_8004E0F0(Object *object, Object *other);
 s32 func_8004E540(Object *object, SoundEmitter *emitter, s32 time);
 void func_80051CE0(ObjectNode *parent, Object *object);

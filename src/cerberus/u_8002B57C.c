@@ -1,4 +1,5 @@
 #include "common.h"
+#include "world.h"
 #include "u_8002B57C.h"
 #include "u_8006082C.h"
 #include "settings.h"
@@ -49,7 +50,81 @@ s16 func_8002BB58(Vec3 *direction, s32 *buttons)
 }
 #endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002BC74);
+/* The sine of the angle between two directions on the ground, times their lengths. */
+static __inline__ s32 CrossGround(Vec3 *a, Vec3 *b)
+{
+    return FixedMul(a->x, b->z, 12) - FixedMul(a->z, b->x, 12);
+}
+
+s32 func_8002BC74(Vec3 *position)
+{
+    PathStep *step = D_800DF7F0;
+    s32 left = D_800DF7F0[0].count;
+    s32 x;
+    s32 z;
+    s32 turn;
+    s32 nextTurn;
+    s16 sector;
+    s16 result;
+    s16 heading;
+    Vec3 way;
+    Vec3 side;
+
+    if (left != 0) {
+        while (--left != 0 && !(step->flags & 0x87)) {
+            step++;
+        }
+        way.x = x = step->position.x - position->x;
+        way.y = step->position.y - position->y;
+        way.z = z = step->position.z - position->z;
+        if (left != 0) {
+            if (x == 0 && z == 0) {
+                return 0;
+            }
+            sector = (((s16)func_8005BD64(z, x) - D_8012476A + 0x100) & 0xFFF) >> 9;
+            heading = (D_8012476A + (sector << 9)) & 0xFFF;
+            result = sector;
+            step++;
+            side.x = func_8005BC24(heading) >> 2;
+            side.y = 0;
+            side.z = func_8005BC24(0x400 - heading) >> 2;
+            turn = CrossGround(&way, &side);
+            if (turn != 0) {
+                side.x = step->position.x - position->x;
+                side.y = step->position.y - position->y;
+                side.z = step->position.z - position->z;
+                nextTurn = CrossGround(&way, &side);
+                if (nextTurn != 0 && (turn ^ nextTurn) > 0) {
+                    if (turn < 0) {
+                        result = sector - 1;
+                    } else {
+                        result = sector + 1;
+                    }
+                    result &= 7;
+                }
+            }
+            switch (result) {
+            case 0:
+                return 0x1000;
+            case 1:
+                return 0x9000;
+            case 2:
+                return 0x8000;
+            case 3:
+                return 0xC000;
+            case 4:
+                return 0x4000;
+            case 5:
+                return 0x6000;
+            case 6:
+                return 0x2000;
+            case 7:
+                return 0x3000;
+            }
+        }
+    }
+    return 0;
+}
 
 s8 func_8002BF20(Object *from, Object *to, s32 scale)
 {
@@ -141,7 +216,46 @@ Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002C628);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002C9FC);
+s32 func_8002C9FC(WarriorData *data, WarriorData **opponent)
+{
+    s32 result = 0;
+    s32 distance;
+    s32 sector;
+
+    if (data->unk400 != NULL) {
+        *opponent = data->unk400->data;
+        if ((*opponent)->side->flags & 1) {
+            if (data->entry.unk06 != 0) {
+                result = -1;
+            } else if (((*opponent)->side->flags & 0x10) && (*opponent)->energy < 250) {
+                if (data->mover.unk10 == 0 && data->unk400->ground != NULL
+                    && (sector = OBJECT_SECTOR(data->unk400)) >= 0
+                    && ((D_800DE988->level->sectors + sector)->flags & 2)) {
+                    result = -1;
+                } else if (data->unk410 != NULL && data->unk410->unk92 == OBJECT_PROJECTILE
+                    && (*opponent)->side->character == 2
+                    && func_80043488(data->unk410) == data->unk400
+                    && data->unk410->velocity.x == 0 && data->unk410->velocity.z == 0) {
+                    result = -1;
+                } else {
+                    result = 1;
+                }
+            } else {
+                D_800C9170[(*opponent)->side->character](data->unk400, 0x12, (s32)&distance);
+                if (distance >= 6 && (data->unk400->flags & 0x20)
+                    && data->unk400->position.y - data->unk400->unkC8->position.y > 10 << 12) {
+                    result = -1;
+                } else if (data->side->character == 10 && distance == 5) {
+                    result = 1;
+                    if (data->unk3FC < 20 << 12) {
+                        result = -1;
+                    }
+                }
+            }
+        }
+    }
+    return result;
+}
 
 /* Goes to another state for a number of frames. */
 #define CHASE_STATE(chase, state, frames)                                     \

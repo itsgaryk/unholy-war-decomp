@@ -58,4 +58,22 @@ void func_8009EEEC(RotMatrix *rotation, s16 angleX, s16 angleY);
 s32 func_8009F800(void);
 void func_800A53C8(s32 index, s32 value);
 
+/* Makes a vector one unit (0x1000) long. */
+#define VEC_NORMALIZE(v)                      \
+    do {                                      \
+        func_8009D838((v)->x, (v)->y, (v)->z); \
+        (v)->x = SCRATCHPAD->normal.vx;       \
+        (v)->y = SCRATCHPAD->normal.vy;       \
+        (v)->z = SCRATCHPAD->normal.vz;       \
+    } while (0)
+
+/* Keeps the direction of a vector and gives it another length. */
+#define VEC_SET_LENGTH(v, length)                              \
+    do {                                                       \
+        func_8009D838((v)->x, (v)->y, (v)->z);                 \
+        (v)->x = FixedMul(SCRATCHPAD->normal.vx, (length), 12); \
+        (v)->y = FixedMul(SCRATCHPAD->normal.vy, (length), 12); \
+        (v)->z = FixedMul(SCRATCHPAD->normal.vz, (length), 12); \
+    } while (0)
+
 #endif

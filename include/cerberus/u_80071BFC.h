@@ -28,7 +28,6 @@ void func_80078AB0(void);
 void func_80078B78(void);
 
 /* Functions of other areas that no header declares yet. */
-void func_8003C8F4(Vec3 *position, MapPos *pos);
 void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken);
 void func_80058194(Object **slots, s32 index);
 

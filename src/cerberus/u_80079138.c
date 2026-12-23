@@ -871,17 +871,14 @@ s32 func_8007DD14(MapPos *from, MapPos *to, s32 range)
 
 PowerCost *func_8007DE2C(s32 side, TeamUnit *unit)
 {
-    PowerCost *cost;
-
     D_800E090C.index = 0;
     D_800E090C.side = side;
     D_800E090C.info = &D_800DE980[unit->character];
     D_800E090C.cost = &D_800E090C.info->special;
     func_8003C8F4(&unit->position, &D_800E090C.pos);
     D_800E090C.unit = NO_UNIT;
-    cost = D_800E090C.cost;
     D_800E090C.power = &D_800C96F0[unit->character][D_800E090C.index];
-    return cost;
+    return D_800E090C.cost;
 }
 
 s8 func_8007DEF4(MapPos *pos)

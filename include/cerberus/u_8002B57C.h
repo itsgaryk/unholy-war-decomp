@@ -11,6 +11,17 @@ s32 func_8002F164(Object *object);
 s16 func_8002BB58(Vec3 *direction, s32 *buttons);
 extern s16 D_8012476A;
 
+/* A step on the way that the computer player walks. */
+typedef struct {
+    Vec3 position;
+    u8 flags;
+    u8 unk0D;
+    u16 count; /* of the first one: how many there are */
+} PathStep;
+
+extern PathStep D_800DF7F0[];
+extern s32 (*D_800C9170[])(Object *object, s32 event, s32 arg);
+
 /* In u_800451F4. */
 s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s32 radius);
 
@@ -54,6 +65,17 @@ static __inline__ void GetAnimPlace(Object *object, AnimPlace *place)
 
 s32 func_8002F164(Object *object);
 
+/* A place that the computer player may walk to. */
+typedef struct WayPoint {
+    struct WayPoint *unk00;
+    u8 unk04[0x30];
+    Vec3 position;
+    u8 unk40[0x1E];
+    u8 unk5E;
+    u8 unk5F[9];
+    struct WayPoint *next;
+} WayPoint;
+
 typedef struct {
     u8 unk00;
     u8 unk01; /* signed? 0xFF, 0, 2 */
@@ -63,9 +85,12 @@ typedef struct {
     u32 until; /* g_time up to which the target is kept */
     u8 unk10[4];
     Object *target;
+    u8 unk18[0xC];
+    u32 count; /* of places */
+    WayPoint *places;
 } Chase;
 
-Object *func_8002C1C4(Object *object, s32 arg1, Chase *chase, s32 range);
+WayPoint *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range);
 Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase);
 
 #endif

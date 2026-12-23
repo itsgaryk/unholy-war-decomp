@@ -351,12 +351,72 @@ void func_80052E60(Object *object, Vec3 *to, s32 frames)
     object->unk92 = 0;
     object->nodeFlags |= NODE_VISIBLE;
     data->unk410 = NULL;
-    data->unk408 = 0;
+    data->unk408 = NULL;
     data->unk400 = NULL;
     func_800438DC(data->weapons, 3, data->energy);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800530AC);
+s32 func_800530AC(Object *object, Object *other, s32 distance)
+{
+    WarriorData *data = object->data;
+    s32 kind;
+    s32 result;
+
+    if (distance > 0) {
+        Object *source = other;
+
+        if (other->unk92 == 5) {
+            distance = func_8003524C(other->position.x - object->position.x, 0,
+                                     other->position.z - object->position.z);
+            if (D_800C9FA4.unk00 != 0 && (data->unk408 == NULL || distance < data->unk404)
+                && func_80024AB8(object, other, -1) > 0) {
+                data->unk408 = other;
+                data->unk404 = distance;
+            }
+            distance = -1;
+        } else if (other->unk92 == OBJECT_WARRIOR) {
+            distance = func_8003524C(other->position.x - object->position.x, 0,
+                                     other->position.z - object->position.z);
+            if (((WarriorData *)other->data)->unk3F8 == 0
+                && (data->unk400 == NULL || distance < data->unk3FC)) {
+                data->unk400 = other;
+                data->unk3FC = distance;
+            }
+            if (((WarriorData *)source->data)->mover.unk10 != 0
+                || ((WarriorData *)source->data)->unk3F8 != 0) {
+                return -1;
+            }
+            distance = -1;
+        } else {
+            if ((other->unk92 != OBJECT_PROJECTILE || func_8004349C(other, &kind) > 0
+                    || (u32)(kind - 1) < 7)
+                && (data->unk410 == NULL || distance < data->unk40C)) {
+                data->unk410 = source;
+                data->unk40C = distance;
+            }
+            distance = -1;
+            if (func_8004386C(source) >= 0 && func_80043488(source) != object) {
+                distance = -(func_80040A04(source, object) != 0);
+            }
+        }
+        D_800C9170[data->side->character](object, 0xC, (s32)source);
+        return distance;
+    }
+    if (object->flags & 0x4000000) {
+        *(Object **)other = NULL;
+        return 0;
+    }
+    result = func_80044278(data->weapons, 3, -distance, (Object **)other);
+    if (result == 0 || *(Object **)other == NULL) {
+        object = data->unk400;
+        if (object == NULL || (object->nodeFlags & (NODE_VISIBLE | NODE_DELETE))) {
+            object = NULL;
+        }
+        *(Object **)other = object;
+        result = 0;
+    }
+    return result;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005337C);
 
@@ -384,7 +444,7 @@ void func_80054604(s32 amount)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005463C);
 
-void func_80054B58(Object *object)
+__inline__ void func_80054B58(Object *object)
 {
     WarriorData *data = object->data;
     s32 i;
@@ -399,7 +459,53 @@ void func_80054B58(Object *object)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80054C14);
+void func_80054C14(Object *object, WarriorData *data)
+{
+    s32 i;
+
+    if (data->unk3F8 == 8) {
+        if (g_flags & 0x200) {
+            func_80054B58(object);
+        }
+        return;
+    }
+    if ((object->flags & 0x4020) || data->health <= 0 || object->unk91 == 3) {
+        return;
+    }
+    object->velocity.x = object->velocity.y = object->velocity.z = 0;
+    if (data->unk3F8 == 4) {
+        func_8005463C(object);
+        data->unk3F8 = 5;
+    } else if (data->unk3F8 == 5) {
+        if (func_800311E8() != 0) {
+            return;
+        }
+        if (!func_8005463C(object)) {
+            func_80031220(NULL, 60);
+        }
+        D_800C9170[data->side->character](object, 5, 0);
+        data->unk3F8 = 6;
+        data->unk3FA = 0;
+        object->flags |= 0x8000;
+        if (func_80038850() || func_80060784(1 - data->side->side)) {
+            func_80054B58(object);
+        } else {
+            for (i = 0; i < 20; i++) {
+                if (data->mover.changes[i].kind < 8) {
+                    data->mover.changes[i].frames = 0;
+                }
+            }
+        }
+        func_8005CBDC(data->side->sounds, 4);
+        func_8002F238(object, -0x180, 9);
+    }
+    if (data->unk3F8 == 6 && func_800311E8() == 0) {
+        func_80031210(-1);
+        data->unk3F8 = 8;
+        g_flags = (g_flags | 0x2000) & ~0x10;
+        func_8006082C(data->side->side);
+    }
+}
 
 s16 func_80054F5C(Vec3 *direction, s32 buttons)
 {
@@ -534,7 +640,7 @@ void func_800552C4(Object *object, WarriorData *data)
         func_8004F680(object, &velocity, input);
     }
     data->unk410 = 0;
-    data->unk408 = 0;
+    data->unk408 = NULL;
     data->unk400 = 0;
     data->flags &= 0x3C037F;
     func_800438DC(data->weapons, 3, data->energy);
@@ -861,7 +967,61 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005754C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80057A3C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80057E64);
+/* A file of a character. */
+static __inline__ s32 CharacterFile(s32 character, s32 index)
+{
+    return D_800C5F94[character] + index;
+}
+
+/* Where the files of the fighter of a side are loaded to. */
+static __inline__ u8 *FighterMemory(s32 side)
+{
+    return D_800DE9A4 + (side * 0x26800 + 0x42000);
+}
+
+s32 func_80057E64(s32 side, s32 second)
+{
+    WarriorData *data;
+    s32 bit;
+    s32 bank;
+
+    second = second != 0;
+    switch (D_800E03E6[0]) {
+    case 0:
+        data = D_800E0224[side].object->data;
+        D_800DE944 = func_8009CC78(CharacterFile(data->side->character, second + 1),
+                                    FighterMemory(1 - side), 0);
+        D_800E03E6[0] = 1;
+        break;
+    case 1:
+        if (func_8009CDA0()) {
+            bank = side + 3;
+            if (!second) {
+                func_8009A884();
+                bank = side + 5;
+            }
+            func_8009D0BC(bank);
+            func_8009D5CC(D_800DE944 + func_8009CED0(0), func_8009CEB8(0));
+            D_800E03E5[1] = 2;
+        }
+        return 0;
+    case 2:
+        if (func_8009D5EC()) {
+            data = D_800E0224[side].object->data;
+            D_800DE8F8 = (PkgEntry *)(D_800DE944 = FighterMemory(side));
+            bit = 0x40 << second;
+            if (!(data->side->flags & bit)) {
+                data->side->sounds =
+                    func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(second + 3)));
+                data->side->flags |= bit;
+            }
+            D_800E03E6[0] = 0;
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
 
 __inline__ void func_800580D0(s32 side)
 {
@@ -991,7 +1151,38 @@ s32 func_80058524(void)
     return 1;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005861C);
+void func_8005861C(void)
+{
+    s32 i;
+
+    if (g_flags & 0x8000000) {
+        if (D_800E03E5[0] != -1) {
+            if (D_800E03EB[D_800E03E5[0]] == 0) {
+                D_800E03E7[D_800E03E5[0]] = 7;
+            }
+            func_80058DD8(D_800E03E5[0], 2);
+        }
+        i = 0;
+        do {
+            if (D_800E03EB[i] == 0) {
+                D_800E03E7[i] = 7;
+            }
+            func_80058DD8(i, 0);
+            func_80058DD8(i, 2);
+        } while (++i < 2);
+    } else {
+        for (i = 0; i < D_800DDD30; i++) {
+            D_800E03E7[i] = 7;
+            if ((g_flags & 0x40080) == 0x40000) {
+                D_800E03EB[i] = 1;
+            }
+            if (func_80038850() && !((D_800E0224 + i)->flags & 8)) {
+                D_800E03EB[i] = 2;
+            }
+            func_80058DD8(i, 2);
+        }
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800587BC);
 

@@ -16,6 +16,9 @@ typedef struct {
     u32 uv3;
 } Sprite;
 
+void func_8009EAA4(RotMatrix *rotation, s16 angle);
+void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
+
 s32 func_80044278(WeaponSlot *slot, s32 count, s32 key, Object **target);
 void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target);
 

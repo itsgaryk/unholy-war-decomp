@@ -265,7 +265,49 @@ void func_8005B718(void)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005A098", func_8005B874);
+void func_8005B874(void)
+{
+    s32 i;
+    Camera *window;
+
+    for (i = 0, window = D_80124764; i < 1; i++, window++) {
+        D_800DDD58 = (TextWindow *)window;
+        if (D_800DE9BC == 3) {
+            func_80099834(D_800DE9BE);
+        } else if (window->unkD0 != NULL) {
+            window->unkD0(window);
+        }
+        if (g_flags & 0x10000) {
+            if (!(g_flags & 0x40000)) {
+                func_8005B718();
+            }
+        } else {
+            if (!(g_flags & 0x40000)) {
+                D_800DE784 = 0;
+                if (D_800DE786 != -1) {
+                    func_8005D0C8(D_800DE8BC, 2, D_800DE786);
+                    D_800DE786 = -1;
+                }
+            }
+            if (window->unkCC != NULL) {
+                window->unkCC(window);
+            }
+        }
+        if (D_800DE9BC == 2) {
+            if (D_800DE9BD != 0) {
+                D_800DE9BD--;
+                D_800DE9BE = (D_800DE9BD << 12) / FADE_STEPS;
+                if (D_800DE9C0 == 0) {
+                    func_80098B2C(0, 240 << 16 | 320, D_800DE9BE | 0x30000, 0xFFFFFF);
+                } else {
+                    func_80098B2C(0, 240 << 16 | 320, D_800DE9BE | 0x20000, D_800DE9C0);
+                }
+            } else {
+                D_800DE9BC = 0;
+            }
+        }
+    }
+}
 
 void func_8005BA58(void)
 {

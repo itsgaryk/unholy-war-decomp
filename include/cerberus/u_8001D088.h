@@ -26,7 +26,9 @@ typedef struct {
     u8 unk94[0x20];
     u32 range; /* how far it sees from the front plane */
     s32 unkB8;
-    u8 unkBC[0x18];
+    u8 unkBC[0x10];
+    void (*unkCC)(void *window); /* called each frame by func_8005B874, */
+    void (*unkD0)(void *window); /* this one first */
 } Camera;
 
 /* One step of a trail: where the thing was, and two points of it. */
