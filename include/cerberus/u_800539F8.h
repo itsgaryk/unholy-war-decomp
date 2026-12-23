@@ -51,7 +51,7 @@ typedef struct {
 
 void func_80057010(s32 side, FighterInfo *info);
 
-s32 func_80024AB8(Object *object, Object *other, s32 arg2);
+s32 CanReachObject(Object *object, Object *other, s32 arg2);
 s32 func_800530AC(Object *object, Object *other, s32 distance);
 s32 func_8005337C(Object *object, Object *other, s32 distance, WarriorData *data);
 s32 func_80053710(Object *object, Object *other, s32 distance);

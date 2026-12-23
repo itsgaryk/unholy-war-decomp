@@ -3,34 +3,34 @@
 #include "u_8001D088.h"
 #include "u_80034748.h"
 #include "u_800386AC.h"
-#include "u_80038CA0.h"
+#include "lighting.h"
 #include "u_80098270.h"
 #include "u_8009D838.h"
 
-s32 D_800DDCE0;
-s32 D_800DDCE4;
-s32 D_800DDCE8;
-s32 D_800DDCEC;
+s32 g_lightScale;
+s32 g_ambientScale;
+s32 g_nextLightScale;
+s32 g_nextAmbientScale;
 
 /* What the lights were set to last. */
-s16 D_800DE72C;
-s32 D_800DE730; /* brightness of the lights */
-s32 D_800DE734; /* and of the ambient light, */
-static CVECTOR D_800DE738; /* its colour, */
-s32 D_800DE73C; /* and what it makes of 0x808080 */
-static SVECTOR D_800DE740;
-static SVECTOR D_800DE748;
+s16 g_litRadius;
+s32 g_lightBrightness; /* brightness of the lights */
+s32 g_ambientBrightness; /* and of the ambient light, */
+static CVECTOR g_flatLitSource; /* its colour, */
+s32 g_flatLitGrey; /* and what it makes of 0x808080 */
+static SVECTOR g_everywhereLight;
+static SVECTOR g_flatSurfaceLight;
 
 /* One part of the ambient light, which is never negative. */
 #define GET_AMBIENT(to, value, member)                                                             \
     do {                                                                                           \
-        to = (FixedMul(value, D_800DE734, 12) + D_800DE748.member) >> 4;                           \
+        to = (FixedMul(value, g_ambientBrightness, 12) + g_flatSurfaceLight.member) >> 4;          \
         if (to < 0) {                                                                              \
             to = 0;                                                                                \
         }                                                                                          \
     } while (0)
 
-/* These two are do-while macros because only that gives the registers of func_80038CA0. */
+/* These two are do-while macros because only that gives the registers of GetFlatLitColor. */
 #define SET_AMBIENT(red, green, blue)                                                              \
     do {                                                                                           \
         gte_SetBackColor(red, green, blue);                                                        \
@@ -50,7 +50,7 @@ static SVECTOR D_800DE748;
     } while (0)
 
 /* The colour that a flat, unlit surface gets from the ambient light. Keeps the last answer. */
-s32 func_80038CA0(CVECTOR *color)
+s32 GetFlatLitColor(CVECTOR *color)
 {
     SVECTOR normal;
     s32 lit;
@@ -60,14 +60,14 @@ s32 func_80038CA0(CVECTOR *color)
     s32 green;
     s32 blue;
 
-    cached = *(s32 *)&D_800DE738 == 0x808080 && D_800DE734 == D_800DDCE4 &&
-             *(s32 *)color == *(s32 *)&D_800DE738;
-    lit = D_800DE73C;
+    cached = *(s32 *)&g_flatLitSource == 0x808080 && g_ambientBrightness == g_ambientScale &&
+             *(s32 *)color == *(s32 *)&g_flatLitSource;
+    lit = g_flatLitGrey;
     if (lit == 0 || !cached) {
         level = color->cd * 16 + 0x1000;
-        GET_AMBIENT(red, D_800DE740.vx + level, vx);
-        GET_AMBIENT(green, D_800DE740.vy + level, vy);
-        GET_AMBIENT(blue, D_800DE740.vz + level, vz);
+        GET_AMBIENT(red, g_everywhereLight.vx + level, vx);
+        GET_AMBIENT(green, g_everywhereLight.vy + level, vy);
+        GET_AMBIENT(blue, g_everywhereLight.vz + level, vz);
         SET_AMBIENT(red, green, blue);
         normal.vx = normal.vy = normal.vz = 0;
         gte_ldrgb(color);
@@ -76,48 +76,49 @@ s32 func_80038CA0(CVECTOR *color)
         gte_strgb(&lit);
         SCRATCHPAD->unk14 |= 0x7FFFFFFF;
         if (cached) {
-            D_800DE73C = lit;
+            g_flatLitGrey = lit;
         }
     }
     return lit;
 }
 
-void func_80038E54(void)
+/* Name guessed. */
+void ResetSceneLighting(void)
 {
     FillData((u8 *)&g_scratch.unk18, 0, 0x12);
-    g_scratch.unk54 = g_world->unkA0;
+    g_scratch.unk54 = g_world->ambientColor;
 }
 
-void func_80038EB0(s32 x, s32 y)
+void ScaleLighting(s32 x, s32 y)
 {
-    D_800DDCE8 = FixedMul(D_800DDCE8, x, 12);
-    D_800DDCEC = FixedMul(D_800DDCEC, y, 12);
+    g_nextLightScale = FixedMul(g_nextLightScale, x, 12);
+    g_nextAmbientScale = FixedMul(g_nextAmbientScale, y, 12);
 }
 
-void func_80038EFC(s32 *a, s32 *b)
+void GetLightingBrightness(s32 *a, s32 *b)
 {
-    *a = D_800DDCE0;
-    *b = D_800DDCE4;
+    *a = g_lightScale;
+    *b = g_ambientScale;
 }
 
 /* Puts the colour of a light in its column of g_lightColors, at the brightness of now. */
 static inline void SetLightColor(s16 *column, Light *light)
 {
-    if (D_800DE730 == FIXED_ONE ||
+    if (g_lightBrightness == FIXED_ONE ||
         (light->object != NULL && (light->object->flags & 0x8000))) {
         column[0] = light->shownRed;
         column[3] = light->shownGreen;
         column[6] = light->shownBlue;
     } else {
-        column[0] = FixedMul(light->shownRed, D_800DE730, 12);
-        column[3] = FixedMul(light->shownGreen, D_800DE730, 12);
-        column[6] = FixedMul(light->shownBlue, D_800DE730, 12);
+        column[0] = FixedMul(light->shownRed, g_lightBrightness, 12);
+        column[3] = FixedMul(light->shownGreen, g_lightBrightness, 12);
+        column[6] = FixedMul(light->shownBlue, g_lightBrightness, 12);
     }
 }
 
 /* Prepares the lights for a frame: marks what a changed light reaches, and loads the ones that
  * shine everywhere. */
-void func_80038F14(void)
+void UpdateLights(void)
 {
     s8 changed = 0;
     s8 none;
@@ -125,27 +126,27 @@ void func_80038F14(void)
     Light *light;
     s16 *column;
 
-    if (D_800DDCE8 != D_800DDCE0) {
-        D_800DDCE0 = D_800DDCE8;
+    if (g_nextLightScale != g_lightScale) {
+        g_lightScale = g_nextLightScale;
         changed = 1;
     }
-    D_800DDCE8 = FIXED_ONE;
-    if (D_800DDCEC != D_800DDCE4) {
-        D_800DDCE4 = D_800DDCEC;
+    g_nextLightScale = FIXED_ONE;
+    if (g_nextAmbientScale != g_ambientScale) {
+        g_ambientScale = g_nextAmbientScale;
         changed = 1;
     }
-    D_800DDCEC = FIXED_ONE;
+    g_nextAmbientScale = FIXED_ONE;
     if (changed) {
-        func_80038864(NULL);
+        MarkLitByLight(NULL);
     }
-    D_800DE740.vx = D_800DE740.vy = D_800DE740.vz = 0;
-    D_800DE748.vx = D_800DE748.vy = D_800DE748.vz = 0;
-    *(s32 *)&D_800DE738 = 0x808080;
-    D_800DE73C = 0;
+    g_everywhereLight.vx = g_everywhereLight.vy = g_everywhereLight.vz = 0;
+    g_flatSurfaceLight.vx = g_flatSurfaceLight.vy = g_flatSurfaceLight.vz = 0;
+    *(s32 *)&g_flatLitSource = 0x808080;
+    g_flatLitGrey = 0;
     light = g_world->lights;
     SCRATCHPAD->unkB8 = 0;
-    D_800DE730 = D_800DDCE0;
-    D_800DE734 = D_800DDCE4;
+    g_lightBrightness = g_lightScale;
+    g_ambientBrightness = g_ambientScale;
     none = 0;
     previous = NULL;
     for (; light != NULL; light = light->next) {
@@ -175,32 +176,32 @@ void func_80038F14(void)
         }
         if (light->unk52 & 1) {
             if (!changed) {
-                func_80038864(light);
+                MarkLitByLight(light);
             }
-            if (light->unk53 != 2) {
+            if (light->kind != 2) {
                 changed = 1;
-                if (light->unk53 == 1) {
-                    func_8009D838(light->position.x, light->position.y, light->position.z);
+                if (light->kind == 1) {
+                    NormalizeToScratch(light->position.x, light->position.y, light->position.z);
                     light->direction.vx = SCRATCHPAD->normal.vx;
                     light->direction.vy = SCRATCHPAD->normal.vy;
                     light->direction.vz = SCRATCHPAD->normal.vz;
                 }
             }
-            light->unk40.x = light->unk40.y = light->unk40.z = 0;
+            light->offset.x = light->offset.y = light->offset.z = 0;
         }
         light->unk52 &= ~3;
         if (!(light->nodeFlags & 0x85)) {
             light->unk52 |= 2;
-            switch (light->unk53) {
+            switch (light->kind) {
             case 0:
                 if (light->object != NULL && (light->object->flags & 0x8000)) {
-                    D_800DE748.vx += light->shownRed;
-                    D_800DE748.vy += light->shownGreen;
-                    D_800DE748.vz += light->shownBlue;
+                    g_flatSurfaceLight.vx += light->shownRed;
+                    g_flatSurfaceLight.vy += light->shownGreen;
+                    g_flatSurfaceLight.vz += light->shownBlue;
                 } else {
-                    D_800DE740.vx += light->shownRed;
-                    D_800DE740.vy += light->shownGreen;
-                    D_800DE740.vz += light->shownBlue;
+                    g_everywhereLight.vx += light->shownRed;
+                    g_everywhereLight.vy += light->shownGreen;
+                    g_everywhereLight.vz += light->shownBlue;
                 }
                 break;
             case 2:
@@ -227,7 +228,7 @@ void func_80038F14(void)
     SCRATCHPAD->unk14 = 0x7FFFFFFF;
 }
 
-void func_80039448(Object *object, Light *light)
+void AddLight(Object *object, Light *light)
 {
     Light *next;
     Light *previous = NULL;
@@ -235,8 +236,8 @@ void func_80039448(Object *object, Light *light)
     light->unk52 &= ~2;
     light->object = object;
     next = g_world->lights;
-    if (light->unk53 != 2) {
-        while (next != NULL && next->unk53 == 2) {
+    if (light->kind != 2) {
+        while (next != NULL && next->kind == 2) {
             previous = next;
             next = next->next;
         }
@@ -251,28 +252,28 @@ void func_80039448(Object *object, Light *light)
 
 /* Sets the brightness of the lights and of the ambient light, negative for the usual ones. A
  * `radius` other than 0 also asks for the lights that reach a thing of that size at `position`. */
-s32 func_800394C8(Vec3 *position, s32 radius, s32 brightness, s32 ambient, CVECTOR *color)
+s32 SetLightLevels(Vec3 *position, s32 radius, s32 brightness, s32 ambient, CVECTOR *color)
 {
     Light **lights;
     Light *light;
     s16 *column;
 
     if (brightness < 0) {
-        brightness = D_800DDCE0;
+        brightness = g_lightScale;
     }
     if (ambient < 0) {
-        ambient = D_800DDCE4;
+        ambient = g_ambientScale;
     }
     if (SCRATCHPAD->unkB8 != 0) {
         if (SCRATCHPAD->unkB8 == 3) {
             radius = 0;
             SCRATCHPAD->unkB9 = 3;
         }
-        if (brightness != D_800DE730) {
-            D_800DE730 = brightness;
+        if (brightness != g_lightBrightness) {
+            g_lightBrightness = brightness;
             lights = g_activeLights;
             column = g_lightColors.m[0];
-            for (light = *lights++; light != NULL && light->unk53 == 1; light = *lights++) {
+            for (light = *lights++; light != NULL && light->kind == 1; light = *lights++) {
                 SetLightColor(column, light);
                 column++;
             }
@@ -280,26 +281,26 @@ s32 func_800394C8(Vec3 *position, s32 radius, s32 brightness, s32 ambient, CVECT
         }
     }
     if (color == NULL) {
-        color = &D_800DDCF0;
+        color = &g_defaultAmbientColor;
     }
-    if (ambient != D_800DE734 || (*(s32 *)color & 0xFFFFFF) != *(s32 *)&D_800DE738) {
-        D_800DE734 = ambient;
-        D_800DE748.vx += (color->r - D_800DE738.r) << 4;
-        D_800DE748.vy += (color->g - D_800DE738.g) << 4;
-        D_800DE748.vz += (color->b - D_800DE738.b) << 4;
-        *(s32 *)&D_800DE738 = *(s32 *)color & 0xFFFFFF;
+    if (ambient != g_ambientBrightness || (*(s32 *)color & 0xFFFFFF) != *(s32 *)&g_flatLitSource) {
+        g_ambientBrightness = ambient;
+        g_flatSurfaceLight.vx += (color->r - g_flatLitSource.r) << 4;
+        g_flatSurfaceLight.vy += (color->g - g_flatLitSource.g) << 4;
+        g_flatSurfaceLight.vz += (color->b - g_flatLitSource.b) << 4;
+        *(s32 *)&g_flatLitSource = *(s32 *)color & 0xFFFFFF;
         SCRATCHPAD->unk14 |= 0x7FFFFFFF;
     }
-    D_800DE72C = radius;
-    if (D_800DE72C != 0) {
-        D_800E01B8 = *position;
+    g_litRadius = radius;
+    if (g_litRadius != 0) {
+        g_litPosition = *position;
     }
     g_flags &= ~1;
     return brightness != 0 || ambient != 0;
 }
 
-/* Adds the lights that reach the thing at D_800E01B8 to the ones that shine everywhere. */
-void func_80039794(void)
+/* Adds the lights that reach the thing at g_litPosition to the ones that shine everywhere. */
+void AddNearbyLights(void)
 {
     Vec3 distance;
     Light *light;
@@ -307,25 +308,25 @@ void func_80039794(void)
     s16 *column = &g_lightColors.m[0][SCRATCHPAD->unkB8];
     s32 range;
 
-    for (light = g_world->lights; light != NULL && light->unk53 == 2; light = light->next) {
+    for (light = g_world->lights; light != NULL && light->kind == 2; light = light->next) {
         if (light->unk52 & 2) {
-            range = light->range + D_800DE72C;
-            distance.x = light->position.x - light->unk40.x - D_800E01B8.x;
-            distance.y = light->position.y - light->unk40.y - D_800E01B8.y;
-            distance.z = light->position.z - light->unk40.z - D_800E01B8.z;
+            range = light->range + g_litRadius;
+            distance.x = light->position.x - light->offset.x - g_litPosition.x;
+            distance.y = light->position.y - light->offset.y - g_litPosition.y;
+            distance.z = light->position.z - light->offset.z - g_litPosition.z;
             if ((u32)(distance.x + (range << 5)) <= range << 6 &&
                 (u32)(distance.y + (range << 5)) <= range << 6 &&
                 (u32)(distance.z + (range << 5)) <= range << 6 &&
                 VEC_DOT(&distance, &distance) <= FixedMul(range << 5, range << 5, 12)) {
-                if (D_800DE730 == FIXED_ONE ||
+                if (g_lightBrightness == FIXED_ONE ||
                     (light->object != NULL && (light->object->flags & 0x8000))) {
                     column[0] = light->shownRed;
                     column[3] = light->shownGreen;
                     column[6] = light->shownBlue;
-                } else if (D_800DE730 != 0) {
-                    column[0] = FixedMul(light->shownRed, D_800DE730, 12);
-                    column[3] = FixedMul(light->shownGreen, D_800DE730, 12);
-                    column[6] = FixedMul(light->shownBlue, D_800DE730, 12);
+                } else if (g_lightBrightness != 0) {
+                    column[0] = FixedMul(light->shownRed, g_lightBrightness, 12);
+                    column[3] = FixedMul(light->shownGreen, g_lightBrightness, 12);
+                    column[6] = FixedMul(light->shownBlue, g_lightBrightness, 12);
                 } else {
                     continue;
                 }
@@ -356,36 +357,36 @@ void func_80039794(void)
 
 /* Turns the lights the way the camera looks. With `count` other than 0, returns how many lights
  * are left after it, or -1 if the camera skips what has fewer (its flag 4). */
-s32 func_80039ACC(s32 count)
+s32 TurnLightsToView(s32 count)
 {
     SVECTOR distance;
     Light **used;
     Light *light;
     s16 *row;
 
-    if (D_800DE72C != 0) {
-        func_80039794();
-        D_800DE72C = 0;
+    if (g_litRadius != 0) {
+        AddNearbyLights();
+        g_litRadius = 0;
     }
     if (count != 0) {
         count = SCRATCHPAD->unkB9 - SCRATCHPAD->unkB8 - count;
         if (count < 0 && (g_drawCamera->flags & 4)) {
             return -1;
         }
-        func_8009EEEC(&g_viewRotation, -g_drawCamera->view.unk00, -g_drawCamera->view.heading);
+        MakeRotationXY(&g_viewRotation, -g_drawCamera->view.unk00, -g_drawCamera->view.heading);
         gte_SetRotMatrix(&g_viewRotation);
     }
     if (SCRATCHPAD->unkB9 != 0) {
         used = g_activeLights;
         row = g_lightDirections.m[0];
         while ((light = *used++) != NULL) {
-            if (light->unk53 == 1) {
+            if (light->kind == 1) {
                 TURN_TO_VIEW(&light->direction, row);
                 row += 3;
             } else {
-                distance.vx = (light->position.x - light->unk40.x - g_viewPosition.x) >> 5;
-                distance.vy = (light->position.y - light->unk40.y - g_viewPosition.y) >> 5;
-                distance.vz = (light->position.z - light->unk40.z - g_viewPosition.z) >> 5;
+                distance.vx = (light->position.x - light->offset.x - g_viewPosition.x) >> 5;
+                distance.vy = (light->position.y - light->offset.y - g_viewPosition.y) >> 5;
+                distance.vz = (light->position.z - light->offset.z - g_viewPosition.z) >> 5;
                 TURN_TO_VIEW(&distance, &light->direction);
             }
         }
@@ -438,7 +439,8 @@ static inline s32 ApproximateLength(s32 least, s32 most, s32 middle)
     return most;
 }
 
-s32 func_80039D50(SVECTOR *position, s32 level)
+/* Name guessed. */
+s32 SetNearbyLightMatrix(SVECTOR *position, s32 level)
 {
     Light **used;
     Light *light;
@@ -465,9 +467,9 @@ s32 func_80039D50(SVECTOR *position, s32 level)
             }
         }
         change = level & 0x7FFFFFFF;
-        GET_AMBIENT(red, SCRATCHPAD->unk54.vx + D_800DE740.vx + change, vx);
-        GET_AMBIENT(green, SCRATCHPAD->unk54.vy + D_800DE740.vy + change, vy);
-        GET_AMBIENT(blue, SCRATCHPAD->unk54.vz + D_800DE740.vz + change, vz);
+        GET_AMBIENT(red, SCRATCHPAD->unk54.vx + g_everywhereLight.vx + change, vx);
+        GET_AMBIENT(green, SCRATCHPAD->unk54.vy + g_everywhereLight.vy + change, vy);
+        GET_AMBIENT(blue, SCRATCHPAD->unk54.vz + g_everywhereLight.vz + change, vz);
         SET_AMBIENT(red, green, blue);
     }
     if (SCRATCHPAD->unkB9 > SCRATCHPAD->unkB8) {
@@ -487,10 +489,10 @@ s32 func_80039D50(SVECTOR *position, s32 level)
             if (scale <= 0) {
                 row[0] = row[1] = row[2] = 0;
             } else {
-                if (scale >= light->unk6C) {
+                if (scale >= light->fadeDistance) {
                     scale = 0x1000000 / (length << 5);
                 } else {
-                    temp = 0x40000000 / ((length * light->unk6C) >> 2);
+                    temp = 0x40000000 / ((length * light->fadeDistance) >> 2);
                     scale = FixedMul(scale << 5, temp, 18);
                 }
                 if (change) {
@@ -508,7 +510,7 @@ s32 func_80039D50(SVECTOR *position, s32 level)
     return 0;
 }
 
-void func_8003A218(Light *light, Vec3 *color)
+void SetLightRgb(Light *light, Vec3 *color)
 {
     light->red = color->x <= 0 ? 0 : color->x;
     light->green = color->y <= 0 ? 0 : color->y;
@@ -516,7 +518,7 @@ void func_8003A218(Light *light, Vec3 *color)
 }
 
 /* Finds the face next to `index` over its longest edge, and gives the two in order of address. */
-GroundFace *func_8003A264(Ground *ground, s32 index, GroundFace **faces)
+GroundFace *FindLongEdgeNeighbour(Ground *ground, s32 index, GroundFace **faces)
 {
     Vec3 edge;
     s32 longest;
@@ -541,7 +543,7 @@ GroundFace *func_8003A264(Ground *ground, s32 index, GroundFace **faces)
             longest = i;
         }
     }
-    faces[1] = func_800362A8(ground, face, &longest);
+    faces[1] = StepToNeighbourFace(ground, face, &longest);
     if (faces[1] < faces[0]) {
         face = faces[0];
         faces[0] = faces[1];
@@ -550,7 +552,8 @@ GroundFace *func_8003A264(Ground *ground, s32 index, GroundFace **faces)
     return result; /* BUG: never set. No caller looks at it. */
 }
 
-void func_8003A394(s32 side, s32 entry, FightHealth *health)
+/* Name guessed. */
+void GetUnitFightHealth(s32 side, s32 entry, FightHealth *health)
 {
     TeamUnit *unit = &g_teams[side].units[D_8011DCF4[side][entry].unit];
 
@@ -569,7 +572,7 @@ static inline TeamUnit *GetFighter(s32 side)
 }
 
 /* Takes the health of a piece into a fight. */
-s8 func_8003A414(s32 side, FightHealth *health)
+s8 LoadFightHealth(s32 side, FightHealth *health)
 {
     TeamUnit *unit;
 
@@ -584,7 +587,7 @@ s8 func_8003A414(s32 side, FightHealth *health)
 }
 
 /* And brings it back. */
-void func_8003A538(s32 side, FightHealth *health)
+void StoreFightHealth(s32 side, FightHealth *health)
 {
     TeamUnit *unit = GetFighter(side);
 

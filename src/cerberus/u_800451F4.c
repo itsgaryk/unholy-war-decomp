@@ -98,7 +98,7 @@ Object *func_80045404(Weapon *weapon, Object *projectile, Object *target)
         } else {
             effect->heading = (projectile->heading + 0x800) & 0xFFF;
         }
-        func_8009ED08(&effect->rotation, -effect->unkB8, effect->heading + 0x800);
+        MakeRotationYX(&effect->rotation, -effect->unkB8, effect->heading + 0x800);
     }
     return effect;
 }
@@ -252,7 +252,7 @@ void func_80045B54(Object *object)
             func_800522EC(object, 14);
             return;
         }
-        if (func_80038850()) {
+        if (HasStageList()) {
             func_800522EC(object, 7);
             return;
         }
@@ -410,7 +410,7 @@ void func_80045B54(Object *object)
                 if (trail != NULL) {
                     trail->unk91 = 0;
                     trail->unkB8 = object->unkB8;
-                    func_8009ED08(&trail->rotation, -trail->unkB8, trail->heading + 0x800);
+                    MakeRotationYX(&trail->rotation, -trail->unkB8, trail->heading + 0x800);
                 }
             }
         }
@@ -783,7 +783,7 @@ void func_800473A4(Object *object)
     }
     data = object->data;
     kind = data->kind;
-    if ((g_flags & 0x80) && (func_80057278(kind->side) || func_80038850())) {
+    if ((g_flags & 0x80) && (func_80057278(kind->side) || HasStageList())) {
         func_80046AF8(object);
         func_800522EC(object, 10);
         return;
@@ -957,7 +957,7 @@ void func_80047E24(Object *object, Object *source)
     if (source != NULL) {
         if (source->unk50 == 1) {
             data->unk3D0 = ((SummonPlace *)source)->event;
-            func_80036D84(object, source, func_80047AC8);
+            PlaceOnGround(object, source, func_80047AC8);
         } else {
             object->position = source->position;
             object->ground = source->ground;
@@ -968,7 +968,7 @@ void func_80047E24(Object *object, Object *source)
             data->mover.unk04 = 0;
         }
     } else {
-        func_80036D84(object, NULL, NULL);
+        PlaceOnGround(object, NULL, NULL);
     }
     object->spheres = NULL;
     object->lastPosition = object->position;
@@ -1348,7 +1348,7 @@ void func_800490B0(Object *object, s32 when, Vec3 *push, Vec3 *place)
         push->z = FixedMul(place->z, when >> 1, 12);
     } else {
         push->x = push->y = push->z = 0;
-        func_8009D838(way.x, way.y, way.z);
+        NormalizeToScratch(way.x, way.y, way.z);
         place->x = FixedMul(SCRATCHPAD->normal.vx, 0xAAA, 12);
         place->y = FixedMul(SCRATCHPAD->normal.vy, 0xAAA, 12);
         place->z = FixedMul(SCRATCHPAD->normal.vz, 0xAAA, 12);
@@ -1578,7 +1578,7 @@ s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
     radius <<= 4;
     TRANSPOSE_MATRIX(&ground->rotation, &inverse);
     gte_SetRotMatrix(&inverse);
-    VEC_SUB(&step, &object->velocity, &ground->unk40);
+    VEC_SUB(&step, &object->velocity, &ground->movement);
     ApplyRotMatrixLV((VECTOR *)&step, (VECTOR *)&move);
     step.x = object->lastPosition.x - step.x;
     step.y = object->lastPosition.y - step.y;
@@ -1895,7 +1895,7 @@ s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
                 gte_stlvl(&step);
                 SV_SET(&tip, face->normalX - step.x, face->normalY - step.y,
                        face->normalZ - step.z);
-                func_8009D838(tip.vx, tip.vy, tip.vz);
+                NormalizeToScratch(tip.vx, tip.vy, tip.vz);
                 tip.vx = SCRATCHPAD->normal.vx;
                 tip.vy = SCRATCHPAD->normal.vy;
                 tip.vz = SCRATCHPAD->normal.vz;
@@ -1922,14 +1922,14 @@ s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
         TURN_POINT(&sum, &tip);
         SV_ADD(&object->unk98, &object->unk98, &tip);
         object->unk98.vy = 0;
-        func_8009D838(object->unk98.vx, object->unk98.vy, object->unk98.vz);
+        NormalizeToScratch(object->unk98.vx, object->unk98.vy, object->unk98.vz);
         object->unk98.vx = SCRATCHPAD->normal.vx;
         object->unk98.vy = SCRATCHPAD->normal.vy;
         object->unk98.vz = SCRATCHPAD->normal.vz;
         if (result > 0) {
             VEC_SUB(&object->lastPosition, &object->lastPosition, &object->velocity);
             ApplyRotMatrixLV((VECTOR *)&move, (VECTOR *)&object->velocity);
-            VEC_ADD(&object->velocity, &object->velocity, &ground->unk40);
+            VEC_ADD(&object->velocity, &object->velocity, &ground->movement);
             VEC_ADD(&object->lastPosition, &object->lastPosition, &object->velocity);
             return 1;
         }
@@ -1990,7 +1990,7 @@ s8 func_8004B644(Object *object, Ground *ground, GroundFace *face, s32 edge, Gro
         wall->normalY = 0;
         wall->normalZ = -step.vx;
     } while (0);
-    func_8009D838(wall->normalX, wall->normalY, wall->normalZ);
+    NormalizeToScratch(wall->normalX, wall->normalY, wall->normalZ);
     wall->normalX = SCRATCHPAD->normal.vx;
     wall->normalY = SCRATCHPAD->normal.vy;
     wall->normalZ = SCRATCHPAD->normal.vz;
@@ -2041,7 +2041,7 @@ void func_8004BAA8(Object *object)
 {
     s16 index;
     s32 tries;
-    Ground *ground = func_8003642C(object, &index);
+    Ground *ground = MoveOverGround(object, &index);
 
     if (ground == NULL) {
         return;
@@ -2068,24 +2068,24 @@ again:
         vertexCount = 0;
         wall = walls;
         edge = 3;
-        last = func_800362A8(ground, face, &edge);
+        last = StepToNeighbourFace(ground, face, &edge);
         for (edge = 0; edge < 4; edge++) {
             link = edge;
-            next = func_800362A8(ground, face, &link);
+            next = StepToNeighbourFace(ground, face, &link);
             if (next == NULL) {
                 ADD_WALL(object, ground, face, edge);
                 if (last != NULL && FACE_UP(ground, last) >= 0x48) {
                     other = (edge - 1) & 3;
-                    func_800362A8(ground, face, &other);
+                    StepToNeighbourFace(ground, face, &other);
                     link = other = (other - 1) & 3;
-                    if (func_800362A8(ground, last, &link) == NULL) {
+                    if (StepToNeighbourFace(ground, last, &link) == NULL) {
                         ADD_WALL(object, ground, last, other);
                     }
                 }
             } else {
                 if (last == NULL && FACE_UP(ground, next) >= 0x48) {
                     link = other = (link + 1) & 3;
-                    if (func_800362A8(ground, next, &link) == NULL) {
+                    if (StepToNeighbourFace(ground, next, &link) == NULL) {
                         ADD_WALL(object, ground, next, other);
                     }
                 }
@@ -2101,7 +2101,7 @@ again:
                             GroundFace *beyond;
 
                             link = other;
-                            beyond = func_800362A8(ground, next, &link);
+                            beyond = StepToNeighbourFace(ground, next, &link);
                             if (beyond == NULL || func_8003D828(object, next, beyond) < 0) {
                                 ADD_WALL(object, ground, next, other);
                             }
@@ -2141,7 +2141,7 @@ again:
                 return;
             }
         }
-        if (++tries < 5 && func_8003642C(object, &index) == ground) {
+        if (++tries < 5 && MoveOverGround(object, &index) == ground) {
             goto again;
         }
     }
@@ -2162,7 +2162,7 @@ void func_8004C084(Object *object)
     Ground *ground;
 
     object->unk98.vx = object->unk98.vy = object->unk98.vz = 0;
-    speed = func_8003524C(object->velocity.x, object->velocity.y, object->velocity.z);
+    speed = EstimateLength(object->velocity.x, object->velocity.y, object->velocity.z);
     mask = 0x20;
     if (!(object->flags & 4) && !(object->nodeFlags & 4)) {
         mask = 0x21;
@@ -2183,14 +2183,14 @@ void func_8004C084(Object *object)
     for (ground = g_world->grounds; ground != NULL; ground = ground->unk00) {
         if ((ground->flags & mask) == 0x20 && !(ground->nodeFlags & 0x81)) {
             u32 reach = (ground->radius << 5) + speed +
-                        func_8003524C(ground->unk40.x, ground->unk40.y, ground->unk40.z);
+                        EstimateLength(ground->movement.x, ground->movement.y, ground->movement.z);
 
             if (IS_WITHIN(&object->lastPosition, &ground->center, reach)) {
                 Vec3 step;
 
-                step.x = object->velocity.x - ground->unk40.x;
-                step.y = object->velocity.y - ground->unk40.y;
-                step.z = object->velocity.z - ground->unk40.z;
+                step.x = object->velocity.x - ground->movement.x;
+                step.y = object->velocity.y - ground->movement.y;
+                step.z = object->velocity.z - ground->movement.z;
                 if (func_80048E4C(object, &ground->center, &step, ground->radius)) {
                     func_80049C44(object, ground, ground->faces, ground->faceCount);
                 }
@@ -2265,7 +2265,7 @@ void func_8004C7E8(Object *object, Vec3 *step)
     }
     object->unk76 = size.y >> 5;
     object->unk78 = size.z >> 5;
-    object->unk7A = func_8003524C(size.x, size.y, size.z) >> 5;
+    object->unk7A = EstimateLength(size.x, size.y, size.z) >> 5;
 }
 
 void func_8004CAE8(Object *object)

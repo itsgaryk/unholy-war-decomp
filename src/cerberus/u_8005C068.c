@@ -108,7 +108,7 @@ s8 GetSfxVolumeAndPan(Vec3 *position, s32 range, s32 *level, s32 *pan)
         delta.x = g_cameras[0].view.to.x - position->x;
         delta.y = g_cameras[0].view.to.y - position->y;
         delta.z = g_cameras[0].view.to.z - position->z;
-        delta.y = value = func_8003524C(delta.x, delta.y, delta.z);
+        delta.y = value = EstimateLength(delta.x, delta.y, delta.z);
         if (value < range) {
             goto inRange;
         }
@@ -126,7 +126,7 @@ s8 GetSfxVolumeAndPan(Vec3 *position, s32 range, s32 *level, s32 *pan)
             delta.x = warrior->position.x - position->x;
             delta.y = warrior->position.y - position->y;
             delta.z = warrior->position.z - position->z;
-            distances[side] = func_8003524C(delta.x, delta.y, delta.z);
+            distances[side] = EstimateLength(delta.x, delta.y, delta.z);
         }
     }
     if (distances[0] > range && distances[1] > range) {

@@ -16,10 +16,10 @@
 #include "u_8009B4E0.h"
 #include "u_8009CC78.h"
 #include "u_800386AC.h"
-#include "u_80038CA0.h"
+#include "lighting.h"
 #include "u_8009A3DC.h"
 #include "u_8003A648.h"
-#include "u_8003427C.h"
+#include "scene.h"
 #include "u_8002F398.h"
 
 s32 D_800DE93C;
@@ -43,7 +43,7 @@ static __inline__ void PlaceEffect(s32 index, Vec3 *position)
 
 void func_8005242C(Object *object)
 {
-    func_80052454(object, &D_800DE8F0, NULL);
+    func_80052454(object, &g_objectList, NULL);
 }
 
 void func_80052454(Object *object, Object **from, Object **to)
@@ -150,7 +150,7 @@ void func_800525D4(Object *object, Vec3 *velocity, s32 maxTurn)
             object->heading = target;
         }
     }
-    func_8009EB70(&object->rotation, (s16)(object->heading + 0x800));
+    MakeRotationY(&object->rotation, (s16)(object->heading + 0x800));
 }
 #endif
 
@@ -328,7 +328,7 @@ void func_80052BDC(Object *object, Object *near, s32 kind)
         start.place = NULL;
         start.near = near;
     }
-    func_80036D84(object, (Object *)&start, func_80052964);
+    PlaceOnGround(object, (Object *)&start, func_80052964);
 }
 
 void func_80052E60(Object *object, Vec3 *to, s32 frames)
@@ -374,16 +374,16 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
         Object *source = other;
 
         if (other->kind == 5) {
-            distance = func_8003524C(other->position.x - object->position.x, 0,
+            distance = EstimateLength(other->position.x - object->position.x, 0,
                                      other->position.z - object->position.z);
             if (g_settings.unk00 != 0 && (data->other == NULL || distance < data->otherDistance)
-                && func_80024AB8(object, other, -1) > 0) {
+                && CanReachObject(object, other, -1) > 0) {
                 data->other = other;
                 data->otherDistance = distance;
             }
             distance = -1;
         } else if (other->kind == OBJECT_WARRIOR) {
-            distance = func_8003524C(other->position.x - object->position.x, 0,
+            distance = EstimateLength(other->position.x - object->position.x, 0,
                                      other->position.z - object->position.z);
             if (((WarriorData *)other->data)->unk3F8 == 0
                 && (data->opponent == NULL || distance < data->opponentDistance)) {
@@ -426,7 +426,7 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
     return result;
 }
 
-/* The direction that func_8009D838 has just left in the scratchpad. */
+/* The direction that NormalizeToScratch has just left in the scratchpad. */
 #define COPY_NORMAL(to)                         \
     do {                                        \
         SVECTOR *normal = &g_scratch.normal;    \
@@ -472,9 +472,9 @@ s32 func_8005337C(Object *object, Object *other, s32 distance, WarriorData *data
             Vec3 a;
             Vec3 b;
 
-            func_8009D838(step.x, step.y, step.z);
+            NormalizeToScratch(step.x, step.y, step.z);
             COPY_NORMAL(&a);
-            func_8009D838(offset.x, offset.y, offset.z);
+            NormalizeToScratch(offset.x, offset.y, offset.z);
             COPY_NORMAL(&b);
             if (VEC_DOT(&a, &b) >= -0xB50) {
                 blocked = 0;
@@ -486,7 +486,7 @@ s32 func_8005337C(Object *object, Object *other, s32 distance, WarriorData *data
             if (!blocked) {
                 VEC_ADD(&offset, &offset, &step);
             }
-            func_8009D838(offset.x, offset.y, offset.z);
+            NormalizeToScratch(offset.x, offset.y, offset.z);
             step.x = FixedMul(SCRATCHPAD->normal.vx, 0x200, 12);
             step.y = FixedMul(SCRATCHPAD->normal.vy, 0x200, 12);
             step.z = FixedMul(SCRATCHPAD->normal.vz, 0x200, 12);
@@ -824,7 +824,7 @@ void func_800541D4(Object *object)
             g_flags |= 0x200;
         } else if (!HasNoneLeft(1 - data->side->side)) {
             FadeOutMusic();
-            if (func_80038850()) {
+            if (HasStageList()) {
                 g_flags |= 0x200 | (0x400 << data->side->side);
                 if (enemy->unk3F8 == 3) {
                     g_flags |= 0x400 << (1 - data->side->side);
@@ -928,7 +928,7 @@ s8 func_8005463C(Object *object)
                 frames = frames / data->mover.unk12 + 6;
             }
         }
-        func_8009EB70(&rotation, object->targetHeading + 0x800);
+        MakeRotationY(&rotation, object->targetHeading + 0x800);
         gte_SetRotMatrix(&rotation);
         PLACE_CAMERA_NODE(object, anim, eye);
         target = data->unk4B4;
@@ -1007,7 +1007,7 @@ void func_80054C14(Object *object, WarriorData *data)
         data->unk3F8 = 6;
         data->unk3FA = 0;
         object->flags |= 0x8000;
-        if (func_80038850() || HasNoneLeft(1 - data->side->side)) {
+        if (HasStageList() || HasNoneLeft(1 - data->side->side)) {
             func_80054B58(object);
         } else {
             for (i = 0; i < 20; i++) {
@@ -1085,7 +1085,7 @@ s32 func_800550D8(Object *object, WarriorData *data, s8 held)
             data->unk4BC = func_80043604(data->unk4B8);
             object->velocity.x = object->velocity.y = object->velocity.z = 0;
             object->heading = object->targetHeading = (object->heading + 0x40) & 0xFFF;
-            func_8009EB70(&object->rotation, object->heading + 0x800);
+            MakeRotationY(&object->rotation, object->heading + 0x800);
             return 1;
         }
         if (object->flags & 0x4000000) {
@@ -1150,7 +1150,7 @@ void func_800552C4(Object *object, WarriorData *data)
                 input &= ~0xA000;
                 velocity.y = 0;
             }
-            func_8009D838(velocity.x, 0, velocity.z);
+            NormalizeToScratch(velocity.x, 0, velocity.z);
             velocity.x = SCRATCHPAD->normal.vx;
             velocity.y = SCRATCHPAD->normal.vy;
             velocity.z = SCRATCHPAD->normal.vz;
@@ -1404,14 +1404,15 @@ void func_80055E88(Object *object)
         do {
             object->ground = NULL;
             object->position.y += 0x800;
-            func_8003697C(object);
+            SnapToGround(object);
         } while (object->ground == NULL && holder == NULL);
         object->flags = (object->flags & ~0x100) ^ grounded;
         if (!(object->flags & 0x20)) {
             data->mover.unk48 = 0;
             data->mover.unk05 = 0;
             data->mover.unk04 = 0;
-            func_800353B4(object->ground, object->groundIndex, &object->position, &object->position);
+            ProjectOntoFace(object->ground, object->groundIndex, &object->position,
+                            &object->position);
         }
     }
     D_800C9170[data->side->character](object, 16, (s32)entry);
@@ -1761,7 +1762,7 @@ void func_80057010(s32 side, FighterInfo *info)
 
         state = data->side;
         info->character = state->character;
-        if (!(g_flags & 0x40002) || !func_8003A414(side, (FightHealth *)&info->health)) {
+        if (!(g_flags & 0x40002) || !LoadFightHealth(side, (FightHealth *)&info->health)) {
             info->maxHealth = state->maxHealth;
             info->maxEnergy = state->maxEnergy;
         }
@@ -1792,7 +1793,7 @@ void func_80057010(s32 side, FighterInfo *info)
 
         info->character = character;
         state = sides + character;
-        if (!(g_flags & 0x40002) || !func_8003A414(side, (FightHealth *)&info->health)) {
+        if (!(g_flags & 0x40002) || !LoadFightHealth(side, (FightHealth *)&info->health)) {
             info->health = info->maxHealth = state->maxHealth;
             info->energy = info->maxEnergy = state->maxEnergy;
         }
@@ -2293,7 +2294,7 @@ void func_8005861C(void)
             if ((g_flags & 0x40080) == 0x40000) {
                 D_800E03EB[i] = 1;
             }
-            if (func_80038850() && !((D_800E0224 + i)->flags & 8)) {
+            if (HasStageList() && !((D_800E0224 + i)->flags & 8)) {
                 D_800E03EB[i] = 2;
             }
             func_80058DD8(i, 2);
@@ -2360,7 +2361,7 @@ void func_800587BC(s32 side, s32 kind)
     if ((s8)kind != 0) {
         object = fighter->object;
         if ((s8)kind != 2) {
-            if (!(g_flags & 0x40002) || !func_8003A414(side, (FightHealth *)&data->health)) {
+            if (!(g_flags & 0x40002) || !LoadFightHealth(side, (FightHealth *)&data->health)) {
                 data->health = data->maxHealth = fighter->maxHealth;
                 data->energy = data->maxEnergy = fighter->maxEnergy;
             }
@@ -2388,7 +2389,7 @@ void func_800587BC(s32 side, s32 kind)
             object->flags |= 0x400;
             if ((s8)func_8003BD04(side, &object->position, (u16 *)&object->heading)) {
                 object->targetHeading = object->heading;
-                func_8003697C(object);
+                SnapToGround(object);
             }
             if (animated) {
                 func_8002F238(object, -0x180, 0);
@@ -2406,7 +2407,7 @@ void func_800587BC(s32 side, s32 kind)
             object->red = 0;
             object->flags = ((object->flags | 0x108000) & ~0xE0000) | 0x40000;
             if (FaceEnemy(object, enemy)) {
-                func_8009EB70(&object->rotation, object->heading + 0x800);
+                MakeRotationY(&object->rotation, object->heading + 0x800);
             }
             D_800C9170[D_800E03E9[side]](object, 0, 0);
             if (g_flags & (4 << side)) {
@@ -2526,10 +2527,10 @@ void func_80059208(void)
             WarriorData *data = object->data;
 
             if (g_flags & 0x40000) {
-                func_8003A538(side, (FightHealth *)&data->health);
+                StoreFightHealth(side, (FightHealth *)&data->health);
             }
             data->mover.unk10 = 0;
-            if (func_80038850() && data->health > 0) {
+            if (HasStageList() && data->health > 0) {
                 fighter->object->ground = NULL;
                 if (fighter->flags & 8) {
                     fighter->flags &= ~8;

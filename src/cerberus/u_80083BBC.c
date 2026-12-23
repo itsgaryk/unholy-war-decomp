@@ -34,21 +34,21 @@ static __inline__ void LeaveHolder(Object *object, WarriorData *data)
         data->mover.unk05 = 0;
         data->mover.unk48 = 0;
         data->mover.unk04 = -1;
-        func_8009EB70(&object->rotation, object->heading + 0x800);
+        MakeRotationY(&object->rotation, object->heading + 0x800);
         object->ground = holder->ground;
         if (object->ground != NULL) {
             object->position.x = holder->position.x;
             object->position.z = holder->position.z;
             object->groundIndex = holder->groundIndex;
-            object->ground = func_8003642C(object, &object->groundIndex);
+            object->ground = MoveOverGround(object, &object->groundIndex);
             if (object->ground == NULL) {
                 object->position.y += 0x4000;
-                func_8003697C(object);
+                SnapToGround(object);
                 object->position.y = holder->position.y;
             }
             ground = object->ground;
             if (ground != NULL) {
-                func_800353B4(ground, object->groundIndex, &object->position, &floor);
+                ProjectOntoFace(ground, object->groundIndex, &object->position, &floor);
                 if (floor.y > object->position.y) {
                     object->position.y = floor.y + 0x800;
                 }
@@ -85,7 +85,7 @@ void UpdateSwallower(Object *object)
 
                 own->unk36 = NextRandom() % 13 + 3;
                 QueueBankSfx(data->side->sounds, NextRandom() % 3 + 7);
-                clone = func_80035204(own->unkB8[0]);
+                clone = CloneDisplayObject(own->unkB8[0]);
                 if (clone != NULL) {
                     *(MATRIX *)&clone->rotation = *(MATRIX *)&object->rotation;
                     func_80051EFC(clone, object, NULL, 1);
@@ -157,7 +157,7 @@ swallow:
                         own->unk38 = 0;
                         TRANSPOSE_MATRIX(&part->rotation, &inverse);
                         gte_MulMatrix0(&inverse, &object->rotation, &inverse);
-                        func_8009F520(&inverse, &object->turn);
+                        MatrixToTurn(&inverse, &object->turn);
                         own->times[data->side->side][8] = 0;
                     } else {
                         own->times[data->side->side][8] = data->side->character == 8 ? 4 : 10;
@@ -257,7 +257,7 @@ static __inline__ Object *GetHolder(Object **holder)
 /* How far the opponent can be to be swallowed. */
 #define SWALLOW_RANGE(object, data)                                                                \
     ((data)->side->character == 8 ? 0xA000                                                         \
-                                  : func_8002A2D0(object, (data)->opponent) ? 0x32000 : 0)
+                                  : IsShotClear(object, (data)->opponent) ? 0x32000 : 0)
 
 s32 ThinkSwallower(Object *object, WarriorData *data)
 {
@@ -303,7 +303,7 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
     ready = IsWeaponReady(data, 0);
     if (ready &&
         (own->chase.unk01 != 3 || data->energy >= func_80043548(data->weapons[0].weapon) + 250) &&
-        func_8002A2D0(object, data->weapons[0].target)) {
+        IsShotClear(object, data->weapons[0].target)) {
         buttons |= D_800DE6BC[0];
     } else if (g_settings.unk00 != 0 && own->chase.unk01 != 4 && !(object->flags & 0x20) &&
                data->opponent != NULL && data->opponentDistance > 0x46000 &&
@@ -442,7 +442,7 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
         break;
     case 1:
         data->side->shotCosts[1] = 250;
-        func_8003517C(own->unkB8, 1, object->flags & 0x8000);
+        LoadObjects(own->unkB8, 1, object->flags & 0x8000);
         BuildSheets(own->log.sheets, 5, data->side->unkB8);
         break;
     case 2:
@@ -498,7 +498,7 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
                 if (score < 0) {
                     score = -0x2000;
                 }
-                func_800A7284(mover, (MapPos *)mover->to, 0, 6, score);
+                AddPlan(mover, (MapPos *)mover->to, 0, 6, score);
             }
         }
         break;
@@ -526,7 +526,7 @@ s32 func_80085B4C(Object *object, WarriorData *data)
         ready = 0;
     } else {
         CHECK_WEAPON_READY(ready, data, 1);
-        if (ready && func_8002A2D0(object, data->weapons[1].target)) {
+        if (ready && IsShotClear(object, data->weapons[1].target)) {
             buttons |= D_800DE6BC[1];
         }
     }
@@ -669,7 +669,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
                             s32 score =
                                 ((mover->unit->maxHealth - mover->unit->health) << 12) + 0xA000;
 
-                            func_800A7284(mover, &pos, 0, 2, NotNegative(score - mover->unk18));
+                            AddPlan(mover, &pos, 0, 2, NotNegative(score - mover->unk18));
                         }
                     }
                 }
@@ -700,7 +700,7 @@ s32 func_800869F4(Object *object, WarriorData *data)
     ready = 0;
     if (own->chase.unk01 != 3) {
         ready = IsWeaponReady(data, 0);
-        if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+        if (ready && IsShotClear(object, data->weapons[0].target)) {
             buttons |= D_800DE6BC[0];
         }
     }
@@ -800,7 +800,7 @@ search:
                 if (object->heading == object->targetHeading &&
                     (!(HELD_BUTTONS(data) & 0xF000) || (NextRandom() & 3)) &&
                     ((object->flags & 0x20) || (buttons & D_800DE6BC[0]) ||
-                     (!ready && func_8002A2D0(object, data->opponent) &&
+                     (!ready && IsShotClear(object, data->opponent) &&
                       !IS_WEAPON_LOADED(data, 0)))) {
                     TAKE_OPPONENT(&own->chase, data, target, 15);
                     goto follow;
@@ -882,10 +882,10 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
                     pos.x = mover->from->x + D_800C5F64[i].x;
                     pos.y = mover->from->y + D_800C5F64[i].y;
                     if (func_8003D2F4(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
-                                                func_800A5CB4(mover->side, &pos) == 0x40)) {
+                                                GetCellStanding(mover->side, &pos) == 0x40)) {
                         mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
-                        if (mover->unk2C != 0 && func_800A5ED4(&pos, mover) < mover->unk18) {
-                            func_800A7284(mover, &pos, 0, 2, -mover->unk18);
+                        if (mover->unk2C != 0 && SimulateCellFights(&pos, mover) < mover->unk18) {
+                            AddPlan(mover, &pos, 0, 2, -mover->unk18);
                         }
                     }
                 }

@@ -34,10 +34,10 @@ original before it is used there.
 
 | Function (address) | Unit | What it does | How far off | What is left, and what was tried |
 |---|---|---|---|---|
-| `func_8001F108` (0x8001F108) | `u_8001D494` | Gets an object ready to be drawn | 2 of 465 | One branch goes to a test instead of past it. About 70 forms. |
-| `func_80035F58` (0x80035F58) | `u_80034748` | Tests if a position is above a face | 2 of 212 * | Exact only by adding a number to a byte pointer. |
-| `func_8008E61C` (0x8008E61C) | `u_8008E61C` | Lays out moving or vertex-mapped textures | 22 of 326 | Only the stack frame: the original keeps 16 more bytes. About 150 forms. |
-| `func_80035C98` (0x80035C98) | `u_80034748` | Finds the edge where a path leaves a face | 173 of 176 | Registers only. A plain wrapper for the inline function it seems to have had changes nothing. |
+| `PrepareObjectDraw` (0x8001F108) | `object_draw` | Gets an object ready to be drawn | 2 of 465 | One branch goes to a test instead of past it. About 70 forms. |
+| `IsOverFace` (0x80035F58) | `u_80034748` | Tests if a position is above a face | 2 of 212 * | Exact only by adding a number to a byte pointer. |
+| `SetMovingTextureUVs` (0x8008E61C) | `model_draw` | Lays out moving or vertex-mapped textures | 22 of 326 | Only the stack frame: the original keeps 16 more bytes. About 150 forms. |
+| `FindExitEdge` (0x80035C98) | `u_80034748` | Finds the edge where a path leaves a face | 173 of 176 | Registers only. A plain wrapper for the inline function it seems to have had changes nothing. |
 
 ## Combat
 

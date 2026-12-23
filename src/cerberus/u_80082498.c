@@ -1,9 +1,9 @@
 #include "common.h"
 #include "u_8002F7F4.h"
-#include "u_8003427C.h"
+#include "scene.h"
 #include "ui_common.h"
 #include "u_80038560.h"
-#include "u_80038CA0.h"
+#include "lighting.h"
 #include "u_8003A648.h"
 #include "u_8004D55C.h"
 #include "computer.h"
@@ -313,7 +313,7 @@ void UpdateBriefingScreen(void)
         RelocateImageBankAs((s32)g_imageBank, 11);
         SetImageBank(4, g_imageBank);
         g_nextFile = 0;
-        func_8003517C(&g_loadingScreen.object, 1, 0);
+        LoadObjects(&g_loadingScreen.object, 1, 0);
         g_fileData += GetFileOffset(2);
         ReadPackageFile(level + 0x25, g_fileData, 1);
         g_loadedFile = (s32)g_fileData;
@@ -347,10 +347,10 @@ void UpdateBriefingScreen(void)
         } else {
             g_loadingScreen.current = 1;
         }
-        func_8003427C();
-        g_world->unkA0.vz = g_world->unkA0.vy = g_world->unkA0.vx = 0x100;
-        func_80038E54();
-        g_world->unk52 |= 1;
+        ResetWorld();
+        g_world->ambientColor.vz = g_world->ambientColor.vy = g_world->ambientColor.vx = 0x100;
+        ResetSceneLighting();
+        g_world->sceneStarted |= 1;
         object = func_800518CC(g_loadingScreen.object);
         if (object != NULL) {
             object->unk90 = -1;
@@ -380,7 +380,7 @@ void UpdateBriefingScreen(void)
                 g_loadingScreen.time = 0;
             } else {
                 g_loadingScreen.current = -1;
-                func_80034480();
+                EndScene();
                 StopMusic();
                 g_flags2 &= ~0x4000000;
                 if (g_flags2 & 0x8000000) {

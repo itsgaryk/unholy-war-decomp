@@ -22,7 +22,7 @@ void func_8003E730(void);
 void UpdateBriefingScreen(void);
 s8 UpdateDemo(void);
 void func_80033848(void);
-void func_80021CC8(void);
+void DrawScene(void);
 void UpdateLoadGameScreen(void);
 
 void func_8005A21C(Object *object);

@@ -2,7 +2,7 @@
 #define U_8004CF94_H
 
 #include "u_80034748.h"
-#include "u_8003427C.h"
+#include "scene.h"
 #include "u_800451F4.h"
 #include "u_8005CCB0.h"
 

@@ -1,6 +1,6 @@
 #include "common.h"
 #include "u_80034748.h"
-#include "u_80038CA0.h"
+#include "lighting.h"
 #include "u_8003A648.h"
 #include "u_8005BAE0.h"
 #include "u_8005CCB0.h"
@@ -326,13 +326,13 @@ void func_800648F0(void)
     BuildSheets(g_selectSheets, 8, (s32)g_sceneData->unkA8);
     BuildSheets(D_800E07EC, 16, (s32)g_sceneData->unkAC);
     BuildSheets(D_800E086C, 16, (s32)g_sceneData->unkB0);
-    func_8003517C(D_800E06A0, 7, 0);
+    LoadObjects(D_800E06A0, 7, 0);
     D_800DE950 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
 }
 
 Object *func_800649F4(s32 index)
 {
-    return func_80035204(D_800E06A0[index]);
+    return CloneDisplayObject(D_800E06A0[index]);
 }
 
 s32 func_80064A28(void)
@@ -408,7 +408,7 @@ s32 func_80064C80(Object *object, WarriorData *data)
             SET_CHASE_STATE(chase, 3, 150 + NextRandom() % 150);
         } else {
             ready = IsWeaponReady(data, 0);
-            if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+            if (ready && IsShotClear(object, data->weapons[0].target)) {
                 buttons |= D_800DE6BC[0];
             }
         }
@@ -468,7 +468,7 @@ search:
                 !(HELD_BUTTONS(data) & 0xF000) &&
                 (!(NextRandom() & 3) ||
                  (!(buttons & D_800DE6BC[0]) &&
-                  (ready || !func_8002A2D0(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
+                  (ready || !IsShotClear(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
                 TAKE_OPPONENT(chase, data, target, 15);
                 goto follow;
             }
@@ -618,7 +618,7 @@ void func_800659C0(Object *object)
             data->mover.input |= 0xF000;
             func_80056C10(object, data);
             if (!(g_time & 3)) {
-                Object *trail = func_80035204(own->models[1]);
+                Object *trail = CloneDisplayObject(own->models[1]);
 
                 if (trail != NULL) {
                     *(MATRIX *)&trail->rotation = *(MATRIX *)&object->rotation;
@@ -633,7 +633,7 @@ void func_800659C0(Object *object)
 
                 while (i--) {
                     if (!((own->used >> i) & 1)) {
-                        Object *spark = func_80035204(own->models[0]);
+                        Object *spark = CloneDisplayObject(own->models[0]);
 
                         if (spark != NULL) {
                             spark->timer = NextRandom() % 15 + 1;
@@ -731,11 +731,11 @@ void func_80065D70(Object *object)
     func_800552C4(object, data);
 }
 
-/* Whether a charge would get to a target: sets the flag that makes func_80024AB8 only ask. */
+/* Whether a charge would get to a target: sets the flag that makes CanReachObject only ask. */
 #define TEST_CHARGE(result, own, object, target)                                                   \
     {                                                                                              \
         (own)->flags |= CHARGE_TEST;                                                               \
-        (result) = func_80024AB8(object, target, -1);                                              \
+        (result) = CanReachObject(object, target, -1);                                             \
         (own)->flags &= ~CHARGE_TEST;                                                              \
     }
 
@@ -833,7 +833,7 @@ s32 func_80066214(Object *object, WarriorData *data)
             } else if (!(data->flags & 0x20) &&
                        ((busy < 0 && data->opponentDistance <= 0x27FFF) ||
                         (busy == 0 && data->opponent != NULL && data->opponentDistance <= 0x63FFF &&
-                         func_8002A2D0(data->opponent, object)))) {
+                         IsShotClear(data->opponent, object)))) {
                 target = (Object *)func_8002C1C4(object, data->opponent, &own->chase, 0x4B000);
                 if (target != NULL) {
                     own->chase.target = target;
@@ -975,7 +975,7 @@ s32 func_80067438(Object *object, s32 event, void *arg)
         break;
     case 1:
         data->side->shotCosts[1] = 15;
-        func_8003517C(own->models, 2, object->flags & 0x8000);
+        LoadObjects(own->models, 2, object->flags & 0x8000);
         if (own->models[1] != NULL) {
             own->models[1]->flags |= 0x02000000;
         }
@@ -1059,7 +1059,7 @@ s32 func_80067438(Object *object, s32 event, void *arg)
                 } else {
                     score = -mover->unk18;
                 }
-                func_800A7284(mover, (MapPos *)mover->to, mover->distance, 2, score);
+                AddPlan(mover, (MapPos *)mover->to, mover->distance, 2, score);
             }
         }
         break;
@@ -1093,7 +1093,7 @@ void func_800678AC(WarriorData *data)
             scale = (shrink->time << 12) / shrink->total;
             scale = FixedMul(scale, scale, 12);
             scale = FixedMul(0xAAB, scale, 12) + 0x555;
-            func_80038EB0(scale, scale);
+            ScaleLighting(scale, scale);
             if (shrink->time == 0) {
                 shrink->state = 2;
                 shrink->time = shrink->total;
@@ -1105,7 +1105,7 @@ void func_800678AC(WarriorData *data)
             scale = FixedMul(scale, scale, 12);
             scale = 0x1000 - scale;
             scale = FixedMul(0xAAB, scale, 12) + 0x555;
-            func_80038EB0(scale, scale);
+            ScaleLighting(scale, scale);
             if (shrink->time == 0) {
                 shrink->state = 0;
             }
@@ -1144,7 +1144,7 @@ s32 func_80067AC8(Object *object, WarriorData *data)
             SET_CHASE_STATE(&own->chase, 3, 90 + NextRandom() % 150);
         }
         ready = IsWeaponReady(data, 0);
-        if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+        if (ready && IsShotClear(object, data->weapons[0].target)) {
             buttons |= D_800DE6BC[0];
         }
     }
@@ -1373,7 +1373,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
                     value += (taken << 12) / self->maxHealth *
                              D_800DE8EC[self->character].unk3E;
                 }
-                func_800A7FF4(mover, value);
+                RateAttackMove(mover, value);
             }
         }
         break;
@@ -1448,7 +1448,7 @@ s32 func_80069148(Object *object, WarriorData *data)
             SET_CHASE_STATE(&own->chase, 3, 90 + NextRandom() % 150);
         } else {
             ready = IsWeaponReady(data, 0);
-            if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+            if (ready && IsShotClear(object, data->weapons[0].target)) {
                 buttons |= D_800DE6BC[0];
             }
         }
@@ -1502,7 +1502,7 @@ s32 func_80069148(Object *object, WarriorData *data)
             if (g_settings.unk00 == 0) {
                 if (HAS_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
                     (u32)data->weapons[0].unk10 < func_8004370C(data->weapons[0].weapon) &&
-                    func_8002A2D0(object, data->weapons[0].target)) {
+                    IsShotClear(object, data->weapons[0].target)) {
                     buttons |= D_800DE6BC[0];
                 }
                 goto seek;
@@ -1561,7 +1561,7 @@ search:
             !(HELD_BUTTONS(data) & 0xF000) &&
             (!(NextRandom() & 3) ||
              (!(buttons & D_800DE6BC[0]) &&
-              (ready || !func_8002A2D0(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
+              (ready || !IsShotClear(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
             TAKE_OPPONENT(&own->chase, data, target, 15);
             goto follow;
         }
@@ -1657,7 +1657,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
                 delta.x = found[0]->position.x - object->position.x;
                 delta.y = found[0]->position.y - object->position.y;
                 delta.z = found[0]->position.z - object->position.z;
-                if (func_8003524C(delta.x, delta.y, delta.z) < 0x32000) {
+                if (EstimateLength(delta.x, delta.y, delta.z) < 0x32000) {
                     func_800525D4(object, &delta, data->mover.unk12);
                     return 0;
                 }
@@ -1816,7 +1816,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
                     if (mover->unk16 & 8) {
                         value *= 2;
                     }
-                    func_800A7FF4(mover, value);
+                    RateAttackMove(mover, value);
                 }
             }
         }
@@ -1882,7 +1882,7 @@ s32 func_8006ABDC(Object *object, WarriorData *data)
             SET_CHASE_STATE(&own->chase, 3, 150 + NextRandom() % 150);
         } else {
             ready = IsWeaponReady(data, 0);
-            if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+            if (ready && IsShotClear(object, data->weapons[0].target)) {
                 buttons |= D_800DE6BC[0];
             }
         }
@@ -1971,7 +1971,7 @@ search:
                 object->heading == object->targetHeading && !(HELD_BUTTONS(data) & 0xF000) &&
                 (!(NextRandom() & 3) ||
                  (!(buttons & D_800DE6BC[0]) &&
-                  (ready || !func_8002A2D0(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
+                  (ready || !IsShotClear(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
                 TAKE_OPPONENT(&own->chase, data, target, 15);
                 goto follow;
             }
@@ -2082,10 +2082,10 @@ s32 func_8006B7DC(Object *object, s32 event, void *arg)
                     pos.x = mover->from->x + D_800C5F64[i].x;
                     pos.y = mover->from->y + D_800C5F64[i].y;
                     if (func_8003D2F4(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
-                                                func_800A5CB4(mover->side, &pos) == 0x40)) {
+                                                GetCellStanding(mover->side, &pos) == 0x40)) {
                         mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
-                        if (mover->unk2C != 0 && func_800A5ED4(&pos, mover) < mover->unk18) {
-                            func_800A7284(mover, &pos, 0, 2, -mover->unk18);
+                        if (mover->unk2C != 0 && SimulateCellFights(&pos, mover) < mover->unk18) {
+                            AddPlan(mover, &pos, 0, 2, -mover->unk18);
                         }
                     }
                 }
@@ -2259,7 +2259,7 @@ void func_8006C1E8(void)
                 VEC_MIDDLE(&mark->position, &D_8011BEB4.from, &delta);
                 VEC_SUBTRACT(&delta, &D_8011BEB4.from);
                 pitch = -ArcSine(delta.y, g_map->unk04) & 0xFFF;
-                func_8009ED08(&mark->rotation, pitch, VectorAngle(delta.z, delta.x));
+                MakeRotationYX(&mark->rotation, pitch, VectorAngle(delta.z, delta.x));
                 D_8011BEB4.objects[i] = mark;
             }
         }
