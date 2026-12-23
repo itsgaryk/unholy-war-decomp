@@ -19,6 +19,7 @@
 #include "u_80034748.h"
 #include "u_80083BBC.h"
 #include "strategy.h"
+#include "u_80079138.h"
 
 void func_800451F4(Object *object, Weapon *weapon, s32 part)
 {
@@ -42,46 +43,6 @@ void func_800451F4(Object *object, Weapon *weapon, s32 part)
         slot.unk10 = slot.unk14 = 0;
         func_800449C8(object, ((ProjectileData *)object->data)->owner, &slot);
     }
-}
-
-/* Changes how a warrior moves for a while. Returns the frames that it takes: 0 if somebody holds
- * the warrior, or if a change of the kind 5 or 7 ends one that was there. */
-static __inline__ s32 AddChange(Object *object, Object *source, s32 kind, s32 frames,
-                                Attack *attack)
-{
-    MoverData *data;
-    MoverChange *change;
-    s32 i;
-
-    if (kind == 7 || kind == 5) {
-        if (object->unk4C != NULL) {
-            return 0;
-        }
-        data = object->data;
-        for (i = 0, change = data->changes; i < 20; i++, change++) {
-            if (change->frames != 0 && change->kind == kind) {
-                change->frames = 0;
-                if (change->source != NULL) {
-                    change->source->timer = 0;
-                }
-                frames = 0;
-            }
-        }
-    }
-    data = object->data;
-    for (i = 0, change = data->changes; i < 20; i++, change++) {
-        if (change->frames == 0) {
-            change->kind = kind;
-            change->frames = frames;
-            change->amount = attack->changeAmount;
-            change->source = source;
-            if (source != NULL && frames == 0) {
-                source->timer = 0;
-            }
-            break;
-        }
-    }
-    return frames;
 }
 
 Object *func_80045404(Weapon *weapon, Object *projectile, Object *target)
@@ -172,7 +133,320 @@ void func_80045938(Object *object, Object *projectile, Vec3 *position)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80045B54);
+/* A place in the scene that a weapon fires from. It starts like an ObjectNode. */
+typedef struct {
+    u8 unk00[0xB4];
+    WeaponSlot *slot;
+    s32 kind; /* one of SceneData.unk64 */
+} WeaponPlace;
+
+/* The data of a flash or a blast, model 1 of a weapon. */
+typedef struct {
+    Object *owner;
+    Weapon *weapon;
+    s32 timer; /* frames until the second part of the weapon */
+} BlastData;
+
+static __inline__ Weapon *SceneWeapon(s32 kind)
+{
+    s32 i;
+
+    for (i = 0; i < 4; i++) {
+        if (kind == D_800DE904->unk64[i].kind) {
+            return D_800DE904->unk64[i].weapon;
+        }
+    }
+    return NULL;
+}
+
+/* Has the holder of an attack let go of it? */
+static __inline__ s32 IsDone(Object *object)
+{
+    WarriorData *data = object->data;
+
+    if (data->unk3F8 == 3 ||
+        (data->unk3F8 == 2 && (data->side->character == 2 || data->side->character == 11))) {
+        return 1;
+    }
+    return 0;
+}
+
+static __inline__ void StopShotSound(Object *projectile)
+{
+    ProjectileData *data = projectile->data;
+
+    if (data->voice != -1) {
+        func_8005D0C8(data->slot.weapon->sounds, 0, data->voice);
+        data->voice = -1;
+    }
+}
+
+/* The same as func_80043618. */
+static __inline__ s8 IsHighEnough(Object *object, Weapon *weapon)
+{
+    Attack *attack = WEAPON_ATTACK(weapon);
+
+    if (attack->unk00_7) {
+        return !(object->flags & 0x20);
+    }
+    if (attack->unk2E != 0) {
+        return (object->flags & 0x20)
+               && object->position.y - object->unkC8->position.y >= attack->unk2E << 12;
+    }
+    return 1;
+}
+
+#define IS_WARRIOR(object) ((object)->unk50 == 0 && ((object)->flags & 0x10))
+
+/* A step of a shot or of what belongs to one, and of the places in the scene that fire. */
+void func_80045B54(Object *object)
+{
+    Object *other;
+    Weapon *weapon;
+    s32 kind;
+
+    if (object->unk50 == 1) {
+        WeaponSlot *slot;
+
+        if (func_8005D2F0(object, 1) && (slot = ((WeaponPlace *)object)->slot) != NULL) {
+            if (slot->weapon == NULL) {
+                slot->weapon = SceneWeapon(((WeaponPlace *)object)->kind);
+                if (slot->weapon == NULL) {
+                    return;
+                }
+            }
+            if (!(object->nodeFlags & NODE_VISIBLE)) {
+                s32 i;
+
+                slot->unk06 = 0;
+                func_800438DC(slot, 1, -1);
+                for (i = 0; i < 2; i++) {
+                    Object *target = func_800572CC(i);
+
+                    if (target != NULL && !(target->nodeFlags & (NODE_VISIBLE | NODE_DELETE))) {
+                        func_80043ABC(slot, 1, object, target);
+                    }
+                }
+                func_800449C8(object, object, slot);
+            }
+        }
+        return;
+    }
+    kind = object->unkC2;
+    if (object->flags & 0x1000000) {
+        if ((s8)func_800522EC(object, 0) && kind == 2) {
+            StopShotSound(object);
+            weapon = ((ProjectileData *)object->data)->slot.weapon;
+            weapon->unk09--;
+        }
+        return;
+    }
+    if (g_flags & 0x80) {
+        other = ((ProjectileData *)object->data)->owner;
+        if (other != NULL && IS_WARRIOR(other) && IsDone(other)) {
+            func_800522EC(object, 14);
+            return;
+        }
+        other = object->unk4C;
+        if (other != NULL && IS_WARRIOR(other) && IsDone(other)) {
+            func_800522EC(object, 14);
+            return;
+        }
+        if (func_80038850()) {
+            func_800522EC(object, 7);
+            return;
+        }
+    } else if (g_flags & 0x100000) {
+        other = object->unk4C;
+        if (other != NULL && IS_WARRIOR(other) && IsDone(other)) {
+            func_800522EC(object, 14);
+            return;
+        }
+    }
+    if (kind == 2) {
+        ProjectileData *data;
+        Attack *attack;
+
+        weapon = ((ProjectileData *)object->data)->slot.weapon;
+        attack = PROJECTILE_ATTACK((ProjectileData *)object->data);
+        data = object->data;
+        if (data->unk20 != 0) {
+            data->unk20--;
+        }
+        if (data->unk21 != 0) {
+            data->unk21--;
+        }
+        if (attack->kind >= 8U && attack->unk00_30 && IS_WARRIOR(data->owner)) {
+            AddChange(data->owner, NULL, attack->kind, attack->changeFrames, attack);
+        }
+        data->unk22 &= ~2;
+        if ((data->unk22 & 4) && (data->slot.target->nodeFlags & NODE_DELETE)) {
+            data->unk22 &= ~4;
+        }
+        if (object->nodeFlags & NODE_VISIBLE) {
+            if (--object->timer == 0) {
+                object->nodeFlags &= ~(NODE_VISIBLE | 4);
+                object->flags |= 4;
+                func_800444A0(object, weapon);
+                object->flags |= 0x20;
+            }
+            return;
+        }
+        other = NULL;
+        if (object->unk92 != 0) {
+            s32 shots[6];
+            s32 i = data->hitCount;
+            s32 count = 0;
+            s32 found = -1;
+
+            while (i-- != 0) {
+                if (data->hitTimes[i] <= object->unkA2) {
+                    Object *hit = data->hits[i];
+                    s32 damage;
+
+                    switch (hit->unk92) {
+                    case OBJECT_WARRIOR:
+                        found = i;
+                        damage = 0;
+                        break;
+                    case OBJECT_SUMMONED:
+                        found = i;
+                        damage = 0;
+                        break;
+                    case OBJECT_PROJECTILE:
+                        shots[count++] = i;
+                        if (!attack->unk00_20) {
+                            damage = ((ProjectileData *)hit->data)->unkFE;
+                        } else {
+                            damage = 0;
+                        }
+                        break;
+                    case 5:
+                        damage = 0;
+                        if (hit->unk4C == NULL && hit->timer != 0) {
+                            func_8005A098(hit, 0x1E, object);
+                            if (IS_WARRIOR(data->owner)) {
+                                D_800C9170[((WarriorData *)data->owner->data)->side->character](
+                                    data->owner, 12, (s32)hit);
+                            }
+                        }
+                        break;
+                    default:
+                        damage = 0;
+                        break;
+                    }
+                    if (damage != 0) {
+                        ProjectileData *worn = object->data;
+
+                        damage = worn->unk100 - damage;
+                        if (damage < 0) {
+                            damage = 0;
+                        }
+                        worn->unk100 = damage;
+                    }
+                }
+            }
+            if (attack->unk00_23) {
+                while (count-- != 0) {
+                    func_80045938(object, data->hits[shots[count]], &data->pushes[shots[count]]);
+                }
+            }
+            if (found >= 0) {
+                other = func_80045404(weapon, object, data->hits[found]);
+                if (other == NULL) {
+                    other = (Object *)1;
+                } else if (data->hitTimes[found] < object->unkA2 && !attack->unk00_1) {
+                    other->position = data->pushes[found];
+                }
+            }
+            if ((((ProjectileData *)object->data)->unk100 <= 0 && attack->unk3A > 0) ||
+                (object->unkA2 < 0x1000 && data->unkFC == 0)) {
+                if (other == NULL) {
+                    func_80045404(weapon, object, NULL);
+                    other = (Object *)1;
+                }
+                object->timer = 1;
+            } else if (g_flags & 0x80) {
+                if (!attack->unk00_8) {
+                    func_800522EC(object, 10);
+                    return;
+                }
+            } else if (attack->unk00_30) {
+                struct {
+                    s32 unk00;
+                    Object *projectile;
+                    s32 cost;
+                } use;
+
+                use.unk00 = 0;
+                use.projectile = object;
+                use.cost = attack->cost;
+                if (D_800C9170[((WarriorData *)data->owner->data)->side->character](
+                        data->owner, 13, (s32)&use) == -1 ||
+                    !IsHighEnough(data->owner, weapon)) {
+                    object->timer = 1;
+                }
+            }
+        }
+        if ((object->timer != 0 && --object->timer == 0) ||
+            (weapon->unk0A < 0 && -weapon->unk0A < weapon->unk09)) {
+            object->nodeFlags |= NODE_DELETE;
+            weapon->unk09--;
+            StopShotSound(object);
+            if (other == NULL && func_80057278(weapon->side) == 0) {
+                func_800451F4(object, weapon, 0);
+            }
+        } else {
+            s8 interval;
+
+            if (!(g_flags & 0x80) && weapon->unk0C != 0 && data->unk1E != 0 && --data->unk1E == 0) {
+                data->unk1E = weapon->unk0C;
+                func_800451F4(object, weapon, 2);
+            }
+            interval = attack->trail;
+            if (interval == 0 || (weapon->unk40 - object->timer) % interval == 0) {
+                Object *trail = func_80044830(weapon, object, data->owner, 3);
+
+                if (trail != NULL) {
+                    trail->unk91 = 0;
+                    trail->unkB8 = object->unkB8;
+                    func_8009ED08(&trail->rotation, -trail->unkB8, trail->heading + 0x800);
+                }
+            }
+        }
+        return;
+    }
+    weapon = ((ProjectileData *)object->data)->slot.weapon;
+    if (object->nodeFlags & NODE_VISIBLE) {
+        if (--object->timer == 0) {
+            object->nodeFlags &= ~(NODE_VISIBLE | 4);
+            object->flags |= 4;
+            PlayWeaponSound(object, weapon, kind);
+        }
+    } else if (kind == 1) {
+        if (object->unk4C != NULL && !(object->flags & 0x800000) &&
+            (object->timer == 0 || --object->timer == 0)) {
+            if (func_80057278(weapon->side) == 0 && weapon->unk40 == 0) {
+                func_800451F4(object, weapon, 0);
+            }
+            object->nodeFlags |= NODE_DELETE;
+        }
+        if (weapon->unk02 != 0) {
+            BlastData *data = object->data;
+
+            if (data->timer != 0 && ((object->nodeFlags & NODE_DELETE) || --data->timer == 0)) {
+                data->timer = 0;
+                func_800451F4(object, weapon, 1);
+            }
+        }
+        if (g_flags & 2) {
+            D_8011DFB0.time = func_8002F164(object);
+            if (object->unk84 < 0 && D_8011DFB0.time <= 0) {
+                object->nodeFlags |= NODE_DELETE;
+            }
+        }
+    }
+}
 
 void func_80046A1C(void)
 {
@@ -1178,7 +1452,480 @@ void func_80049888(Object *object, SoundEmitter *emitter)
 }
 #endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800451F4", func_80049C44);
+/* A corner of the part of a face that is still in question. */
+typedef struct FaceCorner {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 pad;
+    struct FaceCorner *next;
+} FaceCorner;
+
+#define IS_TOUCH_ONLY(object, ground)                                         \
+    ((object)->unk92 == 0 || ((g_flags & 2) && !((ground)->flags & 0x80)) ||  \
+     ((object)->flags & 0x500))
+
+#define SV_SET(to, a, b, c)                                                   \
+    do {                                                                      \
+        (to)->vx = (a);                                                       \
+        (to)->vy = (b);                                                       \
+        (to)->vz = (c);                                                       \
+    } while (0)
+
+#define SV_FILL(to, value)                                                    \
+    do {                                                                      \
+        (to)->vx = (to)->vy = (to)->vz = (value);                             \
+    } while (0)
+
+#define DOT_AT(a, b) ((a)->x * (b)->x + (a)->y * (b)->y + (a)->z * (b)->z)
+
+#define CROSS(to, ax, ay, az, bx, by, bz)                                     \
+    do {                                                                      \
+        s32 bx_ = (bx);                                                       \
+        s32 by_ = (by);                                                       \
+        s32 bz_ = (bz);                                                       \
+        s32 x_ = ((ay) * bz_ - by_ * (az)) >> 12;                             \
+        s32 y_ = ((az) * bx_ - bz_ * (ax)) >> 12;                             \
+        s32 z_ = ((ax) * by_ - bx_ * (ay)) >> 12;                             \
+                                                                              \
+        (to)->x = x_;                                                         \
+        (to)->y = y_;                                                         \
+        (to)->z = z_;                                                         \
+    } while (0)
+
+#define ADD_NORMAL(to, face)                                                  \
+    do {                                                                      \
+        (to)->vx += (face)->normalX;                                          \
+        (to)->vy += (face)->normalY;                                          \
+        (to)->vz += (face)->normalZ;                                          \
+    } while (0)
+
+#define CUT_EDGE(to, from, part)                                              \
+    do {                                                                      \
+        (to)->x = FixedMul((to)->x, part, 12);                                \
+        (to)->y = FixedMul((to)->y, part, 12);                                \
+        (to)->z = FixedMul((to)->z, part, 12);                                \
+    } while (0);                                                              \
+    do {                                                                      \
+        (to)->x += (from)->x;                                                 \
+        (to)->y += (from)->y;                                                 \
+        (to)->z += (from)->z;                                                 \
+    } while (0)
+
+/* Turns a point with the rotation that is set in the GTE. */
+#define TURN_POINT(from, to)                                                  \
+    do {                                                                      \
+        gte_ldv0(from);                                                       \
+        gte_rtv0();                                                           \
+        gte_stsv(to);                                                         \
+    } while (0)
+
+/*
+ * Moves an object against the faces of a piece of ground. A face that the object's box hits pushes
+ * the move back. 1 if the object was pushed: its velocity and last position are changed then.
+ */
+s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
+{
+    Vec3 move;
+    Vec3 step;
+    SVECTOR position;
+    SVECTOR sum;
+    SVECTOR tip;
+    SVECTOR corners[8];
+    RotMatrix inverse;
+    Plane side;
+    GroundFace flipped;
+    Vec3 way;
+    Plane planes[6];
+    FaceCorner nodes[12];
+    GroundFace *face;
+    s32 radius;
+    s32 reach;
+    s32 result;
+    s32 height;
+    s32 up;
+    s32 i;
+    s32 j;
+    s32 a;
+    s32 b;
+    s32 facing;
+    s32 moveX;
+    s32 moveY;
+    s32 moveZ;
+    s32 speed;
+    GroundVertex *vertex;
+    GroundVertex *last;
+    FaceCorner *first;
+    FaceCorner *start;
+    FaceCorner *node;
+    FaceCorner *next;
+    FaceCorner *spare;
+
+    result = 0;
+    radius = object->unk7A << 5;
+    if ((g_flags & 2) && radius > 0x4000) {
+        radius = 0x4000;
+    }
+    reach = FixedMul(radius, radius, 12);
+    radius <<= 4;
+    TRANSPOSE_MATRIX(&ground->rotation, &inverse);
+    gte_SetRotMatrix(&inverse);
+    VEC_SUB(&step, &object->velocity, &ground->unk40);
+    ApplyRotMatrixLV((VECTOR *)&step, (VECTOR *)&move);
+    step.x = object->lastPosition.x - step.x;
+    step.y = object->lastPosition.y - step.y;
+    step.z = object->lastPosition.z - step.z;
+    step.x -= ground->position.x;
+    step.y -= ground->position.y;
+    step.z -= ground->position.z;
+    tip.vx = step.x >> 5;
+    tip.vy = step.y >> 5;
+    tip.vz = step.z >> 5;
+    TURN_POINT(&tip, &position);
+    do {
+        if (!(ground->flags & 0x12)) {
+            up = faces->normalY;
+            face = faces;
+        } else {
+            if (!(faces->flags & 1)) {
+                goto next_face;
+            }
+            up = FixedMul(faces->normalX, ground->rotation.m[1][0], 12) +
+                 FixedMul(faces->normalY, ground->rotation.m[1][1], 12) +
+                 FixedMul(faces->normalZ, ground->rotation.m[1][2], 12);
+            face = faces;
+        }
+    again:
+        if (up > 0xB50) {
+        turn:
+            if (!(face->distance & 1) || face != faces || (g_flags & 2) || !(*faces->unk00 & 1)) {
+                goto next_face;
+            }
+            for (i = 0; i < 4; i++) {
+                flipped.vertices[i] = face->vertices[3 - i];
+            }
+            flipped.normalX = -face->normalX;
+            flipped.normalY = -face->normalY;
+            flipped.normalZ = -face->normalZ;
+            flipped.distance = -face->distance;
+            up = -up;
+            face = &flipped;
+            goto again;
+        }
+        height = -((move.x * face->normalX + move.y * face->normalY + move.z * face->normalZ) >> 8);
+        a = height + radius;
+        if (a <= 0 ||
+            (u32)a < (u32)(((position.vx * face->normalX + position.vy * face->normalY +
+                             position.vz * face->normalZ) >>
+                            3) +
+                           face->distance + 0x110)) {
+            goto turn;
+        }
+        moveX = move.x >> 5;
+        vertex = &ground->vertices[face->vertices[3]];
+        i = 0;
+        moveY = move.y >> 5;
+        moveZ = move.z >> 5;
+        for (; i < 4; i++) {
+            last = vertex;
+            vertex = &ground->vertices[face->vertices[i]];
+            SV_SET(&tip, vertex->x - last->x, vertex->y - last->y, vertex->z - last->z);
+            CROSS(&side, face->normalX, face->normalY, face->normalZ, tip.vx, tip.vy, tip.vz);
+            tip.vx = position.vx - last->x;
+            tip.vy = position.vy - last->y;
+            tip.vz = position.vz - last->z;
+            a = (tip.vx * side.x + tip.vy * side.y + tip.vz * side.z) >> 7;
+            if (a < 0) {
+                b = FixedMul(reach, SV_DOT(&side.x, &side.x), 12);
+                if ((u32)b < (u32)FixedMul(a, a, 12)) {
+                    tip.vx += moveX;
+                    tip.vy += moveY;
+                    tip.vz += moveZ;
+                    a = (tip.vx * side.x + tip.vy * side.y + tip.vz * side.z) >> 7;
+                    if (a < 0 && (u32)b < (u32)FixedMul(a, a, 12)) {
+                        goto next_face;
+                    }
+                }
+            }
+        }
+        if (result != 0) {
+            if (IS_TOUCH_ONLY(object, ground)) {
+                ADD_NORMAL(&sum, face);
+                goto next_face;
+            }
+        } else {
+            SVECTOR low;
+            SVECTOR high;
+            SVECTOR corner;
+            s32 k;
+
+            result = -1;
+            if (IS_TOUCH_ONLY(object, ground)) {
+                sum = *(SVECTOR *)&face->normalX;
+                faces++;
+                continue;
+            }
+            sum.vx = sum.vy = sum.vz = 0;
+            a = radius >> 10;
+            low.vx = low.vy = low.vz = -a;
+            if (object->unk92 != 2) {
+                low.vy =
+                    (object->position.y + object->velocity.y - object->lastPosition.y + 0x155) >> 5;
+            }
+            SV_FILL(&high, a);
+            for (k = 0; k < 8; k++) {
+                switch (k) {
+                case 0:
+                    corner.vx = low.vx;
+                    corner.vy = low.vy;
+                    corner.vz = low.vz;
+                    break;
+                case 1:
+                    corner.vz = high.vz;
+                    break;
+                case 2:
+                    corner.vy = high.vy;
+                    break;
+                case 3:
+                    corner.vz = low.vz;
+                    break;
+                case 4:
+                    corner.vx = high.vx;
+                    break;
+                case 5:
+                    corner.vz = high.vz;
+                    break;
+                case 6:
+                    corner.vy = low.vy;
+                    break;
+                case 7:
+                    corner.vz = low.vz;
+                    break;
+                }
+                TURN_POINT(&corner, &corners[k]);
+                SV_ADD(corners + k, corners + k, &position);
+            }
+            for (i = 0; i < 6; i++) {
+                if (i & 1) {
+                    (planes + i)->x = -((SVECTOR *)&(planes + (i - 1))->x)->vx;
+                    (planes + i)->y = -((SVECTOR *)&(planes + (i - 1))->x)->vy;
+                    (planes + i)->z = -((SVECTOR *)&(planes + (i - 1))->x)->vz;
+                } else {
+                    switch (i) {
+                    case 0:
+                        tip.vx = tip.vz = 0;
+                        tip.vy = 0x1000;
+                        break;
+                    case 2:
+                        tip.vy = tip.vz = 0;
+                        tip.vx = 0x1000;
+                        break;
+                    case 4:
+                        tip.vx = tip.vy = 0;
+                        tip.vz = 0x1000;
+                        break;
+                    }
+                    TURN_POINT(&tip, &planes[i].x);
+                }
+                planes[i].distance = -(((planes + i)->x * (corners + D_800C5F7C[i][0])->vx +
+                                        (planes + i)->y * (corners + D_800C5F7C[i][0])->vy +
+                                        (planes + i)->z * (corners + D_800C5F7C[i][0])->vz) >>
+                                       3);
+            }
+        }
+        do {
+            way.x = FixedMul(face->normalX, -0x155, 12);
+            way.y = FixedMul(face->normalY, -0x155, 12);
+            way.z = FixedMul(face->normalZ, -0x155, 12);
+        } while (0);
+        if (height >= -0x10F) {
+            VEC_ADD(&way, &way, &move);
+        }
+        *(SVECTOR *)&nodes[0] = *(SVECTOR *)&ground->vertices[face->vertices[0]];
+        *(SVECTOR *)&nodes[1] = *(SVECTOR *)&ground->vertices[face->vertices[1]];
+        *(SVECTOR *)&nodes[2] = *(SVECTOR *)&ground->vertices[face->vertices[2]];
+        *(SVECTOR *)&nodes[3] = *(SVECTOR *)&ground->vertices[face->vertices[3]];
+        if (!(object->flags & 0x20) || (ground->flags & 0x80)) {
+            i = 2;
+        } else {
+            i = 0;
+        }
+        for (; i < 6; i++) {
+            if (i & 1) {
+                speed = -speed;
+            } else {
+                speed = DOT_AT(&way, planes + i) >> 8;
+            }
+            if (speed <= 0x110) {
+                continue;
+            }
+            facing = SV_DOT(&face->normalX, &planes[i].x);
+            if (facing > 0) {
+                continue;
+            }
+            nodes[0].next = &nodes[1];
+            nodes[1].next = &nodes[2];
+            nodes[2].next = &nodes[3];
+            first = nodes[3].next = &nodes[0];
+            spare = &nodes[4];
+            for (j = 0; j < 4; j++) {
+                if (j & 1) {
+                    side.x = -side.x;
+                    side.y = -side.y;
+                    side.z = -side.z;
+                } else {
+                    s32 n = j >> 1;
+
+                    tip.vx =
+                        (corners + D_800C5F7C[i][n + 1])->vx - (corners + D_800C5F7C[i][n])->vx;
+                    tip.vy =
+                        (corners + D_800C5F7C[i][n + 1])->vy - (corners + D_800C5F7C[i][n])->vy;
+                    tip.vz =
+                        (corners + D_800C5F7C[i][n + 1])->vz - (corners + D_800C5F7C[i][n])->vz;
+                    CROSS(&side, way.x, way.y, way.z, tip.vx, tip.vy, tip.vz);
+                }
+                side.distance = -((side.x * (corners + D_800C5F7C[i][(j + 1) & ~5])->vx +
+                                  side.y * (corners + D_800C5F7C[i][(j + 1) & ~5])->vy +
+                                  side.z * (corners + D_800C5F7C[i][(j + 1) & ~5])->vz) >>
+                                3);
+                start = first;
+                first = NULL;
+                node = start;
+                a = (DOT_AT(node, &side) >> 3) + side.distance;
+                do {
+                    next = node->next;
+                    b = (DOT_AT(next, &side) >> 3) + side.distance;
+                    if ((a ^ b) < 0) {
+                        if (b < 0) {
+                            spare->x = next->x - node->x;
+                            spare->y = next->y - node->y;
+                            spare->z = next->z - node->z;
+                            a = FixedMul(a, 0x40000000 / (a - b), 18);
+                            CUT_EDGE(spare, node, a);
+                            node->next = spare;
+                            if (first != NULL) {
+                                spare->next = first;
+                                break;
+                            }
+                        } else {
+                            spare->x = node->x - next->x;
+                            spare->y = node->y - next->y;
+                            spare->z = node->z - next->z;
+                            a = FixedMul(b, 0x40000000 / (b - a), 18);
+                            CUT_EDGE(spare, next, a);
+                            spare->next = next;
+                            if (first != NULL) {
+                                first->next = spare;
+                                break;
+                            }
+                        }
+                        first = spare;
+                        spare = first + 1;
+                    }
+                    node = next;
+                    a = b;
+                } while (node != start);
+                if (first != NULL) {
+                    first = spare;
+                    spare = first + 1;
+                } else {
+                    if (a < 0) {
+                        goto next_side;
+                    }
+                    first = node;
+                }
+            }
+            if (facing < -0x40) {
+                ADD_NORMAL(&sum, face);
+            }
+            start = first;
+            node = start;
+            a = 0x7FFFF000;
+            do {
+                b = (DOT_AT(node, planes + i) >> 3) + (planes + i)->distance;
+                if (b < a) {
+                    a = b;
+                    if (a < 0) {
+                        b = 0;
+                        if (height < -0x10F) {
+                            way = move;
+                        }
+                        goto hit;
+                    }
+                }
+                node = node->next;
+            } while (node != start);
+            if (facing >= -0x40) {
+                continue;
+            }
+            if (speed < a || height < 0) {
+                goto next_face;
+            }
+            b = FixedMul(a, 0x40000000 / speed, 18);
+        hit:
+            if (object->flags & 0x200) {
+                if (b < object->unkA2) {
+                    object->unkA2 = b;
+                    D_8011D658[object->unk92](object, ground, &face->normalX);
+                }
+                goto next_face;
+            }
+            tip = *(SVECTOR *)&face->normalX;
+            if (i == 1 || up > 0x800) {
+                object->flags |= 0x4020;
+                i = 0;
+            }
+            if (i >= 2 && up != 0) {
+                do {
+                    tip.vx = tip.vz = 0;
+                    tip.vy = up;
+                } while (0);
+                gte_ldv0(&tip);
+                gte_rtv0();
+                gte_stlvl(&step);
+                SV_SET(&tip, face->normalX - step.x, face->normalY - step.y,
+                       face->normalZ - step.z);
+                func_8009D838(tip.vx, tip.vy, tip.vz);
+                tip.vx = SCRATCHPAD->normal.vx;
+                tip.vy = SCRATCHPAD->normal.vy;
+                tip.vz = SCRATCHPAD->normal.vz;
+            }
+            b -= 0x1000;
+            VEC_SCALE(&step, &way, b, 12);
+            a = a < 0 ? 0x800 : 0x155;
+            a += VEC_DOT_SV(&step, &tip);
+            step.x = FixedMul(tip.vx, a, 12);
+            step.y = FixedMul(tip.vy, a, 12);
+            step.z = FixedMul(tip.vz, a, 12);
+            if (VEC_DOT(&step, &step) > 0x1B) {
+                result = 1;
+                VEC_ADD(&move, &move, &step);
+            }
+            goto next_face;
+        next_side:;
+        }
+    next_face:
+        faces++;
+    } while (--count != 0);
+    if (result != 0) {
+        gte_SetRotMatrix(&ground->rotation);
+        TURN_POINT(&sum, &tip);
+        SV_ADD(&object->unk98, &object->unk98, &tip);
+        object->unk98.vy = 0;
+        func_8009D838(object->unk98.vx, object->unk98.vy, object->unk98.vz);
+        object->unk98.vx = SCRATCHPAD->normal.vx;
+        object->unk98.vy = SCRATCHPAD->normal.vy;
+        object->unk98.vz = SCRATCHPAD->normal.vz;
+        if (result > 0) {
+            VEC_SUB(&object->lastPosition, &object->lastPosition, &object->velocity);
+            ApplyRotMatrixLV((VECTOR *)&move, (VECTOR *)&object->velocity);
+            VEC_ADD(&object->velocity, &object->velocity, &ground->unk40);
+            VEC_ADD(&object->lastPosition, &object->lastPosition, &object->velocity);
+            return 1;
+        }
+    }
+    return 0;
+}
 
 /* Turns a corner of a face with the ground it is part of, and puts back the matrix that was in use.
  * Built like ROTATE_VECTOR in gte.h, inner loops included: without them the pointers to the two

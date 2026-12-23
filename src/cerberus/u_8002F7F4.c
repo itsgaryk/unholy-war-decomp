@@ -10,8 +10,17 @@
 #include "u_8003A648.h"
 #include "u_80038CA0.h"
 #include "u_80040340.h"
+#include "u_8005E2E4.h"
+#include "u_80071BFC.h"
+#include "u_800539F8.h"
+#include "u_800821EC.h"
 #include "gte.h"
 #include "strategy.h"
+
+s16 D_800DE724; /* frames left of a shake (func_80032844), */
+s16 D_800DE726; /* and how strong it is */
+/* How far the camera of a fight stays away while there is nobody to follow, or -1. */
+s32 D_800DE720;
 
 /* Moves a track on by step, and goes to end if it was at its end. */
 #define ADVANCE_TRACK(track, step, end)                                       \
@@ -708,4 +717,321 @@ void func_80031F98(Vec3 *from, Vec3 *to, s32 part)
     D_80124764[0].view.from.z = D_80124764[0].view.to.z - delta.z;
 
     D_80124764[0].flags &= ~1;
+}
+
+void func_80032844(s16 value)
+{
+    D_800DE724 = 10;
+    D_800DE726 = value;
+}
+
+#define RAISE_VIEW(view, by)                                                  \
+    do {                                                                      \
+        s32 by_ = (by);                                                       \
+                                                                              \
+        (view)->to.y += by_;                                                  \
+        (view)->from.y += by_;                                                \
+    } while (0)
+
+/* Moves a view by the next step of a shake. */
+#define SHAKE_VIEW(view)                                                      \
+    if (D_800DE724 != 0) {                                                    \
+        D_800DE724--;                                                         \
+        RAISE_VIEW(view, FixedMul(D_800C5DB0[D_800DE724], D_800DE726, 12));   \
+    }
+
+/* Puts a view in place, looking down 45 degrees. */
+#define PLACE_CAMERA(view, side, forward, distance)                           \
+    {                                                                         \
+        (view)->from.x = (view)->to.x - FixedMul(side, distance, 12);         \
+        (view)->from.y = (view)->to.y + FixedMul(0xB50, distance, 12);        \
+        (view)->from.z = (view)->to.z - FixedMul(forward, distance, 12);      \
+    }
+
+/* Lets a place move by no more than ten units (0xA000) from the old one. */
+#define LIMIT_STEP(place, old)                                                \
+    {                                                                         \
+        delta.x = (place)->x - (old)->x;                                      \
+        delta.y = (place)->y - (old)->y;                                      \
+        delta.z = (place)->z - (old)->z;                                      \
+        length = VEC_LENGTH_LONG(&delta);                                     \
+        max = 0xA000;                                                         \
+        if (length > max) {                                                   \
+            VEC_SET_LENGTH(&delta, max);                                      \
+            VEC_ADD(place, old, &delta);                                      \
+            D_80124764[0].flags &= ~1;                                        \
+        }                                                                     \
+    }
+
+/* Turns the view of a fight so that both fighters are seen, and goes as far back as that takes. */
+void func_80032858(Object **fighters, View *view, s8 start)
+{
+    SVECTOR normals[PLANE_COUNT];
+    Vec3 delta;
+    s32 across[2];
+    s32 along[2];
+    s32 acrossPlane[2];
+    s32 alongPlane[2];
+    Vec3 oldFrom;
+    Vec3 oldTo;
+    RotMatrix rotation;
+    s32 i;
+    s32 side;
+    s32 forward;
+    s32 distance; /* of the view, and also of a fighter from a plane */
+    s32 most;
+    s32 max;
+    s32 length;
+
+    if (!(g_flags & 0x2000)) {
+        oldFrom = view->from;
+        oldTo = view->to;
+    }
+    view->to.x = (fighters[0]->position.x + fighters[1]->position.x) >> 1;
+    view->to.y = (fighters[0]->position.y + fighters[1]->position.y) >> 1;
+    view->to.z = (fighters[0]->position.z + fighters[1]->position.z) >> 1;
+    delta.x = fighters[1]->position.x - fighters[0]->position.x;
+    delta.y = fighters[1]->position.y - fighters[0]->position.y;
+    delta.z = fighters[1]->position.z - fighters[0]->position.z;
+    view->unk00 = 0x200;
+    if (start || g_flags & 0x2000) {
+        if (g_flags & 0x40000) {
+            view->heading = (func_8005BD64(delta.z, delta.x) + 0x400) & 0xFFF;
+        } else {
+            s32 heading = func_8005BD64(delta.z, delta.x);
+
+            if ((s16)heading == 0x1000) {
+                view->heading = D_80124764[0].view.heading;
+            } else {
+                s16 turn;
+
+                s16 ahead = D_80124764[0].view.heading - 0x400;
+                s16 change = heading - ahead;
+
+                turn = change;
+                if (change < -0x800) {
+                    turn = change + 0x1000;
+                } else if (change > 0x800) {
+                    turn = change - 0x1000;
+                }
+                if (turn >= -0x400 && turn <= 0x400) {
+                    view->heading = (heading + 0x400) & 0xFFF;
+                } else {
+                    view->heading = (heading - 0x400) & 0xFFF;
+                }
+            }
+        }
+    } else {
+        view->heading = (view->heading + (D_800DDD30 - 1)) & 0xFFF;
+    }
+    do {
+        gte_SetRotMatrix(&D_800DE988->rotation);
+    } while (0);
+    func_8009DE98(&rotation, -view->unk00, -view->heading, -view->unk04 + 0x800);
+    TRANSPOSE_MATRIX(&rotation, &rotation);
+    gte_SetRotMatrix(&rotation);
+    for (i = 0; i < PLANE_COUNT; i++) {
+        gte_ldv0(&D_8011DF84[i]);
+        gte_rtv0();
+        gte_stsv(&normals[i]);
+    }
+    side = FixedMul(func_8005BC24(view->heading) >> 2, 0xB50, 12);
+    forward = FixedMul(func_8005BC24(0x400 - view->heading) >> 2, 0xB50, 12);
+    distance = 0x1F4000;
+    PLACE_CAMERA(view, side, forward, distance);
+    for (i = 0; i < 2; i++) {
+        delta.x = fighters[i]->position.x - view->from.x;
+        delta.y = fighters[i]->position.y - view->from.y;
+        delta.z = fighters[i]->position.z - view->from.z;
+        delta.y += 0x4000;
+        across[i] = VEC_DOT_SV(&delta, &normals[PLANE_LEFT]);
+        distance = VEC_DOT_SV(&delta, &normals[PLANE_RIGHT]);
+        if (distance >= across[i]) {
+            acrossPlane[i] = PLANE_LEFT;
+        } else {
+            across[i] = distance;
+            acrossPlane[i] = PLANE_RIGHT;
+        }
+        across[i] -= 0x4000;
+        along[i] = VEC_DOT_SV(&delta, &normals[PLANE_TOP]);
+        distance = VEC_DOT_SV(&delta, &normals[PLANE_BOTTOM]);
+        if (distance >= along[i]) {
+            alongPlane[i] = PLANE_TOP;
+        } else {
+            along[i] = distance;
+            alongPlane[i] = PLANE_BOTTOM;
+        }
+        along[i] -= 0x6000;
+    }
+    distance = 0x14000;
+    PLACE_CAMERA(view, side, forward, distance);
+    most = 0;
+    for (i = 0; i < 2; i++) {
+        delta.x = fighters[i]->position.x - view->from.x;
+        delta.y = fighters[i]->position.y - view->from.y;
+        delta.z = fighters[i]->position.z - view->from.z;
+        delta.y += 0x4000;
+        if (across[i] > 0) {
+            distance = VEC_DOT_SV(&delta, &normals[acrossPlane[i]]) - 0x4000;
+            if (distance < 0) {
+                distance = FixedMul(distance, 0x40000000 / (distance - across[i]), 18);
+                if (distance > most) {
+                    most = distance;
+                }
+            }
+        }
+        if (along[i] > 0) {
+            distance = VEC_DOT_SV(&delta, &normals[alongPlane[i]]) - 0x6000;
+            if (distance < 0) {
+                distance = FixedMul(distance, 0x40000000 / (distance - along[i]), 18);
+                if (distance > most) {
+                    most = distance;
+                }
+            }
+        }
+    }
+    if (most != 0) {
+        distance = FixedMul(0x1F4000 - 0x14000, most, 12) + 0x14000;
+        PLACE_CAMERA(view, side, forward, distance);
+    }
+    SHAKE_VIEW(view);
+    if (!(g_flags & 0x2000)) {
+        LIMIT_STEP(&view->from, &oldFrom);
+        LIMIT_STEP(&view->to, &oldTo);
+    }
+}
+
+/* The camera, once a frame: stays, moves to another view, or follows the map or the fight. */
+void func_80033848(void)
+{
+    View moving;
+    Object *fighters[2];
+    View *view;
+    s32 distance; /* also what func_800582E4 returns */
+    s8 start;
+    s8 moved;
+
+    if (D_800DFE58[0] < 0) {
+        D_80124764[0].flags |= 1;
+        return;
+    }
+    start = 0;
+    if (g_flags & 0x1000) {
+        if (!(g_flags & 0x2000)) {
+            if (g_flags & 0x40000) {
+                g_flags &= ~0x1000;
+                start = 1;
+                goto follow;
+            }
+            g_flags |= 0x2000;
+            if (g_flags & 0x40002) {
+                g_flags &= ~0x1000;
+            }
+        } else {
+            D_80124764[0].view.heading = (D_80124764[0].view.heading + (D_800DDD30 - 1)) & 0xFFF;
+        }
+        if (!(g_flags & 0x40002)) {
+            distance = 0x96000;
+            if (D_800DDD30 == 1) {
+                distance = 0x64000;
+            }
+            D_80124764[0].view.unk00 = 0x200;
+            D_80124764[0].view.to.x = D_80124764[0].view.to.y = D_80124764[0].view.to.z = 0;
+            func_80030C04(&D_80124764[0].view, distance, 0xB50, 0xB50);
+            D_80124764[0].flags |= 1;
+        }
+        return;
+    }
+follow:
+    if (!(g_flags & 0x2000)) {
+        view = &D_80124764[0].view;
+    } else {
+        view = &moving;
+        moving.unk04 = 0;
+        moving.screen = 0;
+    }
+    if (D_800DFE58[0] != 0) {
+        D_800DFE58[0]--;
+        g_flags |= 0x4000;
+        func_80031B8C(view);
+        return;
+    }
+    if (g_flags & 0x10) {
+        g_flags |= 0x4000;
+        if (D_8011DFC0.from == NULL || D_8011DFC0.to == NULL) {
+            D_80124764[0].flags |= 1;
+            if (!(g_flags & 0x8000) && !(g_flags2 & 0x20000)) {
+                g_flags &= ~0x10;
+            }
+        } else {
+            D_80124764[0].flags &= ~1;
+            view->to = D_8011DFC0.to->position;
+            view->from = D_8011DFC0.from->position;
+            view->unk04 = D_8011DFC0.from->unk54.half[0];
+            func_8005F01C(D_80124764, func_8005F054(D_80124764, D_8011DFC0.from->unk54.half[1]));
+        }
+        D_8011DFC0.from = NULL;
+        D_8011DFC0.to = NULL;
+        return;
+    }
+    g_flags &= ~0x4000;
+    D_80124764[0].flags |= 1;
+    if (D_800DDD30 == 1) {
+        MapView *map;
+
+        moved = !(g_flags & 0x20002000);
+        if (g_flags & 2) {
+            if (!(s8)func_8003C788(&view->to)) {
+                view->to = func_800572CC(D_800DE94C)->position;
+            }
+            if ((s8)func_80071BFC()) {
+                moved = 0;
+            }
+        } else if (func_800572CC(D_800DE94C) != NULL) {
+            view->to = func_800572CC(D_800DE94C)->position;
+        }
+        map = (MapView *)func_8003C714(D_800DE94C);
+        if (moved) {
+            func_80030EF0(D_800DE94C, map);
+        }
+        if (start || g_flags & 0x2000) {
+            distance = g_flags & 2 ? map->distanceStep * (20 << 12) + (40 << 12)
+                                   : map->distanceStep * (20 << 12) + (20 << 12);
+            view->heading = D_800C5DA4[map->pitchStep] & 0xFFF;
+            view->unk00 = map->heightStep == 2 ? 0x400 : map->heightStep == 1 ? 0x200 : 0x155;
+            map->distance = distance;
+            map->pitch = view->heading;
+            map->height = view->unk00;
+        } else {
+            distance = map->distance;
+            view->heading = map->pitch & 0xFFF;
+            view->unk00 = map->height & 0xFFF;
+        }
+        func_80030C04(view, distance, 0x1000, 0x1000);
+    } else {
+        distance = func_800582E4(fighters, (s32)view);
+        if (distance != 0) {
+            view->heading = (view->heading + (D_800DDD30 - 1)) & 0xFFF;
+            if (distance == -1) {
+                if (D_800DE720 == -1) {
+                    Vec3 delta;
+
+                    delta.x = view->from.x - view->to.x;
+                    delta.y = view->from.y - view->to.y;
+                    delta.z = view->from.z - view->to.z;
+                    D_800DE720 = VEC_LENGTH(&delta);
+                }
+                func_80030C04(view, D_800DE720, 0x1000, 0x1000);
+            }
+            SHAKE_VIEW(view);
+            return;
+        }
+        D_800DE720 = -1;
+        func_80032858(fighters, view, start);
+    }
+    if (g_flags & 0x2000) {
+        g_flags = (g_flags & ~0x2000) | 0x4000;
+        view->unk00 = -1;
+        func_80031220(view, 0);
+    }
 }

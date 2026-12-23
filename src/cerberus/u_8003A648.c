@@ -387,7 +387,9 @@ void func_8003B394(void)
         if (g_flags & 0x4000000) {
             MapPos pos;
             s32 goal;
-            s32 unused[8]; /* the original has room on the stack that nothing uses */
+            /* Needed for a match: the original leaves room on its stack for it. Its purpose
+             * is unknown. */
+            s32 unused[8];
 
             func_8003B1B4();
             g_flags &= ~0x4000000;

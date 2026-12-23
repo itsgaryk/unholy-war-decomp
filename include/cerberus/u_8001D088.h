@@ -26,6 +26,12 @@ typedef struct {
     Vec3 to;
 } View;
 
+/* The parts that a view is taken from while g_flags has 0x10 (func_80033848). */
+typedef struct {
+    ObjectNode *from;
+    ObjectNode *to;
+} ShownView;
+
 /* Camera.planes. The names are a guess. */
 enum { PLANE_FRONT, PLANE_LEFT, PLANE_TOP, PLANE_RIGHT, PLANE_BOTTOM, PLANE_COUNT };
 
@@ -101,8 +107,7 @@ typedef struct {
 } ModelVertex;
 
 extern Camera D_80124764[1];
-extern s32 D_8011DFC0;
-extern s32 D_8011DFC4;
+extern ShownView D_8011DFC0;
 extern Camera *D_800DDD58; /* the one that is drawn for */
 
 s32 func_8001D090(Vec3 *position, s32 reach);

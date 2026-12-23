@@ -186,6 +186,9 @@ Four spaces, braces of functions on their own line and others at the end of the 
 - Typed struct members, never an offset added to a byte pointer.
 - No tricks to steer the compiler: stray `volatile`, empty blocks, empty `do { } while (0)`, dummy
   variables, `+ 0`, pinned registers. A trick that works is a hint about the real source.
+  One exception: a local variable that nothing uses may stay when the function matches no other way
+  after a real attempt. It always has a comment that says that the match needs it and that its
+  purpose is unknown. Such a function counts as matched.
 - No inline assembly, unless the original was: GTE macros go in a shared header.
   A function that was wholly assembly is listed in `config/original_asm.csv` (`address,reason`).
 - Keep the original's bugs and label them `/* BUG: ... */`.

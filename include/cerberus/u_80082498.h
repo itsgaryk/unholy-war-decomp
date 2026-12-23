@@ -52,8 +52,6 @@ extern char *D_800C9DF0[];
 extern LoadingScreen D_800C9F84;
 extern MusicHandle D_8011B7A4;
 extern s16 D_800DE9AC;
-extern s32 D_8011DFC0;
-extern s32 D_8011DFC4;
 
 s32 func_80082498(s32 index);
 void func_80082510(s32 index, s32 kind, s8 *answer);

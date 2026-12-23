@@ -129,4 +129,23 @@ typedef struct {
 /* SquareRoot12 is in sdk.h. */
 #define VEC_LENGTH(v) SquareRoot12(VEC_LENGTH_SQUARED(v))
 
+/* The dot product of two SVECTORs, like VEC_DOT, as one block of inline assembly. */
+#define SV_DOT(a, b)                                                          \
+    ({                                                                        \
+        s32 dot_;                                                             \
+        __asm__ volatile(                                                     \
+            "lh $12,0(%1)\n\tlh $13,0(%2)\n\tnop\n\tmult $12,$13\n\t"           \
+            "lh $12,2(%1)\n\tlh $13,2(%2)\n\t"                                 \
+            "mflo $8\n\tsrl $8,$8,12\n\tmfhi $9\n\tsll $9,$9,20\n\t"           \
+            "mult $12,$13\n\tlh $12,4(%1)\n\tlh $13,4(%2)\n\t"                 \
+            "mflo $10\n\tsrl $10,$10,12\n\tmfhi $11\n\tsll $11,$11,20\n\t"     \
+            "mult $12,$13\n\taddu $8,$8,$10\n\taddu $9,$9,$11\n\t"             \
+            "mflo $10\n\tsrl $10,$10,12\n\tmfhi $11\n\tsll $11,$11,20\n\t"     \
+            "addu $8,$8,$10\n\taddu $9,$9,$11\n\taddu %0,$8,$9"                 \
+            : "=r"(dot_)                                                      \
+            : "r"(a), "r"(b)                                                  \
+            : "$8", "$9", "$10", "$11", "$12", "$13");                        \
+        dot_;                                                                 \
+    })
+
 #endif

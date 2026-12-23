@@ -172,7 +172,7 @@ void func_8005D1B4(void)
 }
 
 /* Lets a hidden object go once its last part is done. */
-s8 func_8005D2F0(Object *object)
+s8 func_8005D2F0(Object *object, s32 arg1)
 {
     if (object->nodeFlags & NODE_VISIBLE) {
         if (!(object->flags & 0x800)) {

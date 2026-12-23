@@ -936,8 +936,8 @@ s8 func_8005463C(Object *object)
         eye->flags &= ~4;
         target->flags &= ~4;
         if (data->unk3F8 == 5) {
-            D_8011DFC0 = 0;
-            D_8011DFC4 = 0;
+            D_8011DFC0.from = NULL;
+            D_8011DFC0.to = NULL;
             g_flags |= 0x10;
             return 1;
         }
@@ -1748,6 +1748,7 @@ void func_80057010(s32 side, FighterInfo *info)
 {
     Object *object;
     Side *state;
+    /* Needed for a match: the original leaves room on its stack for it. Its purpose is unknown. */
     s32 unused[2];
 
     info->side = side;

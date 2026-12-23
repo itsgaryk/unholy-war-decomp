@@ -1133,22 +1133,7 @@ s32 func_80044278(WeaponSlot *slot, s32 count, s32 key, Object **target)
 
 void func_800442D8(Object *object, Weapon *weapon)
 {
-    s32 level;
-    s32 pan;
-
-    if (object != NULL && weapon->sounds != NULL) {
-        func_8005C384(&object->lastPosition, weapon->soundRange, &level, &pan);
-        if (level < 0x555) {
-            if (level == 0) {
-                pan = 5;
-            }
-            level = 0x555;
-        }
-        level = (level * D_800C9FB0) >> 12;
-        if (level != 0) {
-            func_8005C068(FirstSample(weapon->sounds), NULL, 0, level, pan, 2);
-        }
-    }
+    PlayFirstWeaponSound(object, weapon);
 }
 
 void func_800443A4(Object *object, Weapon *weapon)
@@ -1208,7 +1193,7 @@ void func_800444A0(Object *projectile, Weapon *weapon)
     if (attack->unk04 & 0x200) {
         projectile->flags = (projectile->flags & ~0x200) | 0x400;
     }
-    if ((u16)weapon->unk0C != 0) {
+    if (weapon->unk0C != 0) {
         data->unk1E = 1;
     }
     data->unk20 = attack->unk33;
@@ -1223,7 +1208,7 @@ void func_800444A0(Object *projectile, Weapon *weapon)
             FixedMul(func_8005BC24(0x400 - projectile->heading) >> 2, ahead, 12);
     }
     if (attack->unk00_30) {
-        data->unk23 = func_8005CF68(weapon->sounds, 0, -1, -1);
+        data->voice = func_8005CF68(weapon->sounds, 0, -1, -1);
     }
     func_80041EF4(projectile, attack);
 }

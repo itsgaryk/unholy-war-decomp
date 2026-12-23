@@ -62,4 +62,9 @@ void func_80030EF0(s32 side, MapView *view);
 void func_80030C04(View *view, s32 distance, s32 flat, s32 rise);
 s32 func_80030D60(View *view);
 
+void func_80032844(s16 value);
+void func_80032858(Object **fighters, View *view, s8 start);
+
+extern s16 D_800C5DB0[]; /* how far a shake moves the camera, by D_800DE724 */
+
 #endif
