@@ -180,7 +180,7 @@ void UpdateLoadGameScreen(void)
             case 5:
                 if (result == 0) {
                     g_cardMenu.flags |= CARD_LISTED;
-                    func_80079E78(g_cardMenu.labels, g_cardMenu.buffer->matches);
+                    GetSaveLabels(g_cardMenu.labels, g_cardMenu.buffer->matches);
                 }
                 func_800C1B28();
                 g_cardMenu.flags &= ~CARD_BUSY;
@@ -204,7 +204,7 @@ void UpdateLoadGameScreen(void)
             pressed = PRESSED(g_cardMenu.player);
             if (pressed & 0x40) {
                 if (g_cardMenu.labels[g_cardMenu.choice].unk00 != -1) {
-                    func_80079A88(g_cardMenu.buffer->matches, g_cardMenu.choice);
+                    LoadMatch(g_cardMenu.buffer->matches, g_cardMenu.choice);
                     g_cardMenu.timer = 30;
                     g_cardMenu.unk08 = 1;
                     g_cardMenu.flags |= CARD_LOADED;
@@ -374,7 +374,7 @@ void UpdateSaveGameScreen(void)
             case 6:
                 if (result == 0) {
                     g_cardMenu.flags |= CARD_LISTED;
-                    func_80079E78(g_cardMenu.labels, g_cardMenu.buffer->matches);
+                    GetSaveLabels(g_cardMenu.labels, g_cardMenu.buffer->matches);
                     if (g_cardMenu.flags & CARD_SAVING) {
                         g_cardMenu.flags |= CARD_SAVED;
                         g_cardMenu.timer = 60;
@@ -403,7 +403,7 @@ void UpdateSaveGameScreen(void)
                 if (PRESSED(g_cardMenu.player) & 0x40) {
                     if (g_cardMenu.timer == 0) {
                         g_cardMenu.unk08 = 2;
-                        func_80079D40(g_cardMenu.buffer->matches, g_cardMenu.choice);
+                        SaveMatch(g_cardMenu.buffer->matches, g_cardMenu.choice);
                         g_cardMenu.flags |= CARD_SAVE;
                     } else {
                         QueueBankSfx(g_menuSounds, 2);
@@ -421,7 +421,7 @@ void UpdateSaveGameScreen(void)
                         QueueBankSfx(g_menuSounds, 2);
                     } else {
                         g_cardMenu.unk08 = 2;
-                        func_80079D40(g_cardMenu.buffer->matches, g_cardMenu.choice);
+                        SaveMatch(g_cardMenu.buffer->matches, g_cardMenu.choice);
                         g_cardMenu.flags |= CARD_SAVE;
                     }
                 } else {

@@ -702,7 +702,7 @@ s8 UpdateFightAftermath(void)
     WarriorData *data;
 
     if (g_flags & 2) {
-        return func_80079F08(g_lastChoiceSide);
+        return ShowMatchResults(g_lastChoiceSide);
     }
     if (g_flags & 0x40000) {
         Object *object;

@@ -7,7 +7,7 @@
 #include "u_8005E2E4.h"
 #include "u_8009A3DC.h"
 
-extern Vec3 D_800E08EC;
+extern Vec3 g_basePosition;
 
 /* The answer to event 0 of a power: what it does, with a number in the high half. */
 enum {
@@ -43,14 +43,14 @@ typedef struct {
 
 #define SET_POWER_TEXT(number)                                                \
     do {                                                                      \
-        D_800E090C.text = (number);                                           \
+        g_powerUse.text = (number);                                           \
     } while (0)
 
 /* The power can't be used on this cell, and the text says why. */
 #define REFUSE_POWER(number)                                                  \
     do {                                                                      \
-        D_800DE914 = 0;                                                       \
-        D_800E090C.text = (number);                                           \
+        g_targetCellCount = 0;                                                       \
+        g_powerUse.text = (number);                                           \
     } while (0)
 
 /* What a slot of the memory card has in it. */
@@ -98,7 +98,7 @@ typedef struct {
     } sides[2];
 } MapSetup;
 
-extern Results D_800C91B0;
+extern Results g_results;
 extern MapSetup *D_800DE990;
 extern MusicHandle D_800E08F8;
 extern char D_800DDE58[]; /* "%d/%d" */
@@ -109,49 +109,49 @@ extern char D_800DDE74[]; /* "MEAGER" */
 extern char D_800DDE7C[]; /* "AUGUST" */
 extern char D_800DDE84[]; /* "SUPERB" */
 extern char D_800DDE8C[]; /* "EXALTED" */
-extern Power D_800C96F0[][3]; /* by character */
-extern PowerUse D_800E090C;
-extern PowerClock D_8011DFB0;
-extern s32 D_800C91F0[][20]; /* by character and number */
+extern Power g_powers[][3]; /* by character */
+extern PowerUse g_powerUse;
+extern PowerClock g_powerAnim;
+extern s32 g_unitNames[][20]; /* by character and number */
 extern MapPos D_800DE924;
 
-void func_80079138(s32 side);
-s8 func_80079224(MapPos *pos, s32 side);
-Vec3 *func_80079284(s32 side);
-s32 func_80079318(MapPos *pos, s32 side, s32 character);
-s8 func_8007992C(s32 side);
-void func_80079D40(SavedMatch *slots, s32 index);
-void func_80079E78(SaveLabel *labels, SavedMatch *slots);
-s32 func_80079F08(s32 side);
-void func_8007ACEC(ViewGoal *goal);
-s8 func_8007B420(s32 side);
-void func_8007B608(MapPos *pos, s32 amount, s32 around);
-s32 func_8007B8B0(MapPos *pos);
-s32 func_8007BB18(s32 event, MapPos *pos);
-s32 func_8007C440(s32 event, MapPos *pos);
-s32 func_8007C54C(s32 event, MapPos *pos);
-s32 func_8007C740(s32 event, MapPos *pos);
-s32 func_8007C858(s32 event, MapPos *pos);
-s32 func_8007DB6C(s32 event, MapPos *pos);
-s32 func_8007DD14(MapPos *from, MapPos *to, s32 range);
-PowerCost *func_8007DE2C(s32 side, TeamUnit *unit);
-s8 func_8007DEF4(MapPos *pos);
-s32 func_8007E144(MapPos *pos, s32 *cost);
+void DestroyInvadedBase(s32 side);
+s8 GetBaseCell(MapPos *pos, s32 side);
+Vec3 *GetBasePosition(s32 side);
+s32 AddUnit(MapPos *pos, s32 side, s32 character);
+s8 CheckBaseVictory(s32 side);
+void SaveMatch(SavedMatch *slots, s32 index);
+void GetSaveLabels(SaveLabel *labels, SavedMatch *slots);
+s32 ShowMatchResults(s32 side);
+void BeginTurn(ViewGoal *goal);
+s8 FindSummonCells(s32 side);
+void ChangeCellHealth(MapPos *pos, s32 amount, s32 around);
+s32 IsBaseCell(MapPos *pos);
+s32 MadnessPower(s32 event, MapPos *pos);
+s32 BlastPower(s32 event, MapPos *pos);
+s32 OverloadPower(s32 event, MapPos *pos);
+s32 BarrierPower(s32 event, MapPos *pos);
+s32 DrainPower(s32 event, MapPos *pos);
+s32 HealPower(s32 event, MapPos *pos);
+s32 PowerRangeStep(MapPos *from, MapPos *to, s32 range);
+PowerCost *BeginPowerUse(s32 side, TeamUnit *unit);
+s8 CheckPowerTarget(MapPos *pos);
+s32 TryPowerOnCell(MapPos *pos, s32 *cost);
 
 /* The use of a power, step by step. */
-extern s8 D_800DE7C4;
-extern TeamUnit *D_800DE98C;
+extern s8 g_promptAnswer;
+extern TeamUnit *g_targetUnit;
 extern char D_800DE62C[]; /* the format of the cost */
-extern s32 D_800C983C[];  /* by Power.target: the text that says what to choose */
+extern s32 g_powerPromptTexts[];  /* by Power.target: the text that says what to choose */
 extern char D_800E0930[];
 extern MapPos g_cursorCell; /* where the power is used */
 
-s32 func_8007E290(s32 step);
-s32 func_8007E9D8(s32 arg);
-s32 func_8007E9B0(s32 *out);
-s32 func_8007EBAC(s32 player);
-void func_8007EBD4(s32 index);
-void func_8007EC0C(s32 index);
+s32 StepPowerUse(s32 step);
+s32 RunPower(s32 arg);
+s32 GetPowerPrompt(s32 *out);
+s32 TransportPickPower(s32 player);
+void ShowPowerModel(s32 index);
+void HidePowerModel(s32 index);
 
 /* Functions of other areas that no header declares yet. */
 void func_80031220(View *view, s32 time);

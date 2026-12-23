@@ -16,7 +16,7 @@ s32 func_80071BFC(void)
 {
     s32 result = 0;
 
-    if (D_8011BE5C.phase < 0 || D_8011BE5C.state == 2 || (g_flags & 0x400000)) {
+    if (g_turn.phase < 0 || g_turn.state == 2 || (g_flags & 0x400000)) {
         result = 1;
     }
     return result;
@@ -154,14 +154,14 @@ s32 func_800728D4(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if (mover->flags & 2) {
-            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 side;
                 s32 unit;
                 TeamUnit *piece;
 
                 GET_CELL_OWNER(mover->to, &side, &unit);
-                piece = &D_8011C1C8.teams[side].units[unit];
+                piece = &g_match.teams[side].units[unit];
                 if (piece->overloadTurns == 0) {
                     s32 health = piece->health;
                     s32 damage = (u32)mover->unk2C >> 16;
@@ -670,7 +670,7 @@ static __inline__ TeamUnit *GetHitPiece(MapPos *pos, s32 damage, s32 *side, s32 
         *side = owner->side;
         unit = owner->unit;
     } while (0);
-    piece = &D_8011C1C8.teams[*side].units[unit];
+    piece = &g_match.teams[*side].units[unit];
     *lost = damage;
     if (piece->health < damage) {
         *lost = piece->health;
@@ -831,14 +831,14 @@ s32 func_8007459C(Object *object, s32 event, void *arg)
                 pos.x = mover->to->x + D_800C5F64[i].x;
                 pos.y = mover->to->y + D_800C5F64[i].y;
                 if (func_8003D2F4(&pos) &&
-                    (mover->unk2C = func_8007E144(&pos, &mover->cost)) != 0) {
+                    (mover->unk2C = TryPowerOnCell(&pos, &mover->cost)) != 0) {
                     s32 damage = (u32)mover->unk2C >> 16;
                     s32 score = -((mover->unit->health << 12) /
                                   D_800DE8EC[mover->unit->character].maxHealth) *
                                 D_800DE8EC[mover->unit->character].unk3E;
                     MapCell *cell;
                     s32 flags;
-                    MapPos *hit = &D_80123E3C[D_800DE914];
+                    MapPos *hit = &g_targetCells[g_targetCellCount];
 
                     do {
                         s32 side;
@@ -855,7 +855,7 @@ s32 func_8007459C(Object *object, s32 event, void *arg)
                         } else {
                             score += value;
                         }
-                    } while (hit != D_80123E3C);
+                    } while (hit != g_targetCells);
                     cell = MAP_CELL(&pos);
                     flags = 2;
                     if (cell->distance != 0) {
@@ -864,7 +864,7 @@ s32 func_8007459C(Object *object, s32 event, void *arg)
                             flags |= 2;
                         }
                     }
-                    if ((flags & 3) == 1 && D_8011C1C8.state.actionsLeft == 1) {
+                    if ((flags & 3) == 1 && g_match.state.actionsLeft == 1) {
                         if (score > 0) {
                             score >>= 1;
                         } else {
@@ -1203,14 +1203,14 @@ s32 func_800766FC(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if (mover->flags & 2) {
-            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 side;
                 s32 unit;
                 TeamUnit *piece;
 
                 GET_CELL_OWNER(mover->to, &side, &unit);
-                piece = &D_8011C1C8.teams[side].units[unit];
+                piece = &g_match.teams[side].units[unit];
                 if (piece->overloadTurns == 0) {
                     s32 health = piece->health;
                     s32 damage = (u32)mover->unk2C >> 16;
@@ -1401,14 +1401,14 @@ s32 func_80077BC0(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if ((mover->flags & 2) && !(mover->unk16 & 8)) {
-            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 side;
                 s32 unit;
                 TeamUnit *piece;
 
                 GET_CELL_OWNER(mover->to, &side, &unit);
-                piece = &D_8011C1C8.teams[side].units[unit];
+                piece = &g_match.teams[side].units[unit];
                 if (piece->health < piece->maxHealth && piece->overloadTurns == 0 && piece->insaneTurns <= 0) {
                     s32 score = ((piece->maxHealth - piece->health * 2) << 12) / piece->maxHealth *
                                 D_800DE8EC[piece->character].unk3E;
@@ -1433,31 +1433,31 @@ void func_80077E70(TeamUnit *unit, s32 side, s32 index)
 
     func_8003C8F4(&unit->position, &pos);
     if (unit->insaneTurns != 0 && unit->health > 0) {
-        if (D_8011BDAC[side][index] == NULL) {
-            D_8011BDAC[side][index] = func_8003C678(&pos, 9);
+        if (g_madnessMarks[side][index] == NULL) {
+            g_madnessMarks[side][index] = func_8003C678(&pos, 9);
         }
-    } else if (D_8011BDAC[side][index] != NULL) {
-        D_8011BDAC[side][index]->nodeFlags |= NODE_DELETE;
-        D_8011BDAC[side][index] = NULL;
+    } else if (g_madnessMarks[side][index] != NULL) {
+        g_madnessMarks[side][index]->nodeFlags |= NODE_DELETE;
+        g_madnessMarks[side][index] = NULL;
     }
     if (unit->overloadTurns != 0 && unit->health > 0) {
-        if (D_8011B7B8[side][index] == NULL) {
-            D_8011B7B8[side][index] = func_8003C678(&pos, 10);
+        if (g_overloadMarks[side][index] == NULL) {
+            g_overloadMarks[side][index] = func_8003C678(&pos, 10);
         }
-    } else if (D_8011B7B8[side][index] != NULL) {
-        D_8011B7B8[side][index]->nodeFlags |= NODE_DELETE;
-        D_8011B7B8[side][index] = NULL;
+    } else if (g_overloadMarks[side][index] != NULL) {
+        g_overloadMarks[side][index]->nodeFlags |= NODE_DELETE;
+        g_overloadMarks[side][index] = NULL;
     }
 }
 
 void func_80078000(Object *object, s32 side, s32 index)
 {
-    Object *other = D_8011BDAC[side][index];
+    Object *other = g_madnessMarks[side][index];
 
     if (other != NULL) {
         func_80051EFC(other, object, object, 0);
     }
-    other = D_8011B7B8[side][index];
+    other = g_overloadMarks[side][index];
 
     if (other != NULL) {
         func_80051EFC(other, object, object, 0);
@@ -1466,7 +1466,7 @@ void func_80078000(Object *object, s32 side, s32 index)
 
 void func_8007809C(TeamUnit *unit, s32 side, s32 index)
 {
-    Object *object = D_8011BDAC[side][index];
+    Object *object = g_madnessMarks[side][index];
 
     if (object != NULL) {
         func_800521F4(object);
@@ -1475,7 +1475,7 @@ void func_8007809C(TeamUnit *unit, s32 side, s32 index)
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x500;
         object->nodeFlags |= 0x40;
     }
-    object = D_8011B7B8[side][index];
+    object = g_overloadMarks[side][index];
     if (object != NULL) {
         func_800521F4(object);
         object->position = unit->position;
@@ -1487,19 +1487,19 @@ void func_8007809C(TeamUnit *unit, s32 side, s32 index)
 
 void func_800781D4(Object *object, s32 side, s32 index)
 {
-    Object *other = D_8011BDAC[side][index];
+    Object *other = g_madnessMarks[side][index];
 
     if (other != NULL) {
         other->position = object->position;
         other->lastPosition = other->position;
-        other->unk74 = other->unk76 = other->unk78 = other->unk7A = D_800DE958->unk04 >> 5;
+        other->unk74 = other->unk76 = other->unk78 = other->unk7A = g_map->unk04 >> 5;
     }
-    other = D_8011B7B8[side][index];
+    other = g_overloadMarks[side][index];
 
     if (other != NULL) {
         other->position = object->position;
         other->lastPosition = other->position;
-        other->unk74 = other->unk76 = other->unk78 = other->unk7A = D_800DE958->unk04 >> 5;
+        other->unk74 = other->unk76 = other->unk78 = other->unk7A = g_map->unk04 >> 5;
     }
 }
 
@@ -1510,12 +1510,12 @@ __inline__ void func_800782DC(void)
 
 __inline__ s32 func_8007836C(s32 side)
 {
-    Team *team = &D_8011C1C8.teams[side];
+    Team *team = &g_match.teams[side];
     s32 income = team->base.pos.x != -1 ? 10 : 0;
     s32 i;
 
     for (i = 0; i < TEAM_UNITS; i++) {
-        MapPos *pos = &D_8011C1C8.state.aurSites[i];
+        MapPos *pos = &g_match.state.aurSites[i];
 
         if (pos->x != -1) {
             s32 holder = func_8003CBEC(side, pos); /* the unit, then its character */
@@ -1538,14 +1538,14 @@ void func_8007845C(s32 side)
 {
     s32 income = func_8007836C(side);
 
-    D_8011C1C8.teams[side].aur += income;
-    D_8011C1C8.teams[side].totals[TOTAL_AUR] += income;
+    g_match.teams[side].aur += income;
+    g_match.teams[side].totals[TOTAL_AUR] += income;
     func_800782DC();
 }
 
 s32 func_80078604(CellRef *cell, s32 side)
 {
-    CellEffect *effect = D_8011C1C8.state.effects;
+    CellEffect *effect = g_match.state.effects;
     s32 i;
 
     for (i = 0; i < 20; i++, effect++) {
@@ -1560,14 +1560,14 @@ s32 func_80078604(CellRef *cell, s32 side)
 void func_8007867C(MapPos *pos, s32 side)
 {
     s32 i;
-    CellEffect *effect = D_8011C1C8.state.effects;
+    CellEffect *effect = g_match.state.effects;
 
     for (i = 0; i < 20; i++, effect++) {
         if (effect->turns == 0) {
             effect->side = side;
             effect->turns = 5;
             effect->pos = *pos;
-            D_80123738[i] = func_8003C678(pos, side == 5 ? 7 : 8);
+            g_barrierObjects[i] = func_8003C678(pos, side == 5 ? 7 : 8);
             return;
         }
     }
@@ -1581,16 +1581,16 @@ __inline__ void func_8007871C(void)
 void func_800787D0(void)
 {
     s32 i;
-    CellEffect *effect = D_8011C1C8.state.effects;
+    CellEffect *effect = g_match.state.effects;
 
     for (i = 0; i < 20; i++, effect++) {
         if (effect->turns != 0 && --effect->turns == 0) {
-            Object *object = D_80123738[i];
+            Object *object = g_barrierObjects[i];
 
             if (object != NULL) {
                 object->unk91 = 0;
                 object->nodeFlags |= NODE_DELETE;
-                D_80123738[i] = NULL;
+                g_barrierObjects[i] = NULL;
             }
         }
     }
@@ -1599,8 +1599,8 @@ void func_800787D0(void)
 
 void func_800788F4(void)
 {
-    PieceInfo *infos = D_800DE980;
-    TeamUnit *unit = D_8011C1C8.teams[D_8011C1C8.state.side].units;
+    PieceInfo *infos = g_pieceInfo;
+    TeamUnit *unit = g_match.teams[g_match.state.side].units;
     s32 i;
 
     for (i = 0; i < TEAM_UNITS; i++, unit++) {
@@ -1613,7 +1613,7 @@ void func_800788F4(void)
             if (rule->effect == 1) {
                 unit->health -= rule->amount;
                 if (unit->health <= 0) {
-                    func_8003DF18(unit, D_8011C1C8.state.side, i, 1);
+                    func_8003DF18(unit, g_match.state.side, i, 1);
                 }
             } else if (rule->effect == 2) {
                 unit->health += rule->amount;
@@ -1623,7 +1623,7 @@ void func_800788F4(void)
             }
         }
     }
-    func_8007845C(D_8011C1C8.state.side);
+    func_8007845C(g_match.state.side);
     func_800787D0();
 }
 
@@ -1654,9 +1654,9 @@ void func_80078B78(void)
         func_80034A40(&g_hudSheets[i * 4]);
         func_80034A40(&g_hudSheets[i * 4 + 1]);
     }
-    D_800DE980 = (PieceInfo *)(g_fileData + GetFileOffset(g_nextFile++));
-    D_800DE97C = (MapColumn *)(g_fileData + GetFileOffset(g_nextFile++));
-    D_800DE958 = (Map *)&D_800DE97C[MAP_SIZE];
+    g_pieceInfo = (PieceInfo *)(g_fileData + GetFileOffset(g_nextFile++));
+    g_mapCells = (MapColumn *)(g_fileData + GetFileOffset(g_nextFile++));
+    g_map = (Map *)&g_mapCells[MAP_SIZE];
     D_800DE9B0 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
     func_8003517C(D_8011B6F8, 12, 0x2000000);
     for (i = 12; i < 28; i++) {

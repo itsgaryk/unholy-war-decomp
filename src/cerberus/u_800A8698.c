@@ -43,7 +43,7 @@ Plan *D_800DE8B4;     /* and what to do with it */
 /* Takes away the pieces that were only thought of. */
 static __inline__ void DropPlanned(void)
 {
-    TeamUnit *unit = D_8011C1C8.teams[D_8011C1C8.state.side].units;
+    TeamUnit *unit = g_match.teams[g_match.state.side].units;
     s32 i = TEAM_SLOTS;
 
     do {
@@ -57,7 +57,7 @@ static __inline__ void DropPlanned(void)
 /* Whether a unit is only thought of, and would have to be bought first. */
 static __inline__ s8 IsPlanned(s32 unit)
 {
-    return D_8011C1C8.teams[D_8011C1C8.state.side].units[unit].object == NULL;
+    return g_match.teams[g_match.state.side].units[unit].object == NULL;
 }
 
 /* Whether a plan takes a cell with something on it. */
@@ -73,13 +73,13 @@ static __inline__ s8 ComesAfter(u8 *a, u8 *b)
 {
     s8 result;
 
-    if (D_8011C1C8.teams[D_8011C1C8.state.side].units[*a].object == NULL) {
-        if (D_8011C1C8.teams[D_8011C1C8.state.side].units[*b].object != NULL) {
+    if (g_match.teams[g_match.state.side].units[*a].object == NULL) {
+        if (g_match.teams[g_match.state.side].units[*b].object != NULL) {
             result = 1;
         } else {
             result = D_80118494[*a][0].score > D_80118494[*b][0].score;
         }
-    } else if (D_8011C1C8.teams[D_8011C1C8.state.side].units[*b].object == NULL) {
+    } else if (g_match.teams[g_match.state.side].units[*b].object == NULL) {
         result = 0;
     } else {
         result = D_80118494[*a][0].score < D_80118494[*b][0].score;
@@ -99,7 +99,7 @@ static __inline__ s8 IsKeptAway(Mover *mover)
     MapPos home;
     s8 result = 0;
 
-    if (mover->unit->overloadTurns != 0 || !func_80079224(&home, mover->side)) {
+    if (mover->unit->overloadTurns != 0 || !GetBaseCell(&home, mover->side)) {
         result = 1;
     }
     return result;
@@ -116,7 +116,7 @@ s32 func_800A8698(CellRef *from, CellRef *to, Mover *mover)
         return 0;
     }
     if (mover->unit->object == NULL && from->x == mover->from->x && from->y == mover->from->y) {
-        cost = func_8007B93C(to, mover->info, mover->leader->unit->character) < 0 ? 1 : FAR;
+        cost = GetCellRefusal(to, mover->info, mover->leader->unit->character) < 0 ? 1 : FAR;
     } else {
         cost = func_8003FB30((MapPos *)from, (MapPos *)to, mover->info);
         if (cost == NO_DISTANCE) {
@@ -173,7 +173,7 @@ s32 func_800A8B70(MapPos *from, MapPos *to, u32 piece)
     if (to == from) {
         return 0;
     }
-    info = &D_800DE980[D_8011C1C8.teams[side].units[unit].character];
+    info = &g_pieceInfo[g_match.teams[side].units[unit].character];
     cost = func_8003FB30(from, to, info);
     if (cost == NO_DISTANCE || cost < 0) {
         if ((u32)MAP_CELL(from)->distance >= FAR) {
@@ -181,7 +181,7 @@ s32 func_800A8B70(MapPos *from, MapPos *to, u32 piece)
         }
         cost = FAR;
     } else {
-        if (cost > 0x1000 && side != D_8011C1C8.state.side &&
+        if (cost > 0x1000 && side != g_match.state.side &&
             (func_80078604((CellRef *)to, -1) & 1)) {
             cost -= info->movement << 12;
         }
@@ -203,20 +203,20 @@ void func_800A8E6C(void)
     MapPos home;
     s32 i;
 
-    if (func_8007B420(D_8011C1C8.state.side)) {
-        func_80079224(&home, D_8011C1C8.state.side);
+    if (FindSummonCells(g_match.state.side)) {
+        GetBaseCell(&home, g_match.state.side);
         for (i = 0; i < 16; i++) {
-            if ((D_8011C1C8.teams[D_8011C1C8.state.side].characters >> i) & 1) {
+            if ((g_match.teams[g_match.state.side].characters >> i) & 1) {
                 s32 j;
 
-                for (j = 0; j < D_800DE914; j++) {
-                    if (func_8003A648(D_8011C1C8.state.side, i, (CellRef *)&D_80123E3C[j]) == 0) {
-                        s32 unit = func_80079318(NULL, D_8011C1C8.state.side, i);
+                for (j = 0; j < g_targetCellCount; j++) {
+                    if (func_8003A648(g_match.state.side, i, (CellRef *)&g_targetCells[j]) == 0) {
+                        s32 unit = AddUnit(NULL, g_match.state.side, i);
 
                         if (unit >= 0) {
                             func_8003A700(
                                 &home,
-                                &D_8011C1C8.teams[D_8011C1C8.state.side].units[unit].position);
+                                &g_match.teams[g_match.state.side].units[unit].position);
                             break;
                         }
                     }
@@ -247,8 +247,8 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
         D_800DE898 = 0;
         index = 0;
         for (i = 0; i < TEAM_SLOTS; i++) {
-            if (D_8011C1C8.teams[D_8011C1C8.state.side].units[i].health > 0 &&
-                (D_8011C1C8.teams[D_8011C1C8.state.side].units + i)->insaneTurns <= 0) {
+            if (g_match.teams[g_match.state.side].units[i].health > 0 &&
+                (g_match.teams[g_match.state.side].units + i)->insaneTurns <= 0) {
                 D_801183E0[D_800DE898++] = i;
                 for (k = 0, other = D_80118494[i]; k < PLANS; k++, other++) {
                     if (other->score <= NO_SCORE) {
@@ -312,7 +312,7 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
                 longjmp(D_80118464, 1);
             }
             own = &home;
-            if (!func_80079224(own, D_8011C1C8.state.side)) {
+            if (!GetBaseCell(own, g_match.state.side)) {
                 own = NULL;
             }
             best = NULL;
@@ -324,7 +324,7 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
                     if (((other->flags & 3) || other->flags == 0) &&
                         (own == NULL || (other->flags != 0 && !(other->flags & 1)) ||
                          !SAME_CELL(&other->to, own)) &&
-                        other->cost <= D_8011C1C8.teams[D_8011C1C8.state.side].aur &&
+                        other->cost <= g_match.teams[g_match.state.side].aur &&
                         (best == NULL || (*best)->score < other->score)) {
                         best = placeB;
                     }
@@ -334,11 +334,11 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
                 total -= 0x64000;
             } else if (best != NULL) {
                 i = best - D_801183FC;
-                if (D_8011C1C8.teams[D_8011C1C8.state.side].units[D_801183E0[i]].object != NULL &&
-                    D_8011C1C8.state.actionsLeft == 1 && (*best)->flags != 0 &&
+                if (g_match.teams[g_match.state.side].units[D_801183E0[i]].object != NULL &&
+                    g_match.state.actionsLeft == 1 && (*best)->flags != 0 &&
                     D_801183FC[D_800DE898 - 1]->cost <=
-                        D_8011C1C8.teams[D_8011C1C8.state.side].aur &&
-                    (D_8011C1C8.teams[D_8011C1C8.state.side].aur - (*best)->cost >=
+                        g_match.teams[g_match.state.side].aur &&
+                    (g_match.teams[g_match.state.side].aur - (*best)->cost >=
                          D_801183FC[D_800DE898 - 1]->cost ||
                      ((*best)->flags & 1) || (*best)->score < 0)) {
                     best = &D_801183FC[D_800DE898 - 1];
@@ -361,7 +361,7 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
                                         break;
                                     }
                                     if (own != NULL && SAME_CELL(&(*best)->target, own) &&
-                                        (*best)->unk05 >= D_8011C1C8.state.actionsLeft) {
+                                        (*best)->unk05 >= g_match.state.actionsLeft) {
                                         break;
                                     }
                                     best = placeB;
@@ -374,7 +374,7 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
                         }
                     }
                     D_800DE8B4 = *best;
-                    D_800DE8A8 = &D_8011C1C8.teams[D_8011C1C8.state.side]
+                    D_800DE8A8 = &g_match.teams[g_match.state.side]
                                       .units[D_801183E0[best - D_801183FC]];
                 }
                 D_800DE890 = total;
@@ -462,11 +462,11 @@ void func_800A9C98(void)
 
         func_8003CCF0();
         D_800DE8A0 = 2;
-        func_80079224(&pos, D_8011C1C8.state.side);
+        GetBaseCell(&pos, g_match.state.side);
         func_8003A700(&pos, &view.to);
         number = D_800DE8A8->unk0E;
-        index = func_80079318(&D_800DE8B4->unk10, D_8011C1C8.state.side, D_800DE8A8->character);
-        D_800DE8A8 = &D_8011C1C8.teams[D_8011C1C8.state.side].units[index];
+        index = AddUnit(&D_800DE8B4->unk10, g_match.state.side, D_800DE8A8->character);
+        D_800DE8A8 = &g_match.teams[g_match.state.side].units[index];
         D_800DE8A8->unk0E = number;
         D_800DE8A8->object->nodeFlags |= NODE_HIDDEN;
         if (D_800DE8A8->object->unkC8 != NULL) {
@@ -553,25 +553,25 @@ void func_800AA370(Mover *mover)
     s32 k;
 
     if (mover->unit->object == NULL) {
-        D_8011C1C8.teams[mover->side].aur -= D_800DE8EC[mover->unit->character].unk3E;
+        g_match.teams[mover->side].aur -= D_800DE8EC[mover->unit->character].unk3E;
     }
     if (mover->unit->object == NULL) {
         mover->flags = 0;
     } else {
         mover->flags = func_800A5CB4(mover->side, mover->leader->from);
     }
-    if (mover->side != D_8011C1C8.state.side || mover->unit->object == NULL ||
-        !((D_8011C1C8.state.movedUnits >> mover->index) & 1)) {
+    if (mover->side != g_match.state.side || mover->unit->object == NULL ||
+        !((g_match.state.movedUnits >> mover->index) & 1)) {
         mover->flags |= 1;
     }
-    cost = func_8007DE2C(mover->side, mover->unit)->cost;
-    if (D_8011C1C8.teams[mover->side].aur >= cost &&
-        (mover->side != D_8011C1C8.state.side || mover->unit->object == NULL ||
-         !((D_8011C1C8.state.poweredUnits >> mover->index) & 1))) {
+    cost = BeginPowerUse(mover->side, mover->unit)->cost;
+    if (g_match.teams[mover->side].aur >= cost &&
+        (mover->side != g_match.state.side || mover->unit->object == NULL ||
+         !((g_match.state.poweredUnits >> mover->index) & 1))) {
         mover->flags |= 2;
     }
     if (mover->unit->object == NULL) {
-        D_8011C1C8.teams[mover->side].aur += D_800DE8EC[mover->unit->character].unk3E;
+        g_match.teams[mover->side].aur += D_800DE8EC[mover->unit->character].unk3E;
     }
     mover->distance = 0;
     mover->to = (CellRef *)mover->leader->from;
@@ -582,7 +582,7 @@ void func_800AA370(Mover *mover)
     mover->unit->object = (Object *)-1;
     mover->unk18 = func_800A5ED4((MapPos *)mover->to, mover);
     mover->unit->object = object;
-    if (object != NULL && mover == mover->leader && func_80079224(&pos, mover->side) &&
+    if (object != NULL && mover == mover->leader && GetBaseCell(&pos, mover->side) &&
         mover->unit->insaneTurns <= 0 && mover->unit->overloadTurns == 0 &&
         mover->unit->health < mover->unit->maxHealth >> 1) {
         s32 score = -mover->unk18 >> 1;
@@ -600,7 +600,7 @@ void func_800AA370(Mover *mover)
         s32 j;
         TeamUnit *unit;
 
-        for (j = 0, unit = D_8011C1C8.teams[i].units; j < TEAM_SLOTS; j++, unit++) {
+        for (j = 0, unit = g_match.teams[i].units; j < TEAM_SLOTS; j++, unit++) {
             if (unit->health > 0 && (unit->object != NULL || unit == mover->unit)) {
                 s32 flags;
 
@@ -613,14 +613,14 @@ void func_800AA370(Mover *mover)
                 func_800AA13C(mover, &pos, flags);
             }
         }
-        if (func_80079224(&pos, i)) {
+        if (GetBaseCell(&pos, i)) {
             GET_CELL_OWNER(&pos, &side, &holder);
             if ((u32)side >= 2) {
                 func_800AA13C(mover, &pos, i == mover->side ? 8 : 0x20);
             }
         }
     }
-    sources = D_8011C1C8.state.aurSites;
+    sources = g_match.state.aurSites;
     for (k = 0; k < TEAM_UNITS; k++) {
         if (sources[k].x != -1) {
             GET_CELL_OWNER(&sources[k], &side, &holder);
@@ -647,25 +647,25 @@ void func_800AA8FC(void)
 
             D_800DE89C = SCRATCHPAD->ticks;
             for (side = 0; side < 2; side++) {
-                for (i = 0, unit = D_8011C1C8.teams[side].units; i < TEAM_UNITS; i++, unit++) {
+                for (i = 0, unit = g_match.teams[side].units; i < TEAM_UNITS; i++, unit++) {
                     if (unit->health > 0 && unit->insaneTurns <= 0) {
                         func_8003C8F4(&unit->position, &pos);
                         func_8003F778(&pos, func_800A8B70, (i << 16) | (side & 0xFFFF));
                     }
                 }
             }
-            side = D_8011C1C8.state.side;
+            side = g_match.state.side;
             mover.side = side;
             mover.leader = &mover;
             mover.from = &from;
-            for (i = 0, unit = D_8011C1C8.teams[side].units; i < (u32)TEAM_SLOTS; i++, unit++) {
+            for (i = 0, unit = g_match.teams[side].units; i < (u32)TEAM_SLOTS; i++, unit++) {
                 if (unit->health > 0 && unit->insaneTurns <= 0) {
                     s32 j;
                     s32 count;
 
                     mover.unit = unit;
                     mover.index = i;
-                    mover.info = &D_800DE980[unit->character];
+                    mover.info = &g_pieceInfo[unit->character];
                     func_8003C8F4(&unit->position, mover.from);
                     func_8003F778(mover.from, func_800A8698, (s32)&mover);
                     for (j = PLANS - 1; j >= 0; j--) {
@@ -713,26 +713,26 @@ void func_800AAC54(s32 player, s32 *flags)
     s32 count;
     TeamUnit *unit;
 
-    if (D_8011BE5C.phase < -1 || D_8011BE5C.state == 5 ||
-        (D_8011BE5C.state == 1 && D_800DE8A0 >= 5)) {
+    if (g_turn.phase < -1 || g_turn.state == 5 ||
+        (g_turn.state == 1 && D_800DE8A0 >= 5)) {
         *flags &= ~2;
         func_800AAC14();
         return;
     }
-    if (SCRATCHPAD->time < D_800DE8A4 || D_8011C1C8.state.actionsLeft == 0 || (*flags & 2) ||
+    if (SCRATCHPAD->time < D_800DE8A4 || g_match.state.actionsLeft == 0 || (*flags & 2) ||
         player == 1) {
         return;
     }
     switch (D_800DE8A0) {
     case 0:
         count = 0;
-        for (i = 0, unit = D_8011C1C8.teams[D_8011C1C8.state.side].units; i < TEAM_UNITS;
+        for (i = 0, unit = g_match.teams[g_match.state.side].units; i < TEAM_UNITS;
              i++, unit++) {
             if (unit->health > 0) {
                 count++;
             }
         }
-        if (func_80079224(&pos, D_8011C1C8.state.side)) {
+        if (GetBaseCell(&pos, g_match.state.side)) {
             count++;
             func_800A8E6C();
         }
@@ -740,13 +740,13 @@ void func_800AAC54(s32 player, s32 *flags)
             break;
         }
         count = 0;
-        for (i = 0, unit = D_8011C1C8.teams[1 - D_8011C1C8.state.side].units; i < TEAM_UNITS;
+        for (i = 0, unit = g_match.teams[1 - g_match.state.side].units; i < TEAM_UNITS;
              i++, unit++) {
             if (unit->health > 0) {
                 count++;
             }
         }
-        if (func_80079224(&pos, 1 - D_8011C1C8.state.side)) {
+        if (GetBaseCell(&pos, 1 - g_match.state.side)) {
             count++;
         }
         if (count == 0) {
@@ -761,8 +761,8 @@ void func_800AAC54(s32 player, s32 *flags)
         if (func_800311E8() != 0) {
             break;
         }
-        RetireUnit(D_8011C1C8.state.side,
-                      D_800DE8A8 - D_8011C1C8.teams[D_8011C1C8.state.side].units);
+        RetireUnit(g_match.state.side,
+                      D_800DE8A8 - g_match.teams[g_match.state.side].units);
         D_800DE8A0 = 5;
         break;
     case 2:
@@ -771,7 +771,7 @@ void func_800AAC54(s32 player, s32 *flags)
         }
         if (!(D_800DE8A8->object->nodeFlags & NODE_HIDDEN)) {
             D_800DE8A0 = 5;
-            D_8011C1C8.teams[D_8011C1C8.state.side].totals[TOTAL_WARRIORS]++;
+            g_match.teams[g_match.state.side].totals[TOTAL_WARRIORS]++;
         } else {
             MapPos other;
 
@@ -783,7 +783,7 @@ void func_800AAC54(s32 player, s32 *flags)
             if (D_800DE8A8->object->unkC8 != NULL) {
                 D_800DE8A8->object->unkC8->flags &= ~1;
             }
-            D_8011C1C8.teams[D_8011C1C8.state.side].aur -=
+            g_match.teams[g_match.state.side].aur -=
                 D_800DE8EC[D_800DE8A8->character].unk3E;
             func_8003C8F4(&g_cameras[0].view.to, &pos);
             func_8003C8F4(&D_800DE8A8->position, &other);
@@ -799,15 +799,15 @@ void func_800AAC54(s32 player, s32 *flags)
         if (func_800311E8() != 0) {
             break;
         }
-        if (D_8011C1C8.state.actionsLeft == 3) {
+        if (g_match.state.actionsLeft == 3) {
             MapPos other;
 
             GET_VIEW(&view)
-            func_8003B33C(&D_8011C1C8.teams[D_8011C1C8.state.side]);
-            view.to = D_8011C1C8.teams[D_8011C1C8.state.side].current == TEAM_UNITS
-                          ? *func_80079284(D_8011C1C8.state.side)
-                          : D_8011C1C8.teams[D_8011C1C8.state.side]
-                                .units[D_8011C1C8.teams[D_8011C1C8.state.side].current]
+            func_8003B33C(&g_match.teams[g_match.state.side]);
+            view.to = g_match.teams[g_match.state.side].current == TEAM_UNITS
+                          ? *GetBasePosition(g_match.state.side)
+                          : g_match.teams[g_match.state.side]
+                                .units[g_match.teams[g_match.state.side].current]
                                 .position;
             func_8003C8F4(&g_cameras[0].view.to, &pos);
             func_8003C8F4(&view.to, &other);
@@ -816,7 +816,7 @@ void func_800AAC54(s32 player, s32 *flags)
                 break;
             }
         }
-        D_8011C1C8.state.actionsLeft = 0;
+        g_match.state.actionsLeft = 0;
         break;
     case 4:
         if (g_flags & 0x6000) {
@@ -825,49 +825,49 @@ void func_800AAC54(s32 player, s32 *flags)
         if (func_800311E8() != 0) {
             break;
         }
-        if (D_8011BE5C.state == 3) {
-            if (D_8011BE5C.action == 0) {
-                D_8011BE5C.action = -1;
+        if (g_turn.state == 3) {
+            if (g_turn.action == 0) {
+                g_turn.action = -1;
                 func_8003A700(&D_800DE8B4->unk10, &D_8011BF0C[0]->object->position);
                 D_800DE8A0 = 5;
                 D_800DE8A4 = SCRATCHPAD->time + 30;
             }
-        } else if (D_8011BE5C.state == 6) {
+        } else if (g_turn.state == 6) {
             D_800DE8A0 = 6;
             D_800DE8A4 = SCRATCHPAD->time + 30;
-        } else if (D_8011BE5C.state == 1 && (D_8011BE5C.action & 1)) {
+        } else if (g_turn.state == 1 && (g_turn.action & 1)) {
             func_8003C8F4(&g_cameras[0].view.to, &pos);
             if (!SAME_CELL(&pos, &D_800DE8B4->to)) {
                 GET_VIEW(&view)
                 func_8003A700(&D_800DE8B4->to, &view.to);
                 func_80031220(&view, 0);
                 D_800DE8A4 = SCRATCHPAD->time + 60;
-            } else if ((D_8011BE5C.action & 2) || !(D_800DE8B4->flags & 1)) {
-                D_800DE8AC[D_8011C1C8.state.side] = 0x80;
+            } else if ((g_turn.action & 2) || !(D_800DE8B4->flags & 1)) {
+                D_800DE8AC[g_match.state.side] = 0x80;
                 D_800DE8A4 = SCRATCHPAD->time + 2;
             } else if (player == 2 && !(*flags & 1)) {
-                D_800DE8AC[D_8011C1C8.state.side] = 0x40;
+                D_800DE8AC[g_match.state.side] = 0x40;
                 D_800DE8A4 = SCRATCHPAD->time + 2;
             }
         }
         break;
     case 5:
-        if (D_8011BE5C.state != 8) {
+        if (g_turn.state != 8) {
             break;
         }
-        for (i = 0; i < D_800DE914; i++) {
-            if (SAME_CELL(&D_800DE8B4->unk14, &D_80123E3C[i])) {
+        for (i = 0; i < g_targetCellCount; i++) {
+            if (SAME_CELL(&D_800DE8B4->unk14, &g_targetCells[i])) {
                 D_800DE8A0 = 7;
                 break;
             }
         }
-        D_800DE914 = 0;
+        g_targetCellCount = 0;
         if (D_800DE8A0 == 7 && !(D_800DE8B4->flags & 2)) {
-            D_800DE914 = 1;
-            D_80123E3C[0] = D_800DE8B4->unk14;
+            g_targetCellCount = 1;
+            g_targetCells[0] = D_800DE8B4->unk14;
             D_800DE8A4 = SCRATCHPAD->time + 60;
         } else {
-            D_800DE8AC[D_8011C1C8.state.side] = 0x10;
+            D_800DE8AC[g_match.state.side] = 0x10;
         }
         break;
     case 6:
@@ -882,7 +882,7 @@ void func_800AAC54(s32 player, s32 *flags)
             func_80031220(&view, 0);
             D_800DE8A4 = SCRATCHPAD->time + 60;
         } else {
-            D_800DE8AC[D_8011C1C8.state.side] = 0x40;
+            D_800DE8AC[g_match.state.side] = 0x40;
             if (!SAME_CELL(&pos, &D_800DE8B4->target)) {
                 D_800DE8B4->unk14 = D_800DE8B4->target;
             }
@@ -894,7 +894,7 @@ void func_800AAC54(s32 player, s32 *flags)
 void func_800ABDCC(s32 side, s32 health)
 {
     if (g_flags & 0x40000) {
-        D_8011C1C8.teams[side].units[D_8011DCF4[side][GetCurrentChoice(side)].unit].health = health;
+        g_match.teams[side].units[D_8011DCF4[side][GetCurrentChoice(side)].unit].health = health;
     }
 }
 
@@ -905,7 +905,7 @@ s32 func_800ABE70(s32 side, s32 entry, s32 enemy, s32 terrain)
 
 void func_800ABEAC(Object *object, s32 side)
 {
-    if (side == D_8011C1C8.state.side && D_8011BE5C.state == 3 && D_8011BE5C.action == -1) {
+    if (side == g_match.state.side && g_turn.state == 3 && g_turn.action == -1) {
         if (g_time < D_800DE8A4) {
             g_playerButtons[side] = 0;
         } else {

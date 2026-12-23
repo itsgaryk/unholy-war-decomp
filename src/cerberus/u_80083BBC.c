@@ -491,7 +491,7 @@ s32 func_800856C8(Object *object, s32 event, void *arg)
         Mover *mover = arg;
 
         if ((mover->flags & 2) && mover->distance == 0) {
-            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            mover->unk2C = TryPowerOnCell((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 score = -(mover->unk18 >> 2);
 
@@ -659,12 +659,12 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
                 pos.x = mover->from->x + D_800C5F64[i].x;
                 pos.y = mover->from->y + D_800C5F64[i].y;
                 if (func_8003D2F4(&pos)) {
-                    mover->unk2C = func_8007E144(&pos, &mover->cost);
+                    mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                     if (mover->unk2C != 0) {
                         TeamUnit *piece;
 
                         GET_CELL_OWNER(&pos, &side, &unit);
-                        piece = &D_8011C1C8.teams[side].units[unit];
+                        piece = &g_match.teams[side].units[unit];
                         if (piece->insaneTurns <= 0) {
                             s32 score =
                                 ((mover->unit->maxHealth - mover->unit->health) << 12) + 0xA000;
@@ -873,7 +873,7 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
         if ((mover->flags & 2) && mover->distance == 0 && mover->unk18 < 0) {
             MapPos home;
 
-            if (func_80079224(&home, mover->side)) {
+            if (GetBaseCell(&home, mover->side)) {
                 s32 i;
 
                 for (i = 0; i < 6; i++) {
@@ -883,7 +883,7 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
                     pos.y = mover->from->y + D_800C5F64[i].y;
                     if (func_8003D2F4(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
                                                 func_800A5CB4(mover->side, &pos) == 0x40)) {
-                        mover->unk2C = func_8007E144(&pos, &mover->cost);
+                        mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                         if (mover->unk2C != 0 && func_800A5ED4(&pos, mover) < mover->unk18) {
                             func_800A7284(mover, &pos, 0, 2, -mover->unk18);
                         }

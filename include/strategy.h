@@ -42,7 +42,7 @@ typedef struct MapCell {
     u8 unk04; /* bits: the steps not taken from here yet */
     s8 terrain; /* 0: no cell */
     s16 unk06;
-    s32 distance; /* from the piece that is being moved (func_8007DD14) */
+    s32 distance; /* from the piece that is being moved (PowerRangeStep) */
     GroundFace *faces[2];
     u8 steps[2][10]; /* how far each piece of the two sides is from here (func_800A8B70) */
 } MapCell;
@@ -63,12 +63,12 @@ typedef struct {
 } Map;
 
 #define MAP_ROW(pos) ((pos)->y + ((pos)->x >> 1) + ((pos)->x & 1))
-#define MAP_CELL(pos) (&D_800DE97C[(pos)->x][MAP_ROW(pos)])
+#define MAP_CELL(pos) (&g_mapCells[(pos)->x][MAP_ROW(pos)])
 
 /* Puts the two faces of the ground under a cell in an array. */
 #define GET_CELL_FACES(column, row, to)                                       \
     do {                                                                      \
-        MapCell *cell_ = &D_800DE97C[column][(row) + ((column) >> 1) + ((column) & 1)]; \
+        MapCell *cell_ = &g_mapCells[column][(row) + ((column) >> 1) + ((column) & 1)]; \
         (to)[0] = cell_->faces[0];                                            \
         (to)[1] = cell_->faces[1];                                            \
     } while (0)
@@ -81,7 +81,7 @@ typedef struct {
     s8 unit; /* index into Team.units, or NO_UNIT */
 } CellOwner;
 
-#define CELL_OWNER(pos) (&D_8011C1C8.state.owners[(pos)->x][MAP_ROW(pos)])
+#define CELL_OWNER(pos) (&g_match.state.owners[(pos)->x][MAP_ROW(pos)])
 
 /* Who holds a cell, and with which piece. Both go through a pointer. */
 #define GET_CELL_OWNER(pos, sideTo, unitTo)                                   \
@@ -106,7 +106,7 @@ typedef struct {
     MapPos pos;
 } CellEffect;
 
-/* What the game keeps of a match in strategy mode. It is saved as a whole (func_80079D40). */
+/* What the game keeps of a match in strategy mode. It is saved as a whole (SaveMatch). */
 typedef struct {
     s8 actionsLeft; /* highlight the units with a bit in both masks */
     s8 side;      /* whose turn it is? Negative before the first */
@@ -137,7 +137,7 @@ typedef struct {
     Vec3 position;
 } TeamUnit;
 
-/* The cell that a side has to hold, and what stands on it (func_80079138). */
+/* The cell that a side has to hold, and what stands on it (DestroyInvadedBase). */
 typedef struct {
     MapPos pos;
     Object *object;
@@ -204,7 +204,7 @@ typedef struct {
     u16 range;
 } PowerCost;
 
-/* What a character is worth as a piece: an array at D_800DE980, indexed by TeamUnit.character. */
+/* What a character is worth as a piece: an array at g_pieceInfo, indexed by TeamUnit.character. */
 typedef struct {
     s16 movement;
     u8 unk02[2];
@@ -230,7 +230,7 @@ struct Mover {
     CellRef *to;
     s32 distance;
     s32 unk2C;
-    s32 cost; /* of the power it would use (func_8007E144) */
+    s32 cost; /* of the power it would use (TryPowerOnCell) */
 };
 
 /* The pieces a side may choose from. */
@@ -303,22 +303,22 @@ typedef struct {
     TeamUnit *unit; /* also D_8011BF0C, which most functions name by itself */
 } TurnState;
 
-extern TurnState D_8011BE5C;
-extern Map *D_800DE958;
-extern MapColumn *D_800DE97C;
-extern PieceInfo *D_800DE980;
-extern Ground *D_800DE984; /* the ground of the map */
-extern s32 D_800DE9C4;     /* how many of D_8011CFEC are used */
-extern MapPos D_8011CFEC[];
-extern Match D_8011C1C8;
-extern Team D_8011C5B4[2]; /* D_8011C1C8.teams: some functions name it by itself */
+extern TurnState g_turn;
+extern Map *g_map;
+extern MapColumn *g_mapCells;
+extern PieceInfo *g_pieceInfo;
+extern Ground *g_mapGround; /* the ground of the map */
+extern s32 g_reachedCount;     /* how many of g_reachedCells are used */
+extern MapPos g_reachedCells[];
+extern Match g_match;
+extern Team g_teams[2]; /* g_match.teams: some functions name it by itself */
 extern SelectState g_selectStates[];
 
 /* Objects shown on the map, 0 if there is none. */
-extern Object *D_8011BDAC[2][TEAM_UNITS];
-extern Object *D_8011B7B8[2][TEAM_UNITS];
+extern Object *g_madnessMarks[2][TEAM_UNITS];
+extern Object *g_overloadMarks[2][TEAM_UNITS];
 extern Object *D_8011B704[2];
-extern Object *D_8011BF10[TEAM_UNITS]; /* for MatchState.aurSites */
-extern Object *D_80123738[20];         /* for MatchState.effects */
+extern Object *g_aurSiteObjects[TEAM_UNITS]; /* for MatchState.aurSites */
+extern Object *g_barrierObjects[20];         /* for MatchState.effects */
 
 #endif
