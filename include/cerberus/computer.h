@@ -149,7 +149,7 @@ static __inline__ s32 IsWeaponReady(WarriorData *data, s32 slot)
     (!(HELD_BUTTONS(data) & 0xF000) &&                                                             \
      (!(NextRandom() & 3) ||                                                                    \
       (!((object)->flags & 0x20) && !((buttons) & D_800DE6BC[slot]) &&                             \
-       ((ready) || !func_8002A2D0(object, (data)->opponent) || IS_WEAPON_LOADED(data, slot)))))
+       ((ready) || !IsShotClear(object, (data)->opponent) || IS_WEAPON_LOADED(data, slot)))))
 
 /* A random one of the nodes of a list that is not empty. */
 static __inline__ Object *PickNode(NodeList *list)

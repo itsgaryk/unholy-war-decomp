@@ -8,7 +8,7 @@
 
 SceneData *g_sceneData;
 
-void func_80038610(void)
+void FreeSceneData(void)
 {
     if (g_sceneData != NULL) {
         if (g_flags & 2) {
@@ -21,7 +21,8 @@ void func_80038610(void)
     }
 }
 
-s32 func_8003866C(s32 key)
+/* Name guessed. */
+s32 IsTextKey(s32 key)
 {
     u32 i;
 

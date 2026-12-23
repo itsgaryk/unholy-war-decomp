@@ -8,7 +8,7 @@ extern s8 g_retireAnswer; /* the answer to the question whether to give a piece 
 void UpdateTurn(void);
 
 /* Functions of other areas that no header declares yet. */
-void func_80095C98(s32 player);
-void func_80095CDC(s32 player);
+void OpenLoadMatchScreen(s32 player);
+void OpenSaveMatchScreen(s32 player);
 
 #endif

@@ -380,13 +380,13 @@ void UpdateTurn(void)
         } else if (IS_PUSHED(side, PAD_SQUARE)) {
             if (g_turn.choices & 2) {
                 QueueBankSfx(g_menuSounds, 2);
-                func_80095CDC(side);
+                OpenSaveMatchScreen(side);
                 func_8003E0E8();
             }
         } else if (IS_PUSHED(side, PAD_CIRCLE)) {
             if (g_turn.choices & 1) {
                 QueueBankSfx(g_menuSounds, 2);
-                func_80095C98(side);
+                OpenLoadMatchScreen(side);
                 func_8003E0E8();
             }
         } else if (IS_PUSHED(side, PAD_TRIANGLE)) {

@@ -34,7 +34,7 @@ typedef struct {
 } GroundFace;
 
 /* GroundFace.flags */
-#define FACE_ALWAYS_WALKABLE 0x01 /* however steep it is (func_800362A8) */
+#define FACE_ALWAYS_WALKABLE 0x01 /* however steep it is (StepToNeighbourFace) */
 
 /* One for each face, in an array right behind the faces. */
 typedef struct {
@@ -53,7 +53,7 @@ typedef struct Ground {
     u8 unk0C[0x14];
     RotMatrix rotation;
     Vec3 position;
-    Vec3 unk40; /* how far it moves */
+    Vec3 movement; /* how far it moves */
     u8 unk4C[4];
     u8 kind;
     u8 nodeFlags;
@@ -94,7 +94,7 @@ typedef struct {
 typedef struct {
     u8 unk00; /* the same for sectors that see each other? (func_80068F90) */
     u8 passageCount;
-    u8 visited; /* set while a way through it is searched (func_80024D58) */
+    u8 visited; /* set while a way through it is searched (FindStraightPath) */
     u8 flags; /* 0xF8: nobody can be there */
     Ground *ground;
     Passage *passages;
@@ -104,7 +104,7 @@ typedef struct {
 
 typedef struct {
     u8 unk00[4];
-    struct Landing *landings; /* sorted by func_8002A6A4 */
+    struct Landing *landings; /* sorted by FindPath */
     struct LinkedNode *jumps;
     struct PathStep *nodes; /* corners that a way through the level can go around */
     u16 **ways; /* lists of nodes: the count, then the indices */
@@ -121,21 +121,21 @@ typedef struct Light {
     u8 unk0C[0x14];
     RotMatrix rotation;
     Vec3 position;
-    Vec3 unk40; /* taken off position */
+    Vec3 offset; /* taken off position */
     u8 unk4C[4];
     u8 unk50;
     u8 nodeFlags;
     u8 unk52;
-    u8 unk53; /* kind: 1 shines everywhere, 2 from its position */
+    u8 kind; /* kind: 1 shines everywhere, 2 from its position */
     u16 red;
     u16 green;
     u16 blue;
-    u16 shownRed; /* the same, as last taken over by func_80038F14 */
+    u16 shownRed; /* the same, as last taken over by UpdateLights */
     u16 shownGreen;
     u16 shownBlue;
-    SVECTOR direction; /* as the camera sees it, but as loaded for kind 1 (func_80039ACC) */
+    SVECTOR direction; /* as the camera sees it, but as loaded for kind 1 (TurnLightsToView) */
     s32 range;
-    s32 unk6C; /* closer to the end of the range than this, it fades out */
+    s32 fadeDistance; /* closer to the end of the range than this, it fades out */
     Object *object; /* what it belongs to */
 } Light;
 
@@ -168,23 +168,23 @@ typedef struct {
     u8 unk40[0x10];
     u8 unk50;
     u8 nodeFlags;
-    u8 unk52; /* 1: the scene has been started (func_80034544) */
+    u8 sceneStarted; /* 1: the scene has been started (StartScene) */
     u8 unk53;
     u8 unk54[0xC];
     Ground *grounds;
     Prop *props;
-    void *unk68[7]; /* lists of sound emitters, by kind? (func_80034544) */
+    void *unk68[7]; /* lists of sound emitters, by kind? (StartScene) */
     Object *unk84;
     u8 unk88[8];
-    Light *lights; /* the ones with unk53 == 2 come first (func_80039448) */
+    Light *lights; /* the ones with unk53 == 2 come first (AddLight) */
     s32 unk94;
-    u8 *unk98; /* the light on each face, for func_8001D494? */
+    u8 *unk98; /* the light on each face, for DrawPart? */
     Object *objects;
-    SVECTOR unkA0; /* copied to rotationX's place in the scratchpad (func_80038E54) */
+    SVECTOR ambientColor; /* copied to rotationX's place in the scratchpad (ResetSceneLighting) */
     CVECTOR unkA8;
     CVECTOR unkAC;
     CVECTOR unkB0;
-    Vec3 least; /* the box around everything (func_80036D84) */
+    Vec3 least; /* the box around everything (PlaceOnGround) */
     Vec3 most;
     Level *level;
 } World;

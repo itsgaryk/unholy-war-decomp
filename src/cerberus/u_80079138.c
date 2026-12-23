@@ -17,8 +17,8 @@
 #include "u_800837B0.h"
 #include "draw_2d.h"
 #include "character_select.h"
-#include "u_8003427C.h"
-#include "u_80038CA0.h"
+#include "scene.h"
+#include "lighting.h"
 #include "ui_common.h"
 #include "u_80082498.h"
 #include "u_80083BBC.h"
@@ -511,9 +511,9 @@ s32 ShowMatchResults(s32 side)
     time = g_results.time += g_results.step;
     if (time < 30) {
         x = 0x1000 - (time << 11) / 30;
-        func_80038EB0(x, x);
+        ScaleLighting(x, x);
     } else {
-        func_80038EB0(0x800, 0x800);
+        ScaleLighting(0x800, 0x800);
     }
     DrawScreenHeading(side, time, -8);
     value = 68;
@@ -638,7 +638,7 @@ s32 ShowMatchResults(s32 side)
             }
             g_results.time = 0;
             if (g_flags & (4 << (1 - side))) {
-                func_800342E8();
+                FreeSceneObjects();
                 func_8005944C();
                 if (g_settings.levels[g_match.state.mapNumber] < g_match.state.unk04 - 200) {
                     g_settings.levels[g_match.state.mapNumber] = g_match.state.unk04 - 200;
@@ -953,7 +953,7 @@ s32 TeleportPower(s32 event, MapPos *pos)
             if (object != NULL) {
                 object->position = D_8011BF0C[0]->position;
                 object->ground = NULL;
-                func_8003697C(object);
+                SnapToGround(object);
             }
             MoveStatusMarks(D_8011BF0C[0]->object, g_match.state.side,
                           g_match.teams[g_match.state.side].current);
@@ -1341,7 +1341,7 @@ s32 TransportDropPower(s32 event, MapPos *pos)
                 if (object != NULL) {
                     object->position = D_8011BF0C[0]->position;
                     object->ground = NULL;
-                    func_8003697C(object);
+                    SnapToGround(object);
                 }
             }
             MoveStatusMarks(unit->object, g_match.state.side, g_powerUse.unit);

@@ -1,12 +1,12 @@
 #include "common.h"
-#include "u_8003427C.h"
+#include "scene.h"
 #include "u_800386AC.h"
 #include "random_trig.h"
 
-s8 D_800DDCDF;
+s8 g_stageListIndex;
 
 /* Starts the list of stages from the front, in a new random order if asked. */
-void func_800386AC(s8 shuffle)
+void ResetStageList(s8 shuffle)
 {
     s16 deck[16];
     s32 count;
@@ -31,37 +31,37 @@ void func_800386AC(s8 shuffle)
         i = 0;
         do {
             k = NextRandom() % count;
-            D_800E01A4[i++] = deck[k];
+            g_stageList[i++] = deck[k];
             for (; k < count - 1; k++) {
                 deck[k] = deck[k + 1];
             }
         } while (--count != 0);
-        D_800E01A4[i] = -1;
+        g_stageList[i] = -1;
     }
-    D_800DDCDF = 0;
+    g_stageListIndex = 0;
 }
 
-void func_800387E8(void)
+void ClearStageList(void)
 {
-    D_800DDCDF = -1;
+    g_stageListIndex = -1;
 }
 
 /* The next stage of the list. */
-s16 func_800387F8(void)
+s16 TakeNextStage(void)
 {
     s32 stage;
 
-    stage = D_800E01A4[D_800DDCDF];
-    D_800DDCDF++;
-    if (D_800E01A4[D_800DDCDF] == -1) {
-        D_800DDCDF = 0;
+    stage = g_stageList[g_stageListIndex];
+    g_stageListIndex++;
+    if (g_stageList[g_stageListIndex] == -1) {
+        g_stageListIndex = 0;
     }
     return stage;
 }
 
-s32 func_80038850(void)
+s32 HasStageList(void)
 {
-    return D_800DDCDF != -1;
+    return g_stageListIndex != -1;
 }
 
 /* Marks a thing if a light reaches it, before or after the part of its position in unk40. */
@@ -77,9 +77,9 @@ s32 func_80038850(void)
         if ((u32)VEC_DOT(&distance, &distance) < reach) {                                          \
             (thing)->nodeFlags |= NODE_RELIGHT;                                                    \
         } else {                                                                                   \
-            distance.x -= light->unk40.x;                                                          \
-            distance.y -= light->unk40.y;                                                          \
-            distance.z -= light->unk40.z;                                                          \
+            distance.x -= light->offset.x;                                                         \
+            distance.y -= light->offset.y;                                                         \
+            distance.z -= light->offset.z;                                                         \
             if ((u32)VEC_DOT(&distance, &distance) < reach) {                                      \
                 (thing)->nodeFlags |= NODE_RELIGHT;                                                \
             }                                                                                      \
@@ -88,7 +88,7 @@ s32 func_80038850(void)
 
 /* Marks everything that a light reaches as lit in a new way, all of it without a light or for one
  * that shines everywhere. */
-void func_80038864(Light *light)
+void MarkLitByLight(Light *light)
 {
     Vec3 distance;
     Ground *ground;
@@ -97,7 +97,7 @@ void func_80038864(Light *light)
     s32 reach;
     s8 everywhere = 0;
 
-    if (light == NULL || light->unk53 != 2) {
+    if (light == NULL || light->kind != 2) {
         everywhere = 1;
     }
     for (ground = g_world->grounds; ground != NULL; ground = ground->unk00) {
@@ -111,7 +111,7 @@ void func_80038864(Light *light)
             RELIGHT(prop, prop->position, light->range + prop->radius)
         }
     }
-    for (object = D_800DE930; object != NULL; object = object->next) {
+    for (object = g_shadowedObjects; object != NULL; object = object->next) {
         object->flags |= 4;
     }
 }

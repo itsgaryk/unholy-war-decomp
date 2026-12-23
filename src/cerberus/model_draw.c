@@ -4,7 +4,7 @@
 #include "u_80034748.h"
 #include "u_8003A648.h"
 #include "ground_marks.h"
-#include "u_8008E61C.h"
+#include "model_draw.h"
 #include "u_8009D838.h"
 
 /*
@@ -24,7 +24,7 @@
     (uv) |= (s16)FastVectorAngle(-(normal).vz, -(normal).vx) * width >> 12
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008E61C);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/model_draw", SetMovingTextureUVs);
 #else
 /* What is left: only the size of the stack frame: the original keeps 16 bytes free above the two
  * spilled variables (at 40(sp)), which no declared variable gives, since those come before the
@@ -33,7 +33,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008E61C);
  * stores (about 150) don't change the size. */
 /* Works out the corners of a texture that moves or that is laid out by the vertices, as words for a
  * packet: step words apart, the first one with the palette and the second one with the page. */
-void func_8008E61C(Material *material, ModelVertex **corners, u32 *uvs, s32 step)
+void SetMovingTextureUVs(Material *material, ModelVertex **corners, u32 *uvs, s32 step)
 {
     /* left, top, right and bottom end as the four corners, across in the low byte */
     SVECTOR normal;
@@ -48,7 +48,7 @@ void func_8008E61C(Material *material, ModelVertex **corners, u32 *uvs, s32 step
     s32 base;
 
     if ((flags & MATERIAL_SHINY) && SCRATCHPAD->unkAC == NULL) {
-        material = D_8011D63C;
+        material = g_shineMaterial;
         flags = (material->flags | flags) & ~(MATERIAL_BLEND | MATERIAL_BLEND_MODE);
     }
     left = material->u.uv[0];
@@ -131,19 +131,19 @@ void func_8008E61C(Material *material, ModelVertex **corners, u32 *uvs, s32 step
 }
 #endif
 
-/* Cuts a face at the front (func_800A43B8). SCRATCHPAD->done tells if that drew it. */
+/* Cuts a face at the front (SubdivideNearFace). SCRATCHPAD->done tells if that drew it. */
 static __inline__ void ClipNearFace(ModelVertex **corners, u32 flag, u32 code)
 {
     SCRATCHPAD->corners = corners;
     SCRATCHPAD->code = code;
     SCRATCHPAD->flags = flag;
     STACK_TO_SAVED_SCRATCH();
-    func_800A43B8();
+    SubdivideNearFace();
     STACK_FROM_SAVED_SCRATCH();
 }
 
 /* Draws the faces of a part with light, and those that are marked in a colour of their own. */
-void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
+void DrawLitFaces(ModelVertex *vertices, ModelFace *face, s32 count)
 {
     ModelVertex *corners[4];
     u32 flag;
@@ -161,7 +161,7 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
     u32 flags;
     Material *material;
 
-    func_80039ACC(0);
+    TurnLightsToView(0);
     SET_PART_TO_VIEW();
     do {
         offset = face->distance;
@@ -231,7 +231,7 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                 }
             } else {
                 level = ((flags >> 24) << 4) | (code & 0x80000000);
-                near = (s8)func_80039D50(&corners[0]->position, level);
+                near = (s8)SetNearbyLightMatrix(&corners[0]->position, level);
                 do {
                     SET_FACE_COLOR(material, near && !(flags & MATERIAL_SHADED));
                 } while (0);
@@ -271,15 +271,15 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                                 gte_nccs();
                                 SET_FACE_UVS(packet, material, corners, flags, 3);
                                 gte_strgb(&packet->color0);
-                                func_80039D50(&corners[1]->position, level);
+                                SetNearbyLightMatrix(&corners[1]->position, level);
                                 gte_ldv0(normals[1]);
                                 gte_nccs();
                                 gte_strgb(&packet->color1);
-                                func_80039D50(&corners[3]->position, level);
+                                SetNearbyLightMatrix(&corners[3]->position, level);
                                 gte_ldv0(normals[3]);
                                 gte_nccs();
                                 gte_strgb(&packet->color2);
-                                func_80039D50(&corners[2]->position, level);
+                                SetNearbyLightMatrix(&corners[2]->position, level);
                                 gte_ldv0(normals[2]);
                                 gte_nccs();
                                 LINK_PACKET(packet, 12, slot, next, word);
@@ -316,15 +316,15 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
                                 FIND_SLOT(order, slot);
                             } while (0);
                             gte_strgb(&packet->color0);
-                            func_80039D50(&corners[1]->position, level);
+                            SetNearbyLightMatrix(&corners[1]->position, level);
                             gte_ldv0(normals[1]);
                             gte_nccs();
                             gte_strgb(&packet->color1);
-                            func_80039D50(&corners[3]->position, level);
+                            SetNearbyLightMatrix(&corners[3]->position, level);
                             gte_ldv0(normals[3]);
                             gte_nccs();
                             gte_strgb(&packet->color2);
-                            func_80039D50(&corners[2]->position, level);
+                            SetNearbyLightMatrix(&corners[2]->position, level);
                             gte_ldv0(normals[2]);
                             gte_nccs();
                             LINK_PACKETS(SCRATCHPAD->nextPrim, packet, 8, slot, next, word);
@@ -394,29 +394,29 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
 }
 
 /*
- * The colours of the four corners. With lights near, each corner looks for its own (func_80039D50).
- * Each of these was one macro in the original: only then do the ends of the two arms, with their
- * inline assembly, become one in func_800907B0.
+ * The colours of the four corners. With lights near, each corner looks for its own
+ * (SetNearbyLightMatrix). Each of these was one macro in the original: only then do the ends of the
+ * two arms, with their inline assembly, become one in DrawFacesWithKeptColors.
  */
 #define SHADE_TEXTURED_QUAD(packet, material, corners, normals, colors, flags, near, level, slot,  \
-        next, word)                                                                                \
+                            next, word)                                                            \
     if (near) {                                                                                    \
         gte_ldv0(normals[0]);                                                                      \
         gte_nccs();                                                                                \
         SET_FACE_UVS(packet, material, corners, flags, 3);                                         \
         gte_strgb(&packet->color0);                                                                \
         gte_strgb(&colors[0]);                                                                     \
-        func_80039D50(&corners[1]->position, level);                                               \
+        SetNearbyLightMatrix(&corners[1]->position, level);                                        \
         gte_ldv0(normals[1]);                                                                      \
         gte_nccs();                                                                                \
         gte_strgb(&packet->color1);                                                                \
         gte_strgb(&colors[1]);                                                                     \
-        func_80039D50(&corners[3]->position, level);                                               \
+        SetNearbyLightMatrix(&corners[3]->position, level);                                        \
         gte_ldv0(normals[3]);                                                                      \
         gte_nccs();                                                                                \
         gte_strgb(&packet->color2);                                                                \
         gte_strgb(&colors[2]);                                                                     \
-        func_80039D50(&corners[2]->position, level);                                               \
+        SetNearbyLightMatrix(&corners[2]->position, level);                                        \
         gte_ldv0(normals[2]);                                                                      \
         gte_nccs();                                                                                \
         LINK_PACKET(packet, 12, slot, next, word);                                                 \
@@ -432,7 +432,7 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
     }
 
 #define SHADE_QUAD(packet, depth, offset, order, corners, normals, colors, near, level, slot,      \
-        next, word)                                                                                \
+                   next, word)                                                                     \
     if (near) {                                                                                    \
         gte_ldv0(normals[0]);                                                                      \
         gte_nccs();                                                                                \
@@ -443,17 +443,17 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
         } while (0);                                                                               \
         gte_strgb(&packet->color0);                                                                \
         gte_strgb(&colors[0]);                                                                     \
-        func_80039D50(&corners[1]->position, level);                                               \
+        SetNearbyLightMatrix(&corners[1]->position, level);                                        \
         gte_ldv0(normals[1]);                                                                      \
         gte_nccs();                                                                                \
         gte_strgb(&packet->color1);                                                                \
         gte_strgb(&colors[1]);                                                                     \
-        func_80039D50(&corners[3]->position, level);                                               \
+        SetNearbyLightMatrix(&corners[3]->position, level);                                        \
         gte_ldv0(normals[3]);                                                                      \
         gte_nccs();                                                                                \
         gte_strgb(&packet->color2);                                                                \
         gte_strgb(&colors[2]);                                                                     \
-        func_80039D50(&corners[2]->position, level);                                               \
+        SetNearbyLightMatrix(&corners[2]->position, level);                                        \
         gte_ldv0(normals[2]);                                                                      \
         gte_nccs();                                                                                \
         LINK_PACKETS(SCRATCHPAD->nextPrim, packet, 8, slot, next, word);                           \
@@ -473,7 +473,7 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
     }
 
 /* Draws the faces of a part with light and keeps their colours in SCRATCHPAD->unkA8. */
-void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
+void DrawFacesKeepingColors(ModelVertex *vertices, ModelFace *face, s32 count)
 {
     ModelVertex *corners[4];
     u32 flag;
@@ -490,7 +490,7 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
     u32 flags;
     Material *material;
 
-    func_80039ACC(0);
+    TurnLightsToView(0);
     SET_PART_TO_VIEW();
     colors = (u32 *)SCRATCHPAD->unkA8;
     do {
@@ -506,7 +506,7 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
             flags = material->flags;
             GET_KEPT_FACE_OFFSET(face, depth, objectOffset, flags, offset, &colors[3]);
             level = ((flags >> 24) << 4) | (colors[3] & 0x80000000);
-            near = (s8)func_80039D50(&corners[0]->position, level);
+            near = (s8)SetNearbyLightMatrix(&corners[0]->position, level);
             do {
                 SET_FACE_COLOR(material, near && !(flags & MATERIAL_SHADED));
             } while (0);
@@ -614,9 +614,9 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
     } while (--count != 0);
 }
 
-/* Draws the faces of a part with the colours that func_8008FA38 has kept. Those that it did not
- * draw, or that are now seen from the other side, get their light here. */
-void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
+/* Draws the faces of a part with the colours that DrawFacesKeepingColors has kept. Those that it
+ * did not draw, or that are now seen from the other side, get their light here. */
+void DrawFacesWithKeptColors(ModelVertex *vertices, ModelFace *face, s32 count)
 {
     ModelVertex *corners[4];
     u32 flag;
@@ -672,11 +672,11 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
             if (!(*mark & 0x40000000)) {
                 if (!(g_flags & 1)) {
                     gte_SetRotMatrix(&g_viewRotation);
-                    func_80039ACC(0);
+                    TurnLightsToView(0);
                     gte_SetRotMatrix(&g_partToView);
                 }
                 level = ((flags >> 24) << 4) | (*mark & 0x80000000);
-                near = (s8)func_80039D50(&corners[0]->position, level);
+                near = (s8)SetNearbyLightMatrix(&corners[0]->position, level);
                 do {
                     SET_FACE_COLOR(material, near && !(flags & MATERIAL_SHADED));
                 } while (0);
@@ -870,7 +870,7 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
 }
 
 /* Draws the faces of a part in one colour, SCRATCHPAD->unkA4, without light. */
-void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count)
+void DrawUnlitFaces(ModelVertex *vertices, ModelFace *face, s32 count)
 {
     ModelVertex *corners[4];
     s32 depth;
@@ -885,7 +885,7 @@ void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count)
     u32 flags;
     Material *material;
 
-    func_80039ACC(0);
+    TurnLightsToView(0);
     SET_PART_TO_VIEW();
     word = SCRATCHPAD->unkA4;
     page = word >> 29;
@@ -973,7 +973,7 @@ void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count)
 }
 
 /* Draws the faces of a part with light, or in one colour if SCRATCHPAD->unkA4 says so. */
-void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
+void DrawModelFaces(ModelVertex *vertices, ModelFace *face, s32 count)
 {
     ModelVertex *corners[4];
     s32 depth;
@@ -989,11 +989,11 @@ void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
     Material *material;
 
     if (SCRATCHPAD->unkA4 & 0x1000000) {
-        func_80091AAC(vertices, face, count);
+        DrawUnlitFaces(vertices, face, count);
         return;
     }
     objectOffset = g_drawCamera->unk02;
-    func_80039ACC(0);
+    TurnLightsToView(0);
     SET_PART_TO_VIEW();
     do {
         offset = face->distance;
@@ -1011,7 +1011,7 @@ void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
             level = (flags >> 24) << 4;
             GET_LIT_FACE_OFFSET(face, depth, objectOffset, flags, offset, level);
             SET_FACE_COLOR(material, 0);
-            func_80039D50(&corners[0]->position, level);
+            SetNearbyLightMatrix(&corners[0]->position, level);
             if (flags & FACE_CHECK_SIDE) {
                 gte_nclip();
                 gte_stopz(&side);
@@ -1126,7 +1126,7 @@ void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
 
 /* Draws the shadow of a part: its faces, made flat and scaled from SCRATCHPAD->shadowCenter. The
  * corners wait in what is free of the scratchpad below the stack. */
-void func_800929C4(ModelVertex *vertices, ModelFace *face, s32 count)
+void DrawPartShadow(ModelVertex *vertices, ModelFace *face, s32 count)
 {
     Vec3 place;
     Vec3 view;
@@ -1266,7 +1266,7 @@ gte_SetLightRow(&g_lightDirections);
 }
 
 /* Draws the shadow of an object, a flat square, at g_viewPosition. */
-void func_80092FD4(ObjectNode *shadow)
+void DrawSquareShadow(ObjectNode *shadow)
 {
     SVECTOR corners[3];
     s32 depth;
@@ -1277,7 +1277,7 @@ void func_80092FD4(ObjectNode *shadow)
     TexturedQuad *packet;
 
     WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);
-    func_8009DC84((RotMatrix *)&g_partToView, shadow->unk60.half[0], shadow->unk60.half[1]);
+    TurnLoadedMatrixYX((RotMatrix *)&g_partToView, shadow->unk60.half[0], shadow->unk60.half[1]);
     gte_ldtr(g_partToView.t[0] >> 5, g_partToView.t[1] >> 5, g_partToView.t[2] >> 5);
     depth = (s16)shadow->unk5C; /* only on its way to width */
     height = (s16)shadow->unk5E;
@@ -1387,7 +1387,7 @@ void func_80092FD4(ObjectNode *shadow)
         SET_UPRIGHT_CORNERS(packet, turn);                                                         \
     }
 
-/* Steps of func_80093278 that the original has as macros. */
+/* Steps of DrawBillboard that the original has as macros. */
 #define SET_ROTATION(matrix)                                                                       \
     do {                                                                                           \
         gte_SetRotMatrix(matrix);                                                                  \
@@ -1427,7 +1427,7 @@ void func_80092FD4(ObjectNode *shadow)
         if (!((material)->flags & (MATERIAL_MOVES | MATERIAL_SHINY))) {                            \
             SET_QUAD_UVS(packet, material);                                                        \
         } else {                                                                                   \
-            func_8008E61C(material, NULL, &(packet)->uv0, words);                                  \
+            SetMovingTextureUVs(material, NULL, &(packet)->uv0, words);                            \
         }                                                                                          \
     } while (0)
 
@@ -1461,7 +1461,7 @@ void func_80092FD4(ObjectNode *shadow)
     } while (0)
 
 /* Draws a sprite of the object: a flat rectangle that looks at the camera, at g_viewPosition. */
-void func_80093278(ObjectNode *node)
+void DrawBillboard(ObjectNode *node)
 {
     SpriteNode *sprite = (SpriteNode *)node;
     union {
@@ -1502,11 +1502,11 @@ void func_80093278(ObjectNode *node)
     flags = sprite->flags;
     if ((flags & SPRITE_TILTED) || (angle = g_drawCamera->view.unk04) != 0) {
         if (flags & SPRITE_TILTED) {
-            func_8009D9D8(&g_partToView, VectorAngle(g_viewPosition.z - g_eyePosition.z,
+            TurnByY(&g_partToView, VectorAngle(g_viewPosition.z - g_eyePosition.z,
                 g_viewPosition.x - g_eyePosition.x));
         } else {
             flags |= SPRITE_TILTED;
-            func_8009EC3C((RotMatrix *)&g_partToView, -angle + 0x800);
+            MakeRotationZ((RotMatrix *)&g_partToView, -angle + 0x800);
             gte_SetRotMatrix(&g_partToView);
         }
         SET_SVECTOR(&work.corners[0], -width, -height, 0);
@@ -1537,7 +1537,8 @@ void func_80093278(ObjectNode *node)
             }
             ((TexturedQuad *)packet)->color = (color & 0xFF000000) | (*effect & 0xFFFFFF);
         } else {
-            ((TexturedQuad *)packet)->color = (color & 0xFF000000) | func_80038CA0((CVECTOR *)&color);
+            ((TexturedQuad *)packet)->color =
+                (color & 0xFF000000) | GetFlatLitColor((CVECTOR *)&color);
         }
         SET_SPRITE_CORNERS((TexturedQuad *)packet, flags, turn, &work.corners[0], at);
         gte_stsz1(&depth);
@@ -1567,9 +1568,9 @@ void func_80093278(ObjectNode *node)
         if (flags & SPRITE_TILTED) {
             TRANSPOSE_MATRIX((RotMatrix *)&g_partToView, &work.matrix);
             gte_MulMatrix0(&work.matrix, &g_worldToView, &g_viewRotation);
-            func_80039ACC(0);
-        } else if (func_80039ACC((color & 0xFFFFFF) == 0x808080 ? 1 : -1) < 0) {
-            at = D_800C5FC8;
+            TurnLightsToView(0);
+        } else if (TurnLightsToView((color & 0xFFFFFF) == 0x808080 ? 1 : -1) < 0) {
+            at = g_spriteLight;
             if (g_drawCamera->flags & 4) {
                 goto lit;
             }
@@ -1601,7 +1602,7 @@ void func_80093278(ObjectNode *node)
                 work.light.corner.vx += (width << 1);
                 break;
             }
-            func_80039D50(&work.light.corner, color);
+            SetNearbyLightMatrix(&work.light.corner, color);
             gte_ldv0(&work.light.normal);
             gte_nccs();
             STORE_NEXT_COLOR(at);
@@ -1735,7 +1736,7 @@ void func_80093278(ObjectNode *node)
     }
 
 /* Draws a trail. One that follows a model has its faces, the others are a ribbon through the steps. */
-void func_800942EC(Trail *trail, ModelVertex *vertices, ModelFace *face)
+void DrawTrail(Trail *trail, ModelVertex *vertices, ModelFace *face)
 {
     SVECTOR place;
     SVECTOR moved;
@@ -1874,7 +1875,7 @@ void func_800942EC(Trail *trail, ModelVertex *vertices, ModelFace *face)
                 if (parts != NULL) {
                     count = parts[-1];
                     do {
-                        func_80034B4C(parts, left);
+                        AnimateTexture(parts, left);
                         parts++;
                     } while (--count != 0);
                 }
@@ -1891,7 +1892,7 @@ void func_800942EC(Trail *trail, ModelVertex *vertices, ModelFace *face)
 #define SCREEN_XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 /* Lists the four slots of the save file, two by two. */
-void func_800957C4(s32 colour)
+void DrawSaveSlots(s32 colour)
 {
     char text[0x20];
     char *names[2];
@@ -1935,7 +1936,7 @@ void func_800957C4(s32 colour)
 }
 
 /* Closes the memory card's screen. */
-void func_800959F4(void)
+void CloseCardScreen(void)
 {
     ForgetLoadedFile();
     if ((g_flags2 & 4) && (g_flags2 & 0x440000)) {
@@ -1965,7 +1966,7 @@ void func_800959F4(void)
 }
 
 /* Plays the sound for what the menu has just done. */
-void func_80095B5C(void)
+void PlayCardMenuSound(void)
 {
 
     if (g_cardMenu.unk08 != g_cardMenu.unk09) {
@@ -2001,7 +2002,7 @@ void func_80095B5C(void)
 }
 
 /* Opens the screen to load a match. */
-void func_80095C98(s32 player)
+void OpenLoadMatchScreen(s32 player)
 {
     if (g_flags & 0xC) {
         player = 0;
@@ -2011,7 +2012,7 @@ void func_80095C98(s32 player)
 }
 
 /* Opens the screen to save the match. */
-void func_80095CDC(s32 player)
+void OpenSaveMatchScreen(s32 player)
 {
     if (g_flags & 0xC) {
         player = 0;

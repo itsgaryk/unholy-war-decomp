@@ -16,7 +16,7 @@ void func_8009D798(void)
         D_800DE970 = NULL;
         *tag = value | 0xFFFFFF;
     }
-    func_80034AF0(tag);
+    AnimateSheets(tag);
     SwapAndDrawList(g_overlayFirst);
 }
 

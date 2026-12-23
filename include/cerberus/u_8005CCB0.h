@@ -110,8 +110,8 @@ extern SceneData *g_sceneData;
 void func_8003083C(Object *object, s32 direction);
 s8 func_8005A444();
 
-Object *func_80035204(Object *source);
-void func_8009EB70(RotMatrix *matrix, s16 angle);
+Object *CloneDisplayObject(Object *source);
+void MakeRotationY(RotMatrix *matrix, s16 angle);
 s32 func_8002CF00(s32 port);
 void func_80034748(void);
 void func_80034750(void);

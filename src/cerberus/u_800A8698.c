@@ -509,7 +509,7 @@ void ConsiderCell(Mover *mover, MapPos *to, s32 flags)
         mover->cost = 0;
         mover->distance = cell->distance;
         if (mover->distance == 0 || (u32)mover->distance >= 0x1000) {
-            score = func_800A81B0(mover);
+            score = RateCellEffect(mover);
         } else {
             s32 turns;
 
@@ -518,7 +518,7 @@ void ConsiderCell(Mover *mover, MapPos *to, s32 flags)
             if (turns != 0) {
                 mover->distance += (mover->info->movement << 12) * ((turns + 1) >> 1);
             }
-            score = func_800A81B0(mover);
+            score = RateCellEffect(mover);
             mover->distance += mover->info->movement << 13;
         }
         distance = mover->distance;
@@ -529,7 +529,7 @@ void ConsiderCell(Mover *mover, MapPos *to, s32 flags)
         } else {
             distance -= 0x800;
         }
-        func_800A7284(mover, (MapPos *)mover->to, distance, mover->unk16 | 1, score);
+        AddPlan(mover, (MapPos *)mover->to, distance, mover->unk16 | 1, score);
     }
 }
 
@@ -558,7 +558,7 @@ void FindPlans(Mover *mover)
     if (mover->unit->object == NULL) {
         mover->flags = 0;
     } else {
-        mover->flags = func_800A5CB4(mover->side, mover->leader->from);
+        mover->flags = GetCellStanding(mover->side, mover->leader->from);
     }
     if (mover->side != g_match.state.side || mover->unit->object == NULL ||
         !((g_match.state.movedUnits >> mover->index) & 1)) {
@@ -578,9 +578,9 @@ void FindPlans(Mover *mover)
     mover->unk16 = mover->flags;
     object = mover->unit->object;
     mover->unit->object = NULL;
-    mover->unk1C = func_800A5ED4((MapPos *)mover->to, mover);
+    mover->unk1C = SimulateCellFights((MapPos *)mover->to, mover);
     mover->unit->object = (Object *)-1;
-    mover->unk18 = func_800A5ED4((MapPos *)mover->to, mover);
+    mover->unk18 = SimulateCellFights((MapPos *)mover->to, mover);
     mover->unit->object = object;
     if (object != NULL && mover == mover->leader && GetBaseCell(&pos, mover->side) &&
         mover->unit->insaneTurns <= 0 && mover->unit->overloadTurns == 0 &&
@@ -594,7 +594,7 @@ void FindPlans(Mover *mover)
         if (score > FAR) {
             score = FAR;
         }
-        func_800A7284(mover, mover->from, 0, 0, score);
+        AddPlan(mover, mover->from, 0, 0, score);
     }
     for (i = 0; i < 2; i++) {
         s32 j;
@@ -608,7 +608,7 @@ void FindPlans(Mover *mover)
                 if (unit == mover->unit) {
                     flags = mover->flags & ~3;
                 } else {
-                    flags = func_800A5CB4(mover->side, &pos);
+                    flags = GetCellStanding(mover->side, &pos);
                 }
                 ConsiderCell(mover, &pos, flags);
             }
@@ -900,7 +900,7 @@ void SetBattleHealth(s32 side, s32 health)
 
 s32 func_800ABE70(s32 side, s32 entry, s32 enemy, s32 terrain)
 {
-    return !(g_flags & 0x40000) ? 0 : func_800A57D0(side, entry, enemy, terrain);
+    return !(g_flags & 0x40000) ? 0 : RateTerrainFights(side, entry, enemy, terrain);
 }
 
 void SteerComputerWalk(Object *object, s32 side)

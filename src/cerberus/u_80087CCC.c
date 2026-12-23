@@ -75,7 +75,7 @@ void AskSaveProgress(void)
     if (AskYesNo("Save your progress?", 0)) {
         g_flags2 &= ~0x80000;
         if (g_question.answer == 0) {
-            func_80095CDC(0);
+            OpenSaveMatchScreen(0);
             UpdateSaveGameScreen();
         } else if (g_flags2 & 0x400000) {
             g_flags |= 0x8040;
@@ -92,7 +92,7 @@ void AskRetry(void)
         g_flags2 &= ~0x100000;
         FadeOutScreen(0);
         if (g_question.answer == 0) {
-            func_800342E8();
+            FreeSceneObjects();
             func_8005944C();
             ResetSceneLoad();
             g_flags |= 0x10040;
@@ -102,13 +102,13 @@ void AskRetry(void)
                 SetSelectableCharacters(0, SELECT_ALL, NULL);
                 SetSelectableCharacters(1, SELECT_ALL, NULL);
                 g_flags |= 0xC00;
-                if (func_80038850()) {
-                    func_800386AC(0);
-                    g_levelId = func_800387F8();
+                if (HasStageList()) {
+                    ResetStageList(0);
+                    g_levelId = TakeNextStage();
                 }
             }
         } else {
-            func_800387E8();
+            ClearStageList();
             g_fadeColor = 0;
             g_flags |= 0x8040;
         }

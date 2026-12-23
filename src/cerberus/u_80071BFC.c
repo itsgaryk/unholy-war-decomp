@@ -38,7 +38,7 @@ s32 func_80071C48(Object *object, WarriorData *data)
         ready = 0;
     } else {
         ready = IsWeaponReady(data, 1);
-        if (ready && func_8002A2D0(object, data->weapons[1].target)) {
+        if (ready && IsShotClear(object, data->weapons[1].target)) {
             buttons |= D_800DE6BC[1];
         } else if (g_settings.unk00 != 0 && HAS_SURE_AIM(data, 2) &&
                    data->energy >= func_80043548(data->weapons[2].weapon) &&
@@ -173,7 +173,7 @@ s32 func_800728D4(Object *object, s32 event, void *arg)
                     score = (((piece->maxHealth >> 1) - (health - damage)) << 12) /
                             piece->maxHealth * D_800DE8EC[piece->character].unk3E;
                     if (score > 0) {
-                        func_800A7FF4(mover, score);
+                        RateAttackMove(mover, score);
                     }
                 }
             }
@@ -296,7 +296,7 @@ void UpdateLeaper(Object *object)
                     StopSfx(data->side->sounds, 0, data->unk3D3);
                 }
                 data->unk3D3 = -2;
-                effect = func_80035204(own->models[0]);
+                effect = CloneDisplayObject(own->models[0]);
                 if (effect != NULL) {
                     *(MATRIX *)&effect->rotation = *(MATRIX *)&object->rotation;
                     effect->lastPosition = effect->position;
@@ -528,7 +528,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
                 data->energy >= func_80043548(data->weapons[1].weapon)) {
                 if (data->opponent != NULL &&
                     (data->opponentDistance <= 0x1DFFF ||
-                     (data->opponentDistance <= 0x3BFFF && func_8002A2D0(object, data->opponent)))) {
+                     (data->opponentDistance <= 0x3BFFF && IsShotClear(object, data->opponent)))) {
                     isNear = 1;
                     if (data->energy >= func_80043548(data->weapons[1].weapon)) {
                         SET_CHASE_STATE(&own->chase, 0, 0);
@@ -554,7 +554,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
                              FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <
                                  FixedMul(between.x, between.x, 12) +
                                      FixedMul(between.z, between.z, 12)) ||
-                            !func_8002A2D0(data->opponent, data->other)) {
+                            !IsShotClear(data->opponent, data->other)) {
                             break;
                         }
                     }
@@ -628,7 +628,7 @@ s32 ThinkLeaper(Object *object, WarriorData *data)
     if (own->chase.unk01 != 5 && own->chase.unk01 != 3 && HAS_AIM(data, 0) &&
         data->energy >= func_80043548(data->weapons[0].weapon) &&
         (u32)data->weapons[0].unk10 < func_8004370C(data->weapons[0].weapon) &&
-        func_8002A2D0(object, data->weapons[0].target)) {
+        IsShotClear(object, data->weapons[0].target)) {
         buttons |= D_800DE6BC[0];
     }
     if (target == NULL) {
@@ -702,7 +702,7 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
         break;
     case 1:
         data->side->shotCosts[2] = 0;
-        func_8003517C((void **)own->models, 2, object->flags & 0x8000);
+        LoadObjects((void **)own->models, 2, object->flags & 0x8000);
         BuildSheets(&own->sheet, 1, data->side->unkB8);
         break;
     case 2:
@@ -715,7 +715,7 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
         if (!(g_flags & 2) && own->tilt != 0) {
             if (object->unkB8 != own->tilt) {
                 object->unkB8 = func_800524D0(own->tilt, object->unkB8, 0x6B);
-                func_8009ED08(&object->rotation, -object->unkB8, object->heading + 0x800);
+                MakeRotationYX(&object->rotation, -object->unkB8, object->heading + 0x800);
             }
             return 0;
         }
@@ -871,7 +871,7 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
                             score <<= 1;
                         }
                     }
-                    func_800A7284(mover, &pos, cell->distance, flags | 0x10, score);
+                    AddPlan(mover, &pos, cell->distance, flags | 0x10, score);
                 }
             }
         }
@@ -1067,7 +1067,7 @@ s32 ThinkDiver(Object *object, WarriorData *data)
                      enemy->mover.unk10 == 0 && enemy->mover.unk0A == 0 &&
                      !(enemy->flags & 0x40000) && data->opponentDistance > 0x64000 &&
                      !(object->flags & 0x20) && data->energy >= func_80043548(own->weapon) &&
-                     !func_8002A2D0(object, data->opponent))) {
+                     !IsShotClear(object, data->opponent))) {
                     own->chase.unk02 = 0;
                     return D_800DE6BC[2];
                 }
@@ -1222,7 +1222,7 @@ s32 HandleDiverEvent(Object *object, s32 event, void *arg)
                     score = (((piece->maxHealth >> 1) - (health - damage)) << 12) /
                             piece->maxHealth * D_800DE8EC[piece->character].unk3E;
                     if (score > 0) {
-                        func_800A7FF4(mover, score);
+                        RateAttackMove(mover, score);
                     }
                 }
             }
@@ -1250,7 +1250,7 @@ s32 func_80076C70(Object *object, WarriorData *data)
 
     busy = func_8002C9FC(data, &enemy);
     CHECK_WEAPON_READY(ready, data, 1);
-    if (ready && func_8002A2D0(object, data->weapons[1].target)) {
+    if (ready && IsShotClear(object, data->weapons[1].target)) {
         buttons |= D_800DE6BC[1];
     }
     if (HAS_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
@@ -1414,7 +1414,7 @@ s32 func_80077BC0(Object *object, s32 event, void *arg)
                                 D_800DE8EC[piece->character].unk3E;
 
                     if (score > 0) {
-                        func_800A7FF4(mover, score);
+                        RateAttackMove(mover, score);
                     }
                 }
             }
@@ -1632,8 +1632,8 @@ void UnloadMapAssets(void)
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        func_80034AA4(&g_hudSheets[i * 4]);
-        func_80034AA4(&g_hudSheets[i * 4 + 1]);
+        RemoveAnimatedSheet(&g_hudSheets[i * 4]);
+        RemoveAnimatedSheet(&g_hudSheets[i * 4 + 1]);
     }
     FreePanelSheets();
     func_800401DC(g_hudSheets, 42);
@@ -1651,14 +1651,14 @@ void LoadMapAssets(void)
     BuildSheets(g_hudSheets, 42, (s32)g_sceneData->unkA4);
     BuildPanelSheets();
     for (i = 0; i < 2; i++) {
-        func_80034A40(&g_hudSheets[i * 4]);
-        func_80034A40(&g_hudSheets[i * 4 + 1]);
+        AddAnimatedSheet(&g_hudSheets[i * 4]);
+        AddAnimatedSheet(&g_hudSheets[i * 4 + 1]);
     }
     g_pieceInfo = (PieceInfo *)(g_fileData + GetFileOffset(g_nextFile++));
     g_mapCells = (MapColumn *)(g_fileData + GetFileOffset(g_nextFile++));
     g_map = (Map *)&g_mapCells[MAP_SIZE];
     D_800DE9B0 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
-    func_8003517C(D_8011B6F8, 12, 0x2000000);
+    LoadObjects(D_8011B6F8, 12, 0x2000000);
     for (i = 12; i < 28; i++) {
         func_80058194(D_8011B728, i - 12);
     }

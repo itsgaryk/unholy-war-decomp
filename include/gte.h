@@ -461,7 +461,7 @@
         : "r"(r0) \
         : "$12", "memory")
 
-/* Without the "memory" that the others have: func_800929C4 doesn't notice what it stores. */
+/* Without the "memory" that the others have: DrawPartShadow doesn't notice what it stores. */
 #define gte_stlvnl0(r0) \
     __asm__ volatile( \
         "swc2 $25, 0(%0)\n" \
@@ -511,7 +511,7 @@
         : "$12", "$13", "$14", "memory")
 
 /* Matrix product, to = a * b. Leaves a in the coprocessor. The do-while is needed
- * to match func_8009ED08. */
+ * to match MakeRotationYX. */
 #define gte_MulMatrix0(a, b, to)                                              \
     do {                                                                      \
         gte_SetRotMatrix(a);                                                  \
