@@ -573,7 +573,205 @@ s32 func_800A5CB4(s32 side, MapPos *pos)
     return flags;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A5ED4);
+/* Adds up what the pieces of a side from an entry on are worth, less for those that take several
+ * turns to get to the cell. The health of the first one, known, already takes that into account. */
+#define ADD_WORTH(entry, team, known, piece)                                                       \
+    do {                                                                                           \
+        s32 part;                                                                                  \
+        u8 steps;                                                                                  \
+                                                                                                   \
+        piece = &D_8011C5B4[team].units[(entry)->unit];                                            \
+        part = (piece->health << 12) / D_800DE8EC[piece->character].maxHealth;                     \
+        if (piece != known) {                                                                      \
+            steps = cell->steps[team][(entry)->unit];                                              \
+            if (steps >= 2) {                                                                      \
+                time = (steps - 2) / D_800DE980[piece->character].power;                           \
+                if (time > 0) {                                                                    \
+                    part /= time + 1;                                                              \
+                }                                                                                  \
+            }                                                                                      \
+        }                                                                                          \
+        worth += part * D_800DE8EC[piece->character].unk3E;                                        \
+        (entry)++;                                                                                 \
+    } while ((entry)->unit != -1)
+
+/* Looks ahead at the fights over a cell when a piece goes there: the pieces of both sides that can
+ * be there in time come one after the other, the nearest first. Returns what the piece's side gains
+ * in AUR (0x1000 is 1), or NO_SCORE if the piece needs more than five turns. */
+s32 func_800A5ED4(MapPos *pos, Mover *mover)
+{
+    MapPos home;
+    MapPos at;
+    u8 oldSteps;
+    s32 turns;
+    MapCell *cell;
+    PieceEntry *ours;
+    PieceEntry *theirs;
+    TeamUnit *unit;
+    TeamUnit *foe;
+    s32 health;
+    s32 foeHealth;
+    s32 total;
+    s32 worth;
+    s32 time; /* turns to get to the cell. First with 0x1000 as 1 */
+    s32 side;
+    s32 i;
+
+    if ((u32)mover->distance >= 50 << 12) {
+        return NO_SCORE;
+    }
+    cell = MAP_CELL(pos);
+    oldSteps = cell->steps[mover->side][mover->index];
+    cell->steps[mover->side][mover->index] = mover->distance >> 12;
+    if (mover->flags & 1) {
+        if (cell->steps[mover->side][mover->index] <= mover->info->power) {
+            cell->steps[mover->side][mover->index] = 0;
+        } else {
+            cell->steps[mover->side][mover->index] -= mover->info->power;
+            if (mover->unk16 & 0x10) {
+                cell->steps[mover->side][mover->index]--;
+            }
+        }
+    }
+    turns = cell->steps[mover->side][mover->index] / mover->info->power + 1;
+    if (turns >= 6) {
+        cell->steps[mover->side][mover->index] = oldSteps;
+        return NO_SCORE;
+    }
+    if (turns < 2) {
+        turns = 2;
+    }
+    for (side = 0; side < 2; side++) {
+        D_8011DCF4[side][0].unit = -1;
+        /* BUG: only the first TEAM_UNITS pieces have steps. The others read the next side's, or what
+         * comes after the cell. */
+        for (i = 0, unit = D_8011C5B4[side].units; i < TEAM_SLOTS; i++, unit++) {
+            if (unit->health > 0 && unit->object != NULL) {
+                time = cell->steps[side][i] << 12;
+                if (time == 0 ||
+                    ((!func_80079224(&home, side) || SAME_CELL(pos, &home) ||
+                      (func_8003C8F4(&unit->position, &at), !SAME_CELL(&home, &at))) &&
+                     (unit->unk02 < 2 || time <= 0x1000))) {
+                    time /= D_800DE980[unit->character].power;
+                    if (side == mover->side && unit->object != (Object *)-1 &&
+                        (D_8011C1C8.state.first >> i & 1)) {
+                        time += 0x1000;
+                    }
+                    if (time >> 12 <= turns) {
+                        PieceEntry *entry = D_8011DCF4[side];
+
+                        while (entry->unit != -1 &&
+                               (cell->steps[side][entry->unit] << 12) /
+                                       D_800DE980[D_8011C5B4[side].units[entry->unit].character]
+                                           .power <
+                                   time) {
+                            entry++;
+                        }
+                        func_80098EF0((u8 *)(entry + 1), (u8 *)entry,
+                                      (11 - (entry - D_8011DCF4[side])) * sizeof(PieceEntry));
+                        entry->unit = i;
+                    }
+                }
+            }
+        }
+    }
+    foe = NULL;
+    unit = NULL;
+    ours = &D_8011DCF4[mover->side][-1];
+    theirs = &D_8011DCF4[1 - mover->side][-1];
+    total = mover->unit->unk0E << 5;
+    while (1) {
+        u8 steps;
+
+        if (unit == NULL || unit->health <= 0) {
+            if (unit != NULL) {
+                unit->health = health;
+            }
+            ours++;
+            if (ours->unit == -1) {
+                unit = NULL;
+                if (foe == NULL) {
+                    theirs++;
+                    if (theirs->unit != -1) {
+                        foe = &D_8011C5B4[1 - mover->side].units[theirs->unit];
+                        foeHealth = foe->health;
+                    }
+                }
+                break;
+            }
+            unit = &D_8011C5B4[mover->side].units[ours->unit];
+            steps = cell->steps[mover->side][ours->unit];
+            health = unit->health;
+            if (steps >= 2) {
+                if (mover->unk16 & 8) {
+                    unit = NULL;
+                    break;
+                }
+                time = (steps - 2) / D_800DE980[unit->character].power;
+                if (time > 0) {
+                    unit->health = health / (time + 1);
+                    if (unit->health == 0) {
+                        unit->health = 1;
+                    }
+                }
+            }
+        }
+        if (foe == NULL || foe->health <= 0) {
+            if (foe != NULL) {
+                foe->health = foeHealth;
+            }
+            theirs++;
+            if (theirs->unit == -1) {
+                foe = NULL;
+                break;
+            }
+            foe = &D_8011C5B4[1 - mover->side].units[theirs->unit];
+            steps = cell->steps[1 - mover->side][theirs->unit];
+            foeHealth = foe->health;
+            if (steps >= 2) {
+                if (mover->unk16 & 0x20) {
+                    foe = NULL;
+                    break;
+                }
+                time = (steps - 2) / D_800DE980[foe->character].power;
+                if (time > 0) {
+                    foe->health = foeHealth / (time + 1);
+                    if (foe->health == 0) {
+                        foe->health = 1;
+                    }
+                }
+            }
+        }
+        total += func_800A53E4(mover->side, unit, foe, MAP_CELL(pos)->terrain - 1);
+    }
+    worth = 0;
+    if (unit != NULL) {
+        /* foe is free here: it points to each piece in turn, as unit does below. */
+        ADD_WORTH(ours, mover->side, unit, foe);
+        unit->health = health;
+        total += worth;
+        if (mover->unk16 & 8) {
+            if (worth < 50 << 12) {
+                total = -100 << 12;
+            }
+        } else if (mover->unk16 & 0x20) {
+            total = 100 << 12;
+        }
+    } else if (foe != NULL) {
+        ADD_WORTH(theirs, 1 - mover->side, foe, unit);
+        foe->health = foeHealth;
+        total -= worth;
+        if (mover->unk16 & 0x20) {
+            if (worth < 20 << 12) {
+                total = 100 << 12;
+            }
+        } else if (mover->unk16 & 8) {
+            total = -100 << 12;
+        }
+    }
+    cell->steps[mover->side][mover->index] = oldSteps;
+    return total;
+}
 
 /* True when a piece can't end its turn on a cell because of what is there: ground it may not enter,
  * or a cell next to it that func_8007B93C finds something on. */

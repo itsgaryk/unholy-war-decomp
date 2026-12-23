@@ -44,7 +44,7 @@ typedef struct MapCell {
     s16 unk06;
     s32 distance; /* from the piece that is being moved (func_8007DD14) */
     GroundFace *faces[2];
-    s8 steps[2][10]; /* how far each piece of the two sides is from here (func_800A8B70) */
+    u8 steps[2][10]; /* how far each piece of the two sides is from here (func_800A8B70) */
 } MapCell;
 
 #define OFF_LIST ((MapCell *)-1) /* MapCell.next */
