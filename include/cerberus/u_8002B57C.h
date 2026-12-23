@@ -158,9 +158,10 @@ typedef struct LinkedNode {
     u8 unk04[0x30];
     Vec3 position;
     u8 unk40[0x1D];
-    u8 unk5D;
-    u8 unk5E;
-    u8 unk5F[9];
+    u8 unk5D; /* the least answer to GET_ANSWER of an object that can use it */
+    u8 unk5E; /* its sector */
+    struct LinkedNode *partner; /* where one comes out that goes there */
+    u8 unk64[4];
     struct LinkedNode *next;
 } LinkedNode;
 

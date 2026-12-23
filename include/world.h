@@ -103,7 +103,9 @@ typedef struct {
 } Sector;
 
 typedef struct {
-    u8 unk00[0xC];
+    u8 unk00[4];
+    struct Landing *landings; /* sorted by func_8002A6A4 */
+    struct LinkedNode *jumps;
     struct PathStep *nodes; /* corners that a way through the level can go around */
     u16 **ways; /* lists of nodes: the count, then the indices */
     u16 **routes; /* lists of ways between two sectors: the count, then the indices */
