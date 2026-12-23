@@ -41,6 +41,7 @@ typedef struct {
 
 extern Handover D_8011BE90;
 
+extern s32 D_800DE750; /* how fast the view of the map moves */
 extern s32 D_800DE754;
 extern s32 D_800DE8D0; /* colour of the marked cell */
 extern s32 D_800DE758;
@@ -73,7 +74,7 @@ s8 func_8003DBEC(s32 side);
 Object *func_8003DC44(s32 index);
 void func_8003E0E8(void);
 void func_8003E158(void);
-void func_8003E424(s32 side, s8 other, s16 time);
+void func_8003E424(s32 side, s32 other, s16 time);
 s32 func_8003F6CC(void);
 void func_8003F760(void);
 s16 func_8003C768(void);

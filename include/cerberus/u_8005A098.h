@@ -80,4 +80,6 @@ void func_8005A74C(SoundEmitter *emitter, s32 time);
 
 void func_8005B718(void);
 
+extern u8 D_800DE9BC;
+
 #endif

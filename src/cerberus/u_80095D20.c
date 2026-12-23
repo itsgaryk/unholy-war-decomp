@@ -1,5 +1,6 @@
 #include "common.h"
 #include "card_menu.h"
+#include "u_8005A098.h"
 #include "scratch.h"
 #include "u_8005C068.h"
 #include "u_8005CCB0.h"

@@ -13,13 +13,21 @@
 #include "u_8006082C.h"
 #include "u_80079138.h"
 #include "u_8009A3DC.h"
+#include "u_800A8698.h"
+#include "u_8002F7F4.h"
+#include "u_800821EC.h"
+#include "u_800634F0.h"
+#include "u_80099C40.h"
+#include "settings.h"
 #include "gte.h"
 
 MapPos D_800DE8CC;
 MapPos D_800DE924;
+s32 D_800DE750;
 s32 D_800DE754;
 s32 D_800DE758;
 Map *D_800DE958;
+MapSetup *D_800DE990;
 MapColumn *D_800DE97C;
 s16 D_800DE8D8;
 Ground *D_800DE984;
@@ -154,7 +162,61 @@ void func_8003ACA0(TeamUnit *unit, s32 side)
     unit->object = object;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003AD84);
+/* Takes the pieces that are gone after a fight off the map, and puts the one that won on the cell
+ * of the fight. Returns that one, NULL without one. */
+TeamUnit *func_8003AD84(void)
+{
+    MapPos pos;
+    s32 winnerSide;
+    s32 winner;
+    TeamUnit *unit;
+    PieceEntry *entry;
+    MapView *view;
+    s32 side;
+    s32 i;
+
+    unit = NULL;
+    func_8006085C(&winnerSide, &winner);
+    for (side = 0; side < 2; side++) {
+        for (entry = D_8011DCF4[side], i = 0; entry->unit != -1; entry++, i++) {
+            if (func_800607A8(side, i)) {
+                D_8011C1C8.teams[1 - side].totals[TOTAL_KILLS]++;
+                D_8011C1C8.teams[side].units[entry->unit].health = 0;
+                func_8003C8F4(&D_8011C1C8.teams[side].units[entry->unit].position, &pos);
+                if (pos.x != D_800DE924.x || pos.y != D_800DE924.y) {
+                    SET_CELL_OWNER(&pos, -1, -1);
+                }
+            } else if (side == winnerSide && i == winner) {
+                s32 index = D_8011DCF4[side][i].unit;
+
+                unit = &D_8011C1C8.teams[side].units[index];
+                D_8011C1C8.teams[side].current = index;
+                func_8003C8F4(&unit->position, &pos);
+                SET_CELL_OWNER(&pos, -1, -1);
+                SET_CELL_OWNER(&D_800DE924, side, index);
+                func_8003A700(&D_800DE924, &unit->position);
+                func_8003E424(side, index, 30);
+                func_800583FC(side, unit->heading);
+                g_flags |= 0x800000;
+            }
+        }
+    }
+    if (unit == NULL) {
+        SET_CELL_OWNER(&D_800DE924, -1, -1);
+    }
+    D_800DE9BC = 0;
+    view = (MapView *)func_8003C714(D_8011C1C8.state.side);
+    D_800DE94C = D_8011C1C8.state.side;
+    if (!(g_flags & 0x800000)) {
+        D_80124764[0].view.unk00 = view->height & 0xFFF;
+        D_80124764[0].view.heading = view->pitch & 0xFFF;
+        func_8003A700(&D_800DE924, &D_80124764[0].view.to);
+        func_80030C04(&D_80124764[0].view, view->distance, 0x1000, 0x1000);
+    }
+    func_8005CBDC(D_800DE9B0, 11);
+    D_80124764[0].flags |= 1;
+    return unit;
+}
 
 void func_8003B1B4(void)
 {
@@ -189,7 +251,7 @@ void func_8003B1B4(void)
     }
 }
 
-void func_8003B33C(Team *team)
+__inline__ void func_8003B33C(Team *team)
 {
     TeamUnit *unit;
     s32 i;
@@ -205,7 +267,207 @@ void func_8003B33C(Team *team)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003B394);
+/* Sets how a side looks at the map: how near, how steep and how high. */
+static __inline__ void SetView(MapView *view, s16 distanceStep, s16 pitchStep, s16 heightStep)
+{
+    view->pitchStep = pitchStep;
+    view->pitch = D_800C5DA4[view->pitchStep];
+    view->distanceStep = distanceStep;
+    view->distance = g_flags & 2 ? distanceStep * (20 << 12) + (40 << 12)
+                                 : distanceStep * (20 << 12) + (20 << 12);
+    view->heightStep = heightStep;
+    view->height = heightStep == 2 ? 0x400 : heightStep == 1 ? 0x200 : 0x155;
+}
+
+/* Makes everything for the map: a new match, one that was loaded, or the one that a fight
+ * interrupted. */
+void func_8003B394(void)
+{
+    s32 i;
+    MapView *view;
+    TeamUnit *winner;
+
+    func_800825E8();
+    func_800AAC14();
+    D_800DE758 = 0;
+    D_800DE754 = 0;
+    if (g_flags & 0x200000) {
+        func_80098F48((u8 *)&D_8011C1C8, 0, sizeof(Match));
+    }
+    if (g_flags & 0x4200000) {
+        func_80098F48((u8 *)&D_8011BE5C, 0, sizeof(TurnState));
+    }
+    func_8003AAE0();
+    func_80098F48((u8 *)D_8011BDAC, 0, sizeof(D_8011BDAC));
+    func_80098F48((u8 *)D_8011B7B8, 0, sizeof(D_8011B7B8));
+    D_800DE990 = (MapSetup *)(D_800DE958 + 1) + D_800C9FA4.unk03;
+    if (g_flags & 0x200000) {
+        g_flags &= ~0x200000;
+        D_8011C1C8.state.highlight = 0;
+        switch (D_800C9FA4.unk03) {
+        case 0:
+            i = func_8005BAE0() & 1;
+            break;
+        case 2:
+            i = D_800DE9AC & 1;
+            break;
+        case 5:
+            i = ~(u16)D_800DE9AC & 1;
+            break;
+        case 1:
+        case 6:
+            i = 0;
+            break;
+        case 3:
+        case 4:
+            i = 1;
+            break;
+        }
+        D_8011C1C8.state.side = 1 - i;
+        D_8011C1C8.state.unk02 = 0;
+        D_8011C1C8.state.first = 0;
+        D_8011C1C8.state.unk06 = D_800C9FA4.unk03;
+        for (i = 0; i < TEAM_UNITS; i++) {
+            D_8011BF10[i] = NULL;
+            D_8011C1C8.state.sources[i] = D_800DE990->sources[i].pos;
+        }
+        D_8011C1C8.state.second = 0;
+        for (i = 0; i < 20; i++) {
+            D_80123738[i] = NULL;
+            D_8011C1C8.state.effects[i].turns = 0;
+        }
+        D_800DE924.x = D_800DE958->width + 1;
+        D_8011BE5C.state = TURN_START;
+        for (i = 0; i < 2; i++) {
+            Team *team = &D_8011C5B4[i];
+            s32 j;
+            SetupPiece *piece;
+
+            team->totals[TOTAL_AUR] = team->unk04 = D_800DE990->sides[i].aur;
+            team->characters = D_800DE990->sides[i].characters;
+            team->home.pos = D_800DE990->sides[i].home;
+            j = 10;
+            piece = D_800DE990->sides[i].pieces;
+            do {
+                if (piece->character != 0 &&
+                    func_80079318(&piece->pos, i, piece->character - 1) != -1) {
+                    team->totals[TOTAL_WARRIORS]++;
+                }
+                piece++;
+            } while (--j != 0);
+            func_8003B33C(team);
+            view = (MapView *)D_8011C1C8.state.unk32C[i];
+            SetView(view, 1, 3 - i * 3, 1);
+        }
+        {
+            MapPos pos;
+
+            i = 1 - D_8011C1C8.state.side;
+            if (g_flags & (4 << i)) {
+                func_8003C8F4(&D_8011C1C8.teams[1 - i].units[0].position, &pos);
+            } else {
+                func_8003C8F4(&D_8011C1C8.teams[i].units[0].position, &pos);
+            }
+            func_8003A700(&pos, &D_80124764[0].view.to);
+            view = (MapView *)func_8003C714(i);
+            D_800DE94C = (s32(*)[4])view - D_8011C1C8.state.unk32C;
+            D_80124764[0].view.heading = view->pitch;
+            D_80124764[0].view.unk00 = view->height;
+            func_80030C04(&D_80124764[0].view, 0xFA000, 0x1000, 0x1000);
+            view->distance = 0xFA000;
+            g_flags &= ~0x1000;
+            func_8005AFEC(0);
+        }
+    } else {
+        for (i = TEAM_UNITS - 1; i >= 0; i--) {
+            D_8011BF10[i] = NULL;
+        }
+        for (i = 19; i >= 0; i--) {
+            D_80123738[i] = NULL;
+        }
+        if (g_flags & 0x4000000) {
+            MapPos pos;
+            s32 goal;
+            s32 unused[8]; /* the original has room on the stack that nothing uses */
+
+            func_8003B1B4();
+            g_flags &= ~0x4000000;
+            D_800DE924.x = D_800DE958->width + 1;
+            D_8011BE5C.state = TURN_START;
+            D_800DE94C = D_8011C1C8.state.side;
+            view = (MapView *)func_8003C714(D_8011C1C8.state.side);
+            view->pitch = D_800C5DA4[view->pitchStep];
+            if (g_flags & 2) {
+                goal = view->distanceStep * (20 << 12) + (40 << 12);
+            } else {
+                goal = view->distanceStep * (20 << 12) + (20 << 12);
+            }
+            view->distance = goal;
+            if (view->heightStep != 2) {
+                goal = view->heightStep == 1 ? 0x200 : 0x155;
+            } else {
+                goal = 0x400;
+            }
+            view->height = goal;
+            D_80124764[0].view.heading = view->pitch;
+            D_80124764[0].view.unk00 = view->height;
+            if (D_8011C5B4[D_8011C1C8.state.side].current == NO_UNIT) {
+                func_8003B33C(&D_8011C1C8.teams[D_8011C1C8.state.side]);
+            }
+            func_8003C8F4(&D_8011C1C8.teams[D_8011C1C8.state.side]
+                               .units[D_8011C5B4[D_8011C1C8.state.side].current]
+                               .position,
+                          &pos);
+            func_8003A700(&pos, &D_80124764[0].view.to);
+            func_80030C04(&D_80124764[0].view, 0xFA000, 0x1000, 0x1000);
+            view->distance = 0xFA000;
+            g_flags &= ~0x1000;
+            func_8005AFEC(0);
+        } else {
+            if (func_8003D2F4(&D_800DE924)) {
+                winner = func_8003AD84();
+                if (winner == NULL) {
+                    D_8011BE5C.state = TURN_START;
+                }
+                D_800DE924.x = D_800DE958->width + 1;
+            } else {
+                winner = NULL;
+            }
+            if (D_8011BE5C.state != TURN_START) {
+                func_8003E0E8();
+            }
+            func_8003B1B4();
+            if (winner != NULL) {
+                winner->object->nodeFlags |= NODE_VISIBLE;
+            }
+        }
+    }
+    D_8011C1C8.state.unk04 = D_800DE9AC;
+    D_800DDD30 = 1;
+    D_800DE8CC.x = D_800DE958->width + 1;
+    func_800782DC();
+    func_8007871C();
+    for (i = 0; i < 2; i++) {
+        Home *home = &D_8011C1C8.teams[i].home;
+
+        if (home->pos.x != -1) {
+            home->object = func_8003C678(&home->pos, i + 5);
+        }
+    }
+    D_800DE9C4 = 0;
+    D_8011BE5C.unk01 = 0;
+    D_8011BE5C.unk03 = 0;
+    D_8011BF0C[0] =
+        &D_8011C1C8.teams[D_8011C1C8.state.side].units[D_8011C5B4[D_8011C1C8.state.side].current];
+    for (i = 0; i < 2; i++) {
+        Object *object = func_800518CC(D_8011B704[i]);
+
+        if (object != NULL) {
+            object->flags |= 0x500;
+            object->nodeFlags |= NODE_VISIBLE;
+        }
+    }
+}
 
 void func_8003BCD0(s32 index)
 {
@@ -547,7 +809,70 @@ s32 func_8003CD50(void)
     return (found << 8) | (unit << 2) | side | (base << 11);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003CE9C);
+/* Moves the marked cell with the pad, and the view of the map with it. */
+void func_8003CE9C(void)
+{
+    Vec3 step;
+    MapPos pos;
+    GroundFace *faces[2];
+    s32 buttons;
+    s32 row;
+    s32 i;
+    s8 found;
+
+    found = func_8003C8F4(&D_80124764[0].view.to, &pos);
+    buttons = D_800DDD00[D_8011C1C8.state.side];
+    if (buttons & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT)) {
+        func_80054F5C(&step, buttons);
+        if (!(D_800DDD08[D_8011C1C8.state.side] & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT))) {
+            D_800DE750 = 0x333;
+        } else if ((D_800DE750 += 0x333) > 0x3000) {
+            D_800DE750 = 0x3000;
+        }
+        VEC_SCALE(&step, &step, D_800DE750, 12);
+        if (!func_8003D2F4(&pos)) {
+            if (pos.x < 0 && step.x < 0) {
+                step.x = 0;
+            } else if (pos.x >= D_800DE958->width && step.x > 0) {
+                step.x = 0;
+            }
+            row = pos.y + (pos.x >> 1);
+            if (((pos.x & 1 ? row < -1 : row < 0) && step.z < 0) ||
+                (row >= D_800DE958->height - 1 && step.z > 0)) {
+                step.z = 0;
+            }
+        }
+        VEC_ADD(&D_80124764[0].view.to, &D_80124764[0].view.to, &step);
+        found = func_8003C8F4(&D_80124764[0].view.to, &pos);
+    }
+    if (found && func_8003D2F4(&pos)) {
+        if (pos.x != D_800DE8CC.x || pos.y != D_800DE8CC.y) {
+            func_8005CBDC(D_800DE9B0, 3);
+        }
+        D_800DE8CC = pos;
+        func_8003DE30();
+        func_8003DC94(&D_800DE8CC);
+        GET_CELL_FACES(D_800DE8CC.x, D_800DE8CC.y, faces);
+        for (i = 0; i < 2; i++) {
+            if (!func_80035F58(D_800DE984, faces[0], &D_80124764[0].view.to)) {
+                faces[0] = faces[1];
+            }
+        }
+        func_800353B4(D_800DE984, faces[0] - D_800DE984->faces, &D_80124764[0].view.to, &step);
+        D_8011BE5C.unk0C = step.y;
+    } else {
+        D_800DE8CC.x = D_800DE958->width + 1;
+        func_8003DE30();
+    }
+    step.y = D_8011BE5C.unk0C - D_80124764[0].view.to.y;
+    if (step.y != 0) {
+        if ((u32)(step.y + 0x2000) <= 0x4000) {
+            D_80124764[0].view.to.y = D_8011BE5C.unk0C;
+        } else {
+            D_80124764[0].view.to.y += step.y > 0 ? 0x2000 : -0x2000;
+        }
+    }
+}
 
 s8 func_8003D2F4(MapPos *cell)
 {
@@ -873,7 +1198,7 @@ void func_8003E210(s32 side, s32 index)
     }
 }
 
-void func_8003E424(s32 side, s8 other, s16 time)
+void func_8003E424(s32 side, s32 other, s16 time)
 {
     D_8011BE90.side = side;
     D_8011BE90.other = other;
@@ -960,7 +1285,187 @@ void func_8003EAFC(MapPos *pos, s32 side, s32 index)
     D_8011BE90.time = 150;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003EBC8);
+/* Moves a height towards another, by 0x400 at most. */
+#define MOVE_HEIGHT(y, goal)                                                  \
+    {                                                                         \
+        change = (goal) - *(y);                                               \
+        if (change < -0x400) {                                                \
+            *(y) -= 0x400;                                                    \
+        } else if (change > 0x400) {                                          \
+            *(y) += 0x400;                                                    \
+        } else {                                                              \
+            *(y) = (goal);                                                    \
+        }                                                                     \
+    }
+
+/* The picture fades to a colour. The loop is needed for the match. */
+static __inline__ void StartFade(s32 colour)
+{
+    do {
+        D_800DE9BC = 1;
+        D_800DE9C0 = colour;
+        D_800DE9BE = 0x19A;
+        D_800DE9BD = 0;
+    } while (0);
+}
+
+/* Brings the two fighters to the same height, while the picture is dark. */
+static __inline__ void LevelFighters(Object *model, s32 other)
+{
+    Object *object;
+    s32 *y;
+    s32 *otherY;
+    s32 middle;
+    s32 change; /* for MOVE_HEIGHT */
+
+    object = func_800572CC(D_8011C1C8.state.side);
+    y = &object->position.y;
+    object->ground = NULL;
+    object->flags |= 0x100;
+    if ((g_flags & 2) && !(model->nodeFlags & NODE_VISIBLE)) {
+        otherY = &model->position.y;
+    } else {
+        object = func_800572CC(other);
+        otherY = &object->position.y;
+        object->ground = NULL;
+        object->flags |= 0x100;
+    }
+    middle = (*y + *otherY) >> 1;
+    MOVE_HEIGHT(y, middle);
+    MOVE_HEIGHT(otherY, middle);
+    func_80038EB0(0, 0);
+}
+
+/* The change from the map to a fight: moves it on by one frame. */
+void func_8003EBC8(void)
+{
+    s32 other = 1 - D_8011C1C8.state.side;
+    Object *model;
+    Object *object;
+    s32 i; /* a side, an angle and the light */
+
+    if (D_800DE9BC == 1) {
+        if (D_8011BE90.time != 0) {
+            D_8011BE90.time--;
+            return;
+        }
+        func_80031210(0);
+        func_8005AFEC(D_800DE9C0);
+        func_80038EB0(0x1000, 0x1000);
+        g_flags &= ~0x400000;
+        func_800572CC(D_8011C1C8.state.side)->flags &= ~0x100;
+        func_800572CC(other)->flags &= ~0x100;
+    } else {
+        Team *team = &D_8011C1C8.teams[other];
+
+        if (D_8011BE90.time != 0) {
+            if (g_flags & 2) {
+                model = team->units[team->current].object;
+                model->flags |= 0x8000;
+            }
+            if (D_8011BE90.time == 150) {
+                Vec3 delta;
+                View view;
+
+                object = func_800572CC(D_8011C1C8.state.side);
+                VEC_SUB(&delta, &model->position, &object->position);
+                model->targetHeading = (object->targetHeading + 0x800) & 0xFFF;
+                object->flags |= 0x1000;
+                model->flags |= 0x1000;
+                func_800545F8(0);
+                {
+                    s32 turn;
+
+                    i = func_8005BD64(delta.z, delta.x);
+                    turn = (1 - other) * 0x800 + 0x400;
+                    i += turn;
+                    i &= 0xFFF;
+                }
+                do {
+                    view.to.x =
+                        (model->position.x + func_800572CC(D_8011C1C8.state.side)->position.x) >> 1;
+                    view.to.y =
+                        (model->position.y + func_800572CC(D_8011C1C8.state.side)->position.y) >> 1;
+                    view.to.z =
+                        (model->position.z + func_800572CC(D_8011C1C8.state.side)->position.z) >> 1;
+                } while (0);
+                view.to.y += 0x2000;
+                view.unk00 = 0;
+                view.heading = i;
+                view.unk04 = 0;
+                view.screen = 0;
+                view.from.x = 20 << 12;
+                func_80031220(&view, 60);
+            } else if (D_8011BE90.time == 90) {
+                func_80031210(-1);
+            }
+            D_8011BE90.time--;
+            if (g_flags & 2) {
+                if (D_8011BE90.unk04) {
+                    if (func_80057E64(D_8011C1C8.state.side, 0)) {
+                        D_8011BE90.unk04 = 0;
+                        func_80058DD8(other, 0);
+                    }
+                } else if (!(model->nodeFlags & NODE_VISIBLE) && func_80058DD8(other, 1)) {
+                    func_80058DD8(other, 2);
+                    object = func_800572CC(other);
+                    object->flags |= 0x9000;
+                    object->heading = model->targetHeading;
+                    func_8009EB70(&object->rotation, (s16)(object->heading + 0x800));
+                    object->targetHeading = model->targetHeading;
+                    object->position = model->position;
+                    model->nodeFlags |= NODE_VISIBLE;
+                }
+            }
+            if (D_8011BE90.time >= 90) {
+                func_800525D4(model, &model->velocity, 0x88);
+                if (model->nodeFlags & NODE_VISIBLE) {
+                    func_800572CC(other)->targetHeading = model->targetHeading;
+                }
+                if (D_8011BE90.time >= 120) {
+                    func_80054604(-0x88);
+                    i = ((D_8011BE90.time - 120) << 12) / 30;
+                    func_80038EB0(i, i);
+                    if (D_8011BE90.time == 120) {
+                        for (i = 0; i < 2; i++) {
+                            func_8007809C(func_800572CC(i), i, D_8011C5B4[i].current);
+                        }
+                    }
+                } else {
+                    LevelFighters(model, other);
+                }
+            } else {
+                LevelFighters(model, other);
+                if ((g_flags & 2) && (model->nodeFlags & NODE_VISIBLE)) {
+                    object = func_800572CC(other);
+                    do {
+                        ((WarriorData *)object->data)->flags |= 0x200000;
+                        object->ground = NULL;
+                        object->flags |= 0x100;
+                    } while (0);
+                    object = func_800572CC(D_8011C1C8.state.side);
+                    do {
+                        ((WarriorData *)object->data)->flags |= 0x200000;
+                        object->ground = NULL;
+                        object->flags |= 0x100;
+                    } while (0);
+                    D_8011BE90.time = 89;
+                    D_800DE9BC = 3;
+                    D_800DE9BE = 0xE66;
+                    func_8003A934(-1);
+                }
+            }
+            if (D_8011BE90.time == 0 && ((g_flags & 2) || !(s8)func_8009C55C())) {
+                D_8011BE90.time = 1;
+            }
+        } else {
+            func_800572CC(other)->flags &= ~0x9000;
+            func_800572CC(D_8011C1C8.state.side)->flags &= ~0x9000;
+            D_8011BE90.time = 10;
+            StartFade(0xFFFFFF);
+        }
+    }
+}
 
 void func_8003F3FC(void)
 {

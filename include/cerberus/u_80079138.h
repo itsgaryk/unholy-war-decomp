@@ -77,12 +77,23 @@ typedef struct {
     PingPong pulse; /* the colour of the last line */
 } Results;
 
-/* What the map file says about each side? */
+/* A piece that a side has at the start. */
 typedef struct {
-    u8 unk00[0x8C];
+    s16 character; /* 1 more than that, 0 for none */
+    MapPos pos;
+} SetupPiece;
+
+/* A match that a map file sets up. There is one for each kind of match (func_8003B394). */
+typedef struct {
     struct {
+        s32 unk00;
+        MapPos pos;
+    } sources[TEAM_UNITS];
+    struct {
+        SetupPiece pieces[10];
         MapPos home; /* x is -1 when the side has none */
-        u8 unk04[0x44];
+        s32 characters; /* a bit for each one that the side can place */
+        s32 aur; /* to start with */
     } sides[2];
 } MapSetup;
 
