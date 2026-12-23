@@ -18,25 +18,25 @@
 #include "u_8009D838.h"
 #include "u_800A8698.h"
 
-s32 D_800DE890; /* the best sum of scores so far */
-s32 D_800DE894; /* how many more combinations to look at */
-s32 D_800DE898; /* how many of D_801183E0 are used */
-u32 D_800DE89C; /* SCRATCHPAD->ticks when CHECK_TIME last let the game go on */
-u8 D_800DE8A0;
-u32 D_800DE8A4; /* g_time of the next step */
-TeamUnit *D_800DE8A8; /* the piece that was chosen */
-Plan *D_800DE8B4;     /* and what to do with it */
+s32 g_bestPlanScore; /* the best sum of scores so far */
+s32 g_searchTriesLeft; /* how many more combinations to look at */
+s32 g_planUnitCount; /* how many of g_planOrder are used */
+u32 g_searchTicks; /* SCRATCHPAD->ticks when CHECK_TIME last let the game go on */
+u8 g_computerStep;
+u32 g_computerTime; /* g_time of the next step */
+TeamUnit *g_planUnit; /* the piece that was chosen */
+Plan *g_bestPlan;     /* and what to do with it */
 
 #define FAR 0x32000
 
 /* Leaves the search when it takes longer than a frame. */
 #define CHECK_TIME()                                                          \
     do {                                                                      \
-        if (SCRATCHPAD->ticks - D_800DE89C >= 2) {                            \
+        if (SCRATCHPAD->ticks - g_searchTicks >= 2) {                            \
             if (!RunFrame() || !(g_flags & 2)) {               \
-                longjmp(D_80118464, -1);                                      \
+                longjmp(g_searchAbort, -1);                                      \
             }                                                                 \
-            D_800DE89C = SCRATCHPAD->ticks;                                   \
+            g_searchTicks = SCRATCHPAD->ticks;                                   \
         }                                                                     \
     } while (0)
 
@@ -68,7 +68,7 @@ static __inline__ s8 IsLeaving(Plan *plan)
     return result;
 }
 
-/* Whether a unit has its turn after another one in D_801183E0. */
+/* Whether a unit has its turn after another one in g_planOrder. */
 static __inline__ s8 ComesAfter(u8 *a, u8 *b)
 {
     s8 result;
@@ -77,12 +77,12 @@ static __inline__ s8 ComesAfter(u8 *a, u8 *b)
         if (g_match.teams[g_match.state.side].units[*b].object != NULL) {
             result = 1;
         } else {
-            result = D_80118494[*a][0].score > D_80118494[*b][0].score;
+            result = g_unitPlans[*a][0].score > g_unitPlans[*b][0].score;
         }
     } else if (g_match.teams[g_match.state.side].units[*b].object == NULL) {
         result = 0;
     } else {
-        result = D_80118494[*a][0].score < D_80118494[*b][0].score;
+        result = g_unitPlans[*a][0].score < g_unitPlans[*b][0].score;
     }
     return result;
 }
@@ -105,7 +105,7 @@ static __inline__ s8 IsKeptAway(Mover *mover)
     return result;
 }
 
-s32 func_800A8698(CellRef *from, CellRef *to, Mover *mover)
+s32 ComputerMoveCost(CellRef *from, CellRef *to, Mover *mover)
 {
     s32 cost;
     s32 effect;
@@ -155,7 +155,7 @@ s32 func_800A8698(CellRef *from, CellRef *to, Mover *mover)
     return cost;
 }
 
-s32 func_800A8B70(MapPos *from, MapPos *to, u32 piece)
+s32 MeasureUnitStep(MapPos *from, MapPos *to, u32 piece)
 {
     s32 side = piece & 0xFFFF;
     s32 unit = piece >> 16;
@@ -193,12 +193,12 @@ s32 func_800A8B70(MapPos *from, MapPos *to, u32 piece)
     return cost;
 }
 
-s32 func_800A8E20(void)
+s32 RandomUnitBias(void)
 {
     return (s16)((u32)NextRandom() % 0x1400 - 0xA00);
 }
 
-void func_800A8E6C(void)
+void AddPlannedUnits(void)
 {
     MapPos home;
     s32 i;
@@ -226,7 +226,7 @@ void func_800A8E6C(void)
     }
 }
 
-void func_800A8FDC(s32 index, Plan *plan, s32 flags)
+void SearchPlans(s32 index, Plan *plan, s32 flags)
 {
     MapPos home;
     s32 i;
@@ -240,17 +240,17 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
     if (index < 0) {
         s32 count;
 
-        D_800DE890 = NO_SCORE;
-        D_800DE8B4 = NULL;
-        D_800DE8A8 = NULL;
-        D_800DE894 = 2500;
-        D_800DE898 = 0;
+        g_bestPlanScore = NO_SCORE;
+        g_bestPlan = NULL;
+        g_planUnit = NULL;
+        g_searchTriesLeft = 2500;
+        g_planUnitCount = 0;
         index = 0;
         for (i = 0; i < TEAM_SLOTS; i++) {
             if (g_match.teams[g_match.state.side].units[i].health > 0 &&
                 (g_match.teams[g_match.state.side].units + i)->insaneTurns <= 0) {
-                D_801183E0[D_800DE898++] = i;
-                for (k = 0, other = D_80118494[i]; k < PLANS; k++, other++) {
+                g_planOrder[g_planUnitCount++] = i;
+                for (k = 0, other = g_unitPlans[i]; k < PLANS; k++, other++) {
                     if (other->score <= NO_SCORE) {
                         break;
                     }
@@ -259,7 +259,7 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
                 }
             }
         }
-        count = D_800DE898;
+        count = g_planUnitCount;
         if (count == 0) {
             return;
         }
@@ -268,7 +268,7 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
 
             j = 0;
             if (j < count - 1) {
-                u8 *b = &D_801183E0[1];
+                u8 *b = &g_planOrder[1];
                 u8 *a = b - 1;
 
                 do {
@@ -287,12 +287,12 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
             count = last;
         } while (count != 0);
     } else {
-        D_801183FC[index++] = plan;
+        g_chosenPlans[index++] = plan;
         if (plan != NULL && (flags & 2)) {
-            Plan **from = &D_801183FC[index - 1];
+            Plan **from = &g_chosenPlans[index - 1];
 
         follow:
-            for (i = 0, placeA = D_801183FC; i < index; i++, placeA++) {
+            for (i = 0, placeA = g_chosenPlans; i < index; i++, placeA++) {
                 if (placeA != from && (other = *placeA) != NULL &&
                     SAME_CELL(&(*from)->target, &other->to)) {
                     if (other == plan || SAME_CELL(&(*from)->target, &other->target)) {
@@ -303,13 +303,13 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
                 }
             }
         }
-        if (index == D_800DE898) {
+        if (index == g_planUnitCount) {
             Plan **best;
             MapPos *own;
             s32 total;
 
-            if (--D_800DE894 == 0) {
-                longjmp(D_80118464, 1);
+            if (--g_searchTriesLeft == 0) {
+                longjmp(g_searchAbort, 1);
             }
             own = &home;
             if (!GetBaseCell(own, g_match.state.side)) {
@@ -317,7 +317,7 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
             }
             best = NULL;
             total = 0;
-            for (i = 0, placeB = D_801183FC; i < index; i++, placeB++) {
+            for (i = 0, placeB = g_chosenPlans; i < index; i++, placeB++) {
                 other = *placeB;
                 if (other != NULL) {
                     total += other->score;
@@ -333,28 +333,28 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
             if (!(flags & 1)) {
                 total -= 0x64000;
             } else if (best != NULL) {
-                i = best - D_801183FC;
-                if (g_match.teams[g_match.state.side].units[D_801183E0[i]].object != NULL &&
+                i = best - g_chosenPlans;
+                if (g_match.teams[g_match.state.side].units[g_planOrder[i]].object != NULL &&
                     g_match.state.actionsLeft == 1 && (*best)->flags != 0 &&
-                    D_801183FC[D_800DE898 - 1]->cost <=
+                    g_chosenPlans[g_planUnitCount - 1]->cost <=
                         g_match.teams[g_match.state.side].aur &&
                     (g_match.teams[g_match.state.side].aur - (*best)->cost >=
-                         D_801183FC[D_800DE898 - 1]->cost ||
+                         g_chosenPlans[g_planUnitCount - 1]->cost ||
                      ((*best)->flags & 1) || (*best)->score < 0)) {
-                    best = &D_801183FC[D_800DE898 - 1];
+                    best = &g_chosenPlans[g_planUnitCount - 1];
                 }
             }
-            if (D_800DE890 < total) {
+            if (g_bestPlanScore < total) {
                 if (best == NULL) {
-                    D_800DE8B4 = NULL;
-                    D_800DE8A8 = NULL;
+                    g_bestPlan = NULL;
+                    g_planUnit = NULL;
                 } else {
                     plan = *best;
                     if (plan->flags & 1) {
                     again:
                         if (((*best)->flags & 4) && (*best)->unk05 == 1 &&
                             ((*best)->flags & 0x48)) {
-                            for (i = 0, placeB = D_801183FC; i < index; i++, placeB++) {
+                            for (i = 0, placeB = g_chosenPlans; i < index; i++, placeB++) {
                                 if (placeB != best && (other = *placeB) != NULL &&
                                     SAME_CELL(&(*best)->target, &other->to)) {
                                     if (other->flags != 0 && !(other->flags & 1)) {
@@ -373,31 +373,31 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
                             }
                         }
                     }
-                    D_800DE8B4 = *best;
-                    D_800DE8A8 = &g_match.teams[g_match.state.side]
-                                      .units[D_801183E0[best - D_801183FC]];
+                    g_bestPlan = *best;
+                    g_planUnit = &g_match.teams[g_match.state.side]
+                                      .units[g_planOrder[best - g_chosenPlans]];
                 }
-                D_800DE890 = total;
+                g_bestPlanScore = total;
             }
             return;
         }
     }
-    isNew = IsPlanned(D_801183E0[index]);
+    isNew = IsPlanned(g_planOrder[index]);
     flags &= ~2;
     if (isNew) {
-        func_800A8FDC(index, NULL, 0);
+        SearchPlans(index, NULL, 0);
         if (flags != 0) {
             return;
         }
         flags = 1;
     }
-    other = D_80118494[D_801183E0[index]];
+    other = g_unitPlans[g_planOrder[index]];
     for (i = 0; i < PLANS; i++, other++) {
         s8 leaves;
 
         if (other->score == NO_SCORE) {
             if (i == 0 && !isNew) {
-                func_800A8FDC(index, NULL, 0);
+                SearchPlans(index, NULL, 0);
             }
             break;
         }
@@ -416,7 +416,7 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
         if (!isNew) {
             MAP_CELL(&other->to)->unk04 ^= 1;
         }
-        func_800A8FDC(index, other, flags);
+        SearchPlans(index, other, flags);
         if (!isNew) {
             MAP_CELL(&other->to)->unk04 ^= 1;
         }
@@ -430,47 +430,47 @@ void func_800A8FDC(s32 index, Plan *plan, s32 flags)
     CHECK_TIME();
 }
 
-void func_800A9C98(void)
+void StartBestPlan(void)
 {
     View view;
     MapPos pos;
     MapPos other;
 
     DropPlanned();
-    if (D_800DE8B4 == NULL) {
-        D_800DE8A0 = 3;
+    if (g_bestPlan == NULL) {
+        g_computerStep = 3;
         return;
     }
     ClearGroundCellMarks();
     GET_VIEW(&view)
-    if (D_800DE8A8->object != NULL) {
-        D_800DE8A0 = 4;
-        view.to = D_800DE8A8->position;
-        if (D_800DE8B4->flags == 0) {
-            D_800DE8A0 = 1;
-        } else if (!(D_800DE8B4->flags & 0x80)) {
-            D_800DE8B4->target = D_800DE8B4->unk14;
+    if (g_planUnit->object != NULL) {
+        g_computerStep = 4;
+        view.to = g_planUnit->position;
+        if (g_bestPlan->flags == 0) {
+            g_computerStep = 1;
+        } else if (!(g_bestPlan->flags & 0x80)) {
+            g_bestPlan->target = g_bestPlan->unk14;
         } else {
-            D_800DE8B4->unk14 = D_800DE8B4->to;
-            D_800DE8B4->target = D_800DE8B4->unk10;
-            func_8003C8F4(&D_800DE8A8->position, &D_800DE8B4->to);
-            D_800DE8B4->flags = 2;
+            g_bestPlan->unk14 = g_bestPlan->to;
+            g_bestPlan->target = g_bestPlan->unk10;
+            func_8003C8F4(&g_planUnit->position, &g_bestPlan->to);
+            g_bestPlan->flags = 2;
         }
     } else {
         s16 number;
         s32 index;
 
         func_8003CCF0();
-        D_800DE8A0 = 2;
+        g_computerStep = 2;
         GetBaseCell(&pos, g_match.state.side);
         func_8003A700(&pos, &view.to);
-        number = D_800DE8A8->unk0E;
-        index = AddUnit(&D_800DE8B4->unk10, g_match.state.side, D_800DE8A8->character);
-        D_800DE8A8 = &g_match.teams[g_match.state.side].units[index];
-        D_800DE8A8->unk0E = number;
-        D_800DE8A8->object->nodeFlags |= NODE_HIDDEN;
-        if (D_800DE8A8->object->unkC8 != NULL) {
-            D_800DE8A8->object->unkC8->flags |= 5;
+        number = g_planUnit->bias;
+        index = AddUnit(&g_bestPlan->unk10, g_match.state.side, g_planUnit->character);
+        g_planUnit = &g_match.teams[g_match.state.side].units[index];
+        g_planUnit->bias = number;
+        g_planUnit->object->nodeFlags |= NODE_HIDDEN;
+        if (g_planUnit->object->unkC8 != NULL) {
+            g_planUnit->object->unkC8->flags |= 5;
         }
     }
     g_flags &= ~0x2000;
@@ -483,7 +483,7 @@ void func_800A9C98(void)
     }
 }
 
-void func_800AA13C(Mover *mover, MapPos *to, s32 flags)
+void ConsiderCell(Mover *mover, MapPos *to, s32 flags)
 {
     s32 first = IsKeptAway(mover);
     MapCell *cell;
@@ -535,13 +535,13 @@ void func_800AA13C(Mover *mover, MapPos *to, s32 flags)
 
 #ifndef NON_MATCHING
 /* Name guessed. */
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800A8698", func_800AA370);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800A8698", FindPlans);
 #else
 /* What is left: the address of the owners is in a register before the last loop (1 word more). The
  * compiler moves it there only if the loop loads it twice, or uses it later than in the next
  * instruction: so the original had a second use that was removed afterwards. A pointer to the owners
  * set in the macro, with the column in a variable, comes to 5 words. */
-void func_800AA370(Mover *mover)
+void FindPlans(Mover *mover)
 {
     Object *object;
     s32 cost;
@@ -610,13 +610,13 @@ void func_800AA370(Mover *mover)
                 } else {
                     flags = func_800A5CB4(mover->side, &pos);
                 }
-                func_800AA13C(mover, &pos, flags);
+                ConsiderCell(mover, &pos, flags);
             }
         }
         if (GetBaseCell(&pos, i)) {
             GET_CELL_OWNER(&pos, &side, &holder);
             if ((u32)side >= 2) {
-                func_800AA13C(mover, &pos, i == mover->side ? 8 : 0x20);
+                ConsiderCell(mover, &pos, i == mover->side ? 8 : 0x20);
             }
         }
     }
@@ -625,16 +625,16 @@ void func_800AA370(Mover *mover)
         if (sources[k].x != -1) {
             GET_CELL_OWNER(&sources[k], &side, &holder);
             if ((u32)side >= 2) {
-                func_800AA13C(mover, &sources[k], 0x40);
+                ConsiderCell(mover, &sources[k], 0x40);
             }
         }
     }
 }
 #endif
 
-void func_800AA8FC(void)
+void PlanTurn(void)
 {
-    s32 result = setjmp(D_80118464);
+    s32 result = setjmp(g_searchAbort);
 
     if (result != -1) {
         if (result == 0) {
@@ -645,12 +645,12 @@ void func_800AA8FC(void)
             s32 i;
             TeamUnit *unit;
 
-            D_800DE89C = SCRATCHPAD->ticks;
+            g_searchTicks = SCRATCHPAD->ticks;
             for (side = 0; side < 2; side++) {
                 for (i = 0, unit = g_match.teams[side].units; i < TEAM_UNITS; i++, unit++) {
                     if (unit->health > 0 && unit->insaneTurns <= 0) {
                         func_8003C8F4(&unit->position, &pos);
-                        func_8003F778(&pos, func_800A8B70, (i << 16) | (side & 0xFFFF));
+                        func_8003F778(&pos, MeasureUnitStep, (i << 16) | (side & 0xFFFF));
                     }
                 }
             }
@@ -667,17 +667,17 @@ void func_800AA8FC(void)
                     mover.index = i;
                     mover.info = &g_pieceInfo[unit->character];
                     func_8003C8F4(&unit->position, mover.from);
-                    func_8003F778(mover.from, func_800A8698, (s32)&mover);
+                    func_8003F778(mover.from, ComputerMoveCost, (s32)&mover);
                     for (j = PLANS - 1; j >= 0; j--) {
-                        D_80118494[i][j].score = NO_SCORE;
+                        g_unitPlans[i][j].score = NO_SCORE;
                     }
-                    func_800AA370(&mover);
+                    FindPlans(&mover);
                     count = PLANS;
                     do {
                         s32 last = 0;
                         Plan *a;
 
-                        for (j = 0, a = D_80118494[i]; j < count - 1; j++, a++) {
+                        for (j = 0, a = g_unitPlans[i]; j < count - 1; j++, a++) {
                             if (a[0].score < a[1].score) {
                                 Plan swap = a[0];
 
@@ -690,22 +690,22 @@ void func_800AA8FC(void)
                     } while (count != 0);
                 }
             }
-            func_800A8FDC(-1, NULL, 0);
+            SearchPlans(-1, NULL, 0);
         }
-        func_800A9C98();
+        StartBestPlan();
     }
 }
 
-__inline__ void func_800AAC14(void)
+__inline__ void ResetComputer(void)
 {
-    D_800DE8A0 = 0;
-    D_800DE8A4 = 0;
+    g_computerStep = 0;
+    g_computerTime = 0;
     func_8003F760();
-    FillData((u8 *)D_800DE8AC, 0, 8);
-    D_800DE8B4 = NULL;
+    FillData((u8 *)g_computerButtons, 0, 8);
+    g_bestPlan = NULL;
 }
 
-void func_800AAC54(s32 player, s32 *flags)
+void UpdateComputer(s32 player, s32 *flags)
 {
     MapPos pos;
     View view;
@@ -714,16 +714,16 @@ void func_800AAC54(s32 player, s32 *flags)
     TeamUnit *unit;
 
     if (g_turn.phase < -1 || g_turn.state == 5 ||
-        (g_turn.state == 1 && D_800DE8A0 >= 5)) {
+        (g_turn.state == 1 && g_computerStep >= 5)) {
         *flags &= ~2;
-        func_800AAC14();
+        ResetComputer();
         return;
     }
-    if (SCRATCHPAD->time < D_800DE8A4 || g_match.state.actionsLeft == 0 || (*flags & 2) ||
+    if (SCRATCHPAD->time < g_computerTime || g_match.state.actionsLeft == 0 || (*flags & 2) ||
         player == 1) {
         return;
     }
-    switch (D_800DE8A0) {
+    switch (g_computerStep) {
     case 0:
         count = 0;
         for (i = 0, unit = g_match.teams[g_match.state.side].units; i < TEAM_UNITS;
@@ -734,7 +734,7 @@ void func_800AAC54(s32 player, s32 *flags)
         }
         if (GetBaseCell(&pos, g_match.state.side)) {
             count++;
-            func_800A8E6C();
+            AddPlannedUnits();
         }
         if (count == 0) {
             break;
@@ -754,7 +754,7 @@ void func_800AAC54(s32 player, s32 *flags)
             break;
         }
         *flags |= 2;
-        func_800AA8FC();
+        PlanTurn();
         *flags &= ~2;
         break;
     case 1:
@@ -762,15 +762,15 @@ void func_800AAC54(s32 player, s32 *flags)
             break;
         }
         RetireUnit(g_match.state.side,
-                      D_800DE8A8 - g_match.teams[g_match.state.side].units);
-        D_800DE8A0 = 5;
+                      g_planUnit - g_match.teams[g_match.state.side].units);
+        g_computerStep = 5;
         break;
     case 2:
         if (func_800311E8() != 0) {
             break;
         }
-        if (!(D_800DE8A8->object->nodeFlags & NODE_HIDDEN)) {
-            D_800DE8A0 = 5;
+        if (!(g_planUnit->object->nodeFlags & NODE_HIDDEN)) {
+            g_computerStep = 5;
             g_match.teams[g_match.state.side].totals[TOTAL_WARRIORS]++;
         } else {
             MapPos other;
@@ -779,20 +779,20 @@ void func_800AAC54(s32 player, s32 *flags)
             func_8003CD1C();
             func_8003CCF0();
             QueueBankSfx(D_800DE9B0, 17);
-            D_800DE8A8->object->nodeFlags &= ~NODE_HIDDEN;
-            if (D_800DE8A8->object->unkC8 != NULL) {
-                D_800DE8A8->object->unkC8->flags &= ~1;
+            g_planUnit->object->nodeFlags &= ~NODE_HIDDEN;
+            if (g_planUnit->object->unkC8 != NULL) {
+                g_planUnit->object->unkC8->flags &= ~1;
             }
             g_match.teams[g_match.state.side].aur -=
-                D_800DE8EC[D_800DE8A8->character].unk3E;
+                D_800DE8EC[g_planUnit->character].unk3E;
             func_8003C8F4(&g_cameras[0].view.to, &pos);
-            func_8003C8F4(&D_800DE8A8->position, &other);
+            func_8003C8F4(&g_planUnit->position, &other);
             if (!SAME_CELL(&pos, &other)) {
                 GET_VIEW(&view)
-                view.to = D_800DE8A8->position;
+                view.to = g_planUnit->position;
                 func_80031220(&view, 0);
             }
-            D_800DE8A4 = SCRATCHPAD->time + 60;
+            g_computerTime = SCRATCHPAD->time + 60;
         }
         break;
     case 3:
@@ -828,26 +828,26 @@ void func_800AAC54(s32 player, s32 *flags)
         if (g_turn.state == 3) {
             if (g_turn.action == 0) {
                 g_turn.action = -1;
-                func_8003A700(&D_800DE8B4->unk10, &D_8011BF0C[0]->object->position);
-                D_800DE8A0 = 5;
-                D_800DE8A4 = SCRATCHPAD->time + 30;
+                func_8003A700(&g_bestPlan->unk10, &D_8011BF0C[0]->object->position);
+                g_computerStep = 5;
+                g_computerTime = SCRATCHPAD->time + 30;
             }
         } else if (g_turn.state == 6) {
-            D_800DE8A0 = 6;
-            D_800DE8A4 = SCRATCHPAD->time + 30;
+            g_computerStep = 6;
+            g_computerTime = SCRATCHPAD->time + 30;
         } else if (g_turn.state == 1 && (g_turn.action & 1)) {
             func_8003C8F4(&g_cameras[0].view.to, &pos);
-            if (!SAME_CELL(&pos, &D_800DE8B4->to)) {
+            if (!SAME_CELL(&pos, &g_bestPlan->to)) {
                 GET_VIEW(&view)
-                func_8003A700(&D_800DE8B4->to, &view.to);
+                func_8003A700(&g_bestPlan->to, &view.to);
                 func_80031220(&view, 0);
-                D_800DE8A4 = SCRATCHPAD->time + 60;
-            } else if ((g_turn.action & 2) || !(D_800DE8B4->flags & 1)) {
-                D_800DE8AC[g_match.state.side] = 0x80;
-                D_800DE8A4 = SCRATCHPAD->time + 2;
+                g_computerTime = SCRATCHPAD->time + 60;
+            } else if ((g_turn.action & 2) || !(g_bestPlan->flags & 1)) {
+                g_computerButtons[g_match.state.side] = 0x80;
+                g_computerTime = SCRATCHPAD->time + 2;
             } else if (player == 2 && !(*flags & 1)) {
-                D_800DE8AC[g_match.state.side] = 0x40;
-                D_800DE8A4 = SCRATCHPAD->time + 2;
+                g_computerButtons[g_match.state.side] = 0x40;
+                g_computerTime = SCRATCHPAD->time + 2;
             }
         }
         break;
@@ -856,18 +856,18 @@ void func_800AAC54(s32 player, s32 *flags)
             break;
         }
         for (i = 0; i < g_targetCellCount; i++) {
-            if (SAME_CELL(&D_800DE8B4->unk14, &g_targetCells[i])) {
-                D_800DE8A0 = 7;
+            if (SAME_CELL(&g_bestPlan->unk14, &g_targetCells[i])) {
+                g_computerStep = 7;
                 break;
             }
         }
         g_targetCellCount = 0;
-        if (D_800DE8A0 == 7 && !(D_800DE8B4->flags & 2)) {
+        if (g_computerStep == 7 && !(g_bestPlan->flags & 2)) {
             g_targetCellCount = 1;
-            g_targetCells[0] = D_800DE8B4->unk14;
-            D_800DE8A4 = SCRATCHPAD->time + 60;
+            g_targetCells[0] = g_bestPlan->unk14;
+            g_computerTime = SCRATCHPAD->time + 60;
         } else {
-            D_800DE8AC[g_match.state.side] = 0x10;
+            g_computerButtons[g_match.state.side] = 0x10;
         }
         break;
     case 6:
@@ -876,22 +876,22 @@ void func_800AAC54(s32 player, s32 *flags)
             break;
         }
         func_8003C8F4(&g_cameras[0].view.to, &pos);
-        if (!SAME_CELL(&pos, &D_800DE8B4->unk14)) {
+        if (!SAME_CELL(&pos, &g_bestPlan->unk14)) {
             GET_VIEW(&view)
-            func_8003A700(&D_800DE8B4->unk14, &view.to);
+            func_8003A700(&g_bestPlan->unk14, &view.to);
             func_80031220(&view, 0);
-            D_800DE8A4 = SCRATCHPAD->time + 60;
+            g_computerTime = SCRATCHPAD->time + 60;
         } else {
-            D_800DE8AC[g_match.state.side] = 0x40;
-            if (!SAME_CELL(&pos, &D_800DE8B4->target)) {
-                D_800DE8B4->unk14 = D_800DE8B4->target;
+            g_computerButtons[g_match.state.side] = 0x40;
+            if (!SAME_CELL(&pos, &g_bestPlan->target)) {
+                g_bestPlan->unk14 = g_bestPlan->target;
             }
         }
         break;
     }
 }
 
-void func_800ABDCC(s32 side, s32 health)
+void SetBattleHealth(s32 side, s32 health)
 {
     if (g_flags & 0x40000) {
         g_match.teams[side].units[D_8011DCF4[side][GetCurrentChoice(side)].unit].health = health;
@@ -903,10 +903,10 @@ s32 func_800ABE70(s32 side, s32 entry, s32 enemy, s32 terrain)
     return !(g_flags & 0x40000) ? 0 : func_800A57D0(side, entry, enemy, terrain);
 }
 
-void func_800ABEAC(Object *object, s32 side)
+void SteerComputerWalk(Object *object, s32 side)
 {
     if (side == g_match.state.side && g_turn.state == 3 && g_turn.action == -1) {
-        if (g_time < D_800DE8A4) {
+        if (g_time < g_computerTime) {
             g_playerButtons[side] = 0;
         } else {
             Vec3 to;
@@ -942,15 +942,15 @@ void func_800ABEAC(Object *object, s32 side)
     }
 }
 
-s32 func_800AC118(s32 side)
+s32 TakeComputerButtons(s32 side)
 {
-    s32 buttons = D_800DE8AC[side];
+    s32 buttons = g_computerButtons[side];
 
-    D_800DE8AC[side] = 0;
+    g_computerButtons[side] = 0;
     return buttons;
 }
 
-void func_800AC134(void)
+void InitSpu(void)
 {
     _SpuInit(0);
 }

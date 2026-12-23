@@ -34,7 +34,7 @@ typedef struct {
 extern u32 g_soundMemoryNext;
 extern SfxVoice g_voiceVolumes[SFX_VOICES];
 
-void func_800AC134(void); /* unnamed library function */
+void InitSpu(void); /* unnamed library function */
 void SetSoundBankSlot(u32 bank);
 void KeyOffSfxVoices(void);
 void SetVoicePan(u16 voice, u16 pan);

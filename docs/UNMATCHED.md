@@ -28,7 +28,7 @@ original before it is used there.
 | Function (address) | Unit | What it does | How far off | What is left, and what was tried |
 |---|---|---|---|---|
 | `ShowMatchResults` (0x80079F08) | `u_80079138` | Results screen | 29 of 889 | Two width variables have each other's register. Several hundred variants by script. |
-| `func_800AA370` (0x800AA370) | `u_800A8698` | Lists and scores the computer's moves | One extra instruction (45 of 355 words, mostly shifted) | An address stays in a register before the last loop. The original probably had a second use that the compiler removed. Only a cast through a number gets to 1 word. |
+| `FindPlans` (0x800AA370) | `u_800A8698` | Lists and scores the computer's moves | One extra instruction (45 of 355 words, mostly shifted) | An address stays in a register before the last loop. The original probably had a second use that the compiler removed. Only a cast through a number gets to 1 word. |
 
 ## 3D drawing
 

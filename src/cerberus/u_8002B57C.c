@@ -587,7 +587,7 @@ s32 func_8002CF00(s32 side)
     u32 buttons = 0;
 
     if (g_flags & 2) {
-        buttons = func_800AC118(side);
+        buttons = TakeComputerButtons(side);
     } else if (g_flags & 0xC00) {
         return 0;
     } else {

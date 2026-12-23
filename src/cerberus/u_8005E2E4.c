@@ -519,7 +519,7 @@ s32 GetPieceMoveCost(CellRef *from, CellRef *to, Mover *mover)
 done:
         return cost;
     }
-    return func_800A8698(from, to, mover);
+    return ComputerMoveCost(from, to, mover);
 }
 
 /* What the character of GetComputerButtons does at the events of its life. */
@@ -594,10 +594,10 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
                 other.info = &g_pieceInfo[other.unit->character];
                 func_8003F778(other.from, (u32 (*)())GetPieceMoveCost, (s32)&other);
                 mover->from = &pos;
-                func_800AA370(&other);
+                FindPlans(&other);
             }
             mover->from = other.from;
-            func_8003F778(mover->from, (u32 (*)())func_800A8698, (s32)mover);
+            func_8003F778(mover->from, (u32 (*)())ComputerMoveCost, (s32)mover);
         }
         break;
     }

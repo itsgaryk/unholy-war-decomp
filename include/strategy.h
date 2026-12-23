@@ -44,7 +44,7 @@ typedef struct MapCell {
     s16 unk06;
     s32 distance; /* from the piece that is being moved (PowerRangeStep) */
     GroundFace *faces[2];
-    u8 steps[2][10]; /* how far each piece of the two sides is from here (func_800A8B70) */
+    u8 steps[2][10]; /* how far each piece of the two sides is from here (MeasureUnitStep) */
 } MapCell;
 
 #define OFF_LIST ((MapCell *)-1) /* MapCell.next */
@@ -132,7 +132,7 @@ typedef struct {
     s16 health; /* 0 or less: gone */
     s16 maxEnergy; /* unk06 to maxHealth go in and out of a fight (func_8003A414, func_8003A538) */
     s16 maxHealth;
-    s16 unk0E; /* a random number (func_800A8E20) */
+    s16 bias; /* a random number (RandomUnitBias) */
     Object *object;
     Vec3 position;
 } TeamUnit;
