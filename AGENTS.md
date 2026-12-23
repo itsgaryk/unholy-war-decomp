@@ -35,7 +35,7 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
   earlier: before `$sp` is adjusted, or between the `lui` and `ori` of a constant. A build of GCC from
   source with 5 cycles, or 3, matches fewer functions.
 - It also counts 12 cycles for a whole-number multiply, not 17, and the same script patches that.
-  func_80052964 is exact only at 12, and no function that is exact at 17 is lost.
+  PickStartPoint is exact only at 12, and no function that is exact at 17 is lost.
 - Drafts from before 2026-12-23 were tuned against `-mcpu=4000` and 3 cycles: compare them again
   before working on them.
 - GCC 2.7.2 was told apart from 2.6.3 on 445 raw drafts: 13 functions match only with 2.7.2, none

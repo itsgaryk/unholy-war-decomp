@@ -177,7 +177,7 @@ s32 FindAttackCells(MapPos *from);
 
 /* Functions of other areas that no header declares yet. */
 s8 func_8003BD90(MapPos *from, CellRef *to);
-s16 func_80054F5C(Vec3 *direction, s32 buttons);
+s16 ButtonsToDirection(Vec3 *direction, s32 buttons);
 void MakeRotationYX(RotMatrix *rotation, s16 a, s16 b);
 
 Object *CreateSelectModel(s32 index);

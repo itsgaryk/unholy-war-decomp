@@ -85,7 +85,7 @@ void LoadMapAssets(void);
 
 /* Functions of other areas that no header declares yet. */
 void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken);
-void func_80058194(Object **slots, s32 index);
+void LoadFighterModel(Object **slots, s32 index);
 
 /* RefreshAurSites and RefreshBarriers are these two. BeginTurn has copies of them, so its file may
  * be the same one. */

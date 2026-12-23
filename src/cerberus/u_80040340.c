@@ -331,7 +331,7 @@ s32 func_80040C5C(Object *projectile, Object *target, s32 when)
     case 3:
         when >>= 3;
         if (target->unk53 < 12) {
-            func_8005A74C((SoundEmitter *)target, when);
+            TriggerEmitter((SoundEmitter *)target, when);
             return 0;
         }
         return 1;
@@ -523,12 +523,12 @@ void func_80041D00(Object *object, Attack *attack, s16 maxTurn)
         VEC_SUB(&distance, &object->position, &target->lastPosition);
         angle = VectorAngle(distance.z, distance.x);
         if (angle != 0x1000) {
-            object->heading = func_800524D0(angle, object->heading, maxTurn);
+            object->heading = StepAngle(angle, object->heading, maxTurn);
         }
         if (*(s32 *)attack & 0x28) {
             angle = ArcSine(-distance.y, VEC_LENGTH(&distance));
             if (angle != 0x1000) {
-                object->unkB8 = func_800524D0(angle, object->unkB8, maxTurn);
+                object->unkB8 = StepAngle(angle, object->unkB8, maxTurn);
             }
         }
     }
@@ -1140,14 +1140,14 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
                 }
                 ROTATE_VECTOR(&inverse, &delta, &local, &saved);
                 turn = (turn + VectorAngle(local.vz, local.vx)) & 0xFFF;
-                if ((s16)func_800524D0(turn, 0, maxTurn) == turn) {
+                if ((s16)StepAngle(turn, 0, maxTurn) == turn) {
                     length =
                         (s32)length < 0 ? SquareRoot12(length >> 2) << 1 : SquareRoot12(length);
                     tilt = (tilt + ArcSine(-local.vy, length)) & 0xFFF;
-                    if ((s16)func_800524D0(tilt, 0, maxTilt) == tilt) {
+                    if ((s16)StepAngle(tilt, 0, maxTilt) == tilt) {
                         if (turn < 0) {
                             tilt = (0x800 - tilt) & 0xFFF;
-                            if ((s16)func_800524D0(tilt, 0, maxTilt) != tilt) {
+                            if ((s16)StepAngle(tilt, 0, maxTilt) != tilt) {
                                 goto next;
                             }
                         }

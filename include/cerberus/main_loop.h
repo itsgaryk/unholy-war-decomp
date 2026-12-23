@@ -31,7 +31,7 @@ extern u8 *D_8001C268;     /* data copied to the scratchpad at start-up */
 void ApplySettings(void *arg0);
 void func_8009794C(void);
 void StartDisplay(s8 clear);
-void func_8005B0D4();
+void RunGameTurn();
 s32 InstallObjectHandlers(void);
 void LoadCommonFiles(void);
 void func_8009D0B4(void);

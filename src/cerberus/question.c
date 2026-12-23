@@ -93,7 +93,7 @@ void AskRetry(void)
         FadeOutScreen(0);
         if (g_question.answer == 0) {
             FreeSceneObjects();
-            func_8005944C();
+            UnloadFighters();
             ResetSceneLoad();
             g_flags |= 0x10040;
             if (g_flags & 2) {

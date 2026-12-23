@@ -204,7 +204,7 @@ TeamUnit *func_8003AD84(void)
     if (unit == NULL) {
         SET_CELL_OWNER(&D_800DE924, -1, -1);
     }
-    D_800DE9BC = 0;
+    g_fadeState = 0;
     view = (MapView *)func_8003C714(g_match.state.side);
     D_800DE94C = g_match.state.side;
     if (!(g_flags & 0x800000)) {
@@ -376,7 +376,7 @@ void func_8003B394(void)
             func_80030C04(&g_cameras[0].view, 0xFA000, 0x1000, 0x1000);
             view->distance = 0xFA000;
             g_flags &= ~0x1000;
-            func_8005AFEC(0);
+            StartScreenFade(0);
         }
     } else {
         for (i = TEAM_UNITS - 1; i >= 0; i--) {
@@ -416,7 +416,7 @@ void func_8003B394(void)
             func_80030C04(&g_cameras[0].view, 0xFA000, 0x1000, 0x1000);
             view->distance = 0xFA000;
             g_flags &= ~0x1000;
-            func_8005AFEC(0);
+            StartScreenFade(0);
         } else {
             if (func_8003D2F4(&D_800DE924)) {
                 winner = func_8003AD84();
@@ -512,7 +512,7 @@ s8 func_8003BD90(MapPos *from, CellRef *to)
 
 void func_8003BF1C(void)
 {
-    Object *object = func_800572CC(g_match.state.side);
+    Object *object = GetSideObject(g_match.state.side);
 
     if (object != NULL) {
         WarriorData *data = object->data;
@@ -524,7 +524,7 @@ void func_8003BF1C(void)
 /* True if the side being played has no warrior, or one that is busy. */
 static __inline__ s8 IsSideBusy(void)
 {
-    Object *warrior = func_800572CC(g_match.state.side);
+    Object *warrior = GetSideObject(g_match.state.side);
     s32 busy = 0;
 
     if (warrior == NULL || ((WarriorData *)warrior->data)->unk3D6 != 0) {
@@ -817,7 +817,7 @@ void func_8003CE9C(void)
     found = func_8003C8F4(&g_cameras[0].view.to, &pos);
     buttons = g_playerButtons[g_match.state.side];
     if (buttons & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT)) {
-        func_80054F5C(&step, buttons);
+        ButtonsToDirection(&step, buttons);
         if (!(g_lastPlayerButtons[g_match.state.side] & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT))) {
             D_800DE750 = 0x333;
         } else if ((D_800DE750 += 0x333) > 0x3000) {
@@ -1010,7 +1010,7 @@ void func_8003DA60(void)
     s32 side;
 
     for (side = 0; side < 2; side++) {
-        Object *warrior = func_800572CC(side);
+        Object *warrior = GetSideObject(side);
         UnitMove *move = &D_8011BEEC[side];
         Team *team = &g_match.teams[side];
 
@@ -1142,8 +1142,8 @@ void func_8003E0E8(void)
     g_turn.shownSide = g_turn.shownCharacter = -1;
     g_turn.baseAction = 0;
     if (!(g_flags & 0x800000)) {
-        func_8005904C(0);
-        func_8005904C(1);
+        UnloadSide(0);
+        UnloadSide(1);
     }
     g_turn.state = 1;
     g_turn.action = 0;
@@ -1195,7 +1195,7 @@ void func_8003E424(s32 side, s32 other, s16 time)
     D_8011BE90.time = time;
     D_8011BE90.unk04 = side == g_match.state.side;
     if (D_8011BE90.unk04) {
-        func_80057E64(side, 1);
+        LoadBorrowedCharacter(side, 1);
     }
     ScaleLighting(0, 0);
 }
@@ -1219,7 +1219,7 @@ void func_8003E488(Object *object, s32 event)
 void func_8003E730(void)
 {
     if (D_8011BE90.unk04) {
-        if (func_80057E64(D_8011BE90.side, 1)) {
+        if (LoadBorrowedCharacter(D_8011BE90.side, 1)) {
             D_8011BE90.unk04 = 0;
         } else if (D_8011BE90.time == 0) {
             D_8011BE90.time = 1;
@@ -1229,7 +1229,7 @@ void func_8003E730(void)
         s32 part;
 
         if (--D_8011BE90.time == 29) {
-            Object *warrior = func_800572CC(D_8011BE90.side);
+            Object *warrior = GetSideObject(D_8011BE90.side);
             Vec3 offset;
             RotMatrix saved;
 
@@ -1254,7 +1254,7 @@ void func_8003E730(void)
         g_flags &= ~0x800000;
         team = &g_match.teams[side];
         team->units[D_8011BE90.other].object->nodeFlags &= ~NODE_HIDDEN;
-        func_800572CC(side)->flags &= ~0x1000;
+        GetSideObject(side)->flags &= ~0x1000;
         D_8011BF0C[0] = NULL;
         func_8003F524(side, 1);
         g_turn.state = 5;
@@ -1266,10 +1266,10 @@ void func_8003EAFC(MapPos *pos, s32 side, s32 index)
     Team *teams = g_match.teams;
 
     teams[1 - side].current = index;
-    func_800572F0(1 - side, teams[1 - side].units[index].character);
+    RequestCharacter(1 - side, teams[1 - side].units[index].character);
     D_8011BE90.unk04 = 1;
     FadeOutMusic();
-    func_80057E64(side, 0);
+    LoadBorrowedCharacter(side, 0);
     D_800DE924 = *pos;
     SetBattleEntries(side, &D_800DE924);
     D_8011BE90.time = 150;
@@ -1293,10 +1293,10 @@ static __inline__ void StartFade(s32 colour)
 {
     /* The match needs this loop: perhaps a macro. */
     do {
-        D_800DE9BC = 1;
+        g_fadeState = 1;
         g_fadeColor = colour;
-        D_800DE9BE = 0x19A;
-        D_800DE9BD = 0;
+        g_fadeLevel = 0x19A;
+        g_fadeFrames = 0;
     } while (0);
 }
 
@@ -1309,14 +1309,14 @@ static __inline__ void LevelFighters(Object *model, s32 other)
     s32 middle;
     s32 change; /* for MOVE_HEIGHT */
 
-    object = func_800572CC(g_match.state.side);
+    object = GetSideObject(g_match.state.side);
     y = &object->position.y;
     object->ground = NULL;
     object->flags |= 0x100;
     if ((g_flags & 2) && !(model->nodeFlags & NODE_HIDDEN)) {
         otherY = &model->position.y;
     } else {
-        object = func_800572CC(other);
+        object = GetSideObject(other);
         otherY = &object->position.y;
         object->ground = NULL;
         object->flags |= 0x100;
@@ -1335,17 +1335,17 @@ void func_8003EBC8(void)
     Object *object;
     s32 i; /* a side, an angle and the light */
 
-    if (D_800DE9BC == 1) {
+    if (g_fadeState == 1) {
         if (D_8011BE90.time != 0) {
             D_8011BE90.time--;
             return;
         }
         func_80031210(0);
-        func_8005AFEC(g_fadeColor);
+        StartScreenFade(g_fadeColor);
         ScaleLighting(0x1000, 0x1000);
         g_flags &= ~0x400000;
-        func_800572CC(g_match.state.side)->flags &= ~0x100;
-        func_800572CC(other)->flags &= ~0x100;
+        GetSideObject(g_match.state.side)->flags &= ~0x100;
+        GetSideObject(other)->flags &= ~0x100;
     } else {
         Team *team = &g_match.teams[other];
 
@@ -1358,7 +1358,7 @@ void func_8003EBC8(void)
                 Vec3 delta;
                 View view;
 
-                object = func_800572CC(g_match.state.side);
+                object = GetSideObject(g_match.state.side);
                 VEC_SUB(&delta, &model->position, &object->position);
                 model->targetHeading = (object->targetHeading + 0x800) & 0xFFF;
                 object->flags |= 0x1000;
@@ -1375,11 +1375,11 @@ void func_8003EBC8(void)
                 /* The match needs this loop: perhaps a macro. */
                 do {
                     view.to.x =
-                        (model->position.x + func_800572CC(g_match.state.side)->position.x) >> 1;
+                        (model->position.x + GetSideObject(g_match.state.side)->position.x) >> 1;
                     view.to.y =
-                        (model->position.y + func_800572CC(g_match.state.side)->position.y) >> 1;
+                        (model->position.y + GetSideObject(g_match.state.side)->position.y) >> 1;
                     view.to.z =
-                        (model->position.z + func_800572CC(g_match.state.side)->position.z) >> 1;
+                        (model->position.z + GetSideObject(g_match.state.side)->position.z) >> 1;
                 } while (0);
                 view.to.y += 0x2000;
                 view.unk00 = 0;
@@ -1394,13 +1394,13 @@ void func_8003EBC8(void)
             D_8011BE90.time--;
             if (g_flags & 2) {
                 if (D_8011BE90.unk04) {
-                    if (func_80057E64(g_match.state.side, 0)) {
+                    if (LoadBorrowedCharacter(g_match.state.side, 0)) {
                         D_8011BE90.unk04 = 0;
-                        func_80058DD8(other, 0);
+                        StepFighterLoad(other, 0);
                     }
-                } else if (!(model->nodeFlags & NODE_HIDDEN) && func_80058DD8(other, 1)) {
-                    func_80058DD8(other, 2);
-                    object = func_800572CC(other);
+                } else if (!(model->nodeFlags & NODE_HIDDEN) && StepFighterLoad(other, 1)) {
+                    StepFighterLoad(other, 2);
+                    object = GetSideObject(other);
                     object->flags |= 0x9000;
                     object->heading = model->targetHeading;
                     MakeRotationY(&object->rotation, (s16)(object->heading + 0x800));
@@ -1410,9 +1410,9 @@ void func_8003EBC8(void)
                 }
             }
             if (D_8011BE90.time >= 90) {
-                func_800525D4(model, &model->velocity, 0x88);
+                FaceVelocity(model, &model->velocity, 0x88);
                 if (model->nodeFlags & NODE_HIDDEN) {
-                    func_800572CC(other)->targetHeading = model->targetHeading;
+                    GetSideObject(other)->targetHeading = model->targetHeading;
                 }
                 if (D_8011BE90.time >= 120) {
                     func_80054604(-0x88);
@@ -1420,7 +1420,7 @@ void func_8003EBC8(void)
                     ScaleLighting(i, i);
                     if (D_8011BE90.time == 120) {
                         for (i = 0; i < 2; i++) {
-                            PlaceStatusMarks(func_800572CC(i), i, g_teams[i].current);
+                            PlaceStatusMarks(GetSideObject(i), i, g_teams[i].current);
                         }
                     }
                 } else {
@@ -1429,11 +1429,11 @@ void func_8003EBC8(void)
             } else {
                 LevelFighters(model, other);
                 if ((g_flags & 2) && (model->nodeFlags & NODE_HIDDEN)) {
-                    object = func_800572CC(other);
+                    object = GetSideObject(other);
                     ((WarriorData *)object->data)->flags |= 0x200000;
                     object->ground = NULL;
                     object->flags |= 0x100;
-                    object = func_800572CC(g_match.state.side);
+                    object = GetSideObject(g_match.state.side);
                     /* The match needs this loop: perhaps a macro. */
                     do {
                         ((WarriorData *)object->data)->flags |= 0x200000;
@@ -1441,8 +1441,8 @@ void func_8003EBC8(void)
                         object->flags |= 0x100;
                     } while (0);
                     D_8011BE90.time = 89;
-                    D_800DE9BC = 3;
-                    D_800DE9BE = 0xE66;
+                    g_fadeState = 3;
+                    g_fadeLevel = 0xE66;
                     func_8003A934(-1);
                 }
             }
@@ -1450,8 +1450,8 @@ void func_8003EBC8(void)
                 D_8011BE90.time = 1;
             }
         } else {
-            func_800572CC(other)->flags &= ~0x9000;
-            func_800572CC(g_match.state.side)->flags &= ~0x9000;
+            GetSideObject(other)->flags &= ~0x9000;
+            GetSideObject(g_match.state.side)->flags &= ~0x9000;
             D_8011BE90.time = 10;
             StartFade(0xFFFFFF);
         }
@@ -1485,12 +1485,12 @@ void func_8003F524(s32 side, s8 done)
     TeamUnit *unit;
     s16 heading;
 
-    if (func_800572CC(side) != NULL) {
+    if (GetSideObject(side) != NULL) {
         unit = &team->units[team->current];
         heading = side << 11;
         unit->heading = heading;
         MakeRotationY(&unit->object->rotation, heading + 0x800);
-        func_8005904C(side);
+        UnloadSide(side);
     }
     if (D_8011BF0C[0] != NULL) {
         D_8011BF0C[0]->object->nodeFlags &= ~NODE_HIDDEN;
@@ -1508,8 +1508,8 @@ void func_8003F524(s32 side, s8 done)
     g_turn.shownSide = -1;
     g_turn.baseAction = 0;
     if (!(g_flags & 0x800000)) {
-        func_8005904C(0);
-        func_8005904C(1);
+        UnloadSide(0);
+        UnloadSide(1);
     }
     g_turn.state = 1;
     g_turn.action = 0;

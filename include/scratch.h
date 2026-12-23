@@ -103,7 +103,7 @@ extern Scratch g_scratch;
 extern u32 g_time;   /* 0x1F800000, compared with the times at which something ends */
 extern s32 g_flags;  /* 0x1F8000B0, state of the whole game, tested everywhere */
 extern s32 g_flags2; /* 0x1F8000B4 */
-extern s16 g_unkBA;  /* 0x1F8000BA, -1 for a fight outside strategy mode? (func_80059F00) */
+extern s16 g_unkBA;  /* 0x1F8000BA, -1 for a fight outside strategy mode? (UpdatePickupSpawns) */
 extern void *g_scratchStack; /* 0x1F8000C8, SCRATCHPAD->scratchStack */
 
 extern RotMatrix g_lightDirections; /* 0x1F80002C, a row for each light in use */

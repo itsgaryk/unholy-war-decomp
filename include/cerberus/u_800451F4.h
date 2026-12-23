@@ -14,7 +14,7 @@ typedef struct {
     u8 unk68[0x38];
     s16 timer; /* frames until the next one, -1 for never */
     u8 unkA2[0xE];
-    u32 event; /* starts and stops it (func_8005A444) */
+    u32 event; /* starts and stops it (MatchEvents) */
     Object *object;
     union {
         s32 kind; /* one of SceneData.unk84 */

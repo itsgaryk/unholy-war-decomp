@@ -889,7 +889,7 @@ void UpdateObjects(void)
     ReadControllers(0);
     STACK_TO_SCRATCHPAD();
     last = NULL;
-    func_8004CFD8();
+    TestHits();
     STACK_FROM_SCRATCHPAD();
     object = g_objectList;
     held = NULL;
@@ -1205,7 +1205,7 @@ void DrawObjectIfInView(Object *object)
 {
     s32 brightness;
 
-    func_8002F3C4(object);
+    AdvanceAnimation(object);
     if (object->unk4C != NULL) {
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = object->unk7A;
@@ -1270,7 +1270,7 @@ void ResetScenePart(ObjectNode *node, ObjectNode *parent)
         }
     } else if (node->kind == 3) {
         if (node->unk53 < 12) {
-            func_8005A74C((SoundEmitter *)node, -1);
+            TriggerEmitter((SoundEmitter *)node, -1);
         }
     }
 }

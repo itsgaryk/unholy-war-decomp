@@ -1953,7 +1953,7 @@ void CloseCardScreen(void)
         if (!(g_flags2 & 0x40000)) {
             FadeOutScreen(0);
         }
-        func_8005AFEC(0);
+        StartScreenFade(0);
         if (g_flags & 0x8000) {
             while (!IsReadDone()) {
             }

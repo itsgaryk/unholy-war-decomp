@@ -23,7 +23,7 @@ void DrawSummonPanel(s32 side, Team *team)
 
     panel.portrait = g_summonPick[side + 1];
     panel.side = side;
-    stats = &D_800DE8EC[panel.portrait];
+    stats = &g_characters[panel.portrait];
     panel.health = panel.maxHealth = stats->maxHealth;
     panel.maxEnergy = 0;
     panel.flags = 0;
@@ -42,7 +42,7 @@ void DrawSummonPanel(s32 side, Team *team)
         DrawShadowedText(XY(160, 80), (s32) "UNAVAILABLE", 9, (s32)g_fontSheets);
         g_drawColor = 0x80404040;
     }
-    sprintf(text, "Cost: %d", D_800DE8EC[panel.portrait].unk3E);
+    sprintf(text, "Cost: %d", g_characters[panel.portrait].unk3E);
     DrawShadowedText(XY(160, 186), (s32)text, 9, (s32)g_fontSheets);
     g_drawColor = 0;
     DrawSelectPrompt(16);
@@ -100,7 +100,7 @@ void UpdateSummonPick(s32 side, Team *team)
         } while (!(allowed & (1 << current)));
         g_summonPick[side + 1] = current;
     }
-    cost = D_800DE8EC[current].unk3E;
+    cost = g_characters[current].unk3E;
     before = current;
     g_turn.choices = 0;
     if (((team->characters >> current) & 1) && team->aur >= cost) {
@@ -358,7 +358,7 @@ void DrawMapHud(void)
             s32 name;
 
             if (g_turn.state == TURN_MOVE) {
-                func_8003C8F4(&func_800572CC(g_match.state.side)->position, &pos);
+                func_8003C8F4(&GetSideObject(g_match.state.side)->position, &pos);
                 terrain = MAP_CELL(&pos)->terrain - 1;
             } else if (func_8003D2F4(&g_cursorCell)) {
                 terrain = MAP_CELL(&g_cursorCell)->terrain - 1;
@@ -520,7 +520,7 @@ void DrawMapHud(void)
 
 void StartWarriorAction(void)
 {
-    if (!func_80058DD8(g_match.state.side, 1)) {
+    if (!StepFighterLoad(g_match.state.side, 1)) {
         if (g_turn.loading == 0) {
             g_turn.loading = 1;
             if (g_turn.action == 0) {
@@ -539,9 +539,9 @@ void StartWarriorAction(void)
         Team *team = &g_match.teams[g_match.state.side];
         Object *object;
 
-        func_80058DD8(g_match.state.side, 2);
+        StepFighterLoad(g_match.state.side, 2);
         D_8011BF0C[0]->object->nodeFlags |= NODE_HIDDEN;
-        object = func_800572CC(g_match.state.side);
+        object = GetSideObject(g_match.state.side);
         AttachStatusMarks(object, g_match.state.side, team->current);
         D_800DE90C = 0;
         object->flags |= 0x8000;
@@ -590,7 +590,7 @@ void FinishMove(void)
     if (!func_8003D2F4(&to)) {
         return;
     }
-    object = func_800572CC(g_match.state.side);
+    object = GetSideObject(g_match.state.side);
     func_8003C8F4(&object->position, &from);
     if (!SAME_CELL(&from, &to)) {
         GET_VIEW(&view);
@@ -625,8 +625,8 @@ void FinishMove(void)
 /* Brings in the warrior of the current piece. */
 static __inline__ void BringWarrior(void)
 {
-    func_800572F0(g_match.state.side, D_8011BF0C[0]->character);
-    func_80058DD8(g_match.state.side, 0);
+    RequestCharacter(g_match.state.side, D_8011BF0C[0]->character);
+    StepFighterLoad(g_match.state.side, 0);
     g_turn.action = 0;
     g_turn.choices = 0;
     if (g_pieceInfo[D_8011BF0C[0]->character].movement != 0) {
@@ -667,7 +667,7 @@ s8 MoveInsaneUnit(Team *team, PieceInfo **info)
                     }
                     g_turn.state = TURN_WAIT;
                     BringWarrior();
-                    func_80058DD8(side, 1);
+                    StepFighterLoad(side, 1);
                     StartWarriorAction();
                     ShowMessage(0x80000035);
                     g_turn.goal.to = &unit->position;
@@ -725,7 +725,7 @@ void RetireUnit(s32 side, s32 index)
     s32 value;
 
     QueueBankSfx(D_800DE9B0, 18);
-    value = D_800DE8EC[g_match.teams[side].units[index].character].unk3E >> 1;
+    value = g_characters[g_match.teams[side].units[index].character].unk3E >> 1;
     g_match.teams[side].aur += value;
     g_match.teams[side].totals[TOTAL_AUR] += value;
     func_8003DF18(&g_match.teams[side].units[index], side, index, 0);

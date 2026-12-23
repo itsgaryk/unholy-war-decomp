@@ -60,14 +60,14 @@ void PickRandomFighters(void)
     SelectState *other;
 
     first = PickCharacter(&g_selectStates[0]);
-    func_800572F0(0, first);
-    func_80058DD8(0, 0);
+    RequestCharacter(0, first);
+    StepFighterLoad(0, 0);
     other = &g_selectStates[1];
     do {
         second = PickCharacter(other);
     } while (second == first || (IS_SPECIAL(first) && IS_SPECIAL(second)));
-    func_800572F0(1, second);
-    func_80058DD8(1, 0);
+    RequestCharacter(1, second);
+    StepFighterLoad(1, 0);
 }
 
 /* Name guessed. */
@@ -100,8 +100,8 @@ void GetOpponentNames(s32 index, s32 *out)
         if (g_flags & 0x40000) {                                              \
             GetUnitFightHealth(player, entry, (FightHealth *)&(panel).health);    \
         } else {                                                              \
-            (panel).health = (panel).maxHealth = D_800DE8EC[(panel).portrait].maxHealth; \
-            (panel).energy = (panel).maxEnergy = D_800DE8EC[(panel).portrait].maxEnergy; \
+            (panel).health = (panel).maxHealth = g_characters[(panel).portrait].maxHealth; \
+            (panel).energy = (panel).maxEnergy = g_characters[(panel).portrait].maxEnergy; \
         }                                                                     \
         (panel).name = (state)->values[entry];                               \
     }
@@ -244,7 +244,7 @@ void UpdateCharacterChoice(s32 side)
             state->unk02--;
             DrawCharacterList(side);
         }
-        func_80058DD8(side, 1);
+        StepFighterLoad(side, 1);
         return;
     }
     if (state->unk02 == 0) {
@@ -317,8 +317,8 @@ void UpdateCharacterChoice(s32 side)
             }
             if (choice != -1) {
                 state->current = choice;
-                func_800572F0(side, state->characters[choice]);
-                func_80058DD8(side, 0);
+                RequestCharacter(side, state->characters[choice]);
+                StepFighterLoad(side, 0);
                 g_flags &= ~(0x400 << side);
             }
         } else if (pressed & 0x80) {
@@ -384,7 +384,7 @@ s8 UpdateCharacterSelect(s8 open)
         } else if (g_selectStates[i].values == NULL) {
             g_selectStates[i].values = g_selectStates[i].valueStore;
             for (n = 0; n < g_selectStates[i].count; n++) {
-                g_selectStates[i].values[n] = (s32)D_800DE8EC[g_selectStates[i].characters[n]].name;
+                g_selectStates[i].values[n] = (s32)g_characters[g_selectStates[i].characters[n]].name;
             }
         }
     }
@@ -436,7 +436,7 @@ s8 UpdateCharacterSelect(s8 open)
     }
     if (!(g_flags & 0xC00)) {
         for (i = 0; i < 2; i++) {
-            Object *object = func_800572CC(i);
+            Object *object = GetSideObject(i);
 
             if (object != NULL) {
                 s32 state = ((WarriorData *)object->data)->unk3F8;
@@ -723,11 +723,11 @@ s8 UpdateFightAftermath(void)
             g_flags = (g_flags | 0x10000000) & ~0xE00;
             return 0;
         }
-        object = func_800572CC(side);
+        object = GetSideObject(side);
         if (g_selectStates[0].unk02 == 0) {
             object->flags |= 0x9000;
             g_selectStates[0].unk02 = 30;
-            func_80054B58(object);
+            RemoveWarriorExtras(object);
             FadeOutMusic();
         }
         g_selectStates[0].unk02--;
@@ -735,8 +735,8 @@ s8 UpdateFightAftermath(void)
         func_800545F8(0x1000 - entry);
         ScaleLighting(entry, entry);
         if (g_selectStates[0].unk02 == 0) {
-            D_800DE9BC = 3;
-            D_800DE9BE = 0xE66;
+            g_fadeState = 3;
+            g_fadeLevel = 0xE66;
             g_levelId = func_8003C768();
             object->flags |= 0x100;
             ResetSceneLoad();
@@ -773,7 +773,7 @@ s8 UpdateFightAftermath(void)
             s32 cost;
             s32 i;
 
-            object = func_800572CC(side);
+            object = GetSideObject(side);
             /* BUG: data is not set without an object, but is read below. */
             if (object != NULL) {
                 data = object->data;
@@ -786,7 +786,7 @@ s8 UpdateFightAftermath(void)
             g_survivorCount = 0;
             left = 0;
             for (i = 0, character = state->characters; i < state->count; i++, character++) {
-                cost = D_800DE8EC[*character].unk3E;
+                cost = g_characters[*character].unk3E;
                 g_winnerTotalCost += cost;
                 if (!IS_OUT(side, i) &&
                     (i != g_selectStates[side].current || data->health > 0)) {

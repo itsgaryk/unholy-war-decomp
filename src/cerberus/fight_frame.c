@@ -22,7 +22,7 @@ void UpdateFightFrame(void)
     if (!(g_flags & 0x8200) && g_levelId < 200) {
         for (side = 0; side < D_800DDD30; side++) {
             if (!(g_flags & (0x400 << side))) {
-                func_80057010(side, (FighterInfo *)&info);
+                GetFighterInfo(side, (FighterInfo *)&info);
                 UpdateSelectPanel(&info);
             }
         }
@@ -34,7 +34,7 @@ void UpdateFightFrame(void)
     if (g_flags & 0xE00) {
         for (side = 0; side < D_800DDD30; side++) {
             if (g_flags & ((0x400 << side) | 0x200)) {
-                object = func_800572CC(side);
+                object = GetSideObject(side);
                 if (object != NULL && !(object->flags & 0x10) &&
                     (object->nodeFlags & NODE_DELETE)) {
                     func_800591BC(object);
@@ -58,7 +58,7 @@ void UpdateFightFrame(void)
     } else {
         if (!(g_flags & 0x1008000)) {
             for (side = 0; side < D_800DDD30; side++) {
-                object = func_800572CC(side);
+                object = GetSideObject(side);
                 if (object != NULL) {
                     g_characterHandlers[((WarriorData *)object->data)->side->character](object, 15, 0);
                 }

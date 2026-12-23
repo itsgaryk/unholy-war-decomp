@@ -134,7 +134,7 @@ void DrawScene(void)
     DRAW_LIST(g_unshadowedObjects, g_unshadowedObjectsTail, DrawObjectIfInView);
     DRAW_LIST(g_shadowedObjects, g_shadowedObjectsTail, DrawShadowedObject);
     STACK_FROM_SCRATCHPAD();
-    func_8005B874();
+    DrawGameFrame();
     EndFrame();
 }
 

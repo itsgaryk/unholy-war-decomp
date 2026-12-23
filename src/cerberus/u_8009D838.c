@@ -968,8 +968,8 @@ s32 SimulateAiFight(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
         theirs = FixedMul(theirs, loss, 12);
     }
     theirs -= ours;
-    loss = (0x1000 - theirs) * D_800DE8EC[enemy->character].maxHealth;
-    theirs = (theirs + 0x1000) * D_800DE8EC[unit->character].maxHealth;
+    loss = (0x1000 - theirs) * g_characters[enemy->character].maxHealth;
+    theirs = (theirs + 0x1000) * g_characters[unit->character].maxHealth;
     if (loss >= theirs) {
         GET_LOSSES(unit, enemy, loss, theirs);
     } else {
@@ -977,11 +977,11 @@ s32 SimulateAiFight(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
     }
     unit->health -= theirs >> 12;
     enemy->health -= loss >> 12;
-    gain = loss / D_800DE8EC[enemy->character].maxHealth * D_800DE8EC[enemy->character].unk3E;
+    gain = loss / g_characters[enemy->character].maxHealth * g_characters[enemy->character].unk3E;
     if (enemy->health <= 0) {
         gain += 0x14000;
     }
-    gain -= theirs / D_800DE8EC[unit->character].maxHealth * D_800DE8EC[unit->character].unk3E;
+    gain -= theirs / g_characters[unit->character].maxHealth * g_characters[unit->character].unk3E;
     if (unit->health <= 0) {
         gain -= 0x14000;
     }
@@ -1145,7 +1145,7 @@ s32 GetCellStanding(s32 side, MapPos *pos)
         u8 steps;                                                                                  \
                                                                                                    \
         piece = &g_teams[team].units[(entry)->unit];                                            \
-        part = (piece->health << 12) / D_800DE8EC[piece->character].maxHealth;                     \
+        part = (piece->health << 12) / g_characters[piece->character].maxHealth;                     \
         if (piece != known) {                                                                      \
             steps = cell->steps[team][(entry)->unit];                                              \
             if (steps >= 2) {                                                                      \
@@ -1155,7 +1155,7 @@ s32 GetCellStanding(s32 side, MapPos *pos)
                 }                                                                                  \
             }                                                                                      \
         }                                                                                          \
-        worth += part * D_800DE8EC[piece->character].unk3E;                                        \
+        worth += part * g_characters[piece->character].unk3E;                                        \
         (entry)++;                                                                                 \
     } while ((entry)->unit != -1)
 
@@ -1445,14 +1445,14 @@ void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
         distance = 0;
     }
     cost = mover->cost;
-    price = mover->unit->object == NULL ? D_800DE8EC[mover->unit->character].unk3E : 0;
+    price = mover->unit->object == NULL ? g_characters[mover->unit->character].unk3E : 0;
     if (mover == mover->leader) {
         flags &= ~0x80;
     } else {
         flags |= 0x80;
         cost += mover->leader->cost;
         price += mover->unit != mover->leader->unit && mover->leader->unit->object == NULL
-                     ? D_800DE8EC[mover->leader->unit->character].unk3E
+                     ? g_characters[mover->leader->unit->character].unk3E
                      : 0;
     }
     total = cost + price;
@@ -1487,7 +1487,7 @@ void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
                 return;
             }
             score -= (mover->unit->health << 12) / mover->unit->maxHealth *
-                     D_800DE8EC[mover->unit->character].unk3E;
+                     g_characters[mover->unit->character].unk3E;
         } else if (mover->flags & 0x40) {
             s32 bonus = INCOME_WORTH(mover->side);
 
@@ -1814,7 +1814,7 @@ s32 RateCellEffect(Mover *mover)
             }
         } else {
             bonus = ((mover->unit->maxHealth - mover->unit->health * 2) << 12) /
-                    mover->unit->maxHealth * D_800DE8EC[mover->unit->character].unk3E >> 1;
+                    mover->unit->maxHealth * g_characters[mover->unit->character].unk3E >> 1;
             if (bonus < 0 || mover->distance == 0) {
                 return NO_SCORE;
             }

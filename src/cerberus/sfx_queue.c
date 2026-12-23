@@ -119,7 +119,7 @@ s8 GetSfxVolumeAndPan(Vec3 *position, s32 range, s32 *level, s32 *pan)
         return 0;
     }
     for (side = 0; side < 2; side++) {
-        warrior = func_800572CC(side);
+        warrior = GetSideObject(side);
         if (warrior == NULL) {
             distances[side] = range + 1;
         } else {

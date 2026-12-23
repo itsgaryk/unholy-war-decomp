@@ -13,8 +13,8 @@ typedef struct {
     s32 second;
 } Pair;
 
-extern Pair D_800E01C4[PAIR_LIST_LENGTH];
-extern s32 D_800DE770; /* entries in D_800E01C4 */
+extern Pair g_hitPairs[PAIR_LIST_LENGTH];
+extern s32 g_hitPairCount; /* entries in g_hitPairs */
 
 /* Is one place within a distance of another on each axis? */
 #define IS_WITHIN(a, b, distance)                              \
@@ -22,6 +22,6 @@ extern s32 D_800DE770; /* entries in D_800E01C4 */
      (u32)((a)->y - (b)->y + (distance)) <= (distance) * 2 &&  \
      (u32)((a)->z - (b)->z + (distance)) <= (distance) * 2)
 
-void func_8004CF94(s32 first, s32 second);
+void AddHitPair(s32 first, s32 second);
 
 #endif

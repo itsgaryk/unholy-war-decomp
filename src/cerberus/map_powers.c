@@ -78,7 +78,7 @@ static __inline__ s32 GetRelation(MapPos *pos)
 /* Fires the weapon that shows the power of the current warrior. */
 static __inline__ void FirePower(void)
 {
-    Object *object = func_800572CC(g_match.state.side);
+    Object *object = GetSideObject(g_match.state.side);
     Weapon *weapon = ((WarriorData *)object->data)->side->unkB0[0];
 
     if (weapon != NULL) {
@@ -89,7 +89,7 @@ static __inline__ void FirePower(void)
         slot.unk08 = 0;
         slot.target = NULL;
         slot.unk10 = 0;
-        func_800449C8(object, object, &slot);
+        FireWeaponShots(object, object, &slot);
         g_powerUse.reversed = 0;
     }
 }
@@ -109,7 +109,7 @@ static __inline__ void FirePower(void)
 /* The same, but the shot runs backwards from its last frame. */
 static __inline__ void FirePowerBack(void)
 {
-    Object *object = func_800572CC(g_match.state.side);
+    Object *object = GetSideObject(g_match.state.side);
     Weapon *weapon = ((WarriorData *)object->data)->side->unkB0[0];
 
     if (weapon != NULL) {
@@ -120,7 +120,7 @@ static __inline__ void FirePowerBack(void)
         slot.unk08 = 0;
         slot.target = NULL;
         slot.unk10 = 0;
-        object = func_800449C8(object, object, &slot);
+        object = FireWeaponShots(object, object, &slot);
         g_powerUse.reversed = 1;
         object->unk84 = -object->unk84;
         START_AT_END(object);
@@ -218,8 +218,8 @@ s32 AddUnit(MapPos *pos, s32 side, s32 character)
     if (index >= TEAM_UNITS) {
         return -1;
     }
-    unit->health = unit->maxHealth = D_800DE8EC[character].maxHealth;
-    unit->energy = unit->maxEnergy = D_800DE8EC[character].maxEnergy;
+    unit->health = unit->maxHealth = g_characters[character].maxHealth;
+    unit->energy = unit->maxEnergy = g_characters[character].maxEnergy;
     index = unit - team->units;
     unit->character = character;
     unit->heading = side << 11;
@@ -639,7 +639,7 @@ s32 ShowMatchResults(s32 side)
             g_results.time = 0;
             if (g_flags & (4 << (1 - side))) {
                 FreeSceneObjects();
-                func_8005944C();
+                UnloadFighters();
                 if (g_settings.levels[g_match.state.mapNumber] < g_match.state.unk04 - 200) {
                     g_settings.levels[g_match.state.mapNumber] = g_match.state.unk04 - 200;
                 }
@@ -949,7 +949,7 @@ s32 TeleportPower(s32 event, MapPos *pos)
             func_8003A700(pos, &D_8011BF0C[0]->position);
             D_8011BF0C[0]->object->position = D_8011BF0C[0]->position;
             D_8011BF0C[0]->object->nodeFlags |= 0x40;
-            object = func_800572CC(g_match.state.side);
+            object = GetSideObject(g_match.state.side);
             if (object != NULL) {
                 object->position = D_8011BF0C[0]->position;
                 object->ground = NULL;
@@ -1004,7 +1004,7 @@ s32 DestructPower(s32 event, MapPos *pos)
         case 0x1000:
             return 1;
         case -1:
-            func_800572CC(g_match.state.side)->nodeFlags |= NODE_HIDDEN;
+            GetSideObject(g_match.state.side)->nodeFlags |= NODE_HIDDEN;
             FirePower();
             break;
         }
@@ -1201,13 +1201,13 @@ s32 SpawnPower(s32 event, MapPos *pos)
                     func_8003C4FC(&g_targetCells[chance], &g_powerAnim.position);
                     FirePower();
                     func_800442D8(D_8011BF0C[0]->object,
-                                  ((WarriorData *)func_800572CC(g_match.state.side)->data)
+                                  ((WarriorData *)GetSideObject(g_match.state.side)->data)
                                       ->side->unkB0[0]);
                 } else {
                     g_powerUse.step = -1;
                     g_powerUse.frame = 0;
                     func_800443A4(D_8011BF0C[0]->object,
-                                  ((WarriorData *)func_800572CC(g_match.state.side)->data)
+                                  ((WarriorData *)GetSideObject(g_match.state.side)->data)
                                       ->side->unkB0[0]);
                 }
             }
@@ -1336,7 +1336,7 @@ s32 TransportDropPower(s32 event, MapPos *pos)
             unit->object->position = unit->position;
             unit->object->nodeFlags |= 0x40;
             if (unit == D_8011BF0C[0]) {
-                Object *object = func_800572CC(g_match.state.side);
+                Object *object = GetSideObject(g_match.state.side);
 
                 if (object != NULL) {
                     object->position = D_8011BF0C[0]->position;

@@ -53,7 +53,7 @@ void UpdatePictureChoice(void)
         while (!IsReadDone()) {
         }
         g_backgroundPicture = g_loadedFile + GetFileOffset(0);
-        func_8005AFEC(0);
+        StartScreenFade(0);
     }
     ReadControllers(1);
     pressed = g_playerButtons[g_choicePort] & ~g_lastPlayerButtons[g_choicePort];
@@ -62,7 +62,7 @@ void UpdatePictureChoice(void)
         g_flags2 &= ~0x800;
         ForgetLoadedFile();
         FadeOutScreen(0);
-        func_8005AFEC(0);
+        StartScreenFade(0);
         return;
     }
     previous = g_choiceIndex;
@@ -95,14 +95,14 @@ void UpdatePictureChoice(void)
         while (!IsReadDone()) {
         }
         g_backgroundPicture = g_loadedFile + GetFileOffset(0);
-        func_8005AFEC(0);
+        StartScreenFade(0);
     }
     BeginFrame();
     LoadBackground((u32 *)g_backgroundPicture);
     DrawSelectPrompt(0x14);
     DrawExitPrompt(0xFA);
-    if (D_800DE9BD != 0) {
-        func_8005B010();
+    if (g_fadeFrames != 0) {
+        UpdateFade();
     }
     EndFrame();
 }
