@@ -34,10 +34,10 @@ void func_8009D838(s32 x, s32 y, s32 z)
     } else {
         zeros = 0;
     }
-    g_scratch.unk10C.vx = x >> zeros;
-    g_scratch.unk10C.vy = y >> zeros;
-    g_scratch.unk10C.vz = z >> zeros;
-    VectorNormalSS(&g_scratch.unk10C, &g_scratch.unk10C);
+    g_scratch.normal.vx = x >> zeros;
+    g_scratch.normal.vy = y >> zeros;
+    g_scratch.normal.vz = z >> zeros;
+    VectorNormalSS(&g_scratch.normal, &g_scratch.normal);
 }
 
 #ifndef NON_MATCHING
@@ -50,11 +50,11 @@ void func_8009D924(MATRIX *m, s16 angle)
     s32 cosine = func_8005BC24(0x400 - angle) >> 2;
     s32 sine = func_8005BC24(angle) >> 2;
 
-    g_scratch.unk5C.m[1][1] = cosine;
-    g_scratch.unk5C.m[2][1] = sine;
-    g_scratch.unk5C.m[1][2] = -sine;
-    g_scratch.unk5C.m[2][2] = cosine;
-    gte_SetRotMatrix(MulRotMatrix0((MATRIX *)&g_scratch.unk5C, m));
+    g_scratch.rotationX.m[1][1] = cosine;
+    g_scratch.rotationX.m[2][1] = sine;
+    g_scratch.rotationX.m[1][2] = -sine;
+    g_scratch.rotationX.m[2][2] = cosine;
+    gte_SetRotMatrix(MulRotMatrix0((MATRIX *)&g_scratch.rotationX, m));
 }
 #endif
 

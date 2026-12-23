@@ -45,6 +45,10 @@ void FlushCache(void);
 #define RCntCNT2 (DescRC | 0x02)
 #define RCntCNT3 (DescRC | 0x03)
 
+#define EvSpINT 0x0002
+#define EvMdINTR 0x1000
+#define RCntMdINTR 0x1000
+
 s32 OpenEvent(u32 desc, s32 spec, s32 mode, s32 (*func)());
 s32 CloseEvent(s32 event);
 s32 EnableEvent(s32 event);
@@ -510,6 +514,7 @@ s32 SpuIsTransferCompleted(s32 flag);
 /* libsnd */
 void SsInit(void);
 void SsEnd(void);
+void SsQuit(void);
 void SsStart(void);
 void SsSetTickMode(s32 tick_mode);
 void SsSetTableSize(char *table, s16 s_max, s16 t_max);

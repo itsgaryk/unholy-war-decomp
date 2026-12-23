@@ -1,4 +1,6 @@
 #include "common.h"
+#include "u_80034748.h"
+#include "u_8004D55C.h"
 
 void func_80034748(void)
 {
