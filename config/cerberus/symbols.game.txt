@@ -15,4 +15,5 @@ g_unkBA = 0x1F8000BA; // size:0x2
 g_rotationX = 0x1F80005C; // size:0x12
 g_rotationY = 0x1F800070; // size:0x12
 D_8011BE7C = 0x8011BE7C; // size:0x14
+D_800C59A0 = 0x800C59A0; // size:0x404
 g_rotationZ = 0x800C5FB4; // size:0x12
