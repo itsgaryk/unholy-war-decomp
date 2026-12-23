@@ -274,7 +274,7 @@ s8 func_80034B4C(s32 *parts, s32 time)
         }
         if (D_800DE634 != 0) {
             frame = func_800819D0(frame, count, ((BankFrames *)data)->speed,
-                                  (Widget *)entry->image);
+                                  (BankImage *)entry->image);
             ((DrawnImage *)entry->image)->at.frame = entry->frames[frame];
         } else {
             ((DrawnImage *)entry->image)->at.frame = entry->frames[frame];

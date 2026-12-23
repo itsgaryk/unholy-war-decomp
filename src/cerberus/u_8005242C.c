@@ -943,7 +943,7 @@ s8 func_8005463C(Object *object)
         }
         view.unk00 = view.heading = -1;
         view.unk04 = eye->unk54.half[0];
-        view.screen = func_8005F054((Widget *)D_80124764, eye->unk54.half[1]);
+        view.screen = func_8005F054(D_80124764, eye->unk54.half[1]);
         view.from = eye->position;
         view.to = target->position;
         func_80031220(&view, -frames);
@@ -1818,7 +1818,7 @@ Object *func_800572CC(s32 side)
     return D_800E0224[side].object;
 }
 
-void func_800572F0(s32 side, u8 character)
+void func_800572F0(s32 side, s32 character)
 {
     D_800E03E4 = side;
     D_800E03E9[side] = character;

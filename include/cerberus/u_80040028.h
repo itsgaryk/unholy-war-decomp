@@ -20,6 +20,9 @@ typedef struct {
     s32 unk1C;
 } ImageBank;
 
+/* A place on the screen, as the drawing functions take it. */
+#define XY(x, y) (((y) << 16) | (x))
+
 /* A sheet, and the list of its parts found in the current bank. */
 typedef struct {
     s32 id;
@@ -33,7 +36,9 @@ extern ImageBank *D_8011DDB4[5];
 /* Sheet tables, one for each bank that has its own. */
 extern SheetRef D_8011D62C[];
 extern SheetRef D_8011D644[];
-extern SheetRef D_8011BF38[];
+extern SheetRef D_8011BF38[]; /* fonts */
+extern SheetRef D_8011BF48[];
+extern SheetRef D_8011BF50[]; /* the pictures of buttons */
 
 /* Functions of other areas. */
 void func_80034A40(SheetRef *sheets);

@@ -23,3 +23,4 @@ g_eyePosition = 0x1F8000BC; // size:0xC
 g_partToView = 0x1F8000CC; // size:0x20
 g_worldToView = 0x1F8000EC; // size:0x20
 g_eyeDirection = 0x1F800120; // size:0x8
+D_8001884C = 0x8001884C; // size:0x144

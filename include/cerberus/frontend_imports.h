@@ -18,7 +18,7 @@ extern u8 D_8012487C[];
 extern s32 D_800DE8E0;
 
 void func_8002F238(Object *object, u32 frame, s32 anim);
-void func_800572F0(s32 side, u8 character);
+void func_800572F0(s32 side, s32 character);
 s8 func_80058DD8(s32 side, s32 event);
 void func_80098270(s32 xy, s32 a, s32 b, s32 c);
 void func_800992E4(void);

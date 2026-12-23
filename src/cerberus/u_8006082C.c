@@ -4,6 +4,7 @@
 #include "u_80037384.h"
 #include "u_8005E2E4.h"
 #include "u_8006082C.h"
+#include "u_80082498.h"
 #include "settings.h"
 
 s8 D_800DE7A0;
@@ -26,30 +27,32 @@ s32 func_80060874(s32 index)
     return D_800E06FC[index].current;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80060898);
-#else
-/* What is left: the original's frame is 0x38 with s0 at sp+0x18; it keeps &D_800E06FC[1] in a
- * register and tests the character groups with branches instead of set instructions. */
+/* Whether a character is one of five (2, 6, 11, 12 and 14); what they have in common is unknown. */
+#define IS_SPECIAL(c) ((c) == 2 || (c) == 6 || (c) == 11 || (c) == 12 || (c) == 14)
+
+static __inline__ s32 PickCharacter(SelectState *state)
+{
+    state->current = func_8005BAE0() % (u32)state->count;
+    return state->characters[state->current];
+}
+
+/* Picks two characters at random, not the same one twice and not two of the special ones. */
 void func_80060898(void)
 {
     s32 first;
     s32 second;
+    SelectState *other;
 
-    D_800E06FC[0].current = func_8005BAE0() % (u32)D_800E06FC[0].count;
-    first = D_800E06FC[0].characters[D_800E06FC[0].current];
+    first = PickCharacter(&D_800E06FC[0]);
     func_800572F0(0, first);
     func_80058DD8(0, 0);
+    other = &D_800E06FC[1];
     do {
-        D_800E06FC[1].current = func_8005BAE0() % (u32)D_800E06FC[1].count;
-        second = D_800E06FC[1].characters[D_800E06FC[1].current];
-    } while (second == first ||
-             ((first == 2 || first == 6 || first == 11 || first == 12 || first == 14) &&
-              (second == 2 || second == 6 || second == 11 || second == 12 || second == 14)));
+        second = PickCharacter(other);
+    } while (second == first || (IS_SPECIAL(first) && IS_SPECIAL(second)));
     func_800572F0(1, second);
     func_80058DD8(1, 0);
 }
-#endif
 
 s32 func_800609E8(s32 index)
 {
@@ -78,24 +81,20 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80061140);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_800616A0);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80061ED8);
-#else
-/* What is left: the multiplies by 200 and 63 are interleaved differently and two register
- * choices follow from it (22 words). */
 void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite)
 {
+    /* How far the pictures have come, then their grey. The original has one variable for both. */
     s32 t = (step << 12) / 15;
     s32 radius = 200 - ((t * 200) >> 12);
-    s32 grey = (t * 0x3F) >> 12;
     s32 left;
     s32 right;
     s32 top;
     s32 bottom;
 
+    t = (t * 0x3F) >> 12;
+    D_800DE994 = ((u8)t << 16) | ((u8)t << 8) | t | 0x80000000;
     left = (x - radius) & 0xFFFF;
     top = (y - radius) << 16;
-    D_800DE994 = ((u8)grey << 16) | ((u8)grey << 8) | grey | 0x80000000;
     func_80098270(left | top, 0, sprite, 4);
     right = (x + radius) & 0xFFFF;
     func_80098270(right | top, 0, sprite, 4);
@@ -108,16 +107,8 @@ void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite)
     func_80098270((x & 0xFFFF) | bottom, 0, sprite, 4);
     D_800DE994 = 0;
 }
-#endif
-
-#define PICTURE_WIDTH(picture) \
-    (((picture)->flags & 0x1F400) ? (picture)->right - (picture)->left + 1 : (picture)->width)
 
 /* Draws the two-part heading of a screen: the parts slide in one after the other. */
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80062078);
-#else
-/* What is left: 10 words: before each func_800374C0 the original loads the picture pointer ahead of building xy, and the first branch on kind keeps a nop in its delay slot. */
 void func_80062078(s32 kind, s32 step, s32 offset)
 {
     Picture *picture;
@@ -137,16 +128,10 @@ void func_80062078(s32 kind, s32 step, s32 offset)
         first = !(g_flags & 2) << 2;
         second = 1;
     } else {
-        if (g_flags & 2) {
-            second = 3;
-            first = 2;
-        } else {
-            second = 3;
-            first = 5;
-            if (g_flags & 8) {
+        second = 3;
+        if (g_flags & 2) { first = 2; } else { first = 5; if (g_flags & 8) {
                 first = D_800C9FA4.unk00 + 6;
-            }
-        }
+            } }
     }
     func_8004045C(D_8011D64C, first, &picture);
     x = PICTURE_WIDTH(picture);
@@ -169,7 +154,6 @@ void func_80062078(s32 kind, s32 step, s32 offset)
         }
     }
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80062320);
 

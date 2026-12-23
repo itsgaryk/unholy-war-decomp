@@ -9,7 +9,6 @@
 extern char D_800DE6D4[]; /* the format of a slot's title */
 extern SfxBank *D_800DE8E0;
 extern u8 *D_800DE9A4;
-extern SheetRef D_8011BF48[];
 
 void func_80095C98(s32 player);
 void func_80095CDC(s32 player);

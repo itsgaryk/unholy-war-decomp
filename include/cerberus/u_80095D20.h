@@ -4,7 +4,6 @@
 #include "settings.h"
 #include "types.h"
 
-#define XY(x, y) (((y) << 16) | (x))
 
 /* An entry of the memory card's directory. */
 typedef struct {

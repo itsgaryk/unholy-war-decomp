@@ -311,9 +311,9 @@ void func_80081688(void)
     D_800DE988->unkA0.vz = 0x100;
     func_80038E54();
     D_800DE988->unk52 |= 1;
-    func_80098F48(&SCREEN_WIDGET->red, 0, 0x24);
+    func_80098F48(&D_80124764->view, 0, sizeof(View));
     D_80124818 = 0x7FFFF000;
-    func_8005F01C(SCREEN_WIDGET, func_8005F124(SCREEN_WIDGET));
+    func_8005F01C(D_80124764, func_8005F124(D_80124764));
     model = func_800518CC(D_800DE7D0);
     if (model != NULL) {
         model->position = D_80124764[0].view.to;
@@ -377,7 +377,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_800819D0);
 #else
 /* What is left: the original tests the events one by one and takes the step multiply from
  * mflo/mfhi; this folds the tests and orders the multiply differently. */
-s32 func_800819D0(s32 result, s32 event, s32 step, Widget *w)
+s32 func_800819D0(s32 result, s32 event, s32 step, BankImage *image)
 {
     s32 value;
     s32 shade;
@@ -400,9 +400,9 @@ s32 func_800819D0(s32 result, s32 event, s32 step, Widget *w)
         } else {
             shade = 0x7F;
         }
-        w->blue = shade;
-        w->green = shade;
-        w->red = shade;
+        image->blue = shade;
+        image->green = shade;
+        image->red = shade;
     } else if (event == 0x10) {
         if (D_800DE8FC == 7 && D_800DE8C8 >= 0) {
             D_800DE8C8++;

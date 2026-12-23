@@ -2,6 +2,7 @@
 #define U_8006082C_H
 
 #include "types.h"
+#include "u_80040028.h"
 
 extern s32 D_800C9144[];
 extern s32 D_800C9150[];
@@ -31,9 +32,9 @@ typedef struct {
     u16 height;
 } Picture;
 
-extern u8 D_8011D64C[];
+extern SheetRef D_8011D64C[];
 
-s32 func_8004045C(u8 *bank, s32 index, Picture **picture);
+s32 func_8004045C(SheetRef *sheet, s32 index, Picture **picture);
 void func_80062078(s32 kind, s32 step, s32 offset);
 void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite);
 /* As the list: every character that the player already has in it. */

@@ -36,7 +36,7 @@ typedef struct {
     s16 y;
     u16 width;
     s16 height;
-    u8 unk30[0x28];
+    SVECTOR normals[5]; /* of the planes in view space, in the same order */
     Plane front;
     Plane left;
     Plane top;

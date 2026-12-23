@@ -172,7 +172,7 @@ void func_800829D8(HitLog *log, s32 side, s32 x)
     }
 }
 
-void func_80082A88(Widget *unused)
+void func_80082A88(Camera *unused)
 {
     Picture *picture;
 
@@ -205,7 +205,7 @@ void func_80082A88(Widget *unused)
                 value = (D_800C9F84.time - 75) * 127 / 15;
                 D_800DE994 = GREY(value);
             }
-            button = D_8011BF50;
+            button = (Picture *)D_8011BF50[0].id;
             func_800374C0(XY(200, 213), 0, (s32)button, 2);
             value = PICTURE_WIDTH(button) + 202;
             value = (value & 0xFFFF) | (215 << 16);
@@ -242,7 +242,7 @@ void func_80082D90(void)
     }
     func_800992E4();
     func_8009978C((u32 *)D_800DE9A8);
-    func_80082A88((Widget *)D_80124764);
+    func_80082A88(D_80124764);
     if (D_800DE9BD != 0) {
         func_8005B010();
     }

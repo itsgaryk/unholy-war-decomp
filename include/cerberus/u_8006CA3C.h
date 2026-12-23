@@ -77,7 +77,6 @@ s8 func_8006EBF4(Team *team, PieceInfo **info);
 void func_8006F2AC(s32 side, s32 index);
 
 /* Functions of other areas that no header declares yet. */
-void func_80037AD8(s32 a);
 void func_80078CD4(void);
 
 #endif
