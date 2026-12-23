@@ -3,6 +3,7 @@
 
 #include "strategy.h"
 #include "u_800539F8.h"
+#include "u_8005CCB0.h"
 #include "u_8005E2E4.h"
 #include "u_8009A3DC.h"
 
@@ -136,6 +137,21 @@ s32 func_8007DD14(MapPos *from, MapPos *to, s32 range);
 PowerCost *func_8007DE2C(s32 side, TeamUnit *unit);
 s8 func_8007DEF4(MapPos *pos);
 s32 func_8007E144(MapPos *pos, s32 *cost);
+
+/* The use of a power, step by step. */
+extern s8 D_800DE7C4;
+extern TeamUnit *D_800DE98C;
+extern char D_800DE62C[]; /* the format of the cost */
+extern s32 D_800C983C[];  /* by Power.target: the text that says what to choose */
+extern char D_800E0930[];
+extern MapPos D_800DE8CC; /* where the power is used */
+
+s32 func_8007E290(s32 step);
+s32 func_8007E9D8(s32 arg);
+s32 func_8007E9B0(s32 *out);
+s32 func_8007EBAC(s32 player);
+void func_8007EBD4(s32 index);
+void func_8007EC0C(s32 index);
 
 /* Functions of other areas that no header declares yet. */
 void func_80031220(View *view, s32 time);

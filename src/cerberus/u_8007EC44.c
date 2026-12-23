@@ -1077,12 +1077,6 @@ s32 func_800819D0(s32 frame, s32 kind, s32 speed, BankImage *image)
     return result;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_80081B7C);
-#else
-/* What is left: one word. The original leaves a nop in the delay slot of the branch that skips
- * screen 3; here the compiler fills it with the constant 2 of the next test. Tried 40 orders,
- * types and loop macros. */
 /* Draws which buttons do something on this screen. */
 void func_80081B7C(void)
 {
@@ -1092,13 +1086,21 @@ void func_80081B7C(void)
     if (D_800DE648 == 1) {
         grey = D_800DE640 != 2;
     } else if (D_800DE648 == 3) {
-        grey = !(D_800DE640 == 3 || D_800DE640 == 4);
+        if (D_800DE640 == 3 || D_800DE640 == 4) {
+            grey = 0;
+        } else {
+            grey = 1;
+        }
     } else if (D_800DE648 == 2) {
         if (D_800DE65C != 0) {
             func_8003814C(0x78);
             return;
         }
-        grey = !(D_800DE640 == 2 || D_800DE640 == 3);
+        if (D_800DE640 == 2 || D_800DE640 == 3) {
+            grey = 0;
+        } else {
+            grey = 1;
+        }
     } else {
         grey = 0;
         if (D_800DE648 != 4 && (D_800DE974 == 0 || D_800DE654 != 0)) {
@@ -1112,7 +1114,6 @@ void func_80081B7C(void)
     }
     func_80037848(x + 8);
 }
-#endif
 
 /* The buttons that a player has just pressed, as read for the fight. */
 #define PRESSED_NOW(player) (D_800DDD00[player] & ~D_800DDD08[player])
