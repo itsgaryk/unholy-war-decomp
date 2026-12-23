@@ -114,6 +114,9 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - Plain `char` was unsigned in the original build and is signed in ours, so write `u8`.
 - Take the address of an attack before its member (`WEAPON_ATTACK(weapon)->damage`):
   `weapon->attacks[level].damage` swaps the operands of the `addu`.
+- `addu $v0, $sN, $zero` right before a branch on `$v0` means the flag in `$sN` is an `s8`.
+- An address kept in a register over a call (`lui`, `addiu`, then `0x0($sN)`) for what looks like a
+  small global means it is a member of a larger struct: `D_80124764[0].view.heading`, not `D_8012476A`.
 - Check how many arguments a call really has: m2c takes leftovers in `$a1` to `$a3` for arguments.
   Two false ones cost func_80064C80 its registers and suggested a shared variable that wasn't there.
 - Large functions of one kind are often copies of each other. `include/cerberus/computer.h` has the

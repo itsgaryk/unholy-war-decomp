@@ -67,6 +67,7 @@ typedef struct {
 #define CHARGE_READY 0x01 /* the button has been let go since the last time */
 #define CHARGE_STARTED 0x02
 #define CHARGE_FULL 0x04
+#define CHARGE_TEST 0x10 /* only asks whether something would be hit */
 
 /* A scale that goes to nothing and back, one for each weapon. */
 typedef struct {
@@ -158,6 +159,7 @@ s32 func_8006C3CC(MapPos *from);
 
 /* Functions of other areas that no header declares yet. */
 s8 func_8003BD90(MapPos *from, CellRef *to);
+s16 func_80054F5C(Vec3 *direction, s32 buttons);
 void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
 
 Object *func_800649F4(s32 index);

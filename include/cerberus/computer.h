@@ -98,10 +98,13 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
         }                                                                                          \
     }
 
-/* True when an object already turns to the one of eight directions that is nearest to heading. */
-#define IS_HEADING_FOR(object, heading)                                                            \
-    ((((object)->targetHeading - D_80124764[0].view.heading + 0x900) & 0xFFF) >> 9 ==              \
-     (((heading) - D_80124764[0].view.heading + 0x100) & 0xFFF) >> 9)
+/* True when the heading of a warrior is as good as the one of eight directions, as they look from the
+ * camera, that is nearest to another heading. */
+#define IS_SAME_WAY(turned, wanted)                                                                \
+    ((((turned) - D_80124764[0].view.heading + 0x900) & 0xFFF) >> 9 ==                             \
+     (((wanted) - D_80124764[0].view.heading + 0x100) & 0xFFF) >> 9)
+
+#define IS_HEADING_FOR(object, wanted) IS_SAME_WAY((object)->targetHeading, wanted)
 
 /* True when an object moves away from another, compared with it. Leaves the difference in delta. */
 #define IS_LEAVING(object, other, delta)                                                           \

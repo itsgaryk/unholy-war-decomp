@@ -20,11 +20,21 @@ typedef struct {
     ((data)->unk3FC <= 0x14000 || ((data)->mover.unk0A != 0 && D_800C9FA4.unk00 == 2) ||           \
      (own)->state == 2)
 
+/* The same for the character of func_8007357C, who can leap up and come down on the others. */
+typedef struct {
+    Chase chase;
+    s8 state; /* up to 4 during a leap, 6 on the ground? */
+    s8 time;
+    s16 tilt;
+    s32 height; /* that the camera looks at, above the place of the leap */
+} Leaper;
+
 extern SheetRef D_8011CC6C[42]; /* four for each side first */
 
 s32 func_80071BFC(void);
 s32 func_80071C48(Object *object, WarriorData *data);
 s32 func_800728D4(Object *object, s32 event, void *arg);
+s32 func_8007357C(Object *object, WarriorData *data);
 s32 func_800758C0(Object *object, WarriorData *data);
 s32 func_80076C70(Object *object, WarriorData *data);
 s32 func_80077BC0(Object *object, s32 event, void *arg);
