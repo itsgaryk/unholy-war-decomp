@@ -536,9 +536,10 @@ void func_800AA13C(Mover *mover, MapPos *to, s32 flags)
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800A8698", func_800AA370);
 #else
-/* What is left: the address of the owners is in a register before the last loop (1 word more). A
- * local pointer to them, used in a do-while macro, gives that register, but adds the column to it
- * before the row (8 words differ). */
+/* What is left: the address of the owners is in a register before the last loop (1 word more). The
+ * compiler moves it there only if the loop loads it twice, or uses it later than in the next
+ * instruction: so the original had a second use that was removed afterwards. A pointer to the owners
+ * set in the macro, with the column in a variable, comes to 5 words. */
 void func_800AA370(Mover *mover)
 {
     Object *object;

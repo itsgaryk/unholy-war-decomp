@@ -606,11 +606,8 @@ s32 func_80035C98(Ground *ground, GroundFace *face, SVECTOR *from, SVECTOR *to)
         }                                                                                          \
         if (side == 0) {                                                                           \
             side = (to)->x - x;                                                                    \
-            if (side == 0) {                                                                       \
-                return 1;                                                                          \
-            }                                                                                      \
             lastSide = (from)->x - x;                                                              \
-            if ((lastSide ^ side) < 0) {                                                           \
+            if (side == 0 || (lastSide ^ side) < 0) {                                              \
                 return 1;                                                                          \
             }                                                                                      \
             continue;                                                                              \
@@ -627,15 +624,14 @@ s32 func_80035C98(Ground *ground, GroundFace *face, SVECTOR *from, SVECTOR *to)
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", func_80035F58);
 #else
-/* What is left: 14 words. `last` and the x of the first corner swap registers in the first loop,
- * and the two loops share the code of their `return 1` the other way round. The unused array
- * gives the right stack use. */
+/* What is left: 2 words, `addiu $v0, 0x10; addu $t0, $sp` for `addiu $v1, $sp, 0x10; addu $t0, $v1`.
+ * It is exact with rotated[2] behind 16 unused bytes, the byte offset (i & 1) << 3 in a variable, and
+ * `turned = rotated` in a do-while of its own, but that adds a number to a byte pointer. Pointers,
+ * structs, inline functions and `? :` for the choice of the corner don't give that order. */
 /* Tests if a position is above a face, by counting the edges on one side of it. */
 s8 func_80035F58(Ground *ground, GroundFace *face, Vec3 *position)
 {
-    s32 unused[4];
-    SVECTOR rotated[2];
-    SVECTOR *turned;
+    SVECTOR rotated[4]; /* only the last two are used */
     GroundVertex *vertex;
     s16 x;
     s16 z;
@@ -662,23 +658,13 @@ s8 func_80035F58(Ground *ground, GroundFace *face, Vec3 *position)
         }
     } else {
         gte_SetRotMatrix(&ground->rotation);
-        do {
-        vertex = (GroundVertex *)&rotated[1];
-        gte_ldv0(&ground->vertices[face->vertices[3]]);
-        gte_rtv0();
-        gte_stsv(vertex);
-        } while (0);
+        vertex = (GroundVertex *)&rotated[3];
+        TURN_VERTEX(vertex, &ground->vertices[face->vertices[3]]);
         for (i = 0; i < 4; i++) {
             GroundVertex *last = vertex;
 
-            turned = rotated;
-            vertex = (GroundVertex *)&turned[i & 1];
-            do {
-                turned = (SVECTOR *)&ground->vertices[face->vertices[i]];
-                gte_ldv0(turned);
-                gte_rtv0();
-                gte_stsv(vertex);
-            } while (0);
+            vertex = (GroundVertex *)&rotated[2 + (i & 1)];
+            TURN_VERTEX(vertex, &ground->vertices[face->vertices[i]]);
             COUNT_CROSSING(last, vertex)
         }
     }
