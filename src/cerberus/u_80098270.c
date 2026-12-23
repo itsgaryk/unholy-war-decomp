@@ -152,7 +152,8 @@ void func_80098270(s32 position, s32 size, DrawnImage *image, s32 style)
     }                                                       \
     func_80040348((BankImage *)(image))
 
-/* Finds the image that a sheet draws with and the frames of its last part. */
+/* Finds the image that a sheet draws with and the frames of its last part. The do-while is needed
+ * to match func_800986F0; the original was probably a macro here. */
 static inline void GetFont(SheetRef *sheet, DrawnImage **image, BankFrame **frames)
 {
     s32 part;
@@ -340,6 +341,7 @@ void func_80098E9C(u8 *pixels, s32 index, s8 wait)
 }
 
 /* Copies bytes, coping with a destination that overlaps the source from above. */
+/* BUG: like the two functions below, it can end without a return value. */
 s32 func_80098EF0(u8 *dst, u8 *src, s32 size)
 {
     if (size != 0) {

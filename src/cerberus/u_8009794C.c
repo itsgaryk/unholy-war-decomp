@@ -92,7 +92,7 @@ static __inline__ void ClearScreen(u8 red, u8 green, u8 blue)
 }
 
 /* Plays a movie, then clears the screen to the colour. Start or the cross button ends it
- * early: at once with skip set, or else only after five seconds. */
+ * early: at once with skip set, or else only after five seconds. skip is 2 once a button has. */
 void func_80097AD8(s32 index, s32 color, s8 skip)
 {
     u8 param[4];
@@ -171,6 +171,7 @@ void func_80097AD8(s32 index, s32 color, s8 skip)
             frame = header->frameCount;
             DecDCTvlc(D_800DE838, vlc[1 - D_800DE830]);
             StFreeRing(D_800DE838);
+            /* BUG: the loop leaves timeout at -1 when it gives up, so the reset below is skipped */
             timeout = 2000000;
             while (D_800DE700 == 0) {
                 if (--timeout == -1) {

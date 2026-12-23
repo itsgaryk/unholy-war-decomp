@@ -69,6 +69,12 @@ static inline void MoveChoice(u16 pressed)
         (answer) = 1 - (answer);                                                                   \
     } while (0)
 
+/* What is forgotten when the card changes, and when formatting starts. */
+#define CARD_STATE                                                                                 \
+    (CARD_LISTED | CARD_SAVE | CARD_BUSY | CARD_FORMAT | CARD_ASK_FORMAT | CARD_ASK_OVERWRITE |    \
+     CARD_SAVING | CARD_CREATING | CARD_FULL)
+#define CARD_FORMAT_STATE (CARD_LISTED | CARD_FORMAT | CARD_ASK_FORMAT | CARD_ASK_OVERWRITE)
+
 /* Draws the two answers. chosen is 0 for yes and 1 for no. */
 static inline void DrawAnswers(s32 chosen, s32 colour)
 {
@@ -287,17 +293,17 @@ void func_8009646C(void)
                         D_800E0AF8.unk09 = -1;
                     }
                     D_800E0AF8.unk08 = 3;
-                    D_800E0AF8.flags &= ~0x13FC;
+                    D_800E0AF8.flags &= ~CARD_STATE;
                     func_800C1554(0);
                 } else if (result == 3) {
                     result = -2;
                     D_800E0AF8.unk08 = 0;
-                    D_800E0AF8.flags &= ~0x13FC;
+                    D_800E0AF8.flags &= ~CARD_STATE;
                     func_800C1770(0);
                 } else if (result == 4) {
                 unformatted:
                     if (D_800E0AF8.flags & CARD_FORMAT) {
-                        D_800E0AF8.flags &= ~0xE4;
+                        D_800E0AF8.flags &= ~CARD_FORMAT_STATE;
                         result = func_800C2950(0);
                         if (result == 0) {
                             goto create;
@@ -473,8 +479,8 @@ void func_8009646C(void)
 /* Warns the player when the memory card has no saved game and no room for one. */
 void func_800973F8(void)
 {
-    s32 command;
-    s32 result;
+    s32 command; /* of the card, then the index of a file: the original used one variable */
+    s32 result; /* of the card, then the frames until the warning can be closed */
     s32 tries;
 
     func_800C1770(0);
@@ -503,8 +509,8 @@ void func_800973F8(void)
                 func_800C2398(0, D_800DE6FC, files, &count, 0, 15);
                 blocks = 0;
                 for (command = 0; command < count; command++) {
-                        blocks += files[command].size / 8192;
-                    }
+                    blocks += files[command].size / 8192;
+                }
                 if (blocks < 15) {
                     result = 0;
                 }
