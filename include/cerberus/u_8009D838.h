@@ -4,7 +4,7 @@
 #include "sdk.h"
 #include "scratch.h"
 #include "strategy.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 
 /* Only the sines and cosines of the matrices are written; the ones and zeros are there already. */
 #define SET_ROTATION_X(to, cosine, sine)                                      \

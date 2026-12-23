@@ -5,9 +5,9 @@
 #include "u_80034748.h"
 #include "menu_screen.h"
 #include "message_box.h"
-#include "u_80098128.h"
+#include "palette.h"
 #include "u_8009B4E0.h"
-#include "u_8009CAB8.h"
+#include "object_load.h"
 
 void func_80034748(void)
 {

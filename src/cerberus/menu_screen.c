@@ -1,17 +1,17 @@
 #include "common.h"
 #include "fixed.h"
 #include "frontend_imports.h"
-#include "u_8009CC78.h"
+#include "package_file.h"
 #include "menu_screen.h"
 #include "scratch.h"
 #include "ui_common.h"
-#include "u_80098270.h"
+#include "draw_2d.h"
 #include "u_8002F7F4.h"
 #include "u_8004D55C.h"
 #include "message_box.h"
-#include "u_80099C40.h"
-#include "u_8009CAB8.h"
-#include "u_8009D0BC.h"
+#include "pad.h"
+#include "object_load.h"
+#include "sound_memory.h"
 #include "menu_control.h"
 #include "u_80082498.h"
 
@@ -683,7 +683,7 @@ void DrawMenu(void)
         GET_PICTURE(g_menuSheets[menu], 3, &image);
         x = 179;
         y = 65;
-        count = (s16)(g_settings.unk0C / 455);
+        count = (s16)(g_settings.sfxVolume / 455);
         for (i = 0; i < count; i++, x += 10) {
             DrawImage(POSITION(x, y), 0, image, 0);
         }

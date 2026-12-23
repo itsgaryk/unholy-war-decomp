@@ -6,7 +6,7 @@
 #include "u_8008824C.h"
 #include "u_80034748.h"
 #include "u_80079138.h"
-#include "u_80098270.h"
+#include "draw_2d.h"
 
 /* Starts or stops the effect that goes with the other weapon. */
 static __inline__ void ToggleEffect(Swapper *own)

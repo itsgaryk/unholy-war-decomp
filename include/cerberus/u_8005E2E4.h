@@ -2,7 +2,7 @@
 #define U_8005E2E4_H
 
 #include "strategy.h"
-#include "u_80040028.h"
+#include "image_sheets.h"
 #include "u_8001D088.h"
 
 /* A value that steps back and forth between two limits, waiting at each end. */

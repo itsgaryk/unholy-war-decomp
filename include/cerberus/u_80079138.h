@@ -5,7 +5,7 @@
 #include "u_800539F8.h"
 #include "u_8005CCB0.h"
 #include "u_8005E2E4.h"
-#include "u_8009A3DC.h"
+#include "music_and_relocate.h"
 
 extern Vec3 g_basePosition;
 

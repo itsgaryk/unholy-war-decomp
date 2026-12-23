@@ -2,7 +2,7 @@
 #define CHARACTER_SELECT_H
 
 #include "types.h"
-#include "u_80040028.h"
+#include "image_sheets.h"
 
 extern s32 D_800C9144[];
 extern s32 D_800C9150[];

@@ -21,9 +21,9 @@ typedef struct {
 /* The game's globals in the 1 KB of fast memory at 0x1F800000. */
 typedef struct {
     u32 time; /* g_time */
-    void *unk04[4]; /* the lights in use, ended by NULL */
+    void *lights[4]; /* the lights in use, ended by NULL */
     s32 unk14;
-    RotMatrix unk18; /* the direction of each light, with its strength */
+    RotMatrix lightDirections; /* the direction of each light, with its strength */
     u8 unk2A[0x2A];
     SVECTOR unk54;
     u8 unk5C[0x28]; /* g_rotationX and g_rotationY */
@@ -36,7 +36,7 @@ typedef struct {
     u8 unkB9;
     s16 unkBA; /* g_unkBA */
     u8 unkBC[0xC];
-    void *unkC8; /* $sp, while the stack is in this memory (func_8001FA94) */
+    void *scratchStack; /* $sp, while the stack is in this memory (func_8001FA94) */
     u8 unkCC[0x40];
     SVECTOR normal; /* result of func_8009D838 */
     u8 unk114[4];
@@ -64,34 +64,34 @@ typedef struct {
 #define USE_SCRATCH_STACK(saved)                       \
     __asm__ volatile("move %0,$29\n\tmove $29,%1" \
                      : "=&r"(saved)                    \
-                     : "r"(SCRATCHPAD->unkC8))
+                     : "r"(SCRATCHPAD->scratchStack))
 #define LEAVE_SCRATCH_STACK(saved) __asm__ volatile("move $29,%0" : : "r"(saved))
 
 /* Where the stack ends now. */
 #define GET_STACK(stack) __asm__ volatile("move %0,$29" : "=r"(stack))
 #define SET_STACK(stack) __asm__ volatile("move $29,%0" : : "r"(stack))
 
-/* The same around a call, with the old stack pointer kept in unkC8. */
+/* The same around a call, with the old stack pointer kept in scratchStack. */
 #define STACK_TO_SCRATCHPAD()                                                 \
     do {                                                                      \
         void *stack_;                                                         \
         __asm__ volatile("move %0,$29" : "=r"(stack_));                       \
-        SCRATCHPAD->unkC8 = stack_;                                           \
+        SCRATCHPAD->scratchStack = stack_;                                           \
         __asm__ volatile("move $29,%0" : : "r"(0x1F8003FC));                  \
     } while (0)
 #define STACK_FROM_SCRATCHPAD()                                               \
     do {                                                                      \
-        __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->unkC8));           \
-        SCRATCHPAD->unkC8 = NULL;                                             \
+        __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->scratchStack));           \
+        SCRATCHPAD->scratchStack = NULL;                                             \
     } while (0)
 
-/* Back to the stack that unkC8 holds, for a call from code that runs on another one. */
+/* Back to the stack that scratchStack holds, for a call from code that runs on another one. */
 #define STACK_TO_SAVED_SCRATCH()                                              \
     do {                                                                      \
         void *stack_;                                                         \
         __asm__ volatile("move %0,$29" : "=r"(stack_));                       \
         SCRATCHPAD->savedStack = stack_;                                      \
-        __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->unkC8));           \
+        __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->scratchStack));           \
     } while (0)
 #define STACK_FROM_SAVED_SCRATCH()                                            \
     __asm__ volatile("move $29,%0" : : "r"(SCRATCHPAD->savedStack))
@@ -104,7 +104,7 @@ extern u32 g_time;   /* 0x1F800000, compared with the times at which something e
 extern s32 g_flags;  /* 0x1F8000B0, state of the whole game, tested everywhere */
 extern s32 g_flags2; /* 0x1F8000B4 */
 extern s16 g_unkBA;  /* 0x1F8000BA, -1 for a fight outside strategy mode? (func_80059F00) */
-extern void *g_scratchStack; /* 0x1F8000C8, SCRATCHPAD->unkC8 */
+extern void *g_scratchStack; /* 0x1F8000C8, SCRATCHPAD->scratchStack */
 
 extern RotMatrix g_lightDirections; /* 0x1F80002C, a row for each light in use */
 extern u8 *D_8001C26C; /* the part of the scratchpad that is free while a scene is drawn */

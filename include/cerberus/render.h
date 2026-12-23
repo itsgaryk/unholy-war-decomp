@@ -6,7 +6,7 @@
 #include "sdk.h"
 #include "world.h"
 #include "u_8001D088.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 
 /* What the functions that draw models share. */
 

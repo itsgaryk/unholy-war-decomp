@@ -4,9 +4,9 @@
 #include "strategy.h"
 #include "computer.h"
 #include "u_8003A648.h"
-#include "u_80040028.h"
+#include "image_sheets.h"
 #include "u_80083BBC.h"
-#include "u_8009D0BC.h"
+#include "sound_memory.h"
 
 /* WarriorData.unk4C0 of the character of func_800758C0. */
 typedef struct {

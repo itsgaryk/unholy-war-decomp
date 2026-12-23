@@ -3,9 +3,9 @@
 
 #include "object.h"
 
-#include "u_8005C068.h"
-#include "u_8009D0BC.h"
-#include "u_80040028.h"
+#include "sfx_queue.h"
+#include "sound_memory.h"
+#include "image_sheets.h"
 
 #define FADE_STEPS 15
 

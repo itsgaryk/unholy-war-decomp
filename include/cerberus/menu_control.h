@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "settings.h"
-#include "u_8009A3DC.h"
+#include "music_and_relocate.h"
 
 /* What is chosen in the menus while a game is set up. */
 typedef struct {

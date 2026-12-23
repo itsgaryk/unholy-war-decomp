@@ -4,7 +4,7 @@
 #include "sdk.h"
 #include "fixed.h"
 #include "scratch.h"
-#include "cerberus/u_8009D0BC.h"
+#include "cerberus/sound_memory.h"
 
 /*
  * The objects of a scene and the data behind them: warriors, projectiles, pick-ups and effects.
@@ -246,7 +246,7 @@ typedef struct {
     s8 side; /* -1 for none */
     u8 unk05;
     u16 unk06;
-    s8 sheet; /* index into D_8011D62C */
+    s8 sheet; /* index into g_gameSheets */
     s8 unk09;
     s8 unk0A;
     s8 level; /* index into attacks */
@@ -384,7 +384,7 @@ typedef struct {
     MoveParams move;
     u16 unk38;
     u16 unk3A;
-    u8 sheet; /* index into D_8011D62C */
+    u8 sheet; /* index into g_gameSheets */
     u8 unk3D;
     s16 unk3E;
     s16 unk40; /* how far the model may lean over when it turns, */
@@ -470,7 +470,7 @@ typedef struct {
     u8 unk00;
     s8 side; /* -1 for none */
     u8 unk02;
-    s8 sheet; /* index into D_8011D62C */
+    s8 sheet; /* index into g_gameSheets */
     s16 unk04;
     s16 damage;
     s16 unk08;

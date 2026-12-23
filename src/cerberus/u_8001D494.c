@@ -6,7 +6,7 @@
 #include "u_8002B57C.h"
 #include "u_80034748.h"
 #include "u_800634F0.h"
-#include "u_80040028.h"
+#include "image_sheets.h"
 #include "u_800539F8.h"
 #include "u_8003427C.h"
 #include "u_80038CA0.h"

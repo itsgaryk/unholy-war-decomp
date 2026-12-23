@@ -9,8 +9,8 @@
 #include "u_80071BFC.h"
 #include "u_80079138.h"
 #include "message_box.h"
-#include "u_80098270.h"
-#include "u_8009CC78.h"
+#include "draw_2d.h"
+#include "package_file.h"
 
 s32 func_80071BFC(void)
 {

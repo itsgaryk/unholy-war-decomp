@@ -4,7 +4,7 @@
 #include "u_80034748.h"
 #include "u_800386AC.h"
 #include "u_80038CA0.h"
-#include "u_80098270.h"
+#include "draw_2d.h"
 #include "u_8009D838.h"
 
 s32 D_800DDCE0;
@@ -84,7 +84,7 @@ s32 func_80038CA0(CVECTOR *color)
 
 void func_80038E54(void)
 {
-    FillData((u8 *)&g_scratch.unk18, 0, 0x12);
+    FillData((u8 *)&g_scratch.lightDirections, 0, 0x12);
     g_scratch.unk54 = g_world->unkA0;
 }
 

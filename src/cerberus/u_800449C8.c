@@ -1,7 +1,7 @@
 #include "common.h"
 #include "object.h"
 #include "gte.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 #include "u_80040340.h"
 #include "u_8004D55C.h"
 #include "u_8005CCB0.h"

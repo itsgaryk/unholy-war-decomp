@@ -1,12 +1,12 @@
 #include "common.h"
 #include "u_8005CCB0.h"
-#include "u_8005C068.h"
+#include "sfx_queue.h"
 #include "u_8004D55C.h"
 #include "scratch.h"
-#include "u_80098270.h"
+#include "draw_2d.h"
 #include "u_80034748.h"
-#include "u_80099C40.h"
-#include "u_8009CC78.h"
+#include "pad.h"
+#include "package_file.h"
 
 static inline SfxSample *SfxBankSample(SfxBank *bank, s32 program)
 {
@@ -52,7 +52,7 @@ void ResumeSfx(void)
         if (slot->sample != NULL) {
             SetVoiceLevel(voice, slot->level);
             SetVoiceFrequency(voice, slot->frequency);
-            KeyOnVoice(voice, slot->sample, slot->sample->unk6, 0, slot->sample->unk6);
+            KeyOnVoice(voice, slot->sample, slot->sample->loops, 0, slot->sample->loops);
         }
     }
 }
@@ -118,7 +118,7 @@ s32 StartBankSfx(SfxBank *bank, s32 program, s32 volume, s32 frequency)
         if (frequency == -1) {
             frequency = sample->frequency;
         }
-        PlaySample(sample, voice, 0, sample->unk6, frequency, volume, 0);
+        PlaySample(sample, voice, 0, sample->loops, frequency, volume, 0);
         g_sfxSlots[voice].frequency = frequency;
         g_sfxSlots[voice].level = volume >> 4;
         g_sfxSlots[voice].sample = sample;
@@ -271,11 +271,11 @@ void UpdateCounterObject(Object *object)
     object->flags = flags & 0xFFBFEFFF;
     if (COUNTER(object)->condition == 0) {
         if (COUNTER(object)->change == 0) {
-            met = D_80123DD8[object->unk90] == COUNTER(object)->value;
+            met = g_counters[object->unk90] == COUNTER(object)->value;
         } else if (COUNTER(object)->change < 0) {
-            met = D_80123DD8[object->unk90] < COUNTER(object)->value;
+            met = g_counters[object->unk90] < COUNTER(object)->value;
         } else {
-            met = D_80123DD8[object->unk90] > COUNTER(object)->value;
+            met = g_counters[object->unk90] > COUNTER(object)->value;
         }
         if (met) {
             if (object->nodeFlags & NODE_HIDDEN) {
@@ -295,14 +295,14 @@ void UpdateCounterObject(Object *object)
             if (COUNTER(object)->change == 0) {
                 count = COUNTER(object)->value;
             } else {
-                count = D_80123DD8[object->unk90] + COUNTER(object)->value;
+                count = g_counters[object->unk90] + COUNTER(object)->value;
                 if (count < 0) {
                     count = 0;
                 } else if (count > 99) {
                     count = 99;
                 }
             }
-            D_80123DD8[object->unk90] = count;
+            g_counters[object->unk90] = count;
         }
     }
     if (object->flags & 0x84000) {
@@ -313,15 +313,15 @@ void UpdateCounterObject(Object *object)
     }
 }
 
-s32 func_8005D800(void)
+s32 InstallObjectHandlers(void)
 {
     func_80034750();
     SetViewRect(0, 0, 320, 240);
-    D_8011D668 = func_8005DC64;
-    D_8011D658[0] = func_8005DC64;
-    D_8011DCB0 = func_8005DB8C;
-    D_8011B774[0] = func_8005DB8C;
-    D_801246D8[0] = func_8005DB8C;
+    D_8011D668 = ReturnZeroHandler;
+    D_8011D658[0] = ReturnZeroHandler;
+    D_8011DCB0 = DoNothingHandler;
+    D_8011B774[0] = DoNothingHandler;
+    D_801246D8[0] = DoNothingHandler;
     D_80124704 = FadeOutObject;
     D_801246E8 = func_8005DC6C;
     D_801246EC = UpdateEventObject;
@@ -389,7 +389,7 @@ void FreeCommonFiles(void)
     func_80040340();
 }
 
-void func_8005DB8C(void)
+void DoNothingHandler(void)
 {
 }
 
@@ -411,7 +411,7 @@ void FadeOutObject(Object *object)
     *(u32 *)&object->red = ((level & 0xFF) << 16) | ((level & 0xFF) << 8) | level;
 }
 
-s32 func_8005DC64(void)
+s32 ReturnZeroHandler(void)
 {
     return 0;
 }

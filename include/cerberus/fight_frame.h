@@ -2,7 +2,7 @@
 #define FIGHT_FRAME_H
 
 #include "types.h"
-#include "u_80040028.h"
+#include "image_sheets.h"
 
 extern s8 g_choiceLoopVoice; /* the voice of the sound that loops while a choice is open, or -1 */
 extern char g_demoText[]; /* "Demo" */

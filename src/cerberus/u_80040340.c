@@ -1,13 +1,13 @@
 #include "common.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 #include "u_80040340.h"
 #include "font.h"
 #include "u_800451F4.h"
 #include "u_800539F8.h"
 #include "u_8005CCB0.h"
-#include "u_8005C068.h"
-#include "u_8009CAB8.h"
-#include "u_8009CC78.h"
+#include "sfx_queue.h"
+#include "object_load.h"
+#include "package_file.h"
 #include "gte.h"
 #include "strategy.h"
 #include "u_8004D55C.h"
@@ -815,7 +815,7 @@ Weapon *func_800430F4(s32 side, s32 kind)
                 if (object->unkC8 != NULL) {
                     object->unkC8->unk5C = weapon->unk10;
                     object->unkC8->unk5E = weapon->unk12;
-                    object->unkC8->unk54.word = D_8011D62C[weapon->sheet].id;
+                    object->unkC8->unk54.word = g_gameSheets[weapon->sheet].id;
                 }
                 ((ProjectileData *)object->data)->slot.weapon = weapon;
                 if (i == 3) {

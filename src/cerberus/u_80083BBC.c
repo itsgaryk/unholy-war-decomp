@@ -4,12 +4,12 @@
 #include "u_8004D55C.h"
 #include "u_8005242C.h"
 #include "u_800539F8.h"
-#include "u_8005BAE0.h"
+#include "random_trig.h"
 #include "u_8005CCB0.h"
 #include "u_80079138.h"
 #include "u_80083BBC.h"
 #include "u_8009D838.h"
-#include "u_80098270.h"
+#include "draw_2d.h"
 
 static __inline__ s32 NotNegative(s32 value)
 {

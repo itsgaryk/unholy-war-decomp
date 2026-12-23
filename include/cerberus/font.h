@@ -1,7 +1,7 @@
 #ifndef FONT_H
 #define FONT_H
 
-#include "u_80040028.h"
+#include "image_sheets.h"
 #include "u_8009B4E0.h"
 
 /* Has the image of a font show a character, the first one for those the font doesn't have. */

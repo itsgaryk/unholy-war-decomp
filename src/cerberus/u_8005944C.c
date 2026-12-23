@@ -4,8 +4,8 @@
 #include "u_8005944C.h"
 #include "gte.h"
 #include "u_8005A098.h"
-#include "u_8005BAE0.h"
-#include "u_8009CAB8.h"
+#include "random_trig.h"
+#include "object_load.h"
 
 void func_8005944C(void)
 {

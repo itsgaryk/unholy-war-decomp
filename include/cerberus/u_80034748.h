@@ -2,8 +2,8 @@
 #define U_80034748_H
 
 #include "object.h"
-#include "u_80040028.h"
-#include "u_80098128.h"
+#include "image_sheets.h"
+#include "palette.h"
 #include "world.h"
 
 extern u16 D_800DFF7C[]; /* room for a palette */

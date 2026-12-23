@@ -3,7 +3,7 @@
 #include "world.h"
 #include "gte.h"
 #include "strategy.h"
-#include "u_80098270.h"
+#include "draw_2d.h"
 #include "u_8003427C.h"
 #include "frontend_imports.h"
 #include "u_8009D838.h"
@@ -1385,7 +1385,7 @@ Object *func_80051EFC(Object *object, Object *to, Object *part, s32 arg3)
     object->unk98.pad = arg3;
     if (part == NULL) {
         object->unk4C = NULL;
-        if (SCRATCHPAD->unkC8 != NULL) {
+        if (SCRATCHPAD->scratchStack != NULL) {
             void *stack;
             ObjectNode *node;
 

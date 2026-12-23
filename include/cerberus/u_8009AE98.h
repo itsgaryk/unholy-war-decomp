@@ -3,7 +3,7 @@
 
 #include "scratch.h"
 #include "types.h"
-#include "u_80040028.h"
+#include "image_sheets.h"
 
 /* One sequence of an animation file: offsets in the file, turned into addresses in place. */
 typedef struct {
