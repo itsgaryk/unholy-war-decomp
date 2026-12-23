@@ -48,7 +48,7 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
     s32 count;
     s32 result;
 
-    D_800DF7F0[0].count = 0;
+    g_objectPath[0].count = 0;
     targetSector = -1;
     sector = -1;
     if (object->ground != NULL && (sector = OBJECT_SECTOR(object)) >= 0) {
@@ -60,15 +60,15 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
             targetAnswer = -1;
         }
         if (targetSector >= 0) {
-            func_8002A6A4(object, sector, answer, &target->position, targetSector, targetAnswer);
+            FindPath(object, sector, answer, &target->position, targetSector, targetAnswer);
         }
     }
-    count = D_800DF7F0[0].count;
+    count = g_objectPath[0].count;
     if (count == 0) {
-        D_800DF7F0[0].position = target->position;
-        D_800DF7F0[0].count = 1;
-        D_800DF7F0[0].flags = 0;
-        D_800DF7F0[0].sector = 0;
+        g_objectPath[0].position = target->position;
+        g_objectPath[0].count = 1;
+        g_objectPath[0].flags = 0;
+        g_objectPath[0].sector = 0;
     } else {
         Vec3 back;
         PathStep *last;
@@ -98,22 +98,22 @@ s32 func_8002B57C(Object *object, Object *target, Vec3 *delta)
             back.x = -(Sine(object->heading) >> 2);
             back.z = -(Sine(0x400 - object->heading) >> 2);
         }
-        step = &D_800DF7F0[count];
-        last = &D_800DF7F0[count - 1];
+        step = &g_objectPath[count];
+        last = &g_objectPath[count - 1];
         back.y = 0;
-        D_800DF7F0[count].flags = 0;
+        g_objectPath[count].flags = 0;
         step->position.x = last->position.x - back.x;
         step->position.y = last->position.y - back.y;
         step->position.z = last->position.z - back.z;
-        D_800DF7F0->count++;
+        g_objectPath->count++;
     }
-    delta->x = D_800DF7F0[0].position.x - object->position.x;
-    delta->y = D_800DF7F0[0].position.y - object->position.y;
-    delta->z = D_800DF7F0[0].position.z - object->position.z;
-    result = D_800DF7F0[0].flags;
-    if (D_800DF7F0[0].sector == 0xFF) {
+    delta->x = g_objectPath[0].position.x - object->position.x;
+    delta->y = g_objectPath[0].position.y - object->position.y;
+    delta->z = g_objectPath[0].position.z - object->position.z;
+    result = g_objectPath[0].flags;
+    if (g_objectPath[0].sector == 0xFF) {
         result |= 0x100;
-    } else if (D_800DF7F0[0].sector == 0xFE) {
+    } else if (g_objectPath[0].sector == 0xFE) {
         result |= 0x200;
     }
     if (sector >= 0) {
@@ -185,8 +185,8 @@ static __inline__ s32 CrossGround(Vec3 *a, Vec3 *b)
 
 s32 func_8002BC74(Vec3 *position)
 {
-    PathStep *step = D_800DF7F0;
-    s32 left = D_800DF7F0[0].count;
+    PathStep *step = g_objectPath;
+    s32 left = g_objectPath[0].count;
     s32 x;
     s32 z;
     s32 turn;
@@ -289,7 +289,7 @@ s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
                 step.y *= frames;
                 step.z *= frames;
                 if (func_80048E4C(object, &projectile->lastPosition, &step, projectile->unk7A)
-                    && ((object->flags & 0x500) || func_8002A2D0(data->threat, object))) {
+                    && ((object->flags & 0x500) || IsShotClear(data->threat, object))) {
                     return 2;
                 }
             }
@@ -344,7 +344,7 @@ LinkedNode *func_8002C1C4(Object *object, Object *enemy, Chase *chase, s32 range
     least = 0x1000;
     heading = VectorAngle(way.z, way.x);
     for (place = chase->nodes.first; place != NULL; place = place->next, left--) {
-        if (!func_80024AB8(object, (Object *)place, (u8)(place->unk5E + 1) - 1)) {
+        if (!CanReachObject(object, (Object *)place, (u8)(place->unk5E + 1) - 1)) {
             if (left == 0) {
                 left = 1;
             }
@@ -432,7 +432,7 @@ Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range)
                     quarter = range >> 2;
                     side = FixedMul(toEnemy.x, toItem.z, 12) - FixedMul(toEnemy.z, toItem.x, 12);
                     if ((u32)(side + quarter) <= (u32)(quarter * 2) &&
-                        func_8002A2D0(data->opponent, data->other)) {
+                        IsShotClear(data->opponent, data->other)) {
                         goto enemy;
                     }
                 }
@@ -940,7 +940,7 @@ void func_8002E170(s32 time, KeyTrack *track, Quaternion *turn)
 
             CompareTurns(turn, turn, &length);
             if ((u32)(length + 0x3FF0) < 0x7FE0) {
-                length = 0x10000000 / (s32)func_80035368(length);
+                length = 0x10000000 / (s32)FixedSqrt(length);
                 turn->x = (turn->x * length) >> 14;
                 turn->y = (turn->y * length) >> 14;
                 turn->z = (turn->z * length) >> 14;

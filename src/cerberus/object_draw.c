@@ -2,20 +2,20 @@
 #include "gte.h"
 #include "render.h"
 #include "u_8001D088.h"
-#include "u_8001D494.h"
+#include "object_draw.h"
 #include "u_8002B57C.h"
 #include "u_80034748.h"
 #include "u_800634F0.h"
 #include "u_80040028.h"
 #include "u_800539F8.h"
-#include "u_8003427C.h"
-#include "u_80038CA0.h"
+#include "scene.h"
+#include "lighting.h"
 #include "u_8004D55C.h"
 #include "u_8005CCB0.h"
 #include "effects.h"
 #include "u_8009D838.h"
 
-Object *D_800DE70C; /* the one that is drawn */
+Object *g_drawnObject; /* the one that is drawn */
 
 /* The matrix that turns a part that g_partMatrix puts at g_viewPosition into the view, and the way
  * from the part to the eye. */
@@ -60,10 +60,10 @@ Object *D_800DE70C; /* the one that is drawn */
 /* The animation that gives a part its shape, and the frame in it. */
 #define GET_PART_ANIM(part, frame, anim)                                                      \
     do {                                                                                      \
-        if (D_800DE70C->unkA4.value & 1) {                                                    \
-            anim = D_800DE70C->unk7C;                                                         \
+        if (g_drawnObject->unkA4.value & 1) {                                                    \
+            anim = g_drawnObject->unk7C;                                                         \
         } else {                                                                              \
-            anim = ((Anim **)D_800DE70C->unk7C)[((part)->place >> 4) & 0xFF];                 \
+            anim = ((Anim **)g_drawnObject->unk7C)[((part)->place >> 4) & 0xFF];                 \
         }                                                                                     \
         frame = (part)->place >> 12;                                                          \
     } while (0)
@@ -77,7 +77,7 @@ Object *D_800DE70C; /* the one that is drawn */
     }
 
 /* Draws the faces of one part of an object, or its trail, for each camera, and its shadow. */
-void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
+void DrawPart(Object *object, ObjectNode *node, MeshPart *part, s32 track)
 {
     SVECTOR eye;
     void (*draw)(ModelVertex *vertices, ModelFace *faces, s32 count);
@@ -95,15 +95,15 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
         return;
     }
     anim = NULL;
-    draw = func_8008FA38;
+    draw = DrawFacesKeepingColors;
     if (object->unk50 == 0) {
-        draw = func_80092010;
+        draw = DrawModelFaces;
         if (track >= 0) {
             GET_PART_ANIM(part, frame, anim);
         }
     } else {
         if (!(track & 0x40)) {
-            draw = func_800907B0;
+            draw = DrawFacesWithKeptColors;
         }
         SCRATCHPAD->unkA8 =
             (s32)(g_world->unk98 + *(u16 *)&object->unk52 * 4 + part->firstFace * 16);
@@ -128,7 +128,7 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
     for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         g_drawCamera = camera;
         if (part->place & 0xF) {
-            func_800942EC((Trail *)trail, object->vertices,
+            DrawTrail((Trail *)trail, object->vertices,
                           &((ModelFace *)object->faces)[part->firstFace]);
             continue;
         }
@@ -154,7 +154,7 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
                 } while (0);
                 draw(model->vertices, &((ModelFace *)model->faces)[shown->firstFace],
                      shown->faceCount);
-                draw = func_800907B0;
+                draw = DrawFacesWithKeptColors;
             }
         }
         if (g_flags & 0x20000) {
@@ -172,7 +172,7 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
                 if (anim != NULL && i == 0) {
                     SHAPE_MODEL_PART(frame, anim, track, index, model, shown)
                 }
-                func_800929C4(model->vertices, &((ModelFace *)model->faces)[shown->firstFace],
+                DrawPartShadow(model->vertices, &((ModelFace *)model->faces)[shown->firstFace],
                               shown->faceCount);
             }
         }
@@ -181,7 +181,7 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
 
 /* Draws the props that a camera sees. A prop can have more parts, which follow it in the list with
  * an unk56 not above 0. */
-void func_8001DBAC(void)
+void DrawProps(void)
 {
     SVECTOR eye;
     Prop *prop;
@@ -223,7 +223,7 @@ void func_8001DBAC(void)
             }
             i = 0;
             camera = g_cameras;
-            func_800350F0(model->unk60);
+            AnimateModel(model->unk60);
             g_partMatrix = *(MATRIX *)&model->rotation;
             do {
                 g_drawCamera = camera;
@@ -231,7 +231,7 @@ void func_8001DBAC(void)
                 part = prop;
                 for (;;) {
                     if ((camera->flags & 2) &&
-                        (s8)func_800394C8(&part->position, (s16)part->radius, -1, -1, NULL)) {
+                        (s8)SetLightLevels(&part->position, (s16)part->radius, -1, -1, NULL)) {
                         s32 flags = part->flags;
 
                         part->flags = flags & ~1;
@@ -248,13 +248,13 @@ void func_8001DBAC(void)
                             }
                             SCRATCHPAD->unkA8 = (s32)(g_world->unk98 + part->unk52 * 4);
                             if ((g_flags & 2) && (model->flags & 0x40)) {
-                                func_8008EB34(model->vertices, (ModelFace *)part->faces,
+                                DrawLitFaces(model->vertices, (ModelFace *)part->faces,
                                               part->faceCount);
                             } else if (!(part->nodeFlags & 0x40)) {
-                                func_800907B0(model->vertices, (ModelFace *)part->faces,
+                                DrawFacesWithKeptColors(model->vertices, (ModelFace *)part->faces,
                                               part->faceCount);
                             } else {
-                                func_8008FA38(model->vertices, (ModelFace *)part->faces,
+                                DrawFacesKeepingColors(model->vertices, (ModelFace *)part->faces,
                                               part->faceCount);
                                 part->nodeFlags &= ~0x40;
                             }
@@ -292,7 +292,7 @@ void func_8001DBAC(void)
 
 /* Places an object that hangs on a part of another one: on the middle of a face, or on its origin.
  * Returns 0 if there is no such part, or if it is gone and the object goes too. */
-s32 func_8001E40C(ObjectNode *parent, Object *object)
+s32 PlaceAttachedObject(ObjectNode *parent, Object *object)
 {
     Ground *part = (Ground *)object->unk4C;
     s32 face;
@@ -327,10 +327,10 @@ s32 func_8001E40C(ObjectNode *parent, Object *object)
     if (part->kind == 1) {
         object->unk40 = parent->unk40;
     } else {
-        VEC_SUB(&object->unk40, &parent->unk40, &part->unk40);
+        VEC_SUB(&object->unk40, &parent->unk40, &part->movement);
     }
     if (object->unk98.pad & 1) {
-        func_8009E338((MATRIX *)&object->rotation, &object->turn);
+        ApplyTurn((MATRIX *)&object->rotation, &object->turn);
     }
     if ((object->nodeFlags & NODE_DELETE) || (part->kind == 0 && (part->nodeFlags & NODE_DELETE))) {
         func_800521F4(object);
@@ -349,13 +349,13 @@ s32 func_8001E40C(ObjectNode *parent, Object *object)
 /* Brings the texture animation of a part up to date. Returns 0 if it is not to be drawn. */
 static __inline__ s8 UpdatePart(ObjectNode *node)
 {
-    if (!(s8)func_800350F0(node->unk58)) {
+    if (!(s8)AnimateModel(node->unk58)) {
         if (!(*(u16 *)&node->unk52 & 8)) {
             node->flags |= NODE_HIDDEN;
             return 0;
         }
-        func_800350C4(node->unk58, 0);
-        func_800350F0(node->unk58);
+        StartModelAnimation(node->unk58, 0);
+        AnimateModel(node->unk58);
     }
     *(u16 *)&node->unk52 &= ~8;
     return 1;
@@ -421,9 +421,9 @@ static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame
         (node)->unk54.word &= 0xF;                                            \
         (node)->unk54.word |=                                                 \
             (frame << 12) |                                                   \
-            (D_800DE70C->unkA4.value & 1                                      \
-                 ? D_800DE70C->unkA4.value & 0xFF0                            \
-                 : D_800DE70C->unkA4.array[(node)->anim.indices[0]] & 0xFF0); \
+            (g_drawnObject->unkA4.value & 1                                      \
+                 ? g_drawnObject->unkA4.value & 0xFF0                            \
+                 : g_drawnObject->unkA4.array[(node)->anim.indices[0]] & 0xFF0); \
     }
 
 #define DRAW_SPRITE_PART(node)                                                \
@@ -431,7 +431,7 @@ static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame
         for (i = 0, camera = g_cameras; i < 1; i++, camera++) {              \
             if (camera->flags & 2) {                                          \
                 g_drawCamera = camera;                                          \
-                func_80093278(node);                                          \
+                DrawBillboard(node);                                          \
             }                                                                 \
         }                                                                     \
     }
@@ -454,7 +454,7 @@ typedef struct {
 } Tumble;
 
 /* Moves and draws the parts below another one of an object. */
-void func_8001E6B8(Object *parent)
+void DrawChildParts(Object *parent)
 {
     Vec3 value;
     s32 frame;
@@ -471,7 +471,7 @@ void func_8001E6B8(Object *parent)
     for (link = &parent->children; (node = *link) != NULL;) {
         kind = node->kind;
         if (kind == 0) {
-            if ((s8)func_8001E40C((ObjectNode *)parent, (Object *)node)) {
+            if ((s8)PlaceAttachedObject((ObjectNode *)parent, (Object *)node)) {
                 link = &node->next;
             } else {
                 *link = node->next;
@@ -482,25 +482,25 @@ void func_8001E6B8(Object *parent)
             continue;
         }
         link = &node->next;
-        if (D_800DE70C->flags & 4) {
+        if (g_drawnObject->flags & 4) {
             node->flags &= ~(NODE_HIDDEN | 4 | 0x80);
             state = PART_RESET;
             if (kind == 7) {
-                func_800350C4(node->unk58, 1);
+                StartModelAnimation(node->unk58, 1);
             } else if (kind == 4 && node->unk70 == 0) {
-                func_80039448(D_800DE70C, (Light *)node);
+                AddLight(g_drawnObject, (Light *)node);
             }
         } else {
             state = node->flags & PART_SKIPPED;
             if (state != 0) {
-                if (D_800DE70C->nodeFlags & (NODE_DELETE | NODE_RELIGHT)) {
+                if (g_drawnObject->nodeFlags & (NODE_DELETE | NODE_RELIGHT)) {
                     state = PART_RESET;
                 }
             } else if ((node->flags & 0x91) == 0x10) {
                 state = PART_DRAWN;
             }
         }
-        GetPartPlace(D_800DE70C, node, &frame, &anim);
+        GetPartPlace(g_drawnObject, node, &frame, &anim);
         GET_HIDDEN(parent, node, frame, anim, index, hidden)
         if (hidden != 0) {
             node->flags = node->flags | 4 | hidden;
@@ -516,7 +516,7 @@ void func_8001E6B8(Object *parent)
             if (state & PART_DRAWN) {
                 STACK_TO_SCRATCHPAD();
                 index = (s8)node->unk53;
-                func_8001D494(D_800DE70C, node, (MeshPart *)&node->unk54, index);
+                DrawPart(g_drawnObject, node, (MeshPart *)&node->unk54, index);
                 STACK_FROM_SCRATCHPAD();
             }
             SET_SHAPE_PLACE(node, frame)
@@ -538,12 +538,12 @@ void func_8001E6B8(Object *parent)
                 GET_TRACK_VALUE(frame, anim, index, &value);
                 sphere->radius = value.x;
             }
-            sphere->next = D_800DE70C->spheres;
-            D_800DE70C->spheres = sphere;
+            sphere->next = g_drawnObject->spheres;
+            g_drawnObject->spheres = sphere;
         } else if (kind == 4) {
             if (anim != NULL && (index = node->anim.indices[3]) >= 0) {
                 GET_TRACK_VALUE(frame, anim, index, &value);
-                func_8003A218((Light *)node, &value);
+                SetLightRgb((Light *)node, &value);
             }
             node->flags |= NODE_RELIGHT;
         } else if (kind == 8) {
@@ -564,7 +564,7 @@ void func_8001E6B8(Object *parent)
             }
         }
         gte_SetRotMatrix(&parent->rotation);
-        if ((D_800DE70C->flags & FLAGS_APART) == 0x8000000) {
+        if ((g_drawnObject->flags & FLAGS_APART) == 0x8000000) {
             Tumble *tumble = (Tumble *)&node->offset;
 
             node->unk40.y -= 0x2AA;
@@ -576,7 +576,7 @@ void func_8001E6B8(Object *parent)
             ApplyRotMatrixLV((VECTOR *)&node->offset, (VECTOR *)&node->position);
             MOVE_WITH_PARENT(node, parent);
         }
-        if ((D_800DE70C->flags & FLAGS_APART) == FLAGS_APART) {
+        if ((g_drawnObject->flags & FLAGS_APART) == FLAGS_APART) {
             Tumble *tumble = (Tumble *)&node->offset;
 
             node->unk40.x = 0x800 - (NextRandom() & 0xFFF);
@@ -594,26 +594,26 @@ void func_8001E6B8(Object *parent)
             VEC_SUB(&node->unk40, &node->position, (Vec3 *)g_partMatrix.t);
         }
         if (!(node->flags & 8)) {
-            if ((D_800DE70C->flags & FLAGS_APART) == 0x8000000) {
+            if ((g_drawnObject->flags & FLAGS_APART) == 0x8000000) {
                 Tumble *tumble = (Tumble *)&node->offset;
 
-                func_8009DE98(&node->rotation, tumble->x, tumble->y, tumble->z);
+                TurnLoadedMatrixXYZ(&node->rotation, tumble->x, tumble->y, tumble->z);
             } else {
-                func_8009E338((MATRIX *)&node->rotation, &node->turn);
+                ApplyTurn((MATRIX *)&node->rotation, &node->turn);
             }
             if (kind == 5 && (index = node->unk52) != 0) {
                 Object *found[2];
-                ObjectChannel *channel = &D_800DE70C->channels[index - 1];
+                ObjectChannel *channel = &g_drawnObject->channels[index - 1];
 
-                if (D_800DE70C->kind == 0) {
+                if (g_drawnObject->kind == 0) {
                     index = 0;
                     found[0] = NULL;
                 } else {
-                    index = D_8011B78C[D_800DE70C->kind](D_800DE70C, found, -index);
+                    index = D_8011B78C[g_drawnObject->kind](g_drawnObject, found, -index);
                 }
                 func_8002FBD4(channel, found[0], index);
             }
-            func_8001E6B8((Object *)node);
+            DrawChildParts((Object *)node);
         }
     }
 }
@@ -648,14 +648,14 @@ static __inline__ Ground *GetShadowGround(ObjectNode *shadow, Object *object)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8001D494", func_8001F108);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/object_draw", PrepareObjectDraw);
 #else
 /* What is left: 2 of 465 words: the branch for a shadow that is not to be seen goes to the test
  * for NULL, with 0 loaded in its delay slot, where the original goes past that with a nop.
  * A plain || or a yes/no helper matches the branch, but then the second test of shadow goes away or
  * a set of 0 and 1 is added. About 70 forms were tried. */
 /* Gets an object ready to be drawn: whether it is in view, its colour, and its shadow. */
-void func_8001F108(Object *object)
+void PrepareObjectDraw(Object *object)
 {
     Vec3 place;
     Camera *camera;
@@ -689,8 +689,8 @@ void func_8001F108(Object *object)
             if (object->flags & 0x100000) {
                 if (object->flags & 0x8000) {
                     lit = *(s32 *)&object->red & 0xFFFFFF;
-                } else if ((s8)func_800394C8(&place, object->unk7A, -1, -1, NULL)) {
-                    lit = func_80038CA0((CVECTOR *)&object->red);
+                } else if ((s8)SetLightLevels(&place, object->unk7A, -1, -1, NULL)) {
+                    lit = GetFlatLitColor((CVECTOR *)&object->red);
                 } else {
                     visible = 0;
                     goto hidden;
@@ -721,12 +721,12 @@ void func_8001F108(Object *object)
                         ambient = 0x1000;
                     }
                 }
-                if (!(s8)func_800394C8(&place, object->unk7A, brightness, ambient, shade)) {
+                if (!(s8)SetLightLevels(&place, object->unk7A, brightness, ambient, shade)) {
                     visible = 0;
                     goto hidden;
                 }
             }
-            func_800350F0(object->unk60);
+            AnimateModel(object->unk60);
             object->flags &= ~1;
         }
         if (object->flags & 0x10) {
@@ -793,7 +793,7 @@ hidden:
                 delta.y = g_eyePosition.y - place.y;
                 delta.z = g_eyePosition.z - place.z;
                 if ((object->flags & 0x10) &&
-                    func_8003524C(delta.x, delta.y, delta.z) > 0x50000) {
+                    EstimateLength(delta.x, delta.y, delta.z) > 0x50000) {
                     camera->unkB8 = (s32)((WarriorData *)object->data)->side->objects[1];
                 }
                 if (object->unk98.vx != 0 || object->unk98.vz != 0) {
@@ -805,7 +805,7 @@ hidden:
                 }
             }
             if (shadow != NULL) {
-                func_80092FD4(shadow);
+                DrawSquareShadow(shadow);
             }
         }
     }
@@ -817,7 +817,7 @@ hidden:
 #endif
 
 /* Draws an object with its trails. */
-void func_8001F84C(Object *object)
+void DrawObject(Object *object)
 {
     s32 i;
     Camera *camera;
@@ -825,7 +825,7 @@ void func_8001F84C(Object *object)
     ObjectTrack *track;
 
     STACK_TO_SCRATCHPAD();
-    func_8001F108(object);
+    PrepareObjectDraw(object);
     STACK_FROM_SCRATCHPAD();
     if (!(object->flags & 1) || (object->nodeFlags & (NODE_RELIGHT | NODE_DELETE | 4)) != 4) {
         if ((object->flags & 5) == 1 || (object->nodeFlags & (NODE_HIDDEN | NODE_DELETE))) {
@@ -834,15 +834,15 @@ void func_8001F84C(Object *object)
             object->nodeFlags &= ~4;
         }
         object->spheres = NULL;
-        D_800DE70C = object;
-        func_8001E6B8(object);
+        g_drawnObject = object;
+        DrawChildParts(object);
         if (object->spheres != NULL) {
             object->spheres->flags |= 0x40;
         }
         if (object->flags & 4) {
             object->flags &= ~4;
             object->nodeFlags &= ~4;
-            func_800350C4(object->unk60, 1);
+            StartModelAnimation(object->unk60, 1);
         }
         object->nodeFlags &= ~NODE_RELIGHT;
     }
@@ -855,7 +855,7 @@ void func_8001F84C(Object *object)
                 && (s8)UpdateTrail((Trail *)track, NULL, NULL, 0)) {
                 for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
                     g_drawCamera = camera;
-                    func_800942EC((Trail *)track, NULL, NULL);
+                    DrawTrail((Trail *)track, NULL, NULL);
                 }
             }
             track->unk09 = 0;
@@ -872,14 +872,14 @@ void func_8001F84C(Object *object)
 #define LINK_AFTER(last, object)                                              \
     do {                                                                      \
         if ((last) == NULL) {                                                 \
-            D_800DE8F0 = (object);                                            \
+            g_objectList = (object);                                            \
         } else {                                                              \
             (last)->next = (object);                                          \
         }                                                                     \
     } while (0)
 
 /* Moves and draws all objects of the scene, and takes out the ones that are to go. */
-void func_8001FA94(void)
+void UpdateObjects(void)
 {
     Object *last;
     Object *held;
@@ -891,7 +891,7 @@ void func_8001FA94(void)
     last = NULL;
     func_8004CFD8();
     STACK_FROM_SCRATCHPAD();
-    object = D_800DE8F0;
+    object = g_objectList;
     held = NULL;
     if (object != NULL) {
 draw:
@@ -914,7 +914,7 @@ draw:
                 held = object;
             } else {
                 last = object;
-                func_8001F84C(object);
+                DrawObject(object);
             }
         }
         object = next;
@@ -932,14 +932,14 @@ draw:
     if (object != NULL) {
         LINK_AFTER(last, object);
         do {
-            func_8001F84C(object);
+            DrawObject(object);
             object = object->next;
         } while (object != NULL);
     }
 }
 
 /* Draws the faces of one part. */
-void func_8001FC9C(ObjectNode *node)
+void DrawPartFaces(ObjectNode *node)
 {
     SVECTOR eye;
     Camera *camera;
@@ -955,14 +955,14 @@ void func_8001FC9C(ObjectNode *node)
         g_drawCamera = camera;
         if (camera->flags & 2) {
             SET_PART_VIEW(eye);
-            func_80092010(D_800DE70C->vertices,
-                          &((ModelFace *)D_800DE70C->faces)[faces->firstFace], faces->faceCount);
+            DrawModelFaces(g_drawnObject->vertices,
+                          &((ModelFace *)g_drawnObject->faces)[faces->firstFace], faces->faceCount);
         }
     }
 }
 
 /* Moves and draws the parts below another one. */
-void func_8002009C(ObjectNode *parent)
+void DrawChildNodes(ObjectNode *parent)
 {
     ObjectNode *node;
     s32 kind;
@@ -972,10 +972,10 @@ void func_8002009C(ObjectNode *parent)
     for (node = parent->child; node != NULL; node = node->next) {
         node->flags &= ~(NODE_RELIGHT | 4);
         kind = node->kind;
-        if (D_800DE70C->flags & 4) {
+        if (g_drawnObject->flags & 4) {
             node->flags |= NODE_RELIGHT;
             if (kind == 7) {
-                func_800350C4(node->unk58, 1);
+                StartModelAnimation(node->unk58, 1);
             }
         }
         node->flags |= parent->flags & (NODE_RELIGHT | 4);
@@ -984,12 +984,12 @@ void func_8002009C(ObjectNode *parent)
             ApplyRotMatrixLV((VECTOR *)&node->offset, (VECTOR *)&node->position);
             MOVE_WITH_PARENT(node, parent);
             if (!(node->flags & 8)) {
-                func_8009E338((MATRIX *)&node->rotation, &node->turn);
-                func_8002009C(node);
+                ApplyTurn((MATRIX *)&node->rotation, &node->turn);
+                DrawChildNodes(node);
             }
             if (kind == 5) {
                 if ((node->flags & 0x14) == 0x10) {
-                    func_8001FC9C(node);
+                    DrawPartFaces(node);
                 }
             } else if (kind == 7) {
                 if ((node->flags & 0x14) == 0x10) {
@@ -998,7 +998,7 @@ void func_8002009C(ObjectNode *parent)
                         for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
                             if (camera->flags & 2) {
                                 g_drawCamera = camera;
-                                func_80093278(node);
+                                DrawBillboard(node);
                             }
                         }
                     }
@@ -1009,7 +1009,7 @@ void func_8002009C(ObjectNode *parent)
 }
 
 /* Moves and draws an object, with its shadow. */
-void func_80020318(Object *object)
+void DrawShadowedObject(Object *object)
 {
     s32 inView;
     Camera *camera;
@@ -1030,15 +1030,15 @@ void func_80020318(Object *object)
         }
         if (object->flags & 0x8000) {
             color = *(s32 *)&object->red & 0xFFFFFF;
-        } else if (!(s8)func_800394C8(&object->lastPosition, object->unk7A, -1, -1, NULL)) {
+        } else if (!(s8)SetLightLevels(&object->lastPosition, object->unk7A, -1, -1, NULL)) {
             inView = 0;
             goto hidden;
         } else {
-            color = func_80038CA0((CVECTOR *)&object->red);
+            color = GetFlatLitColor((CVECTOR *)&object->red);
         }
         lit = (((u32)object->flags >> 17) << 29) | 0x1000000;
         SCRATCHPAD->unkA4 = color | lit;
-        func_800350F0(object->unk60);
+        AnimateModel(object->unk60);
         object->flags &= ~1;
     }
 hidden:
@@ -1056,19 +1056,19 @@ hidden:
         } else {
             object->nodeFlags &= ~4;
         }
-        D_800DE70C = object;
-        func_8002009C((ObjectNode *)object);
+        g_drawnObject = object;
+        DrawChildNodes((ObjectNode *)object);
         if ((object->flags & 4) || (object->nodeFlags & NODE_RELIGHT)) {
             object->flags &= ~4;
             object->nodeFlags &= ~(NODE_RELIGHT | 4);
-            func_800350C4(object->unk60, 1);
+            StartModelAnimation(object->unk60, 1);
         }
         if (!(object->nodeFlags & 5)) {
             if (object->unkC8 != NULL && !(object->unkC8->flags & NODE_HIDDEN)) {
                 g_viewPosition = object->position;
                 object->unkC8->unk60.half[0] = 0;
                 object->unkC8->unk60.half[1] = object->heading;
-                func_80092FD4(object->unkC8);
+                DrawSquareShadow(object->unkC8);
             }
         }
     }
@@ -1076,16 +1076,16 @@ hidden:
 }
 
 /* Gives a part the shape that a track has at a time. In a loop, and apart from the test of anim:
- * that is what the registers of func_80020600 need. */
+ * that is what the registers of DrawShapedPartFaces need. */
 #define SHAPE_PART(time, anim, track, part)                                               \
     do {                                                                                  \
-        if (track >= 0 && D_800DE70C->unk80 != 0) {                                       \
-            func_8002ECE0(time, &anim->tracks[4][track], (Mesh *)D_800DE70C, part);       \
+        if (track >= 0 && g_drawnObject->unk80 != 0) {                                       \
+            func_8002ECE0(time, &anim->tracks[4][track], (Mesh *)g_drawnObject, part);       \
         }                                                                                 \
     } while (0)
 
-/* Draws the faces of one part of an object, with the shape that they have now. */
-void func_80020600(ObjectNode *node, s32 track)
+/* Draws the faces of one part of an object, with the shape that they have now. Name guessed. */
+void DrawShapedPartFaces(ObjectNode *node, s32 track)
 {
     SVECTOR eye;
     s32 time;
@@ -1099,7 +1099,7 @@ void func_80020600(ObjectNode *node, s32 track)
     }
     anim = NULL;
     if (track >= 0) {
-        anim = D_800DE70C->unk7C;
+        anim = g_drawnObject->unk7C;
         time = node->unk54.word >> 12;
     }
     *(RotMatrix *)&g_partMatrix = node->rotation;
@@ -1111,17 +1111,17 @@ void func_80020600(ObjectNode *node, s32 track)
                 SHAPE_PART(time, anim, track, part);
             }
             SET_PART_VIEW(eye);
-            func_80092010(D_800DE70C->vertices, &((ModelFace *)D_800DE70C->faces)[part->firstFace],
-                          part->faceCount);
+            DrawModelFaces(g_drawnObject->vertices,
+                           &((ModelFace *)g_drawnObject->faces)[part->firstFace], part->faceCount);
         }
     }
 }
 
-/* func_80020A70 uses the vector of func_8009D838 for what it reads from tracks. */
+/* DrawObjectChildParts uses the vector of NormalizeToScratch for what it reads from tracks. */
 #define TRACK_VALUE ((Vec3 *)&g_scratch.normal)
 
 /* Moves and draws the parts below another one of an object that is not a warrior. */
-void func_80020A70(Object *parent)
+void DrawObjectChildParts(Object *parent)
 {
     s32 frame;
     Anim *anim;
@@ -1138,23 +1138,23 @@ void func_80020A70(Object *parent)
         if (kind == 6) {
             continue;
         }
-        if (D_800DE70C->flags & 4) {
+        if (g_drawnObject->flags & 4) {
             node->flags &= ~(NODE_HIDDEN | 4 | 0x80);
             state = PART_RESET;
             if (kind == 7) {
-                func_800350C4(node->unk58, 1);
+                StartModelAnimation(node->unk58, 1);
             }
         } else {
             state = node->flags & PART_SKIPPED;
             if (state != 0) {
-                if (D_800DE70C->nodeFlags & NODE_DELETE) {
+                if (g_drawnObject->nodeFlags & NODE_DELETE) {
                     state = PART_RESET;
                 }
             } else if ((node->flags & 0x91) == 0x10) {
                 state = PART_DRAWN;
             }
         }
-        GetPartPlace(D_800DE70C, node, &frame, &anim);
+        GetPartPlace(g_drawnObject, node, &frame, &anim);
         GET_HIDDEN(parent, node, frame, anim, index, hidden)
         if (hidden != 0) {
             node->flags = node->flags | 4 | hidden;
@@ -1168,7 +1168,7 @@ void func_80020A70(Object *parent)
         g_viewPosition = node->position;
         if (kind == 5) {
             if (state & PART_DRAWN) {
-                func_80020600(node, (s8)node->unk53);
+                DrawShapedPartFaces(node, (s8)node->unk53);
             }
             SET_SHAPE_PLACE(node, frame)
         } else if (kind == 7) {
@@ -1187,21 +1187,21 @@ void func_80020A70(Object *parent)
                 GET_TRACK_VALUE(frame, anim, index, TRACK_VALUE);
                 sphere->radius = TRACK_VALUE->x;
             }
-            sphere->next = D_800DE70C->spheres;
-            D_800DE70C->spheres = sphere;
+            sphere->next = g_drawnObject->spheres;
+            g_drawnObject->spheres = sphere;
         }
         gte_SetRotMatrix(&parent->rotation);
         ApplyRotMatrixLV((VECTOR *)&node->offset, (VECTOR *)&node->position);
         MOVE_WITH_PARENT(node, parent);
         if (!(node->flags & 8)) {
-            func_8009E338((MATRIX *)&node->rotation, &node->turn);
-            func_80020A70((Object *)node);
+            ApplyTurn((MATRIX *)&node->rotation, &node->turn);
+            DrawObjectChildParts((Object *)node);
         }
     }
 }
 
 /* Draws an object if it is in view, and keeps track of whether it is (0x01 in its flags: not). */
-void func_8002100C(Object *object)
+void DrawObjectIfInView(Object *object)
 {
     s32 brightness;
 
@@ -1216,8 +1216,9 @@ void func_8002100C(Object *object)
         if (!(object->flags & 0x8000)) {
             brightness = -1;
         }
-        if ((s8)func_800394C8(&object->lastPosition, object->unk7A, brightness, brightness, NULL)) {
-            func_800350F0(object->unk60);
+        if ((s8)SetLightLevels(&object->lastPosition, object->unk7A, brightness, brightness,
+                               NULL)) {
+            AnimateModel(object->unk60);
             object->flags &= ~1;
         }
     }
@@ -1227,19 +1228,19 @@ void func_8002100C(Object *object)
         } else {
             object->nodeFlags &= ~4;
         }
-        D_800DE70C = object;
-        func_80020A70(object);
+        g_drawnObject = object;
+        DrawObjectChildParts(object);
         if (object->flags & 4) {
             object->flags &= ~4;
             object->nodeFlags &= ~4;
-            func_800350C4(object->unk60, 1);
+            StartModelAnimation(object->unk60, 1);
             object->lastPosition = object->position;
         }
     }
 }
 
-/* Puts a part of the scene back as it is at the start. */
-void func_800211B0(ObjectNode *node, ObjectNode *parent)
+/* Puts a part of the scene back as it is at the start. Name guessed. */
+void ResetScenePart(ObjectNode *node, ObjectNode *parent)
 {
     node->unk40.x = node->unk40.y = node->unk40.z = 0;
     node->flags &= 0x7A;
@@ -1261,9 +1262,9 @@ void func_800211B0(ObjectNode *node, ObjectNode *parent)
         func_8003083C(object, 0);
     } else if (node->kind == 2) {
         node->flags |= NODE_RELIGHT;
-        func_800350C4(((Prop *)node)->unk60, 0);
+        StartModelAnimation(((Prop *)node)->unk60, 0);
     } else if (node->kind == 7) {
-        func_800350C4(node->unk58, 0);
+        StartModelAnimation(node->unk58, 0);
         if (parent == NULL && node->anim.track != NO_TRACK) {
             node->anim.track->time = -0x80;
         }
@@ -1278,13 +1279,13 @@ void func_800211B0(ObjectNode *node, ObjectNode *parent)
  * if there is nothing to draw. */
 static __inline__ s8 StartModel(ObjectNode *node)
 {
-    if (!func_800350F0(node->unk58)) {
+    if (!AnimateModel(node->unk58)) {
         if (!(*(u16 *)&node->unk52 & 8)) {
             node->flags |= NODE_HIDDEN;
             return 0;
         }
-        func_800350C4(node->unk58, 0);
-        func_800350F0(node->unk58);
+        StartModelAnimation(node->unk58, 0);
+        AnimateModel(node->unk58);
     }
     *(u16 *)&node->unk52 &= ~8;
     return 1;
@@ -1292,7 +1293,7 @@ static __inline__ s8 StartModel(ObjectNode *node)
 
 /* Updates and draws what hangs on a part or an object, with all parts below it. Object is the one
  * that the part belongs to. */
-void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
+void DrawAttachments(ObjectNode *parent, Object *object, s32 flags)
 {
     ObjectNode *node;
     ObjectNode **link;
@@ -1310,7 +1311,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
     for (node = *link; node != NULL; node = *link) {
         kind = node->kind;
         if (kind == 0) {
-            if (!(s8)func_8001E40C(parent, (Object *)node)) {
+            if (!(s8)PlaceAttachedObject(parent, (Object *)node)) {
                 *link = node->next;
             } else {
                 link = &node->next;
@@ -1352,7 +1353,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
             }
         }
         if (state & 0x88) {
-            func_800211B0(node, (ObjectNode *)object);
+            ResetScenePart(node, (ObjectNode *)object);
             func_800303A8(owner, parent, node);
             if (kind == 1) {
                 if (!(state & 0x80) && (owner->flags & 0x8000)) {
@@ -1414,12 +1415,12 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
                         state &= ~0x10;
                     }
                     if ((s8)IsInView(&owner->lastPosition, owner->unk7A) &&
-                        (s8)func_800394C8(&owner->lastPosition, owner->unk7A, -1, -1, NULL)) {
+                        (s8)SetLightLevels(&owner->lastPosition, owner->unk7A, -1, -1, NULL)) {
                         owner->flags &= ~1;
                         if (state & 0x10) {
                             STACK_TO_SCRATCHPAD();
-                            func_800350F0(owner->unk60);
-                            func_8001D494(owner, node, (MeshPart *)&owner->spheres, state);
+                            AnimateModel(owner->unk60);
+                            DrawPart(owner, node, (MeshPart *)&owner->spheres, state);
                             STACK_FROM_SCRATCHPAD();
                         }
                     } else {
@@ -1445,7 +1446,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
             } else if (kind == 5) {
                 if (state & 0x10) {
                     STACK_TO_SCRATCHPAD();
-                    func_8001D494(owner, node, (MeshPart *)&node->unk54, state);
+                    DrawPart(owner, node, (MeshPart *)&node->unk54, state);
                     STACK_FROM_SCRATCHPAD();
                 }
             } else if (kind == 7) {
@@ -1461,7 +1462,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
                         func_80030B44(sprite);
                         size = sprite->unk5C + sprite->unk5E;
                         if (!(s8)IsInView(&g_viewPosition, size) ||
-                            !(s8)func_800394C8(&sprite->position, size, -1, -1, NULL)) {
+                            !(s8)SetLightLevels(&sprite->position, size, -1, -1, NULL)) {
                             state &= ~0x10;
                         }
                     } else if (owner->flags & 1) {
@@ -1473,7 +1474,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
                             for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
                                 if (camera->flags & 2) {
                                     g_drawCamera = camera;
-                                    func_80093278(sprite);
+                                    DrawBillboard(sprite);
                                 }
                             }
                         }
@@ -1498,7 +1499,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
             node->unk40.y = node->position.y - g_viewPosition.y;
             node->unk40.z = node->position.z - g_viewPosition.z;
             if (state && node->child != NULL) {
-                func_8002130C(node, owner, state);
+                DrawAttachments(node, owner, state);
             }
         }
     done:
@@ -1510,7 +1511,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
                         (s8)UpdateTrail((Trail *)trail, NULL, NULL, 0)) {
                         for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
                             g_drawCamera = camera;
-                            func_800942EC((Trail *)trail, NULL, NULL);
+                            DrawTrail((Trail *)trail, NULL, NULL);
                         }
                     }
                     trail->unk09 = 0;

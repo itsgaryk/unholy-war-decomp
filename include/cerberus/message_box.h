@@ -24,7 +24,7 @@ typedef struct {
     PingPong pulse;
 } MessageBox;
 
-/* Width and height of a line of text, as measured by func_800371D0. */
+/* Width and height of a line of text, as measured by MeasureText. */
 typedef struct {
     s16 width;
     s16 height;
@@ -34,7 +34,7 @@ extern MessageBox g_messageBox;
 extern s32 D_800DE94C;
 extern void *D_800DE9B0;
 
-void func_800371D0(char *text, TextSize *size, u8 *font);
+void MeasureText(char *text, TextSize *size, u8 *font);
 void OpenMessageBox(char *text);
 
 #endif

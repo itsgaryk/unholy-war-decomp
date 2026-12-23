@@ -9,7 +9,7 @@ s32 g_timerEvent;
 void StartTimer(void)
 {
     EnterCriticalSection();
-    g_timerEvent = OpenEvent(RCntCNT2, EvSpINT, EvMdINTR, func_8009F800);
+    g_timerEvent = OpenEvent(RCntCNT2, EvSpINT, EvMdINTR, NextTick);
     EnableEvent(g_timerEvent);
     SetRCnt(RCntCNT2, 0x8126, RCntMdINTR);
     StartRCnt(RCntCNT2);

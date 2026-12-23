@@ -17,7 +17,7 @@
 #include "u_8006F3AC.h"
 #include "u_8005944C.h"
 #include "u_8009C55C.h"
-#include "u_80038CA0.h"
+#include "lighting.h"
 #include "u_8002F7F4.h"
 
 /* The three functions before this file, from the address in its name on, are in u_8005944C.c: they
@@ -152,7 +152,7 @@ void func_8005A74C(SoundEmitter *emitter, s32 time)
         }
         if (((emitter->sound >> 12) & 0xF) != 1 || (emitter->flags & 0x81) || (emitter->unk52 & 1)) {
             emitter->unk5C = 0xFFFF0000;
-        } else if (g_world->unk52 & 1) {
+        } else if (g_world->sceneStarted & 1) {
             emitter->unk5C = 0;
             if (emitter->next == NOT_LISTED) {
                 emitter->next = D_800DE780;
@@ -416,9 +416,9 @@ void func_8005B0D4(void)
         return;
     }
     if (g_flags & 0x40) {
-        func_80034480();
+        EndScene();
         g_flags &= 0xDDFFFFBD;
-        func_8003427C();
+        ResetWorld();
         if (g_flags & 0x8000) {
             FadeOutScreen(0);
             func_8005DB14();
@@ -437,7 +437,7 @@ void func_8005B0D4(void)
         return;
     }
     if (g_flags & 0x10000) {
-        func_8003427C();
+        ResetWorld();
         if ((s8)LoadScene(g_levelId) && !(g_flags & 0x400000)) {
             if (g_levelId >= 200) {
                 g_flags = (g_flags | 2) & ~0x40000;
@@ -445,7 +445,7 @@ void func_8005B0D4(void)
                 g_flags |= 0x2000000;
             }
             g_flags = (g_flags | 0x1020) & 0xFFFEDFFF;
-            g_levelPackage->unk52 &= ~1;
+            g_levelPackage->sceneStarted &= ~1;
             if (D_800DDD30 != 0 && !(g_flags & 0x40002)) {
                 func_80031210(0);
                 D_800DE9BD = FADE_STEPS;
@@ -462,7 +462,7 @@ void func_8005B0D4(void)
     }
     if (g_flags & 0x20) {
         g_world = g_levelPackage;
-        func_80034544();
+        StartScene();
         g_drawPromptsCallback = func_8005BAC0;
         g_drawMenuCallback = func_8005BA58;
         g_flags &= ~0x20;
@@ -471,9 +471,9 @@ void func_8005B0D4(void)
     func_80033848();
     STACK_FROM_SCRATCHPAD();
     func_8005A864();
-    func_80038F14();
+    UpdateLights();
     FlushSfxQueue();
-    func_80021CC8();
+    DrawScene();
     g_time++;
     if (!(g_flags & 0x49C1BEE0) && !(g_flags2 & 0x7C0000)) {
         if (g_flags & 2) {
@@ -560,9 +560,9 @@ void func_8005BA58(void)
 {
     s32 first;
 
-    func_800394C8(NULL, 0, -1, -1, NULL);
-    first = func_80038CA0(&g_world->unkA8);
-    DrawViewportGradient(first, func_80038CA0(&g_world->unkB0));
+    SetLightLevels(NULL, 0, -1, -1, NULL);
+    first = GetFlatLitColor(&g_world->unkA8);
+    DrawViewportGradient(first, GetFlatLitColor(&g_world->unkB0));
 }
 
 void func_8005BAC0(void)

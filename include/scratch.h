@@ -36,23 +36,23 @@ typedef struct {
     u8 unkB9;
     s16 unkBA; /* g_unkBA */
     u8 unkBC[0xC];
-    void *unkC8; /* $sp, while the stack is in this memory (func_8001FA94) */
+    void *unkC8; /* $sp, while the stack is in this memory (UpdateObjects) */
     u8 unkCC[0x40];
-    SVECTOR normal; /* result of func_8009D838 */
+    SVECTOR normal; /* result of NormalizeToScratch */
     u8 unk114[4];
     SVECTOR shadowCenter; /* shadows are flat at vy and are scaled by pad from here */
     u8 unk120[8]; /* g_eyeDirection */
     u32 *orderingTable;
     void *nextPrim; /* where the next drawing packet goes */
     volatile u32 ticks; /* counted up by an interrupt, and waited on in loops */
-    void *corners; /* of the face that func_800A43B8 looks at: ModelVertex *[4] */
+    void *corners; /* of the face that SubdivideNearFace looks at: ModelVertex *[4] */
     u32 flags; /* bit 17 of the coprocessor's FLAG for that face: a corner is too near */
     u32 code; /* the code of its packet */
     s32 done; /* the face is drawn after all */
     u32 nextTag; /* of the packet that is overwritten first, to put it back */
     u32 lastUv;  /* the upper halves of the packet's words with texture coordinates, */
     u32 firstUv; /* where the first two name the page and the palette */
-    s32 splits;  /* how many times func_800A32C4 and the like have called themselves */
+    s32 splits;  /* how many times SubdivideFlatFace and the like have called themselves */
     void *savedStack; /* $sp during that call */
 } Scratch;
 

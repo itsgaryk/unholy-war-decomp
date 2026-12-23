@@ -130,7 +130,8 @@ typedef struct {
     u16 heading;
     s16 energy;
     s16 health; /* 0 or less: gone */
-    s16 maxEnergy; /* unk06 to maxHealth go in and out of a fight (func_8003A414, func_8003A538) */
+    s16 maxEnergy; /* unk06 to maxHealth go in and out of a fight (LoadFightHealth,
+                      StoreFightHealth) */
     s16 maxHealth;
     s16 unk0E; /* a random number (func_800A8E20) */
     Object *object;

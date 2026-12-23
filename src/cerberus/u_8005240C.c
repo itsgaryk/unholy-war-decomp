@@ -1,11 +1,11 @@
 #include "common.h"
 #include "u_8005240C.h"
 
-Object *D_800DE8F0;
+Object *g_objectList;
 
 void func_8005240C(Object *object)
 {
     object->nodeFlags &= ~NODE_FREE;
-    object->next = D_800DE8F0;
-    D_800DE8F0 = object;
+    object->next = g_objectList;
+    g_objectList = object;
 }

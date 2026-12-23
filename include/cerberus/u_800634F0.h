@@ -178,7 +178,7 @@ s32 func_8006C3CC(MapPos *from);
 /* Functions of other areas that no header declares yet. */
 s8 func_8003BD90(MapPos *from, CellRef *to);
 s16 func_80054F5C(Vec3 *direction, s32 buttons);
-void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
+void MakeRotationYX(RotMatrix *rotation, s16 a, s16 b);
 
 Object *func_800649F4(s32 index);
 s32 func_80064A28(void);

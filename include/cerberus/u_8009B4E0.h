@@ -64,7 +64,7 @@ typedef struct {
     u8 time;
 } FadeColor;
 
-/* BankPart.kind, how it is animated (func_80034B4C) */
+/* BankPart.kind, how it is animated (AnimateTexture) */
 enum {
     PART_PALETTE = 0, /* data is a ColorCycle or NULL, and the part is a Texture */
     PART_SCROLL = 1,

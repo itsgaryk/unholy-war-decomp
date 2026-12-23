@@ -41,8 +41,8 @@ extern SheetRef D_8011BF48[];
 extern SheetRef D_8011BF50[]; /* the pictures of buttons */
 
 /* Functions of other areas. */
-void func_80034A40(SheetRef *sheets);
-void func_80034AA4(SheetRef *sheets);
+void AddAnimatedSheet(SheetRef *sheets);
+void RemoveAnimatedSheet(SheetRef *sheets);
 
 void BuildSheets(SheetRef *sheets, s32 count, s32 first);
 void func_800401DC(); /* empty, but it is called with a sheet and an index */
