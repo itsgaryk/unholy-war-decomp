@@ -244,6 +244,9 @@
         "nop\n" \
         "cop2 0x168002E\n")
 
+/* The same, where other instructions already give the coprocessor its time. */
+#define gte_avsz4_b() __asm__ volatile("cop2 0x168002E")
+
 #define gte_nccs() \
     __asm__ volatile( \
         "nop\n" \
@@ -287,6 +290,9 @@
         "nop\n" \
         "nop\n" \
         "cop2 0x0486012\n")
+
+/* without the pauses: the instructions before it stand in for them */
+#define gte_rtv0_b() __asm__ volatile("cop2 0x0486012")
 
 /* MVMVA: rotate IR */
 #define gte_rtir() \

@@ -1,0 +1,231 @@
+#ifndef RENDER_H
+#define RENDER_H
+
+#include "gte.h"
+#include "scratch.h"
+#include "sdk.h"
+#include "world.h"
+#include "u_8001D088.h"
+#include "u_8005BAE0.h"
+
+/* What the functions that draw models share. */
+
+extern RotMatrix g_viewRotation;  /* the light and the eye are turned by it */
+extern Vec3 g_viewPosition;       /* of the thing that is drawn */
+extern MATRIX g_partMatrix;       /* from the part that is drawn to the world, */
+extern MATRIX g_partToView;       /* and from it to what the camera sees */
+extern MATRIX g_worldToView;
+extern Vec3 g_eyePosition;
+extern SVECTOR g_eyeDirection;    /* from the part, in its own axes */
+
+/* How a face is painted. The words go into the drawing packets as they are. */
+typedef struct {
+    u32 flags;
+    u32 color;
+    union {
+        u32 uv[4]; /* around the face: the last two change places in a packet */
+        struct {   /* for a texture that moves or that is laid out by the vertices */
+            u8 left;
+            u8 top;
+            u8 right;
+            u8 bottom;
+            u32 page;
+            u8 scrollX;
+            u8 scrollY;
+        } area;
+    } u;
+} Material;
+
+/* Color word of a packet: the primitive shows what is behind it. */
+#define PACKET_BLEND 0x2000000
+
+/* ModelFace.distance: the face is drawn from behind too. */
+#define FACE_BOTH_SIDES 1
+
+/* Material.flags, as far as they are known */
+#define MATERIAL_BOTH_SIDES 0x01 /* a face that is seen from behind counts as in front */
+#define MATERIAL_TEXTURED 0x04
+#define MATERIAL_FLIP_X 0x08
+#define MATERIAL_FLIP_Y 0x10
+#define MATERIAL_BLEND_MODE 0x60 /* as in the texture page of a packet */
+#define MATERIAL_BLEND 0x80
+#define MATERIAL_SHINY 0x400 /* the texture shows what is around the thing */
+#define MATERIAL_VERTEX_UVS 0x1000
+#define MATERIAL_MOVES 0x1E000
+#define MATERIAL_CORNERS (MATERIAL_SHINY | MATERIAL_VERTEX_UVS | MATERIAL_MOVES)
+
+/* One face of a model. */
+typedef struct {
+    Material *material;
+    u16 vertices[4];
+    s32 distance; /* of its plane from the origin. Bit 0: seen from both sides */
+    SVECTOR normal; /* pad moves the face towards the back */
+} ModelFace;
+
+/* A POLY_FT4, by words. */
+typedef struct {
+    u32 tag;
+    u32 color;
+    u32 xy0;
+    u32 uv0;
+    u32 xy1;
+    u32 uv1;
+    u32 xy2;
+    u32 uv2;
+    u32 xy3;
+    u32 uv3;
+} TexturedQuad;
+
+/* A POLY_F4, by words. */
+typedef struct {
+    u32 tag;
+    u32 color;
+    u32 xy0;
+    u32 xy1;
+    u32 xy2;
+    u32 xy3;
+} FlatQuad;
+
+/* Sets how the packets after it blend. */
+typedef struct {
+    u32 tag;
+    u32 mode;
+} DrawMode;
+
+/* Which faces of an object a part has. It starts at ObjectNode.unk54. */
+typedef struct {
+    s32 unk00;
+    void *unk04;
+    s16 firstFace;
+    s16 faceCount;
+} NodeFaces;
+
+/* Turns a vector with the matrix that is in the coprocessor. */
+#define APPLY_MATRIX(from, to)                                                \
+    do {                                                                      \
+        ApplyRotMatrixLV((VECTOR *)(from), (VECTOR *)(to));                   \
+    } while (0)
+
+/* The place of a point in the view. */
+#define WORLD_TO_VIEW(from, to)                                               \
+    do {                                                                      \
+        gte_SetRotMatrix(&g_worldToView);                                     \
+    } while (0);                                                              \
+    APPLY_MATRIX(from, to);                                                   \
+    VEC_ADD(to, to, (Vec3 *)g_worldToView.t)
+
+#define ORDER_LENGTH 0x800
+
+#define SET_QUAD_UVS(packet, material)                                        \
+    do {                                                                      \
+        (packet)->uv0 = (material)->u.uv[0];                                    \
+        (packet)->uv1 = (material)->u.uv[1];                                    \
+        (packet)->uv3 = (material)->u.uv[2];                                    \
+        (packet)->uv2 = (material)->u.uv[3];                                    \
+    } while (0)
+
+/* The place in the ordering table for a depth of the coprocessor (times 4), so much further back. */
+#define GET_ORDER(depth, offset, order)                                       \
+    do {                                                                      \
+        s32 near_ = (depth) + (offset);                                       \
+                                                                              \
+        near_ += D_800DDD58->unk02;                                           \
+        (order) = near_ >> 5;                                                 \
+        (depth) = (order);                                                    \
+    } while (0)
+
+/* The place in the ordering table for a depth, or the first or last one if it is outside. */
+#define FIND_SLOT(order, slot)                                                \
+    if ((u32)(order) >= ORDER_LENGTH) {                                       \
+        if ((order) < 0) {                                                    \
+            (slot) = SCRATCHPAD->orderingTable;                               \
+        } else {                                                              \
+            (slot) = &SCRATCHPAD->orderingTable[ORDER_LENGTH - 1];            \
+        }                                                                     \
+    } else {                                                                  \
+        (slot) = &SCRATCHPAD->orderingTable[order];                           \
+    }
+
+/* Puts packets that follow each other in the ordering table. The last one has so many words. */
+#define ADD_PACKETS(packet, last, words, depth)                               \
+    do {                                                                      \
+        u32 *slot_;                                                           \
+        u32 next_;                                                            \
+                                                                              \
+        FIND_SLOT(depth, slot_)                                               \
+        next_ = *slot_;                                                       \
+        (last)->tag = (next_ & 0xFFFFFF) | ((words) << 24);                   \
+        *slot_ = (next_ & 0xFF000000) | ((u32)(packet) & 0xFFFFFF);           \
+    } while (0)
+
+#define ADD_PACKET(packet, words, depth) ADD_PACKETS(packet, packet, words, depth)
+
+/* Has the coprocessor turn points of the current part to the view. */
+#define SET_PART_TO_VIEW()                                                    \
+    do {                                                                      \
+        gte_SetRotMatrix(&g_partToView);                                      \
+        gte_ldtr(g_partToView.t[0] >> 5, g_partToView.t[1] >> 5,              \
+            g_partToView.t[2] >> 5);                                          \
+    } while (0)
+
+#define GET_CORNERS(corners, vertices, face)                                  \
+    do {                                                                      \
+        (corners)[0] = &(vertices)[(face)->vertices[0]];                      \
+        (corners)[1] = &(vertices)[(face)->vertices[1]];                      \
+        (corners)[2] = &(vertices)[(face)->vertices[2]];                      \
+        (corners)[3] = &(vertices)[(face)->vertices[3]];                      \
+    } while (0)
+
+/*
+ * How far a face goes to the back, on top of what the whole object does. `offset` comes in as
+ * ModelFace.distance; `side` is below 0 if the face is seen from behind.
+ */
+#define GET_FACE_OFFSET(face, side, base, flags, offset)                      \
+    do {                                                                      \
+        if (!((offset) & FACE_BOTH_SIDES)) {                                  \
+            (offset) = ((face)->normal.pad >> 4) + (base);                    \
+        } else if ((flags) & MATERIAL_BOTH_SIDES) {                           \
+            do {                                                              \
+                if ((side) < 0) {                                             \
+                    (offset) = (base) - ((face)->normal.pad >> 4);            \
+                } else {                                                      \
+                    (offset) = ((face)->normal.pad >> 4) + (base);            \
+                }                                                             \
+            } while (0);                                                      \
+        } else {                                                              \
+            (flags) |= 0x40000;                                               \
+            (offset) = ((face)->normal.pad >> 4) + (base);                    \
+        }                                                                     \
+    } while (0)
+
+/* The same two steps with the variables of the caller, for one packet and for several. */
+#define ADD_PACKET_WITH(packet, words, order, slot, next, word)               \
+    do {                                                                      \
+        FIND_SLOT(order, slot)                                                \
+        (next) = *(slot);                                                     \
+        (word) = ((next) & 0xFFFFFF) | ((words) << 24);                       \
+        (packet)->tag = (word);                                               \
+        *(slot) = ((next) & 0xFF000000) | ((u32)(packet) & 0xFFFFFF);         \
+    } while (0)
+
+#define ADD_PACKETS_WITH(packet, last, words, order, slot, next, first, word) \
+    do {                                                                      \
+        FIND_SLOT(order, slot)                                                \
+    } while (0);                                                              \
+    do {                                                                      \
+        (next) = *(slot);                                                     \
+        (first) = (u32)(packet);                                              \
+        (word) = ((next) & 0xFFFFFF) | ((words) << 24);                       \
+        (last)->tag = (word);                                                 \
+        *(slot) = ((next) & 0xFF000000) | ((first) & 0xFFFFFF);               \
+    } while (0)
+
+extern Material *D_8011D63C; /* what a shiny face shows */
+
+s32 func_80039ACC(s32 count);
+s32 func_80039D50(SVECTOR *position, s32 level);
+void func_8008E61C(Material *material, ModelVertex **corners, u32 *uvs, s32 step);
+void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count);
+void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count);
+
+#endif

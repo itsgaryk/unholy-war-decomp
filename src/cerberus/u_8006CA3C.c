@@ -67,12 +67,12 @@ void func_8006CA3C(s32 side, Team *team)
             func_8005BC24(0x400 - pitch_) >> 2, 12);                             \
     } while (0)
 
-/* Fills in an AxisTurn. */
+/* Fills in a Turn around an axis: the cosine of half the angle, and the axis times its sine. */
 #define SET_AXIS_TURN(turn, axis, angle)                  \
     do {                                                  \
         s32 half_ = (angle) >> 1; /* and then its sine */ \
                                                           \
-        (turn)->cosine = func_8005BC24(0x400 - half_);    \
+        (turn)->w = func_8005BC24(0x400 - half_);         \
         half_ = func_8005BC24(half_);                     \
         (turn)->x = (((axis)->x << 2) * half_) >> 14;     \
         (turn)->y = (((axis)->y << 2) * half_) >> 14;     \
@@ -190,7 +190,7 @@ void func_8006CC2C(s32 side, Team *team)
         Vec3 axis;
         Vec3 turned;
         RotMatrix rotation;
-        AxisTurn turn;
+        Turn turn;
         RotMatrix saved;
 
         axis.x = D_8011BEE8[0]->position.x - D_80124764[0].view.from.x;
@@ -207,7 +207,7 @@ void func_8006CC2C(s32 side, Team *team)
         SET_AXIS_TURN(&turn, &turned, (D_80124764[0].view.unk00 - 0x155) & 0xFFF);
         func_8009EB70(&D_8011BEE8[0]->rotation, D_8011BEE8[0]->heading + 0x800);
         gte_SetRotMatrix(&D_8011BEE8[0]->rotation);
-        func_8009E338(&D_8011BEE8[0]->rotation, &turn);
+        func_8009E338((MATRIX *)&D_8011BEE8[0]->rotation, &turn);
         D_8011BEE8[0]->heading = (D_8011BEE8[0]->heading + 0x33) & 0xFFF;
     }
 }

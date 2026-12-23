@@ -5,6 +5,15 @@
 
 extern Object *D_800DE70C;
 
+s32 func_8001E40C(ObjectNode *parent, Object *object);
+void func_8001E6B8(Object *object);
+void func_8001F108(Object *object);
+void func_8001F84C(Object *object);
+void func_8001FA94(void);
+void func_8001FC9C(ObjectNode *node);
+void func_8002009C(ObjectNode *parent);
+void func_80020318(Object *object);
+void func_8005D1B4(s32 a);
 void func_8002F3C4(Object *object);
 void func_80020A70(Object *object);
 void func_8002100C(Object *object);

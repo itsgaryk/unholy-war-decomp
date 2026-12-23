@@ -1,4 +1,5 @@
 #include "common.h"
+#include "render.h"
 #include "u_8001D088.h"
 
 void __main(void)
@@ -64,7 +65,7 @@ s32 func_8001D2BC(Trail *trail, ModelVertex *vertices, TrailEnds *ends, s8 activ
             }
         } else {
             trail->left = trail->length;
-            trail->steps[trail->current].matrix = D_1F800084;
+            trail->steps[trail->current].matrix = g_partMatrix;
             trail->steps[trail->current].start = vertices[ends->start].position;
             trail->steps[trail->current].start.pad = 1;
             trail->steps[trail->current].end = vertices[ends->end].position;

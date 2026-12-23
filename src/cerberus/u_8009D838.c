@@ -2,6 +2,7 @@
 #include "gte.h"
 #include "scratch.h"
 #include "strategy.h"
+#include "u_80034748.h"
 #include "u_8005E2E4.h"
 #include "u_80079138.h"
 #include "u_80083BBC.h"
@@ -107,9 +108,82 @@ void func_8009DC84(RotMatrix *rotation, s16 angleX, s16 angleY)
     gte_SetRotMatrix(rotation);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_8009DE98);
+/* Turns around the x, y and z axis in one, which also ends up in the coprocessor. */
+void func_8009DE98(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
+{
+    RotMatrix product;
+    s32 cosine;
+    s32 sine;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_8009E338);
+    cosine = func_8005BC24(0x400 - angleX) >> 2;
+    sine = func_8005BC24(angleX) >> 2;
+    SET_ROTATION_X(&g_rotationX, cosine, sine);
+    MulRotMatrix0((MATRIX *)&g_rotationX, (MATRIX *)&product);
+    cosine = func_8005BC24(0x400 - angleY) >> 2;
+    sine = func_8005BC24(angleY) >> 2;
+    SET_ROTATION_Y(&g_rotationY, cosine, sine);
+    if (angleZ == 0) {
+        gte_MulMatrix0(&product, &g_rotationY, rotation);
+        gte_SetRotMatrix(rotation);
+    } else {
+        RotMatrix both;
+
+        gte_MulMatrix0(&product, &g_rotationY, &both);
+        cosine = func_8005BC24(0x400 - angleZ) >> 2;
+        sine = func_8005BC24(angleZ) >> 2;
+        SET_ROTATION_Z(&g_rotationZ, cosine, sine);
+        gte_MulMatrix0(&g_rotationZ, &both, rotation);
+        gte_SetRotMatrix(rotation);
+    }
+}
+
+/* Multiplies the matrix in the coprocessor by a turn. The product also goes to m.
+ * Both parts were macros in a do-while, which decides the registers. */
+void func_8009E338(MATRIX *m, Turn *turn)
+{
+    s32 w = turn->w;
+
+    if (w == 0x4000) {
+        gte_ReadRotMatrix(m);
+    } else {
+        s32 x;
+        s32 y;
+        s32 z;
+        s32 xx;
+        s32 yy;
+        s32 zz;
+        s32 xy;
+        s32 xz;
+        s32 yz;
+        s32 wx;
+        s32 wy;
+        s32 wz;
+        s32 *words = (s32 *)m;
+
+        do {
+            x = turn->x;
+            y = turn->y;
+            z = turn->z;
+            xx = x * x;
+            yy = y * y;
+            zz = z * z;
+            xy = x * y;
+            xz = x * z;
+            yz = y * z;
+            wx = w * x;
+            wy = w * y;
+            wz = w * z;
+            do {
+                words[0] = (((0x8000000 - (yy + zz)) >> 15) & 0xFFFF) | (((xy + wz) >> 15) << 16);
+                words[1] = (((xz - wy) >> 15) & 0xFFFF) | (((xy - wz) >> 15) << 16);
+                words[2] = (((0x8000000 - (xx + zz)) >> 15) & 0xFFFF) | (((yz + wx) >> 15) << 16);
+                words[3] = (((xz + wy) >> 15) & 0xFFFF) | (((yz - wx) >> 15) << 16);
+                m->m[2][2] = (0x8000000 - (xx + yy)) >> 15;
+            } while (0);
+        } while (0);
+        gte_SetRotMatrix(MulRotMatrix(m));
+    }
+}
 
 void func_8009E4B4(RotMatrix *to, RotMatrix *from, s16 angle)
 {
@@ -129,7 +203,21 @@ void func_8009E638(RotMatrix *to, RotMatrix *from, s16 angle)
     gte_MulMatrix0(from, &g_rotationX, to);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_8009E7BC);
+void func_8009E7BC(RotMatrix *to, RotMatrix *from, s16 angleX, s16 angleY)
+{
+    RotMatrix product;
+    s32 cosine;
+    s32 sine;
+
+    cosine = func_8005BC24(0x400 - angleY) >> 2;
+    sine = func_8005BC24(angleY) >> 2;
+    SET_ROTATION_Y(&g_rotationY, cosine, sine);
+    cosine = func_8005BC24(0x400 - angleX) >> 2;
+    sine = func_8005BC24(angleX) >> 2;
+    SET_ROTATION_X(&g_rotationX, cosine, sine);
+    gte_MulMatrix0(from, &g_rotationY, &product);
+    gte_MulMatrix0(&product, &g_rotationX, to);
+}
 
 void func_8009EAA4(RotMatrix *rotation, s16 angle)
 {
@@ -186,9 +274,73 @@ void func_8009EEEC(RotMatrix *rotation, s16 angleX, s16 angleY)
     gte_MulMatrix0(&g_rotationX, &g_rotationY, rotation);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_8009F0D0);
+void func_8009F0D0(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
+{
+    s32 cosine;
+    s32 sine;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_8009F520);
+    cosine = func_8005BC24(0x400 - angleX) >> 2;
+    sine = func_8005BC24(angleX) >> 2;
+    SET_ROTATION_X(&g_rotationX, cosine, sine);
+    cosine = func_8005BC24(0x400 - angleY) >> 2;
+    sine = func_8005BC24(angleY) >> 2;
+    SET_ROTATION_Y(&g_rotationY, cosine, sine);
+    if (angleZ == 0) {
+        gte_MulMatrix0(&g_rotationX, &g_rotationY, rotation);
+    } else {
+        RotMatrix both;
+
+        gte_MulMatrix0(&g_rotationX, &g_rotationY, &both);
+        cosine = func_8005BC24(0x400 - angleZ) >> 2;
+        sine = func_8005BC24(angleZ) >> 2;
+        SET_ROTATION_Z(&g_rotationZ, cosine, sine);
+        gte_MulMatrix0(&g_rotationZ, &both, rotation);
+    }
+}
+
+/* The turn that a rotation matrix makes. */
+void func_8009F520(RotMatrix *rotation, Turn *turn)
+{
+    s32 trace = rotation->m[0][0] + rotation->m[1][1] + rotation->m[2][2];
+    s32 root;
+
+    if (trace > 0) {
+        s32 inverse;
+
+        root = func_80035368(trace * 4 + 0x4000);
+        inverse = 0x40000000 / root;
+        turn->w = root >> 1;
+        root = FixedMul(0x2000, inverse, 16);
+        turn->x = (((rotation->m[1][2] - rotation->m[2][1]) << 2) * root) >> 14;
+        turn->y = (((rotation->m[2][0] - rotation->m[0][2]) << 2) * root) >> 14;
+        turn->z = (((rotation->m[0][1] - rotation->m[1][0]) << 2) * root) >> 14;
+    } else {
+        s32 inverse;
+        s32 i = rotation->m[0][0] < rotation->m[1][1];
+        s32 j;
+        s32 k;
+
+        if (rotation->m[i][i] < rotation->m[2][2]) {
+            i = 2;
+        }
+        j = i + 1;
+        if (j == 3) {
+            j = 0;
+        }
+        k = j + 1;
+        if (k == 3) {
+            k = 0;
+        }
+        trace = rotation->m[i][i] - (rotation->m[j][j] + rotation->m[k][k]);
+        root = func_80035368(trace * 4 + 0x4000);
+        inverse = 0x40000000 / root;
+        (&turn->x)[i] = root >> 1;
+        root = FixedMul(0x2000, inverse, 16);
+        turn->w = (((rotation->m[j][k] - rotation->m[k][j]) << 2) * root) >> 14;
+        (&turn->x)[j] = (((rotation->m[i][j] + rotation->m[j][i]) << 2) * root) >> 14;
+        (&turn->x)[k] = (((rotation->m[i][k] + rotation->m[k][i]) << 2) * root) >> 14;
+    }
+}
 
 s32 func_8009F800(void)
 {

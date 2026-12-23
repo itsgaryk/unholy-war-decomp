@@ -53,7 +53,8 @@ typedef struct Ground {
     u8 unk0C[0x14];
     RotMatrix rotation;
     Vec3 position;
-    u8 unk40[0x10];
+    Vec3 unk40;
+    u8 unk4C[4];
     u8 kind;
     u8 nodeFlags;
     u8 unk52;
