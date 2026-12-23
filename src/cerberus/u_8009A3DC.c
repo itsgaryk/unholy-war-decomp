@@ -1,42 +1,138 @@
 #include "common.h"
 #include "u_8009A3DC.h"
+#include "sdk.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A3DC);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A4CC);
+void func_8009A4CC(void)
+{
+    if (!(D_80117C44.flags & 0x118)) {
+        D_80117C44.volume = 0;
+        D_80117C44.flags |= 4;
+    }
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A4FC);
+void func_8009A4FC(void)
+{
+    CdlLOC loc;
+
+    if (!(D_80117C44.flags & 0x108)) {
+        D_80117C44.flags &= 0xFFEB;
+        D_80117C44.volume = D_80117C44.fullVolume;
+        if (D_80117C44.flags & 1) {
+            CdIntToPos(D_80117C44.position, &loc);
+            CdControlF(0x1B, (u8 *)&loc);
+        } else if (D_80117C44.flags & 2) {
+            SsSeqReplay(D_80117C44.seq);
+        }
+    }
+}
 
 void func_8009A58C(void)
 {
-    D_80117C4A = 0;
-    if (D_80117C44 & 1) {
-        D_80117C44 |= 0x100;
+    D_80117C44.volume = 0;
+    if (D_80117C44.flags & 1) {
+        D_80117C44.flags |= 0x100;
     }
 }
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A5B8);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A814);
+#else
+/* What is left: the original loads fadeVolume before moving the stack pointer. */
+void func_8009A814(s32 seq)
+{
+    SsSeqSetVol(seq, D_80117C44.fadeVolume, D_80117C44.fadeVolume);
+    SsSeqStop(D_80117C44.seq);
+    D_80117C44.seq = seq;
+    SsSeqPlay(seq, 1, 0);
+}
+#endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A884);
+void func_8009A884(void)
+{
+    if (!(D_80117C44.flags & 8)) {
+        D_80117C44.flags |= 8;
+        if (D_80117C44.flags & 1) {
+            CdControlF(9, 0);
+        } else if (D_80117C44.flags & 2) {
+            SsSeqStop(D_80117C44.seq);
+            SpuInit();
+            SpuClearReverbWorkArea(1);
+            SsUtSetReverbType(0);
+            SsUtSetReverbDepth(0, 0);
+        }
+    }
+    D_80117C44.flags &= 0xFEE8;
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A92C);
+void func_8009A92C(MusicHandle *music)
+{
+    if (music->type == 1) {
+        SsSeqClose(music->seq);
+        SsVabClose(music->vab);
+    }
+}
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A978);
+#else
+/* What is left: register allocation of the clamp. */
+void func_8009A978(s16 volume)
+{
+    s32 level;
+    s32 scaled;
+
+    scaled = (volume * 0x7F) >> 12;
+    level = scaled;
+    if (scaled < 0) {
+        level = 0;
+    } else if (scaled > 0x7F) {
+        level = 0x7F;
+    }
+    D_80117C44.fullVolume = level;
+    D_80117C44.volume = level;
+}
+#endif
 
 s32 func_8009A9C4(void)
 {
-    return D_80117C44 & 8;
+    return D_80117C44.flags & 8;
 }
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A9D4);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009ADD4);
+void func_8009ADD4(s32 stereo)
+{
+    if (stereo) {
+        SsSetStereo();
+    } else {
+        SsSetMono();
+    }
+    D_80117C44.flags |= 0x40;
+}
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009AE1C);
+#else
+/* What is left: the voice count is zero-extended, but sdk.h declares SsSetReservedVoice with a signed char. */
+void func_8009AE1C(u8 voices)
+{
+    SsInit();
+    SsSetTableSize(D_801178D4, 5, 1);
+    SsSetTickMode(1);
+    SsSetReservedVoice(voices);
+    SsStart();
+}
+#endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009AE70);
+void func_8009AE70(void)
+{
+    SsEnd();
+    SsQuit();
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009AE98);
 
