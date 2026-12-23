@@ -145,7 +145,7 @@ void ResetMapCells(void)
 
 void SpawnUnitObject(TeamUnit *unit, s32 side)
 {
-    Object *object = func_800518CC(g_unitModels[unit->character]);
+    Object *object = CloneObject(g_unitModels[unit->character]);
 
     if (object != NULL) {
         u16 heading;
@@ -229,7 +229,7 @@ void SpawnTeamObjects(void)
         g_unitMoves[side].timer = 0;
         for (i = 0, unit = g_match.teams[side].units; i < TEAM_UNITS; i++, unit++) {
             if (unit->health > 0) {
-                Object *object = func_800518CC(g_unitModels[unit->character]);
+                Object *object = CloneObject(g_unitModels[unit->character]);
 
                 if (object != NULL) {
                     u16 heading;
@@ -454,7 +454,7 @@ void SetUpMap(void)
     D_8011BF0C[0] =
         &g_match.teams[g_match.state.side].units[g_teams[g_match.state.side].current];
     for (i = 0; i < 2; i++) {
-        Object *object = func_800518CC(g_cursorMarks[i]);
+        Object *object = CloneObject(g_cursorMarks[i]);
 
         if (object != NULL) {
             object->flags |= 0x500;
@@ -642,7 +642,7 @@ void CellToPosition(MapPos *pos, Vec3 *position)
 
 __inline__ Object *SpawnCellMarker(MapPos *pos, s32 kind)
 {
-    Object *object = func_800518CC(g_mapObjectModels[kind]);
+    Object *object = CloneObject(g_mapObjectModels[kind]);
 
     if (object != NULL) {
         GetCellCentre(pos, &object->position);

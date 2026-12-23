@@ -215,7 +215,7 @@ void UpdateEmitters(void)
                         step.x = emitter->unk40.x - other->unk40.x;
                         step.y = emitter->unk40.y - other->unk40.y;
                         step.z = emitter->unk40.z - other->unk40.z;
-                        if (func_80048364(&sphere, (Object *)other, &step, &reach, NULL)) {
+                        if (SweepSphere(&sphere, (Object *)other, &step, &reach, NULL)) {
                             other->unk5C = 0;
                             if (other->next == NOT_LISTED) {
                                 other->next = g_activeEmitters;

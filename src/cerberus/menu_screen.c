@@ -959,7 +959,7 @@ void DrawMenu(void)
 /* Puts one of the two warriors on show, `offset` away from where the camera looks. */
 static __inline__ Object *ShowModel(s32 index, Object *type, s32 x, s32 y, s32 z)
 {
-    Object *model = func_800518CC(type);
+    Object *model = CloneObject(type);
 
     if (model == NULL) {
         return NULL;

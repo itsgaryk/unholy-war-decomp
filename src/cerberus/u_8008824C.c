@@ -98,7 +98,7 @@ void UpdateSwapper(Object *object)
         if (effect != NULL) {
             effect->flags &= ~0x800000;
             own->effect->position = object->position;
-            func_80051EFC(own->effect, object, object, 0);
+            AttachObject(own->effect, object, object, 0);
             own->effect->lastPosition = own->effect->position;
             own->effect->unk74 = own->effect->unk76 = own->effect->unk78 =
                 own->effect->unk7A = 0x180;
@@ -399,7 +399,7 @@ void UpdateBurrower(Object *object)
         }
         if (burrow->timer != 0) {
             burrow->timer--;
-            func_800521FC(object, burrow->timer, burrow->hidden);
+            SetObjectFade(object, burrow->timer, burrow->hidden);
             if (burrow->timer == 0) {
                 if (burrow->hidden == 1) {
                     object->kind = OBJECT_WARRIOR;

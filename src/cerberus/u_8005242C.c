@@ -170,7 +170,7 @@ static __inline__ Object *AttachEffect(Object *object, s32 index)
     if (effect != NULL) {
         effect->flags &= ~0x800000;
         effect->position = object->position;
-        func_80051EFC(effect, object, object, 0);
+        AttachObject(effect, object, object, 0);
         effect->lastPosition = effect->position;
         effect->unk74 = effect->unk76 = effect->unk78 = effect->unk7A = 0x180;
     }
@@ -513,7 +513,7 @@ s32 ReactToNearby(Object *object, Object *other, s32 distance)
             return 1000 << 12;
         }
         if (other->kind == OBJECT_SUMMONED) {
-            if (data->mover.unk08 != 0 || func_80046A7C(other) == object) {
+            if (data->mover.unk08 != 0 || GetSummonOwner(other) == object) {
 ignore:
                 return -2;
             }
@@ -532,11 +532,11 @@ ignore:
         if (other->unk50 != 3) {
             return 0;
         }
-        return func_8004E0F0(object, other);
+        return CanUsePart(object, other);
     }
     switch (other->unk50) {
     case 3:
-        func_8004E540(object, (SoundEmitter *)other, distance);
+        UsePart(object, (SoundEmitter *)other, distance);
         return; /* BUG: no value, so the caller gets what that call leaves in $v0 */
     case 0:
         if (other->kind == 5) {
@@ -560,7 +560,7 @@ ignore:
             if (data->flags & 0x40000) {
                 return 0;
             }
-            if (!func_80046A54(other)) {
+            if (!GetSummonDamage(other)) {
                 break;
             }
             if (other->flags & 0x4000000) {
@@ -795,7 +795,7 @@ void UpdateDyingWarrior(Object *object)
     if (other != NULL) {
         enemy = other->data;
     }
-    func_80050DAC(object, data, &frames);
+    UpdateMover(object, data, &frames);
     if (data->unk3D2 != 0) {
         data->unk3D2--;
     }
@@ -816,7 +816,7 @@ void UpdateDyingWarrior(Object *object)
     }
     if (object->timer > 0) {
         object->timer--;
-        func_800521FC(object, object->timer, 0);
+        SetObjectFade(object, object->timer, 0);
         return;
     }
     if (enemy == NULL || enemy->unk3F8 == data->unk3F8 || enemy->unk3F8 == 8) {
@@ -1105,7 +1105,7 @@ s32 func_800550D8(Object *object, WarriorData *data, s8 held)
     clone = data->side->objects[1];
     if (clone != NULL) {
         clone->nodeFlags &= ~NODE_FREE;
-        clone = func_800518CC(clone);
+        clone = CloneObject(clone);
         if (clone != NULL) {
             *(MATRIX *)&clone->rotation = *(MATRIX *)&object->rotation;
             clone->lastPosition = clone->position;
@@ -1157,7 +1157,7 @@ void ApplyInput(Object *object, WarriorData *data)
         } else {
             ButtonsToDirection(&velocity, input);
         }
-        func_8004F680(object, &velocity, input);
+        UpdateVelocity(object, &velocity, input);
     }
     data->threat = 0;
     data->other = NULL;
@@ -1208,9 +1208,9 @@ void UpdateWarriorInput(Object *object, WarriorData *data)
 
     if (data->unk3F8 == 0 && object->timer != 0) {
         object->timer--;
-        func_800521FC(object, object->timer, 1);
+        SetObjectFade(object, object->timer, 1);
     }
-    func_8004E66C(&data->mover, data->health > 0 && data->unk3F8 < 4);
+    SumStatChanges(&data->mover, data->health > 0 && data->unk3F8 < 4);
     AnswerChange(object, data, 7);
     AnswerChange(object, data, 5);
     if (data->unk3D6 > 0) {
@@ -1220,7 +1220,7 @@ void UpdateWarriorInput(Object *object, WarriorData *data)
     }
     attacking = data->flags & 1;
     data->mover.input = D_800C9170[data->side->character](object, 11, 0);
-    func_8004E7C8(object, data);
+    BounceOffPushPart(object, data);
     if (g_flags & 0x400002) {
         if (data->side->flags & 1) {
             if (data->unk3D6 != 0 || (g_flags & 0xC00000)) {
@@ -1371,7 +1371,7 @@ void SteerEnteringWarrior(Object *object)
     Entry *entry;
     s32 grounded;
 
-    func_8004E66C(data, data->health > 0 && data->unk3F8 < 4);
+    SumStatChanges(data, data->health > 0 && data->unk3F8 < 4);
     holder = object->unk4C;
     entry = &data->entry;
     if (holder != NULL) {
@@ -1397,7 +1397,7 @@ void SteerEnteringWarrior(Object *object)
         object->unk91 = data->side->side + 1;
         object->kind = OBJECT_WARRIOR;
         object->velocity = entry->velocity;
-        func_80051598(object);
+        ResetTracks(object);
         grounded = (object->flags & 0x20) ^ 0x20;
         object->flags |= 0x20;
         object->position.y -= 0x800;
@@ -1442,7 +1442,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
     } else if (data->unk3D2 != 0) {
         data->unk3D2--;
     }
-    state = func_80050DAC(object, mover, &change);
+    state = UpdateMover(object, mover, &change);
     if (state == 1) {
         if (!(data->flags & 0x100)) {
             mover->move = data->side->move;
@@ -2376,7 +2376,7 @@ void ReadyFighter(s32 side, s32 kind)
         object->unk93 = 0;
         object->unk7C = fighter->anims;
         animated = HasAnimation(object);
-        func_800516C0(object);
+        ResetObject(object);
         object->ground = NULL;
         if (g_flags & 2) {
             do {

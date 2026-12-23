@@ -21,10 +21,10 @@
 #include "strategy.h"
 #include "map_powers.h"
 
-void func_800451F4(Object *object, Weapon *weapon, s32 part)
+void FireWeaponPart(Object *object, Weapon *weapon, s32 part)
 {
     if ((weapon->unk00 >> part) & 1) {
-        func_80048040(object, weapon->parts[part]);
+        CreateSummon(object, weapon->parts[part]);
         PlayWeaponSound(CreateShot(weapon, object, ((ProjectileData *)object->data)->owner, 1), weapon, 1);
     } else if (weapon->unk00 & (8 << part)) {
         WeaponSlot slot;
@@ -45,7 +45,7 @@ void func_800451F4(Object *object, Weapon *weapon, s32 part)
     }
 }
 
-Object *func_80045404(Weapon *weapon, Object *projectile, Object *target)
+Object *SpawnHitEffect(Weapon *weapon, Object *projectile, Object *target)
 {
     Attack *attack = PROJECTILE_ATTACK((ProjectileData *)projectile->data);
     Object *effect;
@@ -82,12 +82,12 @@ Object *func_80045404(Weapon *weapon, Object *projectile, Object *target)
                 effect->timer = frames;
                 effect->flags &= ~0x800000;
             }
-            func_80051EFC(effect, target, attack->unk00_28 ? target : NULL, !attack->unk00_25);
+            AttachObject(effect, target, attack->unk00_28 ? target : NULL, !attack->unk00_25);
         }
     }
     if (effect != NULL) {
         if (weapon->unk02 == 0) {
-            func_800451F4(projectile, weapon, 1);
+            FireWeaponPart(projectile, weapon, 1);
         } else {
             /* Guess: sets key and unk06 as one word; both of them only name what fired. */
             *(s32 *)&((ProjectileData *)effect->data)->slot.key = weapon->unk02;
@@ -199,7 +199,7 @@ static __inline__ s8 IsHighEnough(Object *object, Weapon *weapon)
 #define IS_WARRIOR(object) ((object)->unk50 == 0 && ((object)->flags & 0x10))
 
 /* A step of a shot or of what belongs to one, and of the places in the scene that fire. */
-void func_80045B54(Object *object)
+void StepShot(Object *object)
 {
     Object *other;
     Weapon *weapon;
@@ -352,7 +352,7 @@ void func_80045B54(Object *object)
                 }
             }
             if (found >= 0) {
-                other = func_80045404(weapon, object, data->hits[found]);
+                other = SpawnHitEffect(weapon, object, data->hits[found]);
                 if (other == NULL) {
                     other = (Object *)1;
                 } else if (data->hitTimes[found] < object->unkA2 && !attack->unk00_1) {
@@ -362,7 +362,7 @@ void func_80045B54(Object *object)
             if ((((ProjectileData *)object->data)->unk100 <= 0 && attack->unk3A > 0) ||
                 (object->unkA2 < 0x1000 && data->unkFC == 0)) {
                 if (other == NULL) {
-                    func_80045404(weapon, object, NULL);
+                    SpawnHitEffect(weapon, object, NULL);
                     other = (Object *)1;
                 }
                 object->timer = 1;
@@ -394,14 +394,14 @@ void func_80045B54(Object *object)
             weapon->unk09--;
             StopShotSound(object);
             if (other == NULL && IsSideDefeated(weapon->side) == 0) {
-                func_800451F4(object, weapon, 0);
+                FireWeaponPart(object, weapon, 0);
             }
         } else {
             s8 interval;
 
             if (!(g_flags & 0x80) && weapon->unk0C != 0 && data->unk1E != 0 && --data->unk1E == 0) {
                 data->unk1E = weapon->unk0C;
-                func_800451F4(object, weapon, 2);
+                FireWeaponPart(object, weapon, 2);
             }
             interval = attack->trail;
             if (interval == 0 || (weapon->unk40 - object->timer) % interval == 0) {
@@ -427,7 +427,7 @@ void func_80045B54(Object *object)
         if (object->unk4C != NULL && !(object->flags & 0x800000) &&
             (object->timer == 0 || --object->timer == 0)) {
             if (IsSideDefeated(weapon->side) == 0 && weapon->unk40 == 0) {
-                func_800451F4(object, weapon, 0);
+                FireWeaponPart(object, weapon, 0);
             }
             object->nodeFlags |= NODE_DELETE;
         }
@@ -436,7 +436,7 @@ void func_80045B54(Object *object)
 
             if (data->timer != 0 && ((object->nodeFlags & NODE_DELETE) || --data->timer == 0)) {
                 data->timer = 0;
-                func_800451F4(object, weapon, 1);
+                FireWeaponPart(object, weapon, 1);
             }
         }
         if (g_flags & 2) {
@@ -448,14 +448,14 @@ void func_80045B54(Object *object)
     }
 }
 
-void func_80046A1C(void)
+void InitShotHandlers(void)
 {
     D_8011DCBC = UpdateShot;
     D_8011D660 = ShotReactToNearby;
-    D_801246F0 = func_80045B54;
+    D_801246F0 = StepShot;
 }
 
-s32 func_80046A54(Object *object)
+s32 GetSummonDamage(Object *object)
 {
     SummonData *data = object->data;
 
@@ -467,7 +467,7 @@ s32 func_80046A70(void)
     return 0x01990199;
 }
 
-Object *func_80046A7C(Object *object)
+Object *GetSummonOwner(Object *object)
 {
     SummonData *data = object->data;
     s32 side = data->kind->side;
@@ -478,7 +478,7 @@ Object *func_80046A7C(Object *object)
     return NULL;
 }
 
-s32 func_80046ABC(Summon *summon)
+s32 IsSummonAtLimit(Summon *summon)
 {
     return summon->maxCount != 0 && summon->count >= summon->maxCount;
 }
@@ -490,7 +490,7 @@ s32 func_80046AE4(Object *object)
     return data->unk3CC;
 }
 
-__inline__ void func_80046AF8(Object *object)
+__inline__ void StopSummonSound(Object *object)
 {
     SummonData *data = object->data;
 
@@ -501,7 +501,7 @@ __inline__ void func_80046AF8(Object *object)
     data->voice = -1;
 }
 
-s32 func_80046B54(Object *object, Object *other, s32 amount)
+s32 CollideSummon(Object *object, Object *other, s32 amount)
 {
     SummonData *data = object->data;
 
@@ -557,7 +557,7 @@ static __inline__ Object *SummonOwner(Summon *summon)
     return GetSideObject(summon->side);
 }
 
-s32 func_80046CF0(Object *object, Object *other, s32 distance)
+s32 SummonReactToNearby(Object *object, Object *other, s32 distance)
 {
     SummonData *data = object->data;
 
@@ -581,12 +581,12 @@ s32 func_80046CF0(Object *object, Object *other, s32 distance)
     }
     if (distance == -1) {
         if (other->unk50 == 3) {
-            return func_8004E0F0(object, other);
+            return CanUsePart(object, other);
         }
         return 0;
     }
     if (other->unk50 == 3) {
-        return func_8004E540(object, (SoundEmitter *)other, distance);
+        return UsePart(object, (SoundEmitter *)other, distance);
     }
     if (other->unk50 == 0) {
         if (other->kind == OBJECT_PROJECTILE) {
@@ -629,21 +629,21 @@ static __inline__ s32 StepToTarget(Object *object, SummonData *data, Vec3 *step)
     return found;
 }
 
-void func_80046F0C(Object *object)
+void SteerSummon(Object *object)
 {
     SummonData *data = object->data;
     Vec3 step;
 
-    func_8004E66C(data, 1);
+    SumStatChanges(data, 1);
     step.x = step.y = step.z = 0;
     if (data->mover.totals[5] != 0 && !(object->flags & 0x4000000)) {
         object->timer = 30;
-        func_80046AF8(object);
+        StopSummonSound(object);
         *(s32 *)&object->red = data->mover.totals[5];
         object->flags |= 0x4000000;
     }
     if (!(object->flags & 0x4000000)) {
-        func_8004E7C8(object, data);
+        BounceOffPushPart(object, data);
         if (!StepToTarget(object, data, &step)) {
             if (data->unk3C0 == 0 || --data->unk3C0 == 0) {
                 u32 random = NextRandom();
@@ -666,7 +666,7 @@ void func_80046F0C(Object *object)
             VEC_NORMALIZE(&step);
         }
     }
-    func_8004F680(object, &step, 0);
+    UpdateVelocity(object, &step, 0);
     FillData((u8 *)&data->unk3D4, 0, 4);
     UpdateWeaponSlots(&data->slot, 1, -1);
 }
@@ -683,7 +683,7 @@ static __inline__ Summon *FindSummon(s32 kind)
     return NULL;
 }
 
-void func_800471A0(SummonPlace *place)
+void UpdateSummonPlace(SummonPlace *place)
 {
     Summon *summon;
 
@@ -713,7 +713,7 @@ void func_800471A0(SummonPlace *place)
         }
         if (place->object == NULL) {
             if (place->timer == 0 || (place->timer > 0 && --place->timer == 0)) {
-                place->object = func_80048040((Object *)place, summon);
+                place->object = CreateSummon((Object *)place, summon);
             }
         } else if (place->object->nodeFlags & NODE_DELETE) {
             place->object = NULL;
@@ -738,7 +738,7 @@ static __inline__ void PlaySummonSound(Object *object, SfxSample *wanted, s32 ar
     s32 volume;
 
     if (sample != data->sound && data->sound != NULL) {
-        func_80046AF8(object);
+        StopSummonSound(object);
     }
     volume = 0x1000;
     if (data->voice >= 0) {
@@ -762,7 +762,7 @@ static __inline__ void EndSummon(SummonData *data, Summon *kind)
     kind->count--;
 }
 
-void func_800473A4(Object *object)
+void StepSummon(Object *object)
 {
     SummonData *data;
     Summon *kind;
@@ -772,7 +772,7 @@ void func_800473A4(Object *object)
     s32 last;
 
     if (object->unk50 == 1) {
-        func_800471A0((SummonPlace *)object);
+        UpdateSummonPlace((SummonPlace *)object);
         return;
     }
     if (object->flags & 0x1000000) {
@@ -784,11 +784,11 @@ void func_800473A4(Object *object)
     data = object->data;
     kind = data->kind;
     if ((g_flags & 0x80) && (IsSideDefeated(kind->side) || HasStageList())) {
-        func_80046AF8(object);
+        StopSummonSound(object);
         func_800522EC(object, 10);
         return;
     }
-    state = func_80050DAC(object, data, &frames);
+    state = UpdateMover(object, data, &frames);
     if (state == 1) {
         data->mover.move = kind->move;
         data->mover.unk12 = kind->unk14;
@@ -802,7 +802,7 @@ void func_800473A4(Object *object)
             Object *remains;
 
             func_800443A4(object, GetShotWeapon(*(Object **)&object->red));
-            remains = func_800518CC(object);
+            remains = CloneObject(object);
             if (remains != NULL) {
                 remains->lastPosition = remains->position;
                 remains->unk74 = remains->unk76 = remains->unk78 = remains->unk7A = 0x500;
@@ -823,7 +823,7 @@ void func_800473A4(Object *object)
             return;
         }
     } else if (data->mover.unk08 >= 7) {
-        func_80046AF8(object);
+        StopSummonSound(object);
         if (object->timer <= 0) {
             object->timer = 15;
             if (kind->sound != NULL) {
@@ -865,7 +865,7 @@ void func_800473A4(Object *object)
         s32 always = kind->unk62 == 0;
 
         if (track != last && always) {
-            func_80046AF8(object);
+            StopSummonSound(object);
         }
         if (track == 1 && (data->voice >= 0 || always || NextRandom() % kind->unk62 == 0)) {
             bank = kind->sound;
@@ -877,7 +877,7 @@ void func_800473A4(Object *object)
     }
 }
 
-s32 func_80047AC8(Object *object, Vec3 *position, s32 event)
+s32 PickPointInObject(Object *object, Vec3 *position, s32 event)
 {
     if (event == 0) {
         Vec3 offset;
@@ -901,7 +901,7 @@ s32 func_80047AC8(Object *object, Vec3 *position, s32 event)
     return 1;
 }
 
-s32 func_80047C80(void *source, Vec3 *position, s32 event)
+s32 PickPointAroundObject(void *source, Vec3 *position, s32 event)
 {
     if (event == 0) {
         Vec3 offset;
@@ -929,7 +929,7 @@ s32 func_80047C80(void *source, Vec3 *position, s32 event)
     return 1;
 }
 
-void func_80047E24(Object *object, Object *source)
+void InitSummon(Object *object, Object *source)
 {
     SummonData *data = object->data;
     Summon *kind;
@@ -957,7 +957,7 @@ void func_80047E24(Object *object, Object *source)
     if (source != NULL) {
         if (source->unk50 == 1) {
             data->unk3D0 = ((SummonPlace *)source)->event;
-            PlaceOnGround(object, source, func_80047AC8);
+            PlaceOnGround(object, source, PickPointInObject);
         } else {
             object->position = source->position;
             object->ground = source->ground;
@@ -976,17 +976,17 @@ void func_80047E24(Object *object, Object *source)
     kind->count++;
 }
 
-Object *func_80048040(Object *source, Summon *summon)
+Object *CreateSummon(Object *source, Summon *summon)
 {
-    Object *object = func_800518CC(summon->model);
+    Object *object = CloneObject(summon->model);
 
     if (object != NULL) {
-        func_80047E24(object, source);
+        InitSummon(object, source);
     }
     return object;
 }
 
-Summon *func_80048090(s32 side, s32 kind)
+Summon *LoadSummon(s32 side, s32 kind)
 {
     Summon *summon = (Summon *)(g_fileData + GetFileOffset(g_nextFile));
     ImageBank *bank;
@@ -1019,27 +1019,27 @@ Summon *func_80048090(s32 side, s32 kind)
     return summon;
 }
 
-void func_8004822C(Summon *summon)
+void FreeSummon(Summon *summon)
 {
     StopBankSfx(summon->sound);
 }
 
-void func_80048250(void)
+void InitSummonHandlers(void)
 {
-    D_8011D664 = func_80046CF0;
-    D_8011B798 = func_80046B54;
-    D_8011DCC0 = func_80046F0C;
-    D_80124700 = func_800473A4;
+    D_8011D664 = SummonReactToNearby;
+    D_8011B798 = CollideSummon;
+    D_8011DCC0 = SteerSummon;
+    D_80124700 = StepSummon;
     D_8011B780 = func_80048330;
 }
 
-void func_800482A8(void)
+void LoadSceneSummons(void)
 {
     s32 i;
 
     for (i = 0; i < 4; i++) {
         if (g_sceneData->unk84[i].kind != 0) {
-            g_sceneData->unk84[i].summon = func_80048090(-1, --g_sceneData->unk84[i].kind);
+            g_sceneData->unk84[i].summon = LoadSummon(-1, --g_sceneData->unk84[i].kind);
         }
     }
 }
@@ -1095,7 +1095,7 @@ void func_80048330(Object *object)
 
 /* Whether a sphere that has moved by step has met another one, or the box of a sound emitter. Gives
  * the part of the way at which it did. Returns 1, or for some boxes 1 + the side that it met. */
-s32 func_80048364(HitSphere *sphere, Object *other, Vec3 *step, s32 *when, HitSphere *otherSphere)
+s32 SweepSphere(HitSphere *sphere, Object *other, Vec3 *step, s32 *when, HitSphere *otherSphere)
 {
     Vec3 to;
     Vec3 from;
@@ -1264,7 +1264,7 @@ s32 func_80048364(HitSphere *sphere, Object *other, Vec3 *step, s32 *when, HitSp
     return side;
 }
 
-__inline__ s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s32 radius)
+__inline__ s8 IsWithinSweep(Object *object, Vec3 *position, Vec3 *step, s32 radius)
 {
     Vec3 delta;
     u32 square;
@@ -1306,12 +1306,12 @@ __inline__ s8 func_80048E4C(Object *object, Vec3 *position, Vec3 *step, s32 radi
            <= FixedMul(radius, quarter, 12);
 }
 
-/* What func_80049510 found last: the object, the sphere that was hit and the one that hit it. */
+/* What SweepSpheres found last: the object, the sphere that was hit and the one that hit it. */
 Object *D_800DE764;
 HitSphere *D_800DE768;
 HitSphere *D_800DE76C;
 
-void func_800490B0(Object *object, s32 when, Vec3 *push, Vec3 *place)
+void GetContactPush(Object *object, s32 when, Vec3 *push, Vec3 *place)
 {
     HitSphere *hit;
     HitSphere *other;
@@ -1366,7 +1366,7 @@ void func_800490B0(Object *object, s32 when, Vec3 *push, Vec3 *place)
 
 /* How far along step one of the spheres of an object first touches one of another object: a part of
  * 0x1000, or 0x1001 if they do not touch. */
-s32 func_80049510(Object *object, Object *other, Vec3 *step)
+s32 SweepSpheres(Object *object, Object *other, Vec3 *step)
 {
     HitSphere *sphere = object->spheres;
     HitSphere *otherSphere;
@@ -1375,7 +1375,7 @@ s32 func_80049510(Object *object, Object *other, Vec3 *step)
     s32 first = 0x1001;
 
     if (sphere != NULL && other->spheres != NULL
-        && func_80048E4C(object, &other->lastPosition, step, other->unk7A)) {
+        && IsWithinSweep(object, &other->lastPosition, step, other->unk7A)) {
         hit = NULL;
         do {
             otherSphere = other->spheres;
@@ -1386,7 +1386,7 @@ s32 func_80049510(Object *object, Object *other, Vec3 *step)
                 delta.x = sphere->step.x - otherSphere->step.x;
                 delta.y = sphere->step.y - otherSphere->step.y;
                 delta.z = sphere->step.z - otherSphere->step.z;
-                if (func_80048364(sphere, other, &delta, &when, otherSphere) && when < first) {
+                if (SweepSphere(sphere, other, &delta, &when, otherSphere) && when < first) {
                     first = when;
                     hit = sphere;
                     otherHit = otherSphere;
@@ -1414,14 +1414,14 @@ s32 func_80049510(Object *object, Object *other, Vec3 *step)
         }                                                                               \
     } while (0)
 
-void func_80049888(Object *object, SoundEmitter *emitter)
+void CollideWithEmitter(Object *object, SoundEmitter *emitter)
 {
     Vec3 delta;
 
     delta.x = object->velocity.x - ((HitSphere *)emitter)->step.x;
     delta.y = object->velocity.y - ((HitSphere *)emitter)->step.y;
     delta.z = object->velocity.z - ((HitSphere *)emitter)->step.z;
-    if (func_80048E4C(object, &emitter->position, &delta, emitter->unk5A)) {
+    if (IsWithinSweep(object, &emitter->position, &delta, emitter->unk5A)) {
         s32 when;
         s32 solid;
         s32 hit;
@@ -1444,7 +1444,7 @@ void func_80049888(Object *object, SoundEmitter *emitter)
             sphere = object->spheres;
         }
         do {
-            s32 found = func_80048364(sphere, emitter, &delta, &when, NULL);
+            s32 found = SweepSphere(sphere, emitter, &delta, &when, NULL);
 
             if (found && when < first) {
                 first = when;
@@ -1532,7 +1532,7 @@ typedef struct FaceCorner {
  * Moves an object against the faces of a piece of ground. A face that the object's box hits pushes
  * the move back. 1 if the object was pushed: its velocity and last position are changed then.
  */
-s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
+s8 CollideWithGround(Object *object, Ground *ground, GroundFace *faces, s32 count)
 {
     Vec3 move;
     Vec3 step;
@@ -1954,8 +1954,8 @@ s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count)
         gte_SetRotMatrix(saved);                                                                   \
     } while (0)
 
-/* Makes a wall over one edge of a face, as high as the object reaches, for func_80049C44. */
-s8 func_8004B644(Object *object, Ground *ground, GroundFace *face, s32 edge, GroundFace *wall,
+/* Makes a wall over one edge of a face, as high as the object reaches, for CollideWithGround. */
+s8 MakeEdgeWall(Object *object, Ground *ground, GroundFace *face, s32 edge, GroundFace *wall,
                  GroundVertex *vertices, s32 first)
 {
     SVECTOR step;
@@ -2032,12 +2032,12 @@ s8 func_8004B644(Object *object, Ground *ground, GroundFace *face, s32 edge, Gro
      + FixedMul((face)->normalZ, (ground)->rotation.m[1][2], 12))
 
 #define ADD_WALL(object, ground, face, edge)                                             \
-    if (func_8004B644(object, ground, face, edge, wall, vertices, vertexCount)) {        \
+    if (MakeEdgeWall(object, ground, face, edge, wall, vertices, vertexCount)) {        \
         vertexCount += 4;                                                                \
         wall++;                                                                          \
     }
 
-void func_8004BAA8(Object *object)
+void FollowGround(Object *object)
 {
     s16 index;
     s32 tries;
@@ -2093,7 +2093,7 @@ again:
                     s32 way = func_8003D828(object, face, next);
 
                     if (way < 0 &&
-                        func_8004B644(object, ground, face, edge, wall, vertices, vertexCount)) {
+                        MakeEdgeWall(object, ground, face, edge, wall, vertices, vertexCount)) {
                         vertexCount += 4;
                         wall++;
                     } else if (way > 0) {
@@ -2131,7 +2131,7 @@ again:
             unk98 = object->unk98;
             flags = ground->flags;
             ground->flags = (flags | 0x80) & ~0x12;
-            hit = func_80049C44(object, ground, walls, edge);
+            hit = CollideWithGround(object, ground, walls, edge);
             ground->flags = flags;
             object->unk98 = unk98;
             ground->vertexCount = count;
@@ -2154,7 +2154,7 @@ again:
      && (u32)((a)->z - (b)->z + (reach)) <= (reach) * 2)
 
 /* Lets an object run into the props and the grounds that are near enough. */
-void func_8004C084(Object *object)
+void CollideWithScenery(Object *object)
 {
     s32 speed;
     s32 mask;
@@ -2173,8 +2173,8 @@ void func_8004C084(Object *object)
             u32 reach = (prop->radius << 5) + speed;
 
             if (IS_WITHIN(&object->lastPosition, &prop->position, reach) &&
-                func_80048E4C(object, &prop->position, &object->velocity, prop->radius)) {
-                func_80049C44(object, prop->vertexCount > 0 ? (Ground *)prop : (Ground *)prop->vertices,
+                IsWithinSweep(object, &prop->position, &object->velocity, prop->radius)) {
+                CollideWithGround(object, prop->vertexCount > 0 ? (Ground *)prop : (Ground *)prop->vertices,
                               prop->faces, prop->faceCount);
             }
         }
@@ -2191,18 +2191,18 @@ void func_8004C084(Object *object)
                 step.x = object->velocity.x - ground->movement.x;
                 step.y = object->velocity.y - ground->movement.y;
                 step.z = object->velocity.z - ground->movement.z;
-                if (func_80048E4C(object, &ground->center, &step, ground->radius)) {
-                    func_80049C44(object, ground, ground->faces, ground->faceCount);
+                if (IsWithinSweep(object, &ground->center, &step, ground->radius)) {
+                    CollideWithGround(object, ground, ground->faces, ground->faceCount);
                 }
             }
         }
     }
     if (!(object->flags & 0xC00) && object->kind != 0) {
-        func_8004BAA8(object);
+        FollowGround(object);
     }
 }
 
-void func_8004C7E8(Object *object, Vec3 *step)
+void MoveSpheres(Object *object, Vec3 *step)
 {
     HitSphere *sphere = object->spheres;
     Vec3 size;
@@ -2268,7 +2268,7 @@ void func_8004C7E8(Object *object, Vec3 *step)
     object->unk7A = EstimateLength(size.x, size.y, size.z) >> 5;
 }
 
-void func_8004CAE8(Object *object)
+void PrepareObjectHits(Object *object)
 {
     s32 grounded;
     Object *holder;
@@ -2325,10 +2325,10 @@ void func_8004CAE8(Object *object)
                 s32 saved;
 
                 USE_SCRATCH_STACK(saved);
-                func_8004C084(object);
+                CollideWithScenery(object);
                 LEAVE_SCRATCH_STACK(saved);
             } else {
-                func_8004C084(object);
+                CollideWithScenery(object);
             }
             object->lastPosition.x -= object->velocity.x;
             object->lastPosition.y -= object->velocity.y;
@@ -2344,6 +2344,6 @@ void func_8004CAE8(Object *object)
         }
     }
     VEC_ADD(&object->position, &object->position, &object->velocity);
-    func_8004C7E8(object, &object->velocity);
+    MoveSpheres(object, &object->velocity);
     object->flags |= 0x2000;
 }

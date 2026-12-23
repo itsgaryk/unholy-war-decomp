@@ -20,7 +20,7 @@ void TestHits(void)
     for (object = g_objectList; object != NULL; object = object->next) {
         g_hitPairCount = 0;
         if (!(object->flags & 0x2000)) {
-            func_8004CAE8(object);
+            PrepareObjectHits(object);
             if (!(object->flags & 0x2000)) {
                 continue;
             }
@@ -47,7 +47,7 @@ void TestHits(void)
                 s32 reach; /* then whether they meet and when: the match needs one variable */
 
                 if (!(other->flags & 0x2000)) {
-                    func_8004CAE8(other);
+                    PrepareObjectHits(other);
                     if (!(other->flags & 0x2000)) {
                         continue;
                     }
@@ -91,7 +91,7 @@ void TestHits(void)
                     reach = (first | second) && distance < reach;
                 }
                 if (reach) {
-                    reach = func_80049510(object, other, &speed);
+                    reach = SweepSpheres(object, other, &speed);
                     if (reach <= 0x1000) {
                         if (first && hits(object, other, reach) && object->unkA2 >= reach) {
                             object->unkA2 = reach;
@@ -116,7 +116,7 @@ void TestHits(void)
 
                     if (IS_WITHIN(&object->lastPosition, &emitter->position, distance) &&
                         D_8011D658[object->kind](object, emitter, -1)) {
-                        func_80049888(object, emitter);
+                        CollideWithEmitter(object, emitter);
                     }
                 }
             }

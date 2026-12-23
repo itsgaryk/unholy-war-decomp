@@ -351,7 +351,7 @@ void UpdateBriefingScreen(void)
         g_world->ambientColor.vz = g_world->ambientColor.vy = g_world->ambientColor.vx = 0x100;
         ResetSceneLighting();
         g_world->sceneStarted |= 1;
-        object = func_800518CC(g_loadingScreen.object);
+        object = CloneObject(g_loadingScreen.object);
         if (object != NULL) {
             object->unk90 = -1;
             object->heading = object->unkB8 = 0;
