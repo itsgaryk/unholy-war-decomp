@@ -114,7 +114,7 @@ s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading)
 {
     TeamUnit *unit;
 
-    if (D_8011BE5C == 2) {
+    if (D_8011BE5C.state == 2) {
         return 0;
     }
     unit = &D_8011C5B4[side].units[D_8011C5B4[side].current];
@@ -237,7 +237,7 @@ s32 func_8003C788(Vec3 *position)
         } else if (g_scratch.flags & 0x2000 && team->current != TEAM_UNITS) {
             *position = D_8011BF0C->position;
         } else {
-            *position = D_80124780;
+            *position = D_80124768.to;
         }
         return 1;
     }
@@ -414,14 +414,14 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8003A648", func_8003DF18);
 
 void func_8003E0E8(void)
 {
-    D_8011BE60 = D_8011BE61 = -1;
-    D_8011BE62 = 0;
+    D_8011BE5C.unk04 = D_8011BE5C.unk05 = -1;
+    D_8011BE5C.unk06 = 0;
     if (!(g_scratch.flags & 0x800000)) {
         func_8005904C(0);
         func_8005904C(1);
     }
-    D_8011BE5C = 1;
-    D_8011BE5D = 0;
+    D_8011BE5C.state = 1;
+    D_8011BE5C.unk01 = 0;
 }
 
 #ifndef NON_MATCHING
@@ -526,7 +526,7 @@ void func_8003FF34(s32 arg0)
 
     if (arg0 != 0 && (state == 0 || (state == 2 && D_800DE9C4 == 0))) {
         func_80078F34();
-        func_8003F778(&D_8011D670, func_8003FD08, arg0);
+        func_8003F778(D_8011D670, func_8003FD08, arg0);
     }
 }
 

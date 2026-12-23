@@ -18,14 +18,9 @@ extern Object *D_8011B6F8[];
 extern Object *D_8011B728[];
 extern s16 D_8011BDFE[2][5];
 extern s16 D_8011BE12[2][5];
-extern s8 D_8011BE5C;
 extern CVECTOR D_8011BE85; /* the colour of the highlighted unit before it was highlighted */
 extern u8 D_8011BE88;
 extern TeamUnit *D_8011BE8C; /* the highlighted unit */
-extern s8 D_8011BE5D;
-extern s8 D_8011BE60;
-extern s8 D_8011BE61;
-extern s8 D_8011BE62;
 extern s8 D_8011BE90;
 extern s8 D_8011BE91;
 extern s16 D_8011BE92;
@@ -50,7 +45,6 @@ void func_8003F3FC(void);
 s32 func_8003C788(Vec3 *position);
 
 extern TeamUnit *D_8011BF0C;
-extern Vec3 D_80124780;
 void func_8003B1B4(void);
 s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading);
 void func_8003BF1C(void);
@@ -67,6 +61,8 @@ void func_8003F760(void);
 s16 func_8003C768(void);
 void func_8003C778(s16 value);
 s32 func_8004001C(void);
+s32 func_8003FB30(MapPos *from, MapPos *to, PieceInfo *info);
+void func_8003C1AC(Vec3 *position);
 s32 func_8003CBEC(s32 side, MapPos *pos);
 s8 func_8003D2F4(MapPos *pos);
 
@@ -77,11 +73,12 @@ s32 func_8003CD50();
 
 s32 func_8003A648(s32 unused, s32 side, CellRef *cell);
 
+extern s32 D_800DE90C; /* which one of D_8011D670 is next */
 extern s16 D_800DE8DA;
-extern u8 D_8011D670[];
+extern MapPos D_8011D670[]; /* the way of the piece that moves (func_8003C1AC) */
 
 s32 func_8003F6CC(void);
-void func_8003F778(u8 *arg0, void (*callback)(), s32 arg2);
+void func_8003F778(MapPos *from, void (*callback)(), s32 arg2);
 void func_8003FD08();
 void func_8003FF34(s32 arg0);
 void func_8003DE30(void);

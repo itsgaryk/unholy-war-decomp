@@ -6,8 +6,6 @@
 #include "u_80083BBC.h"
 #include "u_8009D0BC.h"
 
-extern s8 D_8011BE5C;
-extern s8 D_8011BE5F;
 
 extern SheetRef D_8011CC6C[42]; /* four for each side first */
 

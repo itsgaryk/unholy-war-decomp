@@ -57,7 +57,7 @@ s32 func_80030D60(Orbit *orbit)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80030EF0);
 
-s16 func_800311E8(void)
+s32 func_800311E8(void)
 {
     if (g_scratch.flags & 0x10) {
         return 1;

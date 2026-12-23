@@ -55,7 +55,6 @@ extern s32 D_800DE910;
 extern s32 D_800DE974;
 
 extern Widget D_80124764;
-extern Vec3 D_80124780;
 extern s32 D_80124818;
 extern s32 D_8011DFC0;
 extern s32 D_8011DFC4;

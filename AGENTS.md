@@ -93,6 +93,14 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 - The long run of `mult`s through `$t0` to `$t5` is `VEC_DOT(a, b)`. With the `0x6882` range tests before it and
   `SquareRoot12` after it, it is `VEC_LENGTH(v)`, a macro with `? :` (an inline function does not match).
 - Inline functions that answer yes or no return `s8`; that keeps the extra register copy before the branch.
+- When such a function has several ways out, or its answer is compared again, put the answer in a local
+  `s8 result` and return it once at the end.
+- `lui` for `SCRATCHPAD` kept in a saved register, against one at each use: `SCRATCHPAD->` and
+  `g_scratch.` were mixed in one function.
+- A loop counter only disappears (its test becomes a compare of addresses) if no other loop uses that
+  variable. Addresses set up after the test at the start of a loop: `if (n) { a = ...; do { } while }`.
+- `(array + i)->member` puts the address in a register, `array[i].member` uses the symbol each time.
+- A load that looks dead may be the value that the function returns.
 - `mult`, `mflo`, `mfhi`, `srl`, `sll`, `or` is `FixedMul(a, b, shift)`; a 64-bit C multiply doesn't match.
 - Plain `char` was unsigned in the original build and is signed in ours, so write `u8`.
 - Take the address of an attack before its member (`WEAPON_ATTACK(weapon)->damage`):

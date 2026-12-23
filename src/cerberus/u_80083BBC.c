@@ -217,7 +217,7 @@ s32 func_800856C8(Object *object, s32 event, void *arg)
     case 19: {
         Mover *mover = arg;
 
-        if ((mover->flags & 2) && mover->unk28 == 0) {
+        if ((mover->flags & 2) && mover->distance == 0) {
             mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
             if (mover->unk2C != 0) {
                 s32 score = -(mover->unk18 >> 2);
@@ -272,7 +272,7 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
     case 19: {
         Mover *mover = arg;
 
-        if ((mover->flags & 2) && mover->unk28 == 0) {
+        if ((mover->flags & 2) && mover->distance == 0) {
             s32 i;
 
             for (i = 0; i < 6; i++) {
@@ -353,7 +353,7 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
     case 19: {
         Mover *mover = arg;
 
-        if ((mover->flags & 2) && mover->unk28 == 0 && mover->unk18 < 0) {
+        if ((mover->flags & 2) && mover->distance == 0 && mover->unk18 < 0) {
             MapPos home;
 
             if (func_80079224(&home, mover->side)) {

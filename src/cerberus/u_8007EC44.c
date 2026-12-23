@@ -316,7 +316,7 @@ void func_80081688(void)
     func_8005F01C(&D_80124764, func_8005F124(&D_80124764));
     model = func_800518CC(D_800DE7D0);
     if (model != NULL) {
-        model->position = D_80124780;
+        model->position = D_80124768.to;
         model->position.x = model->position.x;
         model->position.y += 0x5000;
         model->position.z = model->position.z;
@@ -331,7 +331,7 @@ void func_80081688(void)
     }
     model = func_800518CC(D_800DE7D4);
     if (model != NULL) {
-        model->position = D_80124780;
+        model->position = D_80124768.to;
         model->position.x = model->position.x;
         model->position.y = model->position.y;
         model->position.z -= 0x800;
