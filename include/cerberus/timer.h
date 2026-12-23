@@ -7,7 +7,7 @@
 extern s32 g_timerEvent;
 
 
-s32 func_8009F800(void);
+s32 NextTick(void);
 void StartTimer(void);
 void StopTimer(void);
 void ResetOverlayList(void);

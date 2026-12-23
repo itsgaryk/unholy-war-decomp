@@ -96,12 +96,12 @@ void func_8004020C(void)
     g_imageBanks[2] = bank;
     g_sheetPartsNext = (s32 *)(bank + 1);
     BuildSheets(g_gameSheets, 5, 0);
-    func_80034A40(&g_gameSheets[3]);
+    AddAnimatedSheet(&g_gameSheets[3]);
 }
 
 void func_8004029C(void)
 {
-    func_80034AA4(D_8011D644);
+    RemoveAnimatedSheet(D_8011D644);
 }
 
 void func_800402C4(void)

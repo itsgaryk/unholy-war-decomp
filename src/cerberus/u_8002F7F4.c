@@ -8,7 +8,7 @@
 #include "sfx_queue.h"
 #include "u_8005CCB0.h"
 #include "u_8003A648.h"
-#include "u_80038CA0.h"
+#include "lighting.h"
 #include "u_80040340.h"
 #include "u_8005E2E4.h"
 #include "u_80071BFC.h"
@@ -143,7 +143,7 @@ void func_8002FBD4(ObjectChannel *channel, Object *target, s32 always)
     channel->turn = turn;
     if ((s16)turn != 0 || (s16)tilt != 0) {
         gte_MulMatrix0(&inverse, &channel->node->rotation, &inverse);
-        func_8009E7BC(&saved, &rotation, tilt, turn);
+        MultiplyRotationYX(&saved, &rotation, tilt, turn);
         gte_MulMatrix0(&saved, &inverse, &channel->node->rotation);
     }
 }
@@ -193,7 +193,7 @@ void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
                                         ? SquareRoot12((u32)VEC_DOT(&value, &value) >> 2) >> 4
                                         : SquareRoot12(VEC_DOT(&value, &value)) >> 5;
                     } else if (kind == 4) {
-                        func_8003A218((Light *)node, &value);
+                        SetLightRgb((Light *)node, &value);
                     } else if (kind == 7) {
                         node->unk5C = value.x >> 5;
                         node->unk5E = value.y >> 5;
@@ -223,7 +223,7 @@ void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
         gte_SetRotMatrix(&parent->rotation);
         ApplyRotMatrixLV((VECTOR *)&node->offset, (VECTOR *)&node->position);
         VEC_ADD(&node->position, &node->position, &parent->position);
-        func_8009E338((MATRIX *)&node->rotation, &node->turn);
+        ApplyTurn((MATRIX *)&node->rotation, &node->turn);
         if (kind == 5) {
             i = node->unk52;
             if (i != 0) {
@@ -821,7 +821,7 @@ void func_80032858(Object **fighters, View *view, s8 start)
     do {
         gte_SetRotMatrix(&g_world->rotation);
     } while (0);
-    func_8009DE98(&rotation, -view->unk00, -view->heading, -view->unk04 + 0x800);
+    TurnLoadedMatrixXYZ(&rotation, -view->unk00, -view->heading, -view->unk04 + 0x800);
     TRANSPOSE_MATRIX(&rotation, &rotation);
     gte_SetRotMatrix(&rotation);
     for (i = 0; i < PLANE_COUNT; i++) {

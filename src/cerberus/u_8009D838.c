@@ -15,7 +15,7 @@
 #include "u_8009D838.h"
 #include "u_800A8698.h"
 
-void func_8009D838(s32 x, s32 y, s32 z)
+void NormalizeToScratch(s32 x, s32 y, s32 z)
 {
     s32 zeros;
     s32 least = 18;
@@ -53,7 +53,7 @@ void func_8009D838(s32 x, s32 y, s32 z)
 }
 
 /* Multiplies the matrix by a turn around the x axis. It ends up in the coprocessor. */
-void func_8009D924(MATRIX *m, s16 angle)
+void TurnByX(MATRIX *m, s16 angle)
 {
     s32 cosine = Sine(0x400 - angle) >> 2;
     s32 sine = Sine(angle) >> 2;
@@ -63,7 +63,7 @@ void func_8009D924(MATRIX *m, s16 angle)
 }
 
 /* The same around the y axis, */
-void func_8009D9D8(MATRIX *m, s16 angle)
+void TurnByY(MATRIX *m, s16 angle)
 {
     s32 cosine = Sine(0x400 - angle) >> 2;
     s32 sine = Sine(angle) >> 2;
@@ -73,7 +73,7 @@ void func_8009D9D8(MATRIX *m, s16 angle)
 }
 
 /* and around the z axis. */
-void func_8009DA88(MATRIX *m, s16 angle)
+void TurnByZ(MATRIX *m, s16 angle)
 {
     s32 cosine = Sine(0x400 - angle) >> 2;
     s32 sine = Sine(angle) >> 2;
@@ -82,7 +82,7 @@ void func_8009DA88(MATRIX *m, s16 angle)
     MUL_MATRIX0(&g_rotationZ, m);
 }
 
-void func_8009DB38(MATRIX *m, s16 angleX, s16 angleY)
+void TurnByYX(MATRIX *m, s16 angleX, s16 angleY)
 {
     s32 cosine;
     s32 sine;
@@ -97,7 +97,7 @@ void func_8009DB38(MATRIX *m, s16 angleX, s16 angleY)
     MUL_MATRIX0(&g_rotationX, m);
 }
 
-void func_8009DC84(RotMatrix *rotation, s16 angleX, s16 angleY)
+void TurnLoadedMatrixYX(RotMatrix *rotation, s16 angleX, s16 angleY)
 {
     RotMatrix product;
     s32 cosine;
@@ -115,7 +115,7 @@ void func_8009DC84(RotMatrix *rotation, s16 angleX, s16 angleY)
 }
 
 /* Turns around the x, y and z axis in one, which also ends up in the coprocessor. */
-void func_8009DE98(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
+void TurnLoadedMatrixXYZ(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
 {
     RotMatrix product;
     s32 cosine;
@@ -145,7 +145,7 @@ void func_8009DE98(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
 
 /* Multiplies the matrix in the coprocessor by a turn. The product also goes to m.
  * Both parts were macros in a do-while, which decides the registers. */
-void func_8009E338(MATRIX *m, Turn *turn)
+void ApplyTurn(MATRIX *m, Turn *turn)
 {
     s32 w = turn->w;
 
@@ -191,7 +191,7 @@ void func_8009E338(MATRIX *m, Turn *turn)
     }
 }
 
-void func_8009E4B4(RotMatrix *to, RotMatrix *from, s16 angle)
+void MultiplyRotationZ(RotMatrix *to, RotMatrix *from, s16 angle)
 {
     s32 cosine = Sine(0x400 - angle) >> 2;
     s32 sine = Sine(angle) >> 2;
@@ -200,7 +200,7 @@ void func_8009E4B4(RotMatrix *to, RotMatrix *from, s16 angle)
     gte_MulMatrix0(from, &g_rotationZ, to);
 }
 
-void func_8009E638(RotMatrix *to, RotMatrix *from, s16 angle)
+void MultiplyRotationX(RotMatrix *to, RotMatrix *from, s16 angle)
 {
     s32 cosine = Sine(0x400 - angle) >> 2;
     s32 sine = Sine(angle) >> 2;
@@ -209,7 +209,7 @@ void func_8009E638(RotMatrix *to, RotMatrix *from, s16 angle)
     gte_MulMatrix0(from, &g_rotationX, to);
 }
 
-void func_8009E7BC(RotMatrix *to, RotMatrix *from, s16 angleX, s16 angleY)
+void MultiplyRotationYX(RotMatrix *to, RotMatrix *from, s16 angleX, s16 angleY)
 {
     RotMatrix product;
     s32 cosine;
@@ -225,7 +225,7 @@ void func_8009E7BC(RotMatrix *to, RotMatrix *from, s16 angleX, s16 angleY)
     gte_MulMatrix0(&product, &g_rotationX, to);
 }
 
-void func_8009EAA4(RotMatrix *rotation, s16 angle)
+void MakeRotationX(RotMatrix *rotation, s16 angle)
 {
     s32 cosine = Sine(0x400 - angle) >> 2;
     s32 sine = Sine(angle) >> 2;
@@ -234,7 +234,7 @@ void func_8009EAA4(RotMatrix *rotation, s16 angle)
     *rotation = g_rotationX;
 }
 
-void func_8009EB70(RotMatrix *rotation, s16 angle)
+void MakeRotationY(RotMatrix *rotation, s16 angle)
 {
     s32 cosine = Sine(0x400 - angle) >> 2;
     s32 sine = Sine(angle) >> 2;
@@ -243,7 +243,7 @@ void func_8009EB70(RotMatrix *rotation, s16 angle)
     *rotation = g_rotationY;
 }
 
-void func_8009EC3C(RotMatrix *rotation, s32 angle)
+void MakeRotationZ(RotMatrix *rotation, s32 angle)
 {
     s32 cosine = Sine(0x400 - angle) >> 2;
     s32 sine = Sine(angle) >> 2;
@@ -252,7 +252,7 @@ void func_8009EC3C(RotMatrix *rotation, s32 angle)
     *rotation = g_rotationZ;
 }
 
-void func_8009ED08(RotMatrix *rotation, s16 angleX, s16 angleY)
+void MakeRotationYX(RotMatrix *rotation, s16 angleX, s16 angleY)
 {
     s32 cosine;
     s32 sine;
@@ -266,7 +266,7 @@ void func_8009ED08(RotMatrix *rotation, s16 angleX, s16 angleY)
     gte_MulMatrix0(&g_rotationY, &g_rotationX, rotation);
 }
 
-void func_8009EEEC(RotMatrix *rotation, s16 angleX, s16 angleY)
+void MakeRotationXY(RotMatrix *rotation, s16 angleX, s16 angleY)
 {
     s32 cosine;
     s32 sine;
@@ -280,7 +280,7 @@ void func_8009EEEC(RotMatrix *rotation, s16 angleX, s16 angleY)
     gte_MulMatrix0(&g_rotationX, &g_rotationY, rotation);
 }
 
-void func_8009F0D0(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
+void MakeRotationXYZ(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
 {
     s32 cosine;
     s32 sine;
@@ -305,7 +305,7 @@ void func_8009F0D0(RotMatrix *rotation, s16 angleX, s16 angleY, s16 angleZ)
 }
 
 /* The turn that a rotation matrix makes. */
-void func_8009F520(RotMatrix *rotation, Turn *turn)
+void MatrixToTurn(RotMatrix *rotation, Turn *turn)
 {
     s32 trace = rotation->m[0][0] + rotation->m[1][1] + rotation->m[2][2];
     s32 root;
@@ -313,7 +313,7 @@ void func_8009F520(RotMatrix *rotation, Turn *turn)
     if (trace > 0) {
         s32 inverse;
 
-        root = func_80035368(trace * 4 + 0x4000);
+        root = FixedSqrt(trace * 4 + 0x4000);
         inverse = 0x40000000 / root;
         turn->w = root >> 1;
         root = FixedMul(0x2000, inverse, 16);
@@ -338,7 +338,7 @@ void func_8009F520(RotMatrix *rotation, Turn *turn)
             k = 0;
         }
         trace = rotation->m[i][i] - (rotation->m[j][j] + rotation->m[k][k]);
-        root = func_80035368(trace * 4 + 0x4000);
+        root = FixedSqrt(trace * 4 + 0x4000);
         inverse = 0x40000000 / root;
         (&turn->x)[i] = root >> 1;
         root = FixedMul(0x2000, inverse, 16);
@@ -348,7 +348,8 @@ void func_8009F520(RotMatrix *rotation, Turn *turn)
     }
 }
 
-s32 func_8009F800(void)
+/* Name guessed. */
+s32 NextTick(void)
 {
     return ++SCRATCHPAD->ticks;
 }
@@ -500,7 +501,7 @@ typedef union {
 
 /* Cuts a face into quarters and draws them: for a face with a texture and a colour at each
  * corner. */
-void func_8009F828(SplitCorner *from, u32 *colors, ScreenPoint *points)
+void SubdivideShadedTexturedFace(SplitCorner *from, u32 *colors, ScreenPoint *points)
 {
     SplitCorner corners[4];
     ScreenPoint *screen;
@@ -523,7 +524,7 @@ void func_8009F828(SplitCorner *from, u32 *colors, ScreenPoint *points)
     SET_HALFWAY_UV(&corners[1], &from[1], &from[0]);
     SET_HALFWAY_UV(&corners[2], &from[2], &from[0]);
     SET_HALFWAY_UV(&corners[3], &from[3], &from[0]);
-    DRAW_QUARTER(screen, flag, func_8009F828(corners, halves, screen),
+    DRAW_QUARTER(screen, flag, SubdivideShadedTexturedFace(corners, halves, screen),
                  ADD_SHADED_TEXTURED_QUARTER(corners, halves, screen));
 
     corners[0] = corners[1];
@@ -537,7 +538,7 @@ void func_8009F828(SplitCorner *from, u32 *colors, ScreenPoint *points)
     SET_HALFWAY_COLOR(halves[3], colors[3], colors[1]);
     PROJECT_LAST_CORNER(corners, screen, flag);
     SET_HALFWAY_UV(&corners[3], &from[3], &from[1]);
-    DRAW_QUARTER(screen, flag, func_8009F828(corners, halves, screen),
+    DRAW_QUARTER(screen, flag, SubdivideShadedTexturedFace(corners, halves, screen),
                  ADD_SHADED_TEXTURED_QUARTER(corners, halves, screen));
 
     corners[0] = corners[2];
@@ -551,7 +552,7 @@ void func_8009F828(SplitCorner *from, u32 *colors, ScreenPoint *points)
     halves[3] = colors[3];
     PROJECT_LAST_CORNER(corners, screen, flag);
     SET_HALFWAY_UV(&corners[2], &from[3], &from[2]);
-    DRAW_QUARTER(screen, flag, func_8009F828(corners, halves, screen),
+    DRAW_QUARTER(screen, flag, SubdivideShadedTexturedFace(corners, halves, screen),
                  ADD_SHADED_TEXTURED_QUARTER(corners, halves, screen));
 
     corners[1] = corners[0];
@@ -565,7 +566,7 @@ void func_8009F828(SplitCorner *from, u32 *colors, ScreenPoint *points)
     halves[2] = colors[2];
     PROJECT_LAST_CORNER(corners, screen, flag);
     SET_HALFWAY_UV(&corners[0], &from[2], &from[0]);
-    DRAW_QUARTER(screen, flag, func_8009F828(corners, halves, screen),
+    DRAW_QUARTER(screen, flag, SubdivideShadedTexturedFace(corners, halves, screen),
                  ADD_SHADED_TEXTURED_QUARTER(corners, halves, screen));
 
     g_scratch.splits--;
@@ -588,7 +589,7 @@ void func_8009F828(SplitCorner *from, u32 *colors, ScreenPoint *points)
     } while (0)
 
 /* Cuts a face into quarters and draws them: the same with one colour. */
-void func_800A0CFC(SplitCorner *from, u32 *colors, ScreenPoint *points)
+void SubdivideTexturedFace(SplitCorner *from, u32 *colors, ScreenPoint *points)
 {
     SplitCorner corners[4];
     ScreenPoint *screen;
@@ -606,7 +607,7 @@ void func_800A0CFC(SplitCorner *from, u32 *colors, ScreenPoint *points)
     SET_HALFWAY_UV(&corners[1], &from[1], &from[0]);
     SET_HALFWAY_UV(&corners[2], &from[2], &from[0]);
     SET_HALFWAY_UV(&corners[3], &from[3], &from[0]);
-    DRAW_QUARTER(screen, flag, func_800A0CFC(corners, colors, screen),
+    DRAW_QUARTER(screen, flag, SubdivideTexturedFace(corners, colors, screen),
                  ADD_TEXTURED_QUARTER(corners, colors, screen));
 
     corners[0] = corners[1];
@@ -616,7 +617,7 @@ void func_800A0CFC(SplitCorner *from, u32 *colors, ScreenPoint *points)
     PROJECT_QUARTER(corners);
     PROJECT_LAST_CORNER(corners, screen, flag);
     SET_HALFWAY_UV(&corners[3], &from[3], &from[1]);
-    DRAW_QUARTER(screen, flag, func_800A0CFC(corners, colors, screen),
+    DRAW_QUARTER(screen, flag, SubdivideTexturedFace(corners, colors, screen),
                  ADD_TEXTURED_QUARTER(corners, colors, screen));
 
     corners[0] = corners[2];
@@ -626,7 +627,7 @@ void func_800A0CFC(SplitCorner *from, u32 *colors, ScreenPoint *points)
     PROJECT_QUARTER(corners);
     PROJECT_LAST_CORNER(corners, screen, flag);
     SET_HALFWAY_UV(&corners[2], &from[3], &from[2]);
-    DRAW_QUARTER(screen, flag, func_800A0CFC(corners, colors, screen),
+    DRAW_QUARTER(screen, flag, SubdivideTexturedFace(corners, colors, screen),
                  ADD_TEXTURED_QUARTER(corners, colors, screen));
 
     corners[1] = corners[0];
@@ -636,7 +637,7 @@ void func_800A0CFC(SplitCorner *from, u32 *colors, ScreenPoint *points)
     PROJECT_QUARTER(corners);
     PROJECT_LAST_CORNER(corners, screen, flag);
     SET_HALFWAY_UV(&corners[0], &from[2], &from[0]);
-    DRAW_QUARTER(screen, flag, func_800A0CFC(corners, colors, screen),
+    DRAW_QUARTER(screen, flag, SubdivideTexturedFace(corners, colors, screen),
                  ADD_TEXTURED_QUARTER(corners, colors, screen));
 
     g_scratch.splits--;
@@ -659,7 +660,7 @@ void func_800A0CFC(SplitCorner *from, u32 *colors, ScreenPoint *points)
 
 /* Cuts a face into quarters and draws them: the same with a colour at each corner, without a
  * texture. */
-void func_800A2018(SplitCorner *from, u32 *colors, ScreenPoint *points)
+void SubdivideShadedFace(SplitCorner *from, u32 *colors, ScreenPoint *points)
 {
     SplitCorner corners[4];
     ScreenPoint *screen;
@@ -679,7 +680,7 @@ void func_800A2018(SplitCorner *from, u32 *colors, ScreenPoint *points)
     SET_HALFWAY_COLOR(halves[2], colors[2], colors[0]);
     SET_HALFWAY_COLOR(halves[3], colors[3], colors[0]);
     PROJECT_LAST_CORNER(corners, screen, flag);
-    DRAW_QUARTER(screen, flag, func_800A2018(corners, halves, screen),
+    DRAW_QUARTER(screen, flag, SubdivideShadedFace(corners, halves, screen),
                  ADD_SHADED_QUARTER(corners, halves, screen));
 
     corners[0] = corners[1];
@@ -692,7 +693,7 @@ void func_800A2018(SplitCorner *from, u32 *colors, ScreenPoint *points)
     halves[1] = colors[1];
     SET_HALFWAY_COLOR(halves[3], colors[3], colors[1]);
     PROJECT_LAST_CORNER(corners, screen, flag);
-    DRAW_QUARTER(screen, flag, func_800A2018(corners, halves, screen),
+    DRAW_QUARTER(screen, flag, SubdivideShadedFace(corners, halves, screen),
                  ADD_SHADED_QUARTER(corners, halves, screen));
 
     corners[0] = corners[2];
@@ -705,7 +706,7 @@ void func_800A2018(SplitCorner *from, u32 *colors, ScreenPoint *points)
     SET_HALFWAY_COLOR(halves[2], colors[3], colors[2]);
     halves[3] = colors[3];
     PROJECT_LAST_CORNER(corners, screen, flag);
-    DRAW_QUARTER(screen, flag, func_800A2018(corners, halves, screen),
+    DRAW_QUARTER(screen, flag, SubdivideShadedFace(corners, halves, screen),
                  ADD_SHADED_QUARTER(corners, halves, screen));
 
     corners[1] = corners[0];
@@ -718,7 +719,7 @@ void func_800A2018(SplitCorner *from, u32 *colors, ScreenPoint *points)
     SET_HALFWAY_COLOR(halves[0], colors[2], colors[0]);
     halves[2] = colors[2];
     PROJECT_LAST_CORNER(corners, screen, flag);
-    DRAW_QUARTER(screen, flag, func_800A2018(corners, halves, screen),
+    DRAW_QUARTER(screen, flag, SubdivideShadedFace(corners, halves, screen),
                  ADD_SHADED_QUARTER(corners, halves, screen));
 
     g_scratch.splits--;
@@ -737,7 +738,7 @@ void func_800A2018(SplitCorner *from, u32 *colors, ScreenPoint *points)
     } while (0)
 
 /* Cuts a face into quarters and draws them: the same with one colour, without a texture. */
-void func_800A32C4(SplitCorner *from, u32 *colors, ScreenPoint *points)
+void SubdivideFlatFace(SplitCorner *from, u32 *colors, ScreenPoint *points)
 {
     SplitCorner corners[4];
     ScreenPoint *screen;
@@ -752,7 +753,7 @@ void func_800A32C4(SplitCorner *from, u32 *colors, ScreenPoint *points)
     screen = points; /* only here in the original */
     PROJECT_QUARTER(corners);
     PROJECT_LAST_CORNER(corners, screen, flag);
-    DRAW_QUARTER(screen, flag, func_800A32C4(corners, colors, screen),
+    DRAW_QUARTER(screen, flag, SubdivideFlatFace(corners, colors, screen),
                  ADD_FLAT_QUARTER(corners, colors, screen));
 
     corners[0] = corners[1];
@@ -761,7 +762,7 @@ void func_800A32C4(SplitCorner *from, u32 *colors, ScreenPoint *points)
     SET_HALFWAY(&corners[3], &from[3], &from[1]);
     PROJECT_QUARTER(corners);
     PROJECT_LAST_CORNER(corners, screen, flag);
-    DRAW_QUARTER(screen, flag, func_800A32C4(corners, colors, screen),
+    DRAW_QUARTER(screen, flag, SubdivideFlatFace(corners, colors, screen),
                  ADD_FLAT_QUARTER(corners, colors, screen));
 
     corners[0] = corners[2];
@@ -770,7 +771,7 @@ void func_800A32C4(SplitCorner *from, u32 *colors, ScreenPoint *points)
     corners[3] = from[3];
     PROJECT_QUARTER(corners);
     PROJECT_LAST_CORNER(corners, screen, flag);
-    DRAW_QUARTER(screen, flag, func_800A32C4(corners, colors, screen),
+    DRAW_QUARTER(screen, flag, SubdivideFlatFace(corners, colors, screen),
                  ADD_FLAT_QUARTER(corners, colors, screen));
 
     corners[1] = corners[0];
@@ -779,7 +780,7 @@ void func_800A32C4(SplitCorner *from, u32 *colors, ScreenPoint *points)
     corners[2] = from[2];
     PROJECT_QUARTER(corners);
     PROJECT_LAST_CORNER(corners, screen, flag);
-    DRAW_QUARTER(screen, flag, func_800A32C4(corners, colors, screen),
+    DRAW_QUARTER(screen, flag, SubdivideFlatFace(corners, colors, screen),
                  ADD_FLAT_QUARTER(corners, colors, screen));
 
     g_scratch.splits--;
@@ -834,7 +835,7 @@ void func_800A32C4(SplitCorner *from, u32 *colors, ScreenPoint *points)
 
 /* Looks at the packet that was made last, for a face near the camera. Cuts the face into smaller
  * ones if a corner is too near or if it is too large for the hardware. */
-void func_800A43B8(void)
+void SubdivideNearFace(void)
 {
     SCRATCHPAD->done = 0;
     switch (SCRATCHPAD->code) {
@@ -853,7 +854,7 @@ void func_800A43B8(void)
                     colors[2] = PACKET_COLOR(packet->r2);
                     colors[3] = PACKET_COLOR(packet->r3);
                     COPY_UVS(packet);
-                    func_8009F828(SPLIT_CORNERS, colors, SPLIT_POINTS);
+                    SubdivideShadedTexturedFace(SPLIT_CORNERS, colors, SPLIT_POINTS);
                     LINK_LAST_PACKET(POLY_GT4, packet);
                 } else {
                     SCRATCHPAD->done = 1;
@@ -873,7 +874,7 @@ void func_800A43B8(void)
                     COPY_CORNERS();
                     colors[0] = PACKET_COLOR(packet->r0);
                     COPY_UVS(packet);
-                    func_800A0CFC(SPLIT_CORNERS, colors, SPLIT_POINTS);
+                    SubdivideTexturedFace(SPLIT_CORNERS, colors, SPLIT_POINTS);
                     LINK_LAST_PACKET(POLY_FT4, packet);
                 } else {
                     SCRATCHPAD->done = 1;
@@ -893,7 +894,7 @@ void func_800A43B8(void)
                     colors[1] = PACKET_COLOR(packet->r1);
                     colors[2] = PACKET_COLOR(packet->r2);
                     colors[3] = PACKET_COLOR(packet->r3);
-                    func_800A2018(SPLIT_CORNERS, colors, SPLIT_POINTS);
+                    SubdivideShadedFace(SPLIT_CORNERS, colors, SPLIT_POINTS);
                     LINK_LAST_PACKET(POLY_G4, packet);
                 } else {
                     SCRATCHPAD->done = 1;
@@ -910,7 +911,7 @@ void func_800A43B8(void)
                     REMOVE_PACKET(packet);
                     COPY_CORNERS();
                     colors[0] = PACKET_COLOR(packet->r0);
-                    func_800A32C4(SPLIT_CORNERS, colors, SPLIT_POINTS);
+                    SubdivideFlatFace(SPLIT_CORNERS, colors, SPLIT_POINTS);
                     LINK_LAST_PACKET(POLY_F4, packet);
                 } else {
                     SCRATCHPAD->done = 1;
@@ -925,7 +926,7 @@ void func_800A43B8(void)
 }
 
 
-void func_800A53C8(s32 index, s32 value)
+void SetComputerButtons(s32 index, s32 value)
 {
     g_computerButtons[index] = value;
 }
@@ -952,7 +953,7 @@ void func_800A53C8(s32 index, s32 value)
 /* Works out a fight between two pieces that the computer thinks about, and takes the health that it
  * costs from both. Returns what the first one's side gains in AUR (0x1000 is 1), less than 0 for a
  * loss. */
-s32 func_800A53E4(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
+s32 SimulateAiFight(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
 {
     s32 ours = D_800CA10C[unit->character][enemy->character];
     s32 theirs = 0x1000 - ours; /* then how much better the enemy is, then what the unit loses */
@@ -992,7 +993,7 @@ s32 func_800A53E4(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
  * as it has health, the enemy that costs it most. Without one: tries all pieces that are left.
  * Returns the best gain, or the entry of the best piece if there is an enemy: -1 if none
  * of them gains. */
-s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
+s32 RateTerrainFights(s32 side, s32 entry, s32 enemy, s32 terrain)
 {
     MapPos pos;
     MapPos *home;
@@ -1024,7 +1025,7 @@ s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
         for (piece++, i++; piece->unit != -1; i++, piece++) {
             unit = &g_teams[side].units[piece->unit];
             if (unit->health > 0 && (home == NULL || !SAME_CELL(&piece->pos, home))) {
-                gain = func_800A57D0(side, i, enemy, terrain);
+                gain = RateTerrainFights(side, i, enemy, terrain);
                 if (best < gain) {
                     best = gain;
                     entry = i;
@@ -1049,7 +1050,7 @@ s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
         total = 0;
     } else {
         foeHealth = foe->health;
-        total = func_800A53E4(side, unit, foe, terrain);
+        total = SimulateAiFight(side, unit, foe, terrain);
         foe->health = foeHealth;
     }
     tried = 0;
@@ -1070,7 +1071,7 @@ s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
 
                 foeHealth = foe->health;
                 oldHealth = unit->health;
-                result = func_800A53E4(side, unit, foe, terrain);
+                result = SimulateAiFight(side, unit, foe, terrain);
                 foe->health = foeHealth;
                 if (result < least) {
                     left = unit->health;
@@ -1091,8 +1092,8 @@ s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
 }
 
 /* What a cell is to a side: 0x04 held by it, 0x10 held by the other, 0x08 its home, 0x20 the home
- * of the other, 0x80 next to its home, 0x40 a source of income. */
-s32 func_800A5CB4(s32 side, MapPos *pos)
+ * of the other, 0x80 next to its home, 0x40 a source of income. Name guessed. */
+s32 GetCellStanding(s32 side, MapPos *pos)
 {
     MapPos home;
     s32 owner;
@@ -1161,7 +1162,7 @@ s32 func_800A5CB4(s32 side, MapPos *pos)
 /* Looks ahead at the fights over a cell when a piece goes there: the pieces of both sides that can
  * be there in time come one after the other, the nearest first. Returns what the piece's side gains
  * in AUR (0x1000 is 1), or NO_SCORE if the piece needs more than five turns. */
-s32 func_800A5ED4(MapPos *pos, Mover *mover)
+s32 SimulateCellFights(MapPos *pos, Mover *mover)
 {
     MapPos home;
     MapPos at;
@@ -1305,7 +1306,7 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
                 }
             }
         }
-        total += func_800A53E4(mover->side, unit, foe, MAP_CELL(pos)->terrain - 1);
+        total += SimulateAiFight(mover->side, unit, foe, MAP_CELL(pos)->terrain - 1);
     }
     worth = 0;
     if (unit != NULL) {
@@ -1347,7 +1348,7 @@ s32 func_800A5ED4(MapPos *pos, Mover *mover)
 /* Follows the way of a piece back from a cell, to the farthest cell on it where its turn can end.
  * Puts that cell in found and the one after it in last. Without last, all cells but those that are
  * blocked will do. Returns the distance of the cell. */
-s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
+s32 FindTurnStopCell(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
 {
     s32 owner;
     s32 unit;
@@ -1413,7 +1414,7 @@ s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
 
 /* Keeps a plan for a piece if it is better than the ones there are: to go towards pos, for what is
  * at the target of the mover. Each piece has PLANS plans, at most one for each target. */
-void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
+void AddPlan(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
 {
     MapPos home;
     MapPos stop; /* the last cell of this turn */
@@ -1554,7 +1555,7 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
         stop = *mover->from;
         next = *pos;
     } else {
-        if (func_800A6C08(pos, mover, &stop, &next) >> 12 < mover->info->movement &&
+        if (FindTurnStopCell(pos, mover, &stop, &next) >> 12 < mover->info->movement &&
             !SAME_CELL(&stop, pos) && !SAME_CELL(&next, pos)) {
             s32 least = NO_DISTANCE;
             s32 j;
@@ -1567,7 +1568,7 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
                 near.x = pos->x + D_800C5F64[j].x;
                 near.y = pos->y + D_800C5F64[j].y;
                 if (func_8003D2F4(&near) && func_8003BD90(&near, (CellRef *)pos)) {
-                    old = func_800A6C08(&near, mover, &nearStop, &nearNext);
+                    old = FindTurnStopCell(&near, mover, &nearStop, &nearNext);
                     if (old != 0 && old < least) {
                         if (SAME_CELL(&nearStop, &near)) {
                             stop = nearStop;
@@ -1599,7 +1600,7 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
     if (mover->leader->unit->object == NULL) {
         old = mover->info->movement;
         mover->info->movement = 0;
-        while ((u32)func_800A6C08(&stop, mover, &stop, &next) >= 2) {
+        while ((u32)FindTurnStopCell(&stop, mover, &stop, &next) >= 2) {
         }
         mover->info->movement = old;
         if (SAME_CELL(mover->from, &stop) && func_8003CBEC(mover->side, &stop) != NO_UNIT) {
@@ -1638,12 +1639,12 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
                     s32 gain;
 
                     if (func_8003A648(mover->side, mover->unit->character, (CellRef *)cell) == 0) {
-                        before = func_800A5ED4(cell, mover);
+                        before = SimulateCellFights(cell, mover);
                         if (before == NO_SCORE) {
                             before = 0;
                         }
                         mover->leader->unit->object = (Object *)-1;
-                        gain = func_800A5ED4(cell, mover);
+                        gain = SimulateCellFights(cell, mover);
                         mover->leader->unit->object = NULL;
                         gain -= before;
                         if (gain > most) {
@@ -1680,7 +1681,7 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
 }
 
 /* Rates a move towards the target of a mover, to a cell from where the target can be reached. */
-void func_800A7FF4(Mover *mover, s32 score)
+void RateAttackMove(Mover *mover, s32 score)
 {
     MapPos found;
     MapPos pos;
@@ -1701,7 +1702,7 @@ void func_800A7FF4(Mover *mover, s32 score)
         best = -1;
         pos = *(MapPos *)mover->to;
         do {
-            distance = func_800A6C08(&pos, mover, &pos, NULL);
+            distance = FindTurnStopCell(&pos, mover, &pos, NULL);
             if (func_8003D9F4(&pos, (MapPos *)mover->to) <= reach) {
                 found = pos;
                 best = distance;
@@ -1720,7 +1721,7 @@ void func_800A7FF4(Mover *mover, s32 score)
         flags = 2;
     } else {
         mover->distance = distance;
-        loss = func_800A5ED4(at, mover);
+        loss = SimulateCellFights(at, mover);
         if (loss < 0) {
             score += loss;
         }
@@ -1729,13 +1730,13 @@ void func_800A7FF4(Mover *mover, s32 score)
             flags |= 2;
         }
     }
-    func_800A7284(mover, at, distance, flags | (mover->unk16 & 0x14), score);
+    AddPlan(mover, at, distance, flags | (mover->unk16 & 0x14), score);
 }
 
 /* Rates the use of a cell's effect by a piece that goes there. Mover.unk16 says what for (see
- * func_800A5CB4) and loses the bits that turn out not to matter. Returns NO_SCORE if it is of
+ * GetCellStanding) and loses the bits that turn out not to matter. Returns NO_SCORE if it is of
  * no use. */
-s32 func_800A81B0(Mover *mover)
+s32 RateCellEffect(Mover *mover)
 {
     Object *object;
     s32 risk;
@@ -1747,13 +1748,13 @@ s32 func_800A81B0(Mover *mover)
     }
     object = mover->unit->object;
     mover->unit->object = NULL;
-    risk = func_800A5ED4((MapPos *)mover->to, mover);
+    risk = SimulateCellFights((MapPos *)mover->to, mover);
     if (risk == NO_SCORE) {
         mover->unit->object = object;
         return NO_SCORE;
     }
     mover->unit->object = (Object *)-1;
-    gain = func_800A5ED4((MapPos *)mover->to, mover);
+    gain = SimulateCellFights((MapPos *)mover->to, mover);
     mover->unit->object = object;
     bonus = 0;
     if ((mover->unk16 & 0x68) == 0x40) {

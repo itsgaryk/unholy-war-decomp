@@ -148,7 +148,7 @@ typedef struct {
         if (!((flags) & MATERIAL_CORNERS)) {                                  \
             SET_QUAD_UVS(packet, material);                                   \
         } else {                                                              \
-            func_8008E61C(material, corners, &(packet)->uv0, step);           \
+            SetMovingTextureUVs(material, corners, &(packet)->uv0, step);           \
         }                                                                     \
     } while (0)
 
@@ -370,16 +370,16 @@ typedef struct {
         *(slot) = (next);                                                     \
     } while (0)
 
-void func_800A43B8(void);
-extern Material *D_8011D63C; /* what a shiny face shows */
+void SubdivideNearFace(void);
+extern Material *g_shineMaterial; /* what a shiny face shows */
 
-s32 func_80039ACC(s32 count);
-s32 func_80039D50(SVECTOR *position, s32 level);
-void func_8008E61C(Material *material, ModelVertex **corners, u32 *uvs, s32 step);
-void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count);
-void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count);
-void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count);
-void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count);
-void func_800929C4(ModelVertex *vertices, ModelFace *face, s32 count);
+s32 TurnLightsToView(s32 count);
+s32 SetNearbyLightMatrix(SVECTOR *position, s32 level);
+void SetMovingTextureUVs(Material *material, ModelVertex **corners, u32 *uvs, s32 step);
+void DrawUnlitFaces(ModelVertex *vertices, ModelFace *face, s32 count);
+void DrawModelFaces(ModelVertex *vertices, ModelFace *face, s32 count);
+void DrawFacesKeepingColors(ModelVertex *vertices, ModelFace *face, s32 count);
+void DrawFacesWithKeptColors(ModelVertex *vertices, ModelFace *face, s32 count);
+void DrawPartShadow(ModelVertex *vertices, ModelFace *face, s32 count);
 
 #endif

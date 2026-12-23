@@ -1,14 +1,14 @@
 #include "common.h"
 #include "gte.h"
-#include "u_80021CC8.h"
-#include "u_80022C9C.h"
+#include "scene_draw.h"
+#include "path_find.h"
 #include "u_8002B57C.h"
 #include "u_800539F8.h"
 #include "u_8009D838.h"
 
-s32 D_800DE718; /* how many edges the way has that func_80024D58 follows */
-PathStep *D_800DE710; /* where func_8002669C puts the way, or NULL */
-s32 D_800DE714; /* how long the way is that func_80025B78 found */
+s32 g_straightPathEdges; /* how many edges the way has that FindStraightPath follows */
+PathStep *g_searchSteps; /* where SearchPath puts the way, or NULL */
+s32 g_foundPathLength; /* how long the way is that FindSectorPath found */
 
 /* The direction to the left of an edge, seen by one who comes through it. */
 #define EDGE_NORMAL(to, edge)                                                 \
@@ -18,22 +18,22 @@ s32 D_800DE714; /* how long the way is that func_80025B78 found */
 
 /* Whether an edge doesn't lie behind the one before it. */
 #define COMPARE_EDGES()                                                       \
-    VEC_SUB_PLAIN(&right, D_800DF010[i - 1].right, D_800DF010[i - 1].left);   \
-    VEC_SUB_PLAIN(&normal, D_800DF010[i].left, D_800DF010[i - 1].left)
+    VEC_SUB_PLAIN(&right, g_pathEdges[i - 1].right, g_pathEdges[i - 1].left);   \
+    VEC_SUB_PLAIN(&normal, g_pathEdges[i].left, g_pathEdges[i - 1].left)
 
 #define SET_STEPS(value) tracer->step = tracer->leftStep = tracer->rightStep = (value)
 
-/* Goes on with the way in D_800DF7E4, which starts as a copy of D_800DF7E0, from the edge
- * D_800DF7E8. It narrows the two directions at each edge, and adds a step to the way when nothing
- * is left between them. D_800DF7EC becomes 1 if it comes to the last edge, or else 0, or -1 if the
- * way is stopped. */
-void func_80022C9C(void)
+/* Goes on with the way in g_pathTracer, which starts as a copy of g_startTracer, from the edge
+ * g_tracerEdge. It narrows the two directions at each edge, and adds a step to the way when nothing
+ * is left between them. g_tracerReach becomes 1 if it comes to the last edge, or else 0, or -1 if
+ * the way is stopped. */
+void TracePath(void)
 {
     Vec3 normal;
     Vec3 left;
     Vec3 right;
     Vec3 delta;
-    PathTracer *tracer = D_800DF7E4;
+    PathTracer *tracer = g_pathTracer;
     u32 i;
     s32 reach;
     s32 sideLeft;
@@ -45,28 +45,28 @@ void func_80022C9C(void)
     s32 before; /* a side again, before it is worked out anew; needed to match */
     s32 step;
 
-    *tracer = *D_800DF7E0;
-    i = D_800DF7E8;
-    reach = D_800DF7EC[0];
+    *tracer = *g_startTracer;
+    i = g_tracerEdge;
+    reach = g_tracerReach[0];
     do {
-        if (D_800DF010[i].kind == 0 && tracer->step < i && D_800DF010[i].passage != NULL &&
-            D_800DF010[i].passage->left == D_800DF010[i - 1].back->right) {
-            D_800DF010[i].leftFlags = D_800DF010[i - 1].leftFlags;
-        } else if ((D_800DF010[i].leftFlags & 7) || D_800DF010[i].kind != 0) {
-            D_800DF010[i].leftFlags |= 8;
+        if (g_pathEdges[i].kind == 0 && tracer->step < i && g_pathEdges[i].passage != NULL &&
+            g_pathEdges[i].passage->left == g_pathEdges[i - 1].back->right) {
+            g_pathEdges[i].leftFlags = g_pathEdges[i - 1].leftFlags;
+        } else if ((g_pathEdges[i].leftFlags & 7) || g_pathEdges[i].kind != 0) {
+            g_pathEdges[i].leftFlags |= 8;
         } else {
-            D_800DF010[i].leftFlags &= ~8;
+            g_pathEdges[i].leftFlags &= ~8;
         }
-        if (D_800DF010[i].kind == 0 && tracer->step < i && D_800DF010[i].passage != NULL &&
-            D_800DF010[i].passage->right == D_800DF010[i - 1].back->left) {
-            D_800DF010[i].rightFlags = D_800DF010[i - 1].rightFlags;
-        } else if ((D_800DF010[i].rightFlags & 7) || D_800DF010[i].kind != 0) {
-            D_800DF010[i].rightFlags |= 8;
+        if (g_pathEdges[i].kind == 0 && tracer->step < i && g_pathEdges[i].passage != NULL &&
+            g_pathEdges[i].passage->right == g_pathEdges[i - 1].back->left) {
+            g_pathEdges[i].rightFlags = g_pathEdges[i - 1].rightFlags;
+        } else if ((g_pathEdges[i].rightFlags & 7) || g_pathEdges[i].kind != 0) {
+            g_pathEdges[i].rightFlags |= 8;
         } else {
-            D_800DF010[i].rightFlags &= ~8;
+            g_pathEdges[i].rightFlags &= ~8;
         }
-        VEC_SUB_PLAIN(&left, D_800DF010[i].left, &tracer->position);
-        VEC_SUB_PLAIN(&right, D_800DF010[i].right, &tracer->position);
+        VEC_SUB_PLAIN(&left, g_pathEdges[i].left, &tracer->position);
+        VEC_SUB_PLAIN(&right, g_pathEdges[i].right, &tracer->position);
         if (i == tracer->step) {
             tracer->leftStep = i;
             tracer->left = left;
@@ -77,18 +77,18 @@ void func_80022C9C(void)
             sideLeft = CROSS_XZ(&right, &tracer->left);
             sideRight = CROSS_XZ(&tracer->right, &left);
         } else {
-            if (tracer->step < i && D_800DF010[i].passage != NULL &&
-                D_800DF010[i].passage == D_800DF010[i - 1].back) {
-                if (D_800DF010[i].kind == 0) {
+            if (tracer->step < i && g_pathEdges[i].passage != NULL &&
+                g_pathEdges[i].passage == g_pathEdges[i - 1].back) {
+                if (g_pathEdges[i].kind == 0) {
                     i--;
                 }
-                EDGE_NORMAL(&normal, D_800DF010[i - 1]);
+                EDGE_NORMAL(&normal, g_pathEdges[i - 1]);
                 if (CROSS_XZ(&normal, &tracer->left) <= 0) {
-                    func_800221E0(tracer, i, &tracer->left, STEP_LAST);
+                    AdvancePathTracer(tracer, i, &tracer->left, STEP_LAST);
                 } else if (CROSS_XZ(&tracer->right, &normal) <= 0) {
-                    func_800221E0(tracer, i, &tracer->right, STEP_LAST);
+                    AdvancePathTracer(tracer, i, &tracer->right, STEP_LAST);
                 } else {
-                    func_800221E0(tracer, i, &normal, STEP_LAST);
+                    AdvancePathTracer(tracer, i, &normal, STEP_LAST);
                 }
                 SET_STEPS(i + 1);
                 continue;
@@ -124,21 +124,21 @@ void func_80022C9C(void)
                 if (sideLeft > 0 || sideRight > 0) {
                     if (sideLeft > 0 && sideRight > 0) {
                         tracer->step = i;
-                        D_800DF7EC[0] = 0;
+                        g_tracerReach[0] = 0;
                         return;
                     }
                 } else {
-                    VEC_SUB_PLAIN(&normal, D_800DF010[i].left, D_800DF010[i - 1].left);
+                    VEC_SUB_PLAIN(&normal, g_pathEdges[i].left, g_pathEdges[i - 1].left);
                     sideLeft = SQUARE_XZ(&normal);
-                    VEC_SUB_PLAIN(&normal, D_800DF010[i].right, D_800DF010[i - 1].right);
+                    VEC_SUB_PLAIN(&normal, g_pathEdges[i].right, g_pathEdges[i - 1].right);
                     sideRight = SQUARE_XZ(&normal);
                 }
             }
             if (sideLeft < sideRight) {
-                if (!(D_800DF010[i].leftFlags & 8)) {
+                if (!(g_pathEdges[i].leftFlags & 8)) {
                     if (sideLeft < 0) {
                         tracer->step = i;
-                        D_800DF7EC[0] = 0;
+                        g_tracerReach[0] = 0;
                         return;
                     }
                     tracer->leftStep = i;
@@ -152,7 +152,7 @@ void func_80022C9C(void)
                 sideLeft = 1;
                 goto left;
             }
-            if (!(D_800DF010[i].rightFlags & 8)) {
+            if (!(g_pathEdges[i].rightFlags & 8)) {
                 if (sideRight >= 0) {
                     tracer->leftStep = i;
                     tracer->left = left;
@@ -161,7 +161,7 @@ void func_80022C9C(void)
                     continue;
                 }
                 tracer->step = i;
-                D_800DF7EC[0] = 0;
+                g_tracerReach[0] = 0;
                 return;
             }
             tracer->rightStep = i;
@@ -172,11 +172,11 @@ void func_80022C9C(void)
         if (sideLeft < 0) {
             if (sideRight < 0) {
             both:
-                normal.x = D_800DF010[i - 1].left->z - D_800DF010[i - 1].right->z;
-                normal.z = D_800DF010[i - 1].right->x - D_800DF010[i - 1].left->x;
-                VEC_SUB_PLAIN(&left, D_800DF010[i - 1].left, D_800DF010[i].left);
+                normal.x = g_pathEdges[i - 1].left->z - g_pathEdges[i - 1].right->z;
+                normal.z = g_pathEdges[i - 1].right->x - g_pathEdges[i - 1].left->x;
+                VEC_SUB_PLAIN(&left, g_pathEdges[i - 1].left, g_pathEdges[i].left);
                 sideLeft = CROSS_XZ(&left, &normal);
-                VEC_SUB_PLAIN(&right, D_800DF010[i - 1].right, D_800DF010[i].left);
+                VEC_SUB_PLAIN(&right, g_pathEdges[i - 1].right, g_pathEdges[i].left);
                 sideRight = CROSS_XZ(&right, &normal);
                 if (sideLeft >= 0) {
                     sideLeft = 1;
@@ -186,10 +186,10 @@ void func_80022C9C(void)
                     sideRight = 1;
                     goto right;
                 }
-                VEC_SUB_PLAIN(&left, D_800DF010[i - 1].right, D_800DF010[i - 1].left);
+                VEC_SUB_PLAIN(&left, g_pathEdges[i - 1].right, g_pathEdges[i - 1].left);
                 sideLeft = FixedMul(sideLeft, 0x40000000 / (sideLeft - sideRight), 18);
                 VEC_SCALE(&left, &left, sideLeft, 12);
-                VEC_ADD(&left, &left, D_800DF010[i - 1].left);
+                VEC_ADD(&left, &left, g_pathEdges[i - 1].left);
                 VEC_SUB_PLAIN(&left, &left, &tracer->position);
                 sideLeft = CROSS_XZ(&left, &tracer->left);
                 if (sideLeft < 0) {
@@ -199,9 +199,9 @@ void func_80022C9C(void)
                 if (sideRight < 0) {
                     goto right;
                 }
-                func_800221E0(tracer, i, &left, 0);
+                AdvancePathTracer(tracer, i, &left, 0);
                 tracer->step = i;
-                D_800DF7EC[0] = -1;
+                g_tracerReach[0] = -1;
                 return;
             }
             if (!reach) {
@@ -213,25 +213,25 @@ void func_80022C9C(void)
         left:
             if (sideLeft != 0) {
                 step = tracer->leftStep;
-                if (!(D_800DF010[step].leftFlags & 8)) {
+                if (!(g_pathEdges[step].leftFlags & 8)) {
                     if (!reach) {
-                        func_800221E0(tracer, i, &tracer->left, 0);
+                        AdvancePathTracer(tracer, i, &tracer->left, 0);
                         tracer->step = i;
-                        D_800DF7EC[0] = -1;
+                        g_tracerReach[0] = -1;
                         return;
                     }
                     tracer->step = step + 1;
-                    D_800DF7EC[0] = 0;
+                    g_tracerReach[0] = 0;
                     return;
                 }
             }
         turn_left:
             i = tracer->leftStep;
-            flags = D_800DF010[i].leftFlags & 7;
-            if (flags == 0 || D_800DF010[i].kind != 0) {
+            flags = g_pathEdges[i].leftFlags & 7;
+            if (flags == 0 || g_pathEdges[i].kind != 0) {
                 flags = 4;
             }
-            func_800221E0(tracer, i, &tracer->left, flags);
+            AdvancePathTracer(tracer, i, &tracer->left, flags);
             SET_STEPS(i + 1);
         } else if (sideRight < 0) {
             if (!reach) {
@@ -243,31 +243,31 @@ void func_80022C9C(void)
         right:
             if (sideRight != 0) {
                 step = tracer->rightStep;
-                if (!(D_800DF010[step].rightFlags & 8)) {
+                if (!(g_pathEdges[step].rightFlags & 8)) {
                     if (!reach) {
-                        func_800221E0(tracer, i, &tracer->right, 0);
+                        AdvancePathTracer(tracer, i, &tracer->right, 0);
                         tracer->step = i;
-                        D_800DF7EC[0] = -1;
+                        g_tracerReach[0] = -1;
                         return;
                     }
                     tracer->step = step + 1;
-                    D_800DF7EC[0] = 0;
+                    g_tracerReach[0] = 0;
                     return;
                 }
             }
         turn_right:
             i = tracer->rightStep;
-            flags = D_800DF010[i].rightFlags & 7;
-            if (flags == 0 || D_800DF010[i].kind != 0) {
+            flags = g_pathEdges[i].rightFlags & 7;
+            if (flags == 0 || g_pathEdges[i].kind != 0) {
                 flags = 4;
             }
-            func_800221E0(tracer, i, &tracer->right, flags);
+            AdvancePathTracer(tracer, i, &tracer->right, flags);
             SET_STEPS(i + 1);
         } else {
             turnRight = -1;
             turnLeft = -1;
             sideLeft = CROSS_XZ(&left, &tracer->left);
-            if (sideLeft == 0 && (reach || i < D_800DE718)) {
+            if (sideLeft == 0 && (reach || i < g_straightPathEdges)) {
                 normal.x = tracer->left.z;
                 normal.y = 0;
                 normal.z = -tracer->left.x;
@@ -294,7 +294,7 @@ void func_80022C9C(void)
                 sideLeft = 0;
             }
             sideRight = CROSS_XZ(&tracer->right, &right);
-            if (sideRight == 0 && (reach || i < D_800DE718)) {
+            if (sideRight == 0 && (reach || i < g_straightPathEdges)) {
                 normal.x = tracer->right.z;
                 normal.y = 0;
                 normal.z = -tracer->right.x;
@@ -329,8 +329,8 @@ void func_80022C9C(void)
                     sideRight = turnRight;
                     goto right;
                 }
-                VEC_SUB_PLAIN(&left, D_800DF010[i].left, D_800DF010[i - 1].left);
-                VEC_SUB_PLAIN(&right, D_800DF010[i].right, D_800DF010[i - 1].right);
+                VEC_SUB_PLAIN(&left, g_pathEdges[i].left, g_pathEdges[i - 1].left);
+                VEC_SUB_PLAIN(&right, g_pathEdges[i].right, g_pathEdges[i - 1].right);
                 if (SQUARE_XZ(&left) < SQUARE_XZ(&right)) {
                     sideLeft = turnLeft;
                     goto left;
@@ -347,8 +347,8 @@ void func_80022C9C(void)
                 tracer->right = right;
             }
         }
-    } while (++i <= D_800DE718);
-    D_800DF7EC[0] = 1;
+    } while (++i <= g_straightPathEdges);
+    g_tracerReach[0] = 1;
 }
 
 /* What the character functions answer to event 0x12, 0 for anything without them. */
@@ -361,7 +361,7 @@ void func_80022C9C(void)
     }
 
 /* Whether an object can get to another one, or to a sector. */
-s32 func_80024AB8(Object *object, Object *other, s32 targetSector)
+s32 CanReachObject(Object *object, Object *other, s32 targetSector)
 {
     s32 answer;
     s32 otherAnswer;
@@ -449,9 +449,9 @@ s32 func_80024AB8(Object *object, Object *other, s32 targetSector)
 #define IS_ZERO_XZ(v) ((v)->x == 0 && (v)->z == 0)
 
 /* Finds a way in a straight line to a place in another sector, through passages that each pass it.
- * Returns its length and puts it into D_800DE9D0, or 0 when that isn't asked for (trace). Returns
+ * Returns its length and puts it into g_foundPath, or 0 when that isn't asked for (trace). Returns
  * -1 if there is none. Calls itself for the next sector. */
-s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer, s8 trace)
+s32 FindStraightPath(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer, s8 trace)
 {
     Vec3 move;
     Vec3 delta;
@@ -476,12 +476,12 @@ s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer
     u16 mask;
 
     VEC_SUB_PLAIN(&move, to, from);
-    D_800DF010[D_800DE718].sector = fromSector;
+    g_pathEdges[g_straightPathEdges].sector = fromSector;
     if (fromSector != toSector) {
-        depth = D_800DE718;
+        depth = g_straightPathEdges;
         level = answer;
-        D_800DF010[depth].left = &left;
-        D_800DF010[depth].right = &right;
+        g_pathEdges[depth].left = &left;
+        g_pathEdges[depth].right = &right;
         sector = &g_world->level->sectors[fromSector];
         sector->visited = 1;
         if (level >= 0) {
@@ -529,8 +529,8 @@ s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer
                         continue;
                     }
                     back = &other->passages[passage->others[i] >> 2];
-                    D_800DF010[D_800DE718].kind = i != 0 ? i : -(passage->others[0] & 3);
-                    D_800DF010[D_800DE718].passage = passage;
+                    g_pathEdges[g_straightPathEdges].kind = i != 0 ? i : -(passage->others[0] & 3);
+                    g_pathEdges[g_straightPathEdges].passage = passage;
                     if (sector->unk00 != other->unk00 || passage->left != back->right ||
                         passage->right != back->left) {
                         GET_CORNER(backLeft, other, back->right);
@@ -545,18 +545,19 @@ s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer
                                 continue;
                             }
                         }
-                        D_800DF010[D_800DE718].back = NULL;
-                        D_800DE718++;
-                        D_800DF010[D_800DE718].sector = next;
-                        D_800DF010[D_800DE718].kind = -D_800DF010[D_800DE718 - 1].kind;
-                        D_800DF010[D_800DE718].left = &backLeft;
-                        D_800DF010[D_800DE718].passage = NULL;
-                        D_800DF010[D_800DE718].right = &backRight;
+                        g_pathEdges[g_straightPathEdges].back = NULL;
+                        g_straightPathEdges++;
+                        g_pathEdges[g_straightPathEdges].sector = next;
+                        g_pathEdges[g_straightPathEdges].kind =
+                            -g_pathEdges[g_straightPathEdges - 1].kind;
+                        g_pathEdges[g_straightPathEdges].left = &backLeft;
+                        g_pathEdges[g_straightPathEdges].passage = NULL;
+                        g_pathEdges[g_straightPathEdges].right = &backRight;
                     }
-                    D_800DF010[D_800DE718].back = back;
-                    D_800DE718++;
-                    side = func_80024D58(from, next, to, toSector, answer, trace);
-                    D_800DE718 = depth;
+                    g_pathEdges[g_straightPathEdges].back = back;
+                    g_straightPathEdges++;
+                    side = FindStraightPath(from, next, to, toSector, answer, trace);
+                    g_straightPathEdges = depth;
                     if (side >= 0) {
                         sector->visited = 0;
                         return side;
@@ -568,14 +569,14 @@ s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer
         return -1;
     }
     if (trace) {
-        D_800DF010[D_800DE718].left = D_800DF010[D_800DE718].right = to;
-        D_800DF010[D_800DE718].passage = D_800DF010[D_800DE718].back = NULL;
-        D_800DF010[D_800DE718].kind = 0;
+        g_pathEdges[g_straightPathEdges].left = g_pathEdges[g_straightPathEdges].right = to;
+        g_pathEdges[g_straightPathEdges].passage = g_pathEdges[g_straightPathEdges].back = NULL;
+        g_pathEdges[g_straightPathEdges].kind = 0;
         tracer.step = tracer.count = 0;
         tracer.position = *from;
         tracer.length = 0;
-        func_800221E0(&tracer, D_800DE718, &move, STEP_REPEAT);
-        D_800DE9D0[0].count = tracer.count;
+        AdvancePathTracer(&tracer, g_straightPathEdges, &move, STEP_REPEAT);
+        g_foundPath[0].count = tracer.count;
         return tracer.length;
     }
     return 0;
@@ -588,14 +589,14 @@ s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer
     ((cross) == 0 || (side = (node)->count, (cross) >= 0 ? side == 1 : side == 0))
 
 /* Finds the shortest way to a place in another sector, over the ways that the level has between
- * the two. Returns 1 if there is one; the count of D_800DE9D0 is 0 if it is too long. */
-s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec3 *to,
+ * the two. Returns 1 if there is one; the count of g_foundPath is 0 if it is too long. */
+s8 FindSectorPath(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec3 *to,
                  s32 targetAnswer)
 {
     Vec3 ahead;
     Vec3 back;
     Level *level;
-    s32 distance = func_80024D58(&search->from, fromSector, to, toSector, answer, 1);
+    s32 distance = FindStraightPath(&search->from, fromSector, to, toSector, answer, 1);
     u16 *route;
     u16 *bestFirst;
     u16 *bestLast;
@@ -611,13 +612,13 @@ s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, V
 
     if (distance >= 0) {
         if ((u32)distance < search->distance) {
-            i = D_800DE9D0[0].count;
+            i = g_foundPath[0].count;
             if (i != 0 && search->steps != NULL) {
-                CopyData((u8 *)search->steps, (u8 *)D_800DE9D0, i * sizeof(PathStep));
+                CopyData((u8 *)search->steps, (u8 *)g_foundPath, i * sizeof(PathStep));
             }
-            D_800DE714 = distance;
+            g_foundPathLength = distance;
         } else {
-            D_800DE9D0[0].count = 0;
+            g_foundPath[0].count = 0;
         }
         return 1;
     }
@@ -641,7 +642,7 @@ s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, V
             VEC_SUB_PLAIN(&back, &search->from, &NODE(*node)->position);
             length = CROSS_XZ(&back, &ahead);
             if (IS_TURN(length, NODE(*node)) &&
-                func_80024D58(&search->from, fromSector, &NODE(*node)->position,
+                FindStraightPath(&search->from, fromSector, &NODE(*node)->position,
                               NODE(*node)->sector, answer, 0) >= 0) {
                 first = node;
             }
@@ -654,8 +655,8 @@ s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, V
                         &NODE(*end)->position);
                 length = CROSS_XZ(&back, &ahead);
                 if (IS_TURN(length, NODE(*end)) &&
-                    func_80024D58(&NODE(*end)->position, NODE(*end)->sector, to, toSector, answer,
-                                  0) >= 0) {
+                    FindStraightPath(&NODE(*end)->position, NODE(*end)->sector, to, toSector,
+                                     answer, 0) >= 0) {
                     last = end;
                 }
             } while (end-- != first);
@@ -680,26 +681,26 @@ s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, V
     } while (--i != 0);
     if (distance < 0x7FFFF000) {
         if (search->distance < (u32)distance) {
-            D_800DE9D0[0].count = 0;
+            g_foundPath[0].count = 0;
             return 1;
         }
-        if (func_80024D58(&search->from, fromSector, &NODE(*bestFirst)->position,
+        if (FindStraightPath(&search->from, fromSector, &NODE(*bestFirst)->position,
                           NODE(*bestFirst)->sector, answer, 1) >= 0) {
-            i = D_800DE9D0[0].count;
+            i = g_foundPath[0].count;
             if (i != 0) {
                 if (search->steps != NULL) {
                     i--;
                     do {
-                        D_800DE9D0[i++] = *NODE(*bestFirst);
+                        g_foundPath[i++] = *NODE(*bestFirst);
                     } while (bestFirst++ != bestLast);
-                    D_800DE9D0[i].position = *to;
-                    D_800DE9D0[i].flags = STEP_REPEAT;
-                    D_800DE9D0[i].sector = toSector;
+                    g_foundPath[i].position = *to;
+                    g_foundPath[i].flags = STEP_REPEAT;
+                    g_foundPath[i].sector = toSector;
                     i++;
-                    D_800DE9D0[0].count = i;
-                    CopyData((u8 *)search->steps, (u8 *)D_800DE9D0, i * sizeof(PathStep));
+                    g_foundPath[0].count = i;
+                    CopyData((u8 *)search->steps, (u8 *)g_foundPath, i * sizeof(PathStep));
                 }
-                D_800DE714 = distance;
+                g_foundPathLength = distance;
                 return 1;
             }
         }
@@ -747,7 +748,7 @@ s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, V
         (to).z += (sector)->ground->position.z;                               \
     } while (0)
 
-s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec3 *to,
+s32 SearchPath(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec3 *to,
                   s32 targetAnswer)
 {
     Vec3 left;
@@ -775,27 +776,27 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
     s32 cross;
     s32 nearest;
     s32 result;
-    s32 *reach; /* D_800DF7EC */
+    s32 *reach; /* g_tracerReach */
 
-    if (D_800DE718 == 0) {
+    if (g_straightPathEdges == 0) {
         if (toSector >= 0) {
             if (sector->links[toSector][answer >> 1] == 0 && targetAnswer != -1) {
                 tracer.length = -1;
                 tracer.position = *to;
                 ((PathSearch *)&tracer)->steps = NULL;
-                func_8002669C((PathSearch *)&tracer, toSector, targetAnswer, fromSector,
+                SearchPath((PathSearch *)&tracer, toSector, targetAnswer, fromSector,
                               &search->from, answer);
                 tracer.length = search->distance;
                 tracer.position = *to;
-                if (D_800DE9D0[0].count == 0) {
+                if (g_foundPath[0].count == 0) {
                     return -1;
                 }
-                step = D_800DE9D0;
-                D_800DE714 = 0;
-                i = D_800DE9D0[0].count;
+                step = g_foundPath;
+                g_foundPathLength = 0;
+                i = g_foundPath[0].count;
                 do {
                     VEC_SUB_PLAIN(&move, to, &step->position);
-                    D_800DE714 += LENGTH_XZ(&move);
+                    g_foundPathLength += LENGTH_XZ(&move);
                     if ((step->flags & 0xC0) == 0x40 &&
                         (sector->links[step->sector][answer >> 1] != 0 ||
                          sector->links[step[1].sector][answer >> 1] != 0)) {
@@ -804,38 +805,38 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
                     to = &step->position;
                     step++;
                 } while (--i != 0);
-                if ((u32)D_800DE714 < (u32)tracer.length) {
-                    tracer.length = D_800DE714;
+                if ((u32)g_foundPathLength < (u32)tracer.length) {
+                    tracer.length = g_foundPathLength;
                 }
                 if ((u32)tracer.length > 0x28000) {
-                    D_800DE9D0[0].count = 0;
+                    g_foundPath[0].count = 0;
                     return -1;
                 }
                 ((PathSearch *)&tracer)->steps = NULL;
-                func_8002669C((PathSearch *)&tracer, toSector, targetAnswer, ~fromSector, &place,
+                SearchPath((PathSearch *)&tracer, toSector, targetAnswer, ~fromSector, &place,
                               answer);
-                if (D_800DE9D0[0].count == 0) {
+                if (g_foundPath[0].count == 0) {
                     return -1;
                 }
                 to = &place;
-                toSector = D_800DE9D0[0].count - 1;
+                toSector = g_foundPath[0].count - 1;
             }
-            if (func_80025B78(search, fromSector, answer, toSector, to, targetAnswer)) {
+            if (FindSectorPath(search, fromSector, answer, toSector, to, targetAnswer)) {
                 return -1;
             }
         }
-        D_800DE714 = search->distance;
-        D_800DE710 = search->steps;
+        g_foundPathLength = search->distance;
+        g_searchSteps = search->steps;
         search->distance = 0;
         ((PathTracer *)search)->leftStep = ((PathTracer *)search)->rightStep =
             ((PathTracer *)search)->step = ((PathTracer *)search)->count = 0;
-        D_800DE9D0[0].count = 0;
+        g_foundPath[0].count = 0;
     }
-    depth = D_800DE718;
+    depth = g_straightPathEdges;
     level = answer;
-    D_800DF7E0 = (PathTracer *)search;
-    D_800DF7E4 = &tracer;
-    D_800DF7E8 = depth;
+    g_startTracer = (PathTracer *)search;
+    g_pathTracer = &tracer;
+    g_tracerEdge = depth;
     if (level >= 0) {
         if (level < 6) {
             bonus = (s8)sector->flags >> 3;
@@ -855,16 +856,16 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             }
         }
     }
-    D_800DF010[D_800DE718].leftFlags = D_800DF010[D_800DE718].rightFlags = 0;
-    D_800DF010[D_800DE718].sector = fromSector;
-    D_800DF010[D_800DE718].kind = 0;
+    g_pathEdges[g_straightPathEdges].leftFlags = g_pathEdges[g_straightPathEdges].rightFlags = 0;
+    g_pathEdges[g_straightPathEdges].sector = fromSector;
+    g_pathEdges[g_straightPathEdges].kind = 0;
     level >>= 1;
-    D_800DF010[D_800DE718].passage = D_800DF010[D_800DE718].back = NULL;
+    g_pathEdges[g_straightPathEdges].passage = g_pathEdges[g_straightPathEdges].back = NULL;
     if (toSector < 0) {
-        if (D_800DE718 != 0) {
-            VEC_SUB_PLAIN(&move, &search->from, D_800DF010[D_800DE718 - 1].left);
-            VEC_SUB_PLAIN(&right, D_800DF010[D_800DE718 - 1].right,
-                          D_800DF010[D_800DE718 - 1].left);
+        if (g_straightPathEdges != 0) {
+            VEC_SUB_PLAIN(&move, &search->from, g_pathEdges[g_straightPathEdges - 1].left);
+            VEC_SUB_PLAIN(&right, g_pathEdges[g_straightPathEdges - 1].right,
+                          g_pathEdges[g_straightPathEdges - 1].left);
             cross = CROSS_XZ(&right, &move);
             if (cross >= 0) {
                 move.x = right.z;
@@ -876,23 +877,23 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
                 move.z = right.x;
             }
             VEC_ADD(&move, &move, &search->from);
-            D_800DF010[D_800DE718].left = D_800DF010[D_800DE718].right = &move;
-            D_800DF7EC[0] = 0;
-            func_80022C9C();
-            if (D_800DF7EC[0] == 0) {
+            g_pathEdges[g_straightPathEdges].left = g_pathEdges[g_straightPathEdges].right = &move;
+            g_tracerReach[0] = 0;
+            TracePath();
+            if (g_tracerReach[0] == 0) {
                 return tracer.step;
             }
-            if (tracer.step < D_800DE718) {
+            if (tracer.step < g_straightPathEdges) {
                 VEC_SUB_PLAIN(&move, &move, &tracer.position);
-                func_800221E0(&tracer, D_800DE718, &move, 0);
+                AdvancePathTracer(&tracer, g_straightPathEdges, &move, 0);
             }
-            if ((u32)tracer.length >= (u32)D_800DE714) {
+            if ((u32)tracer.length >= (u32)g_foundPathLength) {
                 return -1;
             }
             if (g_world->level->sectors[~toSector].links[fromSector][targetAnswer >> 1] != 0) {
-                D_800DE9D0[0].count = fromSector + 1;
+                g_foundPath[0].count = fromSector + 1;
                 *to = tracer.position;
-                D_800DE714 = tracer.length;
+                g_foundPathLength = tracer.length;
                 return -1;
             }
         }
@@ -900,38 +901,38 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
         passage = best + sector->passageCount;
         mode = 2;
     } else {
-        D_800DF010[D_800DE718].left = D_800DF010[D_800DE718].right = to;
-        D_800DF7EC[0] = fromSector == toSector;
-        func_80022C9C();
-        if (D_800DF7EC[0] == 0) {
+        g_pathEdges[g_straightPathEdges].left = g_pathEdges[g_straightPathEdges].right = to;
+        g_tracerReach[0] = fromSector == toSector;
+        TracePath();
+        if (g_tracerReach[0] == 0) {
             return tracer.step;
         }
         VEC_SUB_PLAIN(&move, to, &tracer.position);
         if (fromSector == toSector) {
         finish:
-            func_800221E0(&tracer, D_800DE718, &move, STEP_REPEAT);
-            if ((u32)tracer.length < (u32)D_800DE714) {
-                D_800DE9D0[0].count = tracer.count;
-                if (D_800DE710 != NULL) {
-                    CopyData((u8 *)D_800DE710, (u8 *)D_800DE9D0,
+            AdvancePathTracer(&tracer, g_straightPathEdges, &move, STEP_REPEAT);
+            if ((u32)tracer.length < (u32)g_foundPathLength) {
+                g_foundPath[0].count = tracer.count;
+                if (g_searchSteps != NULL) {
+                    CopyData((u8 *)g_searchSteps, (u8 *)g_foundPath,
                                   tracer.count * sizeof(PathStep));
                 }
                 if (tracer.length == 0) {
-                    D_800DE714 = 0;
+                    g_foundPathLength = 0;
                     return 0;
                 }
-                D_800DE714 = tracer.length;
+                g_foundPathLength = tracer.length;
                 tracer.step = 0;
             }
             return tracer.step;
         }
-        if (tracer.step < D_800DE718) {
-            func_800221E0(&tracer, D_800DE718, &move, 0);
+        if (tracer.step < g_straightPathEdges) {
+            AdvancePathTracer(&tracer, g_straightPathEdges, &move, 0);
             VEC_SUB_PLAIN(&move, to, &tracer.position);
         }
-        if (D_800DE714 >= 0 &&
-            (tracer.step > ((PathTracer *)search)->step || D_800DE718 == 0)) {
-            cross = D_800DE714 - tracer.length;
+        if (g_foundPathLength >= 0 &&
+            (tracer.step > ((PathTracer *)search)->step || g_straightPathEdges == 0)) {
+            cross = g_foundPathLength - tracer.length;
             if (cross <= 0 || (u32)SQUARE_XZ(&move) >= (u32)FixedMul(cross, cross, 12)) {
                 return tracer.step;
             }
@@ -958,12 +959,12 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             VEC_SUB_PLAIN(&right, &right, &left);
             VEC_SUB_PLAIN(&left, &left, &move);
             cross = CROSS_XZ(&right, &left);
-            if (cross >= 0 && D_800DF7EC[0] > 0) {
+            if (cross >= 0 && g_tracerReach[0] > 0) {
                 i = level;
                 do {
                     if (passage->sectors[i] == toSector) {
-                        D_800DF7EC[0] = 1;
-                        func_80022C9C();
+                        g_tracerReach[0] = 1;
+                        TracePath();
                         VEC_SUB_PLAIN(&move, to, &tracer.position);
                         goto finish;
                     }
@@ -988,9 +989,9 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
         VEC_SUB_PLAIN(&move, to, &sector->ground->position);
         mode = 1;
     }
-    D_800DF010[D_800DE718].left = &left;
-    D_800DF010[D_800DE718].right = &right;
-    reach = D_800DF7EC;
+    g_pathEdges[g_straightPathEdges].left = &left;
+    g_pathEdges[g_straightPathEdges].right = &right;
+    reach = g_tracerReach;
     *reach = -1;
     do {
         switch (mode) {
@@ -1042,11 +1043,11 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             }
             break;
         }
-        D_800DF010[D_800DE718].passage = current;
+        g_pathEdges[g_straightPathEdges].passage = current;
         GET_CORNER_2(left, sector, current->left);
         GET_CORNER_2(right, sector, current->right);
-        D_800DF010[D_800DE718].leftFlags = current->unk04[0];
-        D_800DF010[D_800DE718].rightFlags = current->unk04[1];
+        g_pathEdges[g_straightPathEdges].leftFlags = current->unk04[0];
+        g_pathEdges[g_straightPathEdges].rightFlags = current->unk04[1];
         i = level;
         do {
             Vec3 backLeft;
@@ -1060,53 +1061,53 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
                 continue;
             }
             if (i != 0) {
-                D_800DF010[D_800DE718].kind = i;
+                g_pathEdges[g_straightPathEdges].kind = i;
             } else {
-                D_800DF010[D_800DE718].kind = -(current->others[0] & 3);
+                g_pathEdges[g_straightPathEdges].kind = -(current->others[0] & 3);
             }
             other = &g_world->level->sectors[next];
             back = &other->passages[current->others[i] >> 2];
             if (sector->unk00 != other->unk00 || current->left != back->right ||
                 current->right != back->left) {
-                D_800DF010[D_800DE718].back = NULL;
-                D_800DE718++;
-                D_800DF010[D_800DE718].sector = next;
-                D_800DF010[D_800DE718].kind = -D_800DF010[D_800DE718 - 1].kind;
-                D_800DF010[D_800DE718].passage = NULL;
-                D_800DF010[D_800DE718].left = &backLeft;
-                D_800DF010[D_800DE718].right = &backRight;
+                g_pathEdges[g_straightPathEdges].back = NULL;
+                g_straightPathEdges++;
+                g_pathEdges[g_straightPathEdges].sector = next;
+                g_pathEdges[g_straightPathEdges].kind = -g_pathEdges[g_straightPathEdges - 1].kind;
+                g_pathEdges[g_straightPathEdges].passage = NULL;
+                g_pathEdges[g_straightPathEdges].left = &backLeft;
+                g_pathEdges[g_straightPathEdges].right = &backRight;
                 GET_CORNER_2(backLeft, other, back->right);
                 GET_CORNER_2(backRight, other, back->left);
-                D_800DF010[D_800DE718].leftFlags = back->unk04[1];
-                D_800DF010[D_800DE718].rightFlags = back->unk04[0];
-                if (D_800DF010[D_800DE718].kind > 0) {
-                    D_800DF010[D_800DE718].leftFlags &= ~1;
-                    D_800DF010[D_800DE718].rightFlags &= ~1;
-                } else if (D_800DF010[D_800DE718].kind < 0) {
-                    D_800DF010[D_800DE718].leftFlags &= ~2;
-                    D_800DF010[D_800DE718].rightFlags &= ~2;
+                g_pathEdges[g_straightPathEdges].leftFlags = back->unk04[1];
+                g_pathEdges[g_straightPathEdges].rightFlags = back->unk04[0];
+                if (g_pathEdges[g_straightPathEdges].kind > 0) {
+                    g_pathEdges[g_straightPathEdges].leftFlags &= ~1;
+                    g_pathEdges[g_straightPathEdges].rightFlags &= ~1;
+                } else if (g_pathEdges[g_straightPathEdges].kind < 0) {
+                    g_pathEdges[g_straightPathEdges].leftFlags &= ~2;
+                    g_pathEdges[g_straightPathEdges].rightFlags &= ~2;
                 }
             }
-            D_800DF010[D_800DE718].back = back;
+            g_pathEdges[g_straightPathEdges].back = back;
             do { /* needed to match */
                 *reach = -1;
             } while (0);
-            func_80022C9C();
+            TracePath();
             if (*reach != 0) {
-                D_800DE718++;
+                g_straightPathEdges++;
                 sector->visited = 1;
-                result = func_8002669C((PathSearch *)&tracer, next, answer, toSector, to,
+                result = SearchPath((PathSearch *)&tracer, next, answer, toSector, to,
                                        targetAnswer);
                 sector->visited = 0;
                 if ((u32)result <= (u32)depth) {
-                    D_800DE718 = depth;
+                    g_straightPathEdges = depth;
                     return result;
                 }
-                D_800DF7E4 = &tracer;
-                D_800DF7E0 = (PathTracer *)search;
-                D_800DF7E8 = depth;
+                g_pathTracer = &tracer;
+                g_startTracer = (PathTracer *)search;
+                g_tracerEdge = depth;
             }
-            D_800DE718 = depth;
+            g_straightPathEdges = depth;
         } while (--i >= 0);
     } while (passage != best);
     return -1;
@@ -1164,8 +1165,8 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
          ? &(steps)[2] : &(steps)[1])
 
 /* Makes the first step of a way go around what stands in it: the corners of the sector's passages
- * and other objects. */
-void func_80028B50(Object *object, PathStep *steps, s32 sector, s32 answer)
+ * and other objects. Name guessed. */
+void AvoidFirstObstacle(Object *object, PathStep *steps, s32 sector, s32 answer)
 {
     Vec3 delta;
     Vec3 corner; /* and other places that are compared with the way */
@@ -1321,7 +1322,7 @@ again: /* a loop with a statement would not match */
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
 /* Whether the way from one object to another one is free for a shot. */
-s8 func_8002A2D0(Object *object, Object *target)
+s8 IsShotClear(Object *object, Object *target)
 {
     Vec3 from;
     Vec3 to;
@@ -1351,15 +1352,15 @@ s8 func_8002A2D0(Object *object, Object *target)
     if (targetSector < 0) {
         return 0;
     }
-    if (func_80024D58(&object->position, sector, &target->position, targetSector, 6, 1) < 0) {
+    if (FindStraightPath(&object->position, sector, &target->position, targetSector, 6, 1) < 0) {
         return 0;
     }
-    if (D_800DE9D0[0].count == 0) {
+    if (g_foundPath[0].count == 0) {
         return 0;
     }
-    step = D_800DE9D0;
-    func_80028B50(object, step, sector, 6);
-    if (D_800DE9D0[0].flags & 7) {
+    step = g_foundPath;
+    AvoidFirstObstacle(object, step, sector, 6);
+    if (g_foundPath[0].flags & 7) {
         return 0;
     }
     from = object->position;
@@ -1426,19 +1427,19 @@ blocked:
         VEC_SUB_PLAIN(&delta, target, &(place)->position);                    \
         if ((u32)SQUARE_XZ(&delta) >= distance) {                             \
             search.from = object->position;                                   \
-            search.steps = D_800DF7F0;                                        \
-            func_8002669C(&search, sector, answer, targetSector, target, targetAnswer); \
+            search.steps = g_objectPath;                                        \
+            SearchPath(&search, sector, answer, targetSector, target, targetAnswer); \
             done = 1;                                                         \
-            if (D_800DE9D0[0].count != 0) {                                   \
-                best = D_800DE714;                                            \
+            if (g_foundPath[0].count != 0) {                                   \
+                best = g_foundPathLength;                                            \
             }                                                                 \
             search.distance = best;                                           \
         }                                                                     \
     }
 
-/* Finds the way of an object to a place, into D_800DF7F0. The way can lead over landings and jumps
- * if the sector has any that are of use. */
-void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
+/* Finds the way of an object to a place, into g_objectPath. The way can lead over landings and
+ * jumps if the sector has any that are of use. */
+void FindPath(Object *object, s32 sector, s32 answer, Vec3 *target, s32 targetSector,
                    s32 targetAnswer)
 {
     PathSearch search;
@@ -1462,7 +1463,7 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
     LinkedNode *jump;
     LinkedNode *partner;
 
-    D_800DF7F0[0].count = 0;
+    g_objectPath[0].count = 0;
     link = g_world->level->sectors[sector].links[targetSector][answer >> 1];
     if (link & 0xC000) {
         if ((link & 0x4000) &&
@@ -1483,8 +1484,8 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
                 TRY_DIRECT_WAY(landing)
                 search.from = landing->position;
                 search.steps = NULL;
-                func_8002669C(&search, landing->sector, answer, targetSector, target, targetAnswer);
-                if (D_800DE9D0[0].count == 0) {
+                SearchPath(&search, landing->sector, answer, targetSector, target, targetAnswer);
+                if (g_foundPath[0].count == 0) {
                     continue;
                 }
                 start = landing->starts;
@@ -1494,20 +1495,20 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
                     start->distance = distance = SQUARE_XZ(&delta);
                     INSERT_LANDING(landing->starts, start);
                 } while (start != NULL);
-                length = D_800DE714;
+                length = g_foundPathLength;
                 search.from = object->position;
                 start = landing->starts;
                 do {
                     search.distance = best - length;
-                    search.steps = D_800DF7F0;
-                    func_8002669C(&search, sector, answer, start->sector, &start->position, -1);
-                    steps = D_800DE9D0[0].count;
+                    search.steps = g_objectPath;
+                    SearchPath(&search, sector, answer, start->sector, &start->position, -1);
+                    steps = g_foundPath[0].count;
                     if (steps != 0) {
-                        best = D_800DE714 + length;
+                        best = g_foundPathLength + length;
                         if (g_world->level->sectors[sector].unk00 ==
                                 g_world->level->sectors[start->sector].unk00 &&
-                            (u32)D_800DE714 < 0x5000) {
-                            D_800DF7F0[steps - 1].flags |= 0x28;
+                            (u32)g_foundPathLength < 0x5000) {
+                            g_objectPath[steps - 1].flags |= 0x28;
                         }
                     }
                     start = start->next;
@@ -1529,22 +1530,22 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
                     search.distance -= span;
                     search.from = partner->position;
                     search.steps = NULL;
-                    func_8002669C(&search, partner->unk5E, answer, targetSector, target,
+                    SearchPath(&search, partner->unk5E, answer, targetSector, target,
                                   targetAnswer);
-                    if (D_800DE9D0[0].count != 0) {
-                        total = D_800DE714 + span;
+                    if (g_foundPath[0].count != 0) {
+                        total = g_foundPathLength + span;
                         search.from = object->position;
-                        search.steps = D_800DF7F0;
+                        search.steps = g_objectPath;
                         search.distance = best - total;
-                        func_8002669C(&search, sector, answer, jump->unk5E, &jump->position, -1);
-                        count = D_800DE9D0[0].count;
+                        SearchPath(&search, sector, answer, jump->unk5E, &jump->position, -1);
+                        count = g_foundPath[0].count;
                         if (count != 0) {
-                            best = D_800DE714 + total;
-                            D_800DF7F0[0].count = count + 1;
-                            D_800DF7F0[count - 1].flags = 0x64;
-                            D_800DF7F0[count].flags = STEP_REPEAT;
-                            D_800DF7F0[count].sector = partner->unk5E;
-                            D_800DF7F0[count].position = partner->position;
+                            best = g_foundPathLength + total;
+                            g_objectPath[0].count = count + 1;
+                            g_objectPath[count - 1].flags = 0x64;
+                            g_objectPath[count].flags = STEP_REPEAT;
+                            g_objectPath[count].sector = partner->unk5E;
+                            g_objectPath[count].position = partner->position;
                         }
                     }
                 }
@@ -1554,12 +1555,12 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
     if (!done) {
         search.distance = best;
         search.from = object->position;
-        search.steps = D_800DF7F0;
-        func_8002669C(&search, sector, answer, targetSector, target, targetAnswer);
+        search.steps = g_objectPath;
+        SearchPath(&search, sector, answer, targetSector, target, targetAnswer);
     }
-    if (D_800DF7F0[0].count != 0) {
-        flags = D_800DF7F0[0].flags;
-        targetSector = D_800DF7F0[0].sector;
+    if (g_objectPath[0].count != 0) {
+        flags = g_objectPath[0].flags;
+        targetSector = g_objectPath[0].sector;
         if (flags & 0x20) {
             level = answer;
             if (answer < 7) {
@@ -1569,50 +1570,50 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
                     if (bonus < 7 || sector == targetSector) {
                         level = 6;
                         if (sector == targetSector) {
-                            D_800DF7F0[0].flags = flags | 8;
+                            g_objectPath[0].flags = flags | 8;
                         }
                     } else {
                         level = answer;
                     }
                 }
             }
-            D_800DF7F0[0].position.y += ((level >> 1) + 1) * 0x5000;
-            if ((D_800DF7F0[1].flags & 0x40) &&
-                D_800DF7F0[0].position.y < D_800DF7F0[1].position.y) {
-                D_800DF7F0[0].position.y = D_800DF7F0[1].position.y;
+            g_objectPath[0].position.y += ((level >> 1) + 1) * 0x5000;
+            if ((g_objectPath[1].flags & 0x40) &&
+                g_objectPath[0].position.y < g_objectPath[1].position.y) {
+                g_objectPath[0].position.y = g_objectPath[1].position.y;
             }
         }
-        func_80028B50(object, D_800DF7F0, sector, answer);
+        AvoidFirstObstacle(object, g_objectPath, sector, answer);
         if (answer > 0) {
             if (((g_world->level->sectors + sector)->flags & 6) &&
                 object->position.y - object->unkC8->position.y < 0x3000 &&
                 (!(object->flags & 0x20) || object->unk40.y < 0)) {
-                VEC_SUB_PLAIN(&delta, &D_800DF7F0[0].position, &object->position);
+                VEC_SUB_PLAIN(&delta, &g_objectPath[0].position, &object->position);
                 if (SQUARE_XZ(&delta) <= 0x1000) {
-                    D_800DF7F0[0].sector = 0xFF;
-                    D_800DF7F0[0].position.y = object->position.y + ((answer >> 1) + 1) * 0x5000;
+                    g_objectPath[0].sector = 0xFF;
+                    g_objectPath[0].position.y = object->position.y + ((answer >> 1) + 1) * 0x5000;
                 } else {
-                    MoveData((u8 *)&D_800DF7F0[1], (u8 *)&D_800DF7F0[0],
-                                  D_800DF7F0[0].count * sizeof(PathStep));
+                    MoveData((u8 *)&g_objectPath[1], (u8 *)&g_objectPath[0],
+                                  g_objectPath[0].count * sizeof(PathStep));
                     delta.y = 0;
                     VEC_SET_LENGTH(&delta, 0x1000);
                     delta.y += ((answer >> 1) + 1) * 0x5000;
-                    VEC_ADD(&D_800DF7F0[0].position, &delta, &object->position);
-                    D_800DF7F0[0].flags = 0x20;
-                    D_800DF7F0[0].sector = 0xFF;
-                    D_800DF7F0[0].count = D_800DF7F0[1].count + 1;
+                    VEC_ADD(&g_objectPath[0].position, &delta, &object->position);
+                    g_objectPath[0].flags = 0x20;
+                    g_objectPath[0].sector = 0xFF;
+                    g_objectPath[0].count = g_objectPath[1].count + 1;
                 }
                 if (!((g_world->level->sectors + sector)->flags & 2)) {
-                    D_800DF7F0[0].sector--;
+                    g_objectPath[0].sector--;
                 }
             } else if ((g_world->level->sectors + targetSector)->flags & 6) {
-                D_800DF7F0[0].sector = 0xFF;
+                g_objectPath[0].sector = 0xFF;
                 if (!((g_world->level->sectors + targetSector)->flags & 2)) {
-                    D_800DF7F0[0].sector = 0xFE;
+                    g_objectPath[0].sector = 0xFE;
                 }
             }
             if (answer >= 3 && targetAnswer != -1) {
-                D_800DF7F0[0].flags |= 0x20;
+                g_objectPath[0].flags |= 0x20;
             }
         }
     }

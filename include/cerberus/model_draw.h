@@ -1,5 +1,5 @@
-#ifndef U_8008E61C_H
-#define U_8008E61C_H
+#ifndef MODEL_DRAW_H
+#define MODEL_DRAW_H
 
 #include "card_menu.h"
 #include "scratch.h"
@@ -10,8 +10,8 @@ extern char D_800DE6D4[]; /* the format of a slot's title */
 extern SfxBank *D_800DE8E0;
 extern u8 *g_loadBuffer;
 
-void func_80095C98(s32 player);
-void func_80095CDC(s32 player);
+void OpenLoadMatchScreen(s32 player);
+void OpenSaveMatchScreen(s32 player);
 
 /* Functions of other areas. Their own headers give some of these other types. */
 void ForgetLoadedFile(void);
@@ -42,6 +42,6 @@ typedef struct {
 #define SPRITE_FLAT_LIGHT 0x01 /* one colour for all of it */
 #define SPRITE_TILTED 0x02
 
-extern u32 D_800C5FC8[4]; /* the light on a white sprite, the same for all in a scene */
+extern u32 g_spriteLight[4]; /* the light on a white sprite, the same for all in a scene */
 
 #endif
