@@ -75,18 +75,18 @@ void func_8003A934(s32 level)
     s32 flags;
     TeamUnit *unit;
 
-    func_80098F48((u8 *)&D_8011DFB0, 0, 0x18);
+    FillData((u8 *)&D_8011DFB0, 0, 0x18);
     D_800DDD30 = 2;
     flags = g_flags | 0x1040;
     g_flags = flags;
     if (level != 0) {
         g_unkBA = level;
-        D_800DE9AC = MAP_CELL(&D_800DE924)->terrain - 1;
-        func_80038560();
+        g_levelId = MAP_CELL(&D_800DE924)->terrain - 1;
+        ResetSceneLoad();
         g_flags |= 0x50000;
     } else {
         flags = (flags | 0x8000) & ~0x40000;
-        D_800DE9C0 = 0;
+        g_fadeColor = 0;
         g_flags = flags;
     }
     for (side = 0; side < 2; side++) {
@@ -207,13 +207,13 @@ TeamUnit *func_8003AD84(void)
     view = (MapView *)func_8003C714(D_8011C1C8.state.side);
     D_800DE94C = D_8011C1C8.state.side;
     if (!(g_flags & 0x800000)) {
-        D_80124764[0].view.unk00 = view->height & 0xFFF;
-        D_80124764[0].view.heading = view->pitch & 0xFFF;
-        func_8003A700(&D_800DE924, &D_80124764[0].view.to);
-        func_80030C04(&D_80124764[0].view, view->distance, 0x1000, 0x1000);
+        g_cameras[0].view.unk00 = view->height & 0xFFF;
+        g_cameras[0].view.heading = view->pitch & 0xFFF;
+        func_8003A700(&D_800DE924, &g_cameras[0].view.to);
+        func_80030C04(&g_cameras[0].view, view->distance, 0x1000, 0x1000);
     }
-    func_8005CBDC(D_800DE9B0, 11);
-    D_80124764[0].flags |= 1;
+    QueueBankSfx(D_800DE9B0, 11);
+    g_cameras[0].flags |= 1;
     return unit;
 }
 
@@ -291,27 +291,27 @@ void func_8003B394(void)
     D_800DE758 = 0;
     D_800DE754 = 0;
     if (g_flags & 0x200000) {
-        func_80098F48((u8 *)&D_8011C1C8, 0, sizeof(Match));
+        FillData((u8 *)&D_8011C1C8, 0, sizeof(Match));
     }
     if (g_flags & 0x4200000) {
-        func_80098F48((u8 *)&D_8011BE5C, 0, sizeof(TurnState));
+        FillData((u8 *)&D_8011BE5C, 0, sizeof(TurnState));
     }
     func_8003AAE0();
-    func_80098F48((u8 *)D_8011BDAC, 0, sizeof(D_8011BDAC));
-    func_80098F48((u8 *)D_8011B7B8, 0, sizeof(D_8011B7B8));
-    D_800DE990 = (MapSetup *)(D_800DE958 + 1) + D_800C9FA4.unk03;
+    FillData((u8 *)D_8011BDAC, 0, sizeof(D_8011BDAC));
+    FillData((u8 *)D_8011B7B8, 0, sizeof(D_8011B7B8));
+    D_800DE990 = (MapSetup *)(D_800DE958 + 1) + g_settings.unk03;
     if (g_flags & 0x200000) {
         g_flags &= ~0x200000;
         D_8011C1C8.state.highlight = 0;
-        switch (D_800C9FA4.unk03) {
+        switch (g_settings.unk03) {
         case 0:
-            i = func_8005BAE0() & 1;
+            i = NextRandom() & 1;
             break;
         case 2:
-            i = D_800DE9AC & 1;
+            i = g_levelId & 1;
             break;
         case 5:
-            i = ~(u16)D_800DE9AC & 1;
+            i = ~(u16)g_levelId & 1;
             break;
         case 1:
         case 6:
@@ -325,7 +325,7 @@ void func_8003B394(void)
         D_8011C1C8.state.side = 1 - i;
         D_8011C1C8.state.unk02 = 0;
         D_8011C1C8.state.first = 0;
-        D_8011C1C8.state.unk06 = D_800C9FA4.unk03;
+        D_8011C1C8.state.unk06 = g_settings.unk03;
         for (i = 0; i < TEAM_UNITS; i++) {
             D_8011BF10[i] = NULL;
             D_8011C1C8.state.sources[i] = D_800DE990->sources[i].pos;
@@ -367,12 +367,12 @@ void func_8003B394(void)
             } else {
                 func_8003C8F4(&D_8011C1C8.teams[i].units[0].position, &pos);
             }
-            func_8003A700(&pos, &D_80124764[0].view.to);
+            func_8003A700(&pos, &g_cameras[0].view.to);
             view = (MapView *)func_8003C714(i);
             D_800DE94C = (s32(*)[4])view - D_8011C1C8.state.unk32C;
-            D_80124764[0].view.heading = view->pitch;
-            D_80124764[0].view.unk00 = view->height;
-            func_80030C04(&D_80124764[0].view, 0xFA000, 0x1000, 0x1000);
+            g_cameras[0].view.heading = view->pitch;
+            g_cameras[0].view.unk00 = view->height;
+            func_80030C04(&g_cameras[0].view, 0xFA000, 0x1000, 0x1000);
             view->distance = 0xFA000;
             g_flags &= ~0x1000;
             func_8005AFEC(0);
@@ -402,8 +402,8 @@ void func_8003B394(void)
             view->distance = goal;
             goal = HeightGoal(view);
             view->height = goal;
-            D_80124764[0].view.heading = view->pitch;
-            D_80124764[0].view.unk00 = view->height;
+            g_cameras[0].view.heading = view->pitch;
+            g_cameras[0].view.unk00 = view->height;
             if (D_8011C5B4[D_8011C1C8.state.side].current == NO_UNIT) {
                 func_8003B33C(&D_8011C1C8.teams[D_8011C1C8.state.side]);
             }
@@ -411,8 +411,8 @@ void func_8003B394(void)
                                .units[D_8011C5B4[D_8011C1C8.state.side].current]
                                .position,
                           &pos);
-            func_8003A700(&pos, &D_80124764[0].view.to);
-            func_80030C04(&D_80124764[0].view, 0xFA000, 0x1000, 0x1000);
+            func_8003A700(&pos, &g_cameras[0].view.to);
+            func_80030C04(&g_cameras[0].view, 0xFA000, 0x1000, 0x1000);
             view->distance = 0xFA000;
             g_flags &= ~0x1000;
             func_8005AFEC(0);
@@ -435,7 +435,7 @@ void func_8003B394(void)
             }
         }
     }
-    D_8011C1C8.state.unk04 = D_800DE9AC;
+    D_8011C1C8.state.unk04 = g_levelId;
     D_800DDD30 = 1;
     D_800DE8CC.x = D_800DE958->width + 1;
     func_800782DC();
@@ -679,7 +679,7 @@ s32 func_8003C788(Vec3 *position)
         } else if (g_flags & 0x2000 && team->current != TEAM_UNITS) {
             *position = D_8011BF0C[0]->position;
         } else {
-            *position = D_80124764[0].view.to;
+            *position = g_cameras[0].view.to;
         }
         return 1;
     }
@@ -813,11 +813,11 @@ void func_8003CE9C(void)
     s32 i;
     s8 found;
 
-    found = func_8003C8F4(&D_80124764[0].view.to, &pos);
-    buttons = D_800DDD00[D_8011C1C8.state.side];
+    found = func_8003C8F4(&g_cameras[0].view.to, &pos);
+    buttons = g_playerButtons[D_8011C1C8.state.side];
     if (buttons & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT)) {
         func_80054F5C(&step, buttons);
-        if (!(D_800DDD08[D_8011C1C8.state.side] & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT))) {
+        if (!(g_lastPlayerButtons[D_8011C1C8.state.side] & (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT))) {
             D_800DE750 = 0x333;
         } else if ((D_800DE750 += 0x333) > 0x3000) {
             D_800DE750 = 0x3000;
@@ -835,34 +835,34 @@ void func_8003CE9C(void)
                 step.z = 0;
             }
         }
-        VEC_ADD(&D_80124764[0].view.to, &D_80124764[0].view.to, &step);
-        found = func_8003C8F4(&D_80124764[0].view.to, &pos);
+        VEC_ADD(&g_cameras[0].view.to, &g_cameras[0].view.to, &step);
+        found = func_8003C8F4(&g_cameras[0].view.to, &pos);
     }
     if (found && func_8003D2F4(&pos)) {
         if (pos.x != D_800DE8CC.x || pos.y != D_800DE8CC.y) {
-            func_8005CBDC(D_800DE9B0, 3);
+            QueueBankSfx(D_800DE9B0, 3);
         }
         D_800DE8CC = pos;
         func_8003DE30();
         func_8003DC94(&D_800DE8CC);
         GET_CELL_FACES(D_800DE8CC.x, D_800DE8CC.y, faces);
         for (i = 0; i < 2; i++) {
-            if (!func_80035F58(D_800DE984, faces[0], &D_80124764[0].view.to)) {
+            if (!func_80035F58(D_800DE984, faces[0], &g_cameras[0].view.to)) {
                 faces[0] = faces[1];
             }
         }
-        func_800353B4(D_800DE984, faces[0] - D_800DE984->faces, &D_80124764[0].view.to, &step);
+        func_800353B4(D_800DE984, faces[0] - D_800DE984->faces, &g_cameras[0].view.to, &step);
         D_8011BE5C.unk0C = step.y;
     } else {
         D_800DE8CC.x = D_800DE958->width + 1;
         func_8003DE30();
     }
-    step.y = D_8011BE5C.unk0C - D_80124764[0].view.to.y;
+    step.y = D_8011BE5C.unk0C - g_cameras[0].view.to.y;
     if (step.y != 0) {
         if ((u32)(step.y + 0x2000) <= 0x4000) {
-            D_80124764[0].view.to.y = D_8011BE5C.unk0C;
+            g_cameras[0].view.to.y = D_8011BE5C.unk0C;
         } else {
-            D_80124764[0].view.to.y += step.y > 0 ? 0x2000 : -0x2000;
+            g_cameras[0].view.to.y += step.y > 0 ? 0x2000 : -0x2000;
         }
     }
 }
@@ -1130,7 +1130,7 @@ void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken)
         if (object != NULL) {
             object->flags |= 0x800000;
         }
-        func_8005CBDC(D_800DE9B0, 20);
+        QueueBankSfx(D_800DE9B0, 20);
         func_80031220(0, 30);
         D_8011C1C8.teams[1 - side].totals[TOTAL_KILLS]++;
     }
@@ -1207,11 +1207,11 @@ void func_8003E488(Object *object, s32 event)
     RotMatrix saved;
 
     D_8011BE90.heading = event;
-    D_800DE75C = object->heading - D_80124764[0].view.heading;
+    D_800DE75C = object->heading - g_cameras[0].view.heading;
     TRANSPOSE_MATRIX(&object->rotation, &inverse);
-    VEC_SUB(&offset, &D_80124764[0].view.from, &object->position);
+    VEC_SUB(&offset, &g_cameras[0].view.from, &object->position);
     ROTATE_VECTOR(&inverse, &offset, &D_8011BE90.from, &saved);
-    VEC_SUB(&offset, &D_80124764[0].view.to, &object->position);
+    VEC_SUB(&offset, &g_cameras[0].view.to, &object->position);
     ROTATE_VECTOR(&inverse, &offset, &D_8011BE90.to, &saved);
 }
 
@@ -1233,15 +1233,15 @@ void func_8003E730(void)
             RotMatrix saved;
 
             warrior->velocity.x = warrior->velocity.y = warrior->velocity.z = 0;
-            D_80124764[0].view.heading = D_8011BE90.heading;
+            g_cameras[0].view.heading = D_8011BE90.heading;
             warrior->heading = (D_8011BE90.heading + D_800DE75C) & 0xFFF;
             warrior->targetHeading = D_8011BE90.heading;
             func_8009EB70(&warrior->rotation, warrior->heading + 0x800);
             ROTATE_VECTOR(&warrior->rotation, &D_8011BE90.from, &offset, &saved);
-            VEC_ADD(&D_80124764[0].view.from, &warrior->position, &offset);
+            VEC_ADD(&g_cameras[0].view.from, &warrior->position, &offset);
             ROTATE_VECTOR(&warrior->rotation, &D_8011BE90.to, &offset, &saved);
-            VEC_ADD(&D_80124764[0].view.to, &warrior->position, &offset);
-            D_80124764[0].flags &= ~1;
+            VEC_ADD(&g_cameras[0].view.to, &warrior->position, &offset);
+            g_cameras[0].flags &= ~1;
         }
         part = ((30 - D_8011BE90.time) << 12) / 30;
         func_80038EB0(part, part);
@@ -1267,7 +1267,7 @@ void func_8003EAFC(MapPos *pos, s32 side, s32 index)
     teams[1 - side].current = index;
     func_800572F0(1 - side, teams[1 - side].units[index].character);
     D_8011BE90.unk04 = 1;
-    func_8009A58C();
+    FadeOutMusic();
     func_80057E64(side, 0);
     D_800DE924 = *pos;
     func_800796A8(side, &D_800DE924);
@@ -1293,7 +1293,7 @@ static __inline__ void StartFade(s32 colour)
     /* The match needs this loop: perhaps a macro. */
     do {
         D_800DE9BC = 1;
-        D_800DE9C0 = colour;
+        g_fadeColor = colour;
         D_800DE9BE = 0x19A;
         D_800DE9BD = 0;
     } while (0);
@@ -1340,7 +1340,7 @@ void func_8003EBC8(void)
             return;
         }
         func_80031210(0);
-        func_8005AFEC(D_800DE9C0);
+        func_8005AFEC(g_fadeColor);
         func_80038EB0(0x1000, 0x1000);
         g_flags &= ~0x400000;
         func_800572CC(D_8011C1C8.state.side)->flags &= ~0x100;
@@ -1366,7 +1366,7 @@ void func_8003EBC8(void)
                 {
                     s32 turn;
 
-                    i = func_8005BD64(delta.z, delta.x);
+                    i = VectorAngle(delta.z, delta.x);
                     turn = (1 - other) * 0x800 + 0x400;
                     i += turn;
                     i &= 0xFFF;
@@ -1445,7 +1445,7 @@ void func_8003EBC8(void)
                     func_8003A934(-1);
                 }
             }
-            if (D_8011BE90.time == 0 && ((g_flags & 2) || !(s8)func_8009C55C())) {
+            if (D_8011BE90.time == 0 && ((g_flags & 2) || !(s8)IsLevelLoaded())) {
                 D_8011BE90.time = 1;
             }
         } else {

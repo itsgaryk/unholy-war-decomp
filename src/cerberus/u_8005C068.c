@@ -9,20 +9,20 @@
 #include "u_8005C068.h"
 #include "u_80098270.h"
 
-u8 D_800DE78C;
-u32 D_800DE788;
-u8 D_800DDD2F;
+u8 g_sfxQueueCount;
+u32 g_sfxFrame;
+u8 g_lastSfxVoice;
 
 /* Queues a sound effect. */
-inline void func_8005C068(SfxSample *sample, SfxSample *replaces, s32 arg2, u16 arg3, u16 arg4, s32 arg5)
+inline void QueueSfx(SfxSample *sample, SfxSample *replaces, s32 arg2, u16 arg3, u16 arg4, s32 arg5)
 {
     s32 i;
 
     if (replaces == NULL) {
-        i = D_800DE78C;
+        i = g_sfxQueueCount;
     } else {
-        for (i = 0; i < D_800DE78C; i++) {
-            if (D_800E04F4[i].sample == replaces) {
+        for (i = 0; i < g_sfxQueueCount; i++) {
+            if (g_sfxQueue[i].sample == replaces) {
                 if (sample == replaces) {
                     return;
                 }
@@ -31,34 +31,34 @@ inline void func_8005C068(SfxSample *sample, SfxSample *replaces, s32 arg2, u16 
         }
     }
     if (i < SFX_QUEUE_LENGTH) {
-        if (i == D_800DE78C) {
-            D_800DE78C++;
+        if (i == g_sfxQueueCount) {
+            g_sfxQueueCount++;
         }
-        D_800E04F4[i].sample = sample;
-        D_800E04F4[i].replaces = replaces;
-        D_800E04F4[i].unk8 = arg2;
-        D_800E04F4[i].unkC = arg3;
-        D_800E04F4[i].unkE = arg4;
-        D_800E04F4[i].unk10 = arg5;
+        g_sfxQueue[i].sample = sample;
+        g_sfxQueue[i].replaces = replaces;
+        g_sfxQueue[i].unk8 = arg2;
+        g_sfxQueue[i].unkC = arg3;
+        g_sfxQueue[i].unkE = arg4;
+        g_sfxQueue[i].unk10 = arg5;
     }
 }
 
 /* Picks the voice for a new sound: the one asked for, a free one, or the oldest of no higher
  * priority. Returns -1 if there is none. */
-s32 func_8005C174(u32 voice, SfxSample *sample, u32 priority)
+s32 ChooseSfxVoice(u32 voice, SfxSample *sample, u32 priority)
 {
     s32 i;
 
     if (voice >= SFX_VOICES) {
         for (voice = 0; (s32)voice < SFX_VOICES; voice++) {
-            if (D_800E0594[voice].started < D_800DE788 && !func_8009D420(voice)
-                && D_800E0494[voice].sample == NULL) {
+            if (g_sfxVoices[voice].started < g_sfxFrame && !IsVoicePlaying(voice)
+                && g_sfxSlots[voice].sample == NULL) {
                 goto found;
             }
         }
         for (i = 0; i < SFX_VOICES; i++) {
-            voice = D_800DDD28[i];
-            if (priority >= D_800E0594[voice].priority) {
+            voice = g_sfxVoiceOrder[i];
+            if (priority >= g_sfxVoices[voice].priority) {
                 break;
             }
         }
@@ -67,33 +67,33 @@ s32 func_8005C174(u32 voice, SfxSample *sample, u32 priority)
         }
     }
 found:
-    D_800E0594[voice].sample = sample;
-    D_800E0594[voice].priority = priority;
-    D_800E0594[voice].started = D_800DE788;
+    g_sfxVoices[voice].sample = sample;
+    g_sfxVoices[voice].priority = priority;
+    g_sfxVoices[voice].started = g_sfxFrame;
     for (i = 0; i < SFX_VOICES - 1; i++) {
-        if (D_800DDD28[i] == voice) {
-            func_80098EF0(&D_800DDD28[i], &D_800DDD28[i + 1], SFX_VOICES - 1 - i);
+        if (g_sfxVoiceOrder[i] == voice) {
+            MoveData(&g_sfxVoiceOrder[i], &g_sfxVoiceOrder[i + 1], SFX_VOICES - 1 - i);
             break;
         }
     }
-    D_800DDD2F = voice;
+    g_lastSfxVoice = voice;
     return voice;
 }
 
 /* Tells whether the voice is still playing the sample. */
-s32 func_8005C32C(SfxSample *sample, u32 voice)
+s32 IsSamplePlaying(SfxSample *sample, u32 voice)
 {
     s32 playing = 0;
 
-    if (voice < SFX_VOICES && D_800E0594[voice].sample == sample) {
-        playing = func_8009D420(voice) != 0;
+    if (voice < SFX_VOICES && g_sfxVoices[voice].sample == sample) {
+        playing = IsVoicePlaying(voice) != 0;
     }
     return playing;
 }
 
 /* How loud a sound at the position is, and its place in the stereo field (5 is the middle), both
  * for one camera or, in split screen, for the two warriors. Returns 0 if it can't be heard. */
-s8 func_8005C384(Vec3 *position, s32 range, s32 *level, s32 *pan)
+s8 GetSfxVolumeAndPan(Vec3 *position, s32 range, s32 *level, s32 *pan)
 {
     Vec3 delta;
     s32 distances[2];
@@ -105,9 +105,9 @@ s8 func_8005C384(Vec3 *position, s32 range, s32 *level, s32 *pan)
     u32 angle;
 
     if (g_flags & 2) {
-        delta.x = D_80124764[0].view.to.x - position->x;
-        delta.y = D_80124764[0].view.to.y - position->y;
-        delta.z = D_80124764[0].view.to.z - position->z;
+        delta.x = g_cameras[0].view.to.x - position->x;
+        delta.y = g_cameras[0].view.to.y - position->y;
+        delta.z = g_cameras[0].view.to.z - position->z;
         delta.y = value = func_8003524C(delta.x, delta.y, delta.z);
         if (value < range) {
             goto inRange;
@@ -173,7 +173,7 @@ findPan:
         angle = 0x400;
     } else {
         limit = range; /* a second use of limit, which the original's registers need */
-        angle = (D_80124764[0].view.heading - (s16)func_8005BD64(-delta.z, -delta.x) + 0x400)
+        angle = (g_cameras[0].view.heading - (s16)VectorAngle(-delta.z, -delta.x) + 0x400)
                 & 0xFFF;
         if (angle > 0x800) {
             angle = 0x1000 - angle;
@@ -193,14 +193,14 @@ findPan:
 
 /* Plays a sound that has a place, or moves on the one a voice is playing already. With no pan given,
  * the volume and pan come from the place. Returns the voice, or -1. */
-s32 func_8005C72C(SfxSample *sample, s32 volume, s32 pan, s32 frequency, Vec3 *position, s32 range,
+s32 PlaySfxAt(SfxSample *sample, s32 volume, s32 pan, s32 frequency, Vec3 *position, s32 range,
                   u32 voice, s32 loop, u32 priority)
 {
     s32 level;
     s32 scale = volume;
 
     if (pan == 0) {
-        if (!func_8005C384(position, range, volume > 0x1000 ? &level : NULL, &pan)) {
+        if (!GetSfxVolumeAndPan(position, range, volume > 0x1000 ? &level : NULL, &pan)) {
             goto stop;
         }
         if (volume > 0x1000) {
@@ -210,11 +210,11 @@ s32 func_8005C72C(SfxSample *sample, s32 volume, s32 pan, s32 frequency, Vec3 *p
             }
         }
     }
-    level = (scale * D_800C9FB0) >> 12;
+    level = (scale * g_sfxVolume) >> 12;
     if (level == 0) {
     stop:
-        if (voice < SFX_VOICES && D_800E0594[voice].sample == sample) {
-            func_8009D450(voice);
+        if (voice < SFX_VOICES && g_sfxVoices[voice].sample == sample) {
+            KeyOffVoice(voice);
         }
         voice = -1;
         goto done;
@@ -222,11 +222,11 @@ s32 func_8005C72C(SfxSample *sample, s32 volume, s32 pan, s32 frequency, Vec3 *p
     if (volume > 0x2000) {
         pan = 5;
     }
-    if (voice < SFX_VOICES && D_800E0594[voice].sample == sample) {
-        if (func_8009D420(voice)) {
-            func_8009D278(voice, level >> 4);
-            func_8009D188(voice, pan);
-            func_8009D330(voice, frequency);
+    if (voice < SFX_VOICES && g_sfxVoices[voice].sample == sample) {
+        if (IsVoicePlaying(voice)) {
+            SetVoiceLevel(voice, level >> 4);
+            SetVoicePan(voice, pan);
+            SetVoiceFrequency(voice, frequency);
             return voice;
         }
         if (loop == 0) {
@@ -236,7 +236,7 @@ s32 func_8005C72C(SfxSample *sample, s32 volume, s32 pan, s32 frequency, Vec3 *p
     } else if (loop != 0) {
         loop = sample->unk6;
     }
-    voice = func_8005C174(-1, sample, priority);
+    voice = ChooseSfxVoice(-1, sample, priority);
     if ((s32)voice >= 0) {
         PlaySample(sample, voice, 0, loop, frequency, level, pan);
     }
@@ -245,33 +245,33 @@ done:
 }
 
 /* Silences all voices and empties the queue. */
-void func_8005C980(void)
+void ResetSfx(void)
 {
     s32 voice;
 
-    D_800DE78C = 0;
-    func_80098F48((u8 *)D_800E0594, 0, sizeof(D_800E0594));
+    g_sfxQueueCount = 0;
+    FillData((u8 *)g_sfxVoices, 0, sizeof(g_sfxVoices));
     for (voice = 0; voice < SFX_VOICES; voice++) {
-        func_8009D450(voice);
-        D_800E0494[voice].sample = NULL;
-        D_800DDD28[voice] = voice;
+        KeyOffVoice(voice);
+        g_sfxSlots[voice].sample = NULL;
+        g_sfxVoiceOrder[voice] = voice;
     }
 }
 
 /* Starts the queued sound effects, the last queued first. */
-void func_8005CA00(void)
+void FlushSfxQueue(void)
 {
-    s32 count = D_800DE78C;
+    s32 count = g_sfxQueueCount;
     s32 voice;
     s32 loop;
     SfxRequest *request;
     SfxSample *replaces;
 
-    D_800DE78C = 0;
-    D_800DE788++;
-    request = &D_800E04F4[count];
+    g_sfxQueueCount = 0;
+    g_sfxFrame++;
+    request = &g_sfxQueue[count];
 again:
-    while (--request != D_800E04F4 - 1) {
+    while (--request != g_sfxQueue - 1) {
         replaces = request->replaces;
         voice = SFX_VOICES;
         loop = 0;
@@ -280,9 +280,9 @@ again:
                 loop = request->sample->unk6;
             } else {
                 for (voice = 0; voice < SFX_VOICES; voice++) {
-                    if (D_800E0594[voice].sample == request->replaces) {
-                        if (D_800E0594[voice].sample == request->sample
-                            && D_800DE788 - D_800E0594[voice].started < 60 && func_8009D420(voice)) {
+                    if (g_sfxVoices[voice].sample == request->replaces) {
+                        if (g_sfxVoices[voice].sample == request->sample
+                            && g_sfxFrame - g_sfxVoices[voice].started < 60 && IsVoicePlaying(voice)) {
                             goto again;
                         }
                         break;
@@ -290,7 +290,7 @@ again:
                 }
             }
         }
-        voice = func_8005C174(voice, request->sample, request->unk10);
+        voice = ChooseSfxVoice(voice, request->sample, request->unk10);
         if (voice >= 0) {
             PlaySample(request->sample, voice, 0, loop, request->unk8, request->unkC, request->unkE);
         }
@@ -310,7 +310,7 @@ static inline SfxSample *BankSample(SfxBank *bank, s32 program)
 }
 
 /* Queues one of a bank's samples at the effect volume. */
-void func_8005CBDC(SfxBank *bank, s32 program)
+void QueueBankSfx(SfxBank *bank, s32 program)
 {
-    func_8005C068(BankSample(bank, program), NULL, 0, D_800C9FB0, 0, 3);
+    QueueSfx(BankSample(bank, program), NULL, 0, g_sfxVolume, 0, 3);
 }

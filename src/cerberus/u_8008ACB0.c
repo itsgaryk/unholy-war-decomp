@@ -42,12 +42,12 @@ void func_8008ACB0(s32 a)
     s32 header;
     s32 i;
 
-    func_8009D0BC(8);
-    header = (s32)D_800DE944 + func_8009CED0(D_800DE91C++);
-    func_8009A3DC(header, (s32)D_800DE944 + func_8009CED0(D_800DE91C++), a, &D_800E0AD4);
+    SetSoundBankSlot(8);
+    header = (s32)g_fileData + GetFileOffset(g_nextFile++);
+    OpenMusic(header, (s32)g_fileData + GetFileOffset(g_nextFile++), a, &D_800E0AD4);
     D_800DE800[0] = D_800E0AD4.track.seq;
     for (i = 1; i < 4; i++) {
-        D_800DE800[i] = SsSeqOpen((u32 *)(D_800DE944 + func_8009CED0(D_800DE91C++)),
+        D_800DE800[i] = SsSeqOpen((u32 *)(g_fileData + GetFileOffset(g_nextFile++)),
                                   D_800E0AD4.track.vab);
     }
 }
@@ -56,14 +56,14 @@ __inline__ void func_8008ADB0(void)
 {
     s32 i;
 
-    func_8009A884();
+    StopMusic();
     if (D_800E0AD4.track.vab != -1) {
         for (i = 1; i < 4; i++) {
             SsSeqClose(D_800DE800[i]);
         }
-        func_8009A92C(&D_800E0AD4);
+        CloseMusic(&D_800E0AD4);
     }
-    func_8009A92C(&D_800E0AC0);
+    CloseMusic(&D_800E0AC0);
 }
 
 void func_8008AE30(void)
@@ -88,9 +88,9 @@ void func_8008AE30(void)
 /* Waits until the picture is loaded and finds it in the file. */
 #define WAIT_FOR_PICTURE()                                                    \
     do {                                                                      \
-        while (!func_8009CDA0()) {                                            \
+        while (!IsReadDone()) {                                            \
         }                                                                     \
-        D_800DE9A8 = D_800DE998 + func_8009CED0(0);                           \
+        D_800DE9A8 = D_800DE998 + GetFileOffset(0);                           \
     } while (0)
 
 /* The settings that the start-up program left in memory. */
@@ -109,91 +109,91 @@ s8 func_8008AE44(void)
     u32 now;
     s32 level;
 
-    func_80097738(1);
-    if (D_800C9FA4.levels[1] == 11 || D_800C9FA4.levels[4] == 11) {
-        func_8009CC78(3, D_800DE9A4 + 0x26800, 1);
+    LoadSavedGame(1);
+    if (g_settings.levels[1] == 11 || g_settings.levels[4] == 11) {
+        ReadPackageFile(3, g_loadBuffer + 0x26800, 1);
     } else {
-        func_8009CC78(2, D_800DE9A4 + 0x26800, 1);
+        ReadPackageFile(2, g_loadBuffer + 0x26800, 1);
     }
-    func_80098E9C(D_800DE9A4 + (func_8009CED0(1) + 0x26800), 0, 0);
-    D_800DE944 = D_800DE9A4 + (func_8009CED0(1) + 0x26800) + func_8009CEB8(1);
+    LoadVramArea(g_loadBuffer + (GetFileOffset(1) + 0x26800), 0, 0);
+    g_fileData = g_loadBuffer + (GetFileOffset(1) + 0x26800) + GetFileSize(1);
     if (D_800DE808 == 0) {
-        func_8009CC78(4, D_800DE944, 1);
-        func_8009D0BC(7);
-        func_8009D5CC(D_800DE944 + func_8009CED0(0), func_8009CEB8(0));
+        ReadPackageFile(4, g_fileData, 1);
+        SetSoundBankSlot(7);
+        TransferSamples(g_fileData + GetFileOffset(0), GetFileSize(0));
     }
-    D_800DE944 = D_800DE9A4;
-    func_8009CC78(5, D_800DE944, 1);
-    D_800DE91C = 1;
-    D_800DE920 = (ImageBank *)(D_800DE944 + func_8009CED0(0));
-    func_8009CAB8((s32)D_800DE920, -2);
-    func_800401E4(2, D_800DE920);
-    func_80098F48((u8 *)sheets, 0, sizeof(sheets));
-    func_80040028(sheets, 2, 0);
+    g_fileData = g_loadBuffer;
+    ReadPackageFile(5, g_fileData, 1);
+    g_nextFile = 1;
+    g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(0));
+    RelocateImageBankAs((s32)g_imageBank, -2);
+    SetImageBank(2, g_imageBank);
+    FillData((u8 *)sheets, 0, sizeof(sheets));
+    BuildSheets(sheets, 2, 0);
     if (D_800DE808 == 0) {
         D_800DE808 = 1;
-        while (!func_8009D5EC()) {
+        while (!IsSampleTransferDone()) {
         }
     }
-    func_8009D0BC(7);
-    func_8009A3DC((s32)D_800DE944 + func_8009CED0(D_800DE91C++),
-                  (s32)D_800DE944 + func_8009CED0(D_800DE91C++), 0, &D_800E0AC0);
+    SetSoundBankSlot(7);
+    OpenMusic((s32)g_fileData + GetFileOffset(g_nextFile++),
+                  (s32)g_fileData + GetFileOffset(g_nextFile++), 0, &D_800E0AC0);
     FORGET_MUSIC();
-    D_800DE998 = (s32)(D_800DE9A4 + 0x26800);
-    D_800DE8F8 = (PkgEntry *)D_800DE998;
+    D_800DE998 = (s32)(g_loadBuffer + 0x26800);
+    g_fileTable = (PkgEntry *)D_800DE998;
     WAIT_FOR_PICTURE();
-    func_8009A5B8(&D_800E0AC0);
+    StartMusic(&D_800E0AC0);
     choice = 1;
-    func_8005AFEC(D_800DE9C0);
+    func_8005AFEC(g_fadeColor);
     frames = 960;
     now = SCRATCHPAD->ticks;
     remaining = 30;
     func_8005E9FC(&glow, 15, 0x50005, 0x800000);
     do {
-        func_800992E4();
-        func_8009978C(D_800DE9A8);
+        BeginFrame();
+        LoadBackground(D_800DE9A8);
         if (frames <= 900) {
-            func_8005D1B4(1);
-            if (((D_800DDD10[0] & 0x40) && !(D_800DDD18[0] & 0x40)) ||
-                ((D_800DDD10[0] & 0x800) && !(D_800DDD18[0] & 0x800))) {
+            ReadControllers(1);
+            if (((g_padButtons[0] & 0x40) && !(g_lastPadButtons[0] & 0x40)) ||
+                ((g_padButtons[0] & 0x800) && !(g_lastPadButtons[0] & 0x800))) {
                 if (choice) {
-                    func_8005CBDC(D_800DE8E4, 2);
+                    QueueBankSfx(g_menuSounds, 2);
                 } else {
-                    func_8005CBDC(D_800DE8E4, 3);
+                    QueueBankSfx(g_menuSounds, 3);
                 }
                 frames = 0;
-            } else if ((D_800DDD10[0] & 0x5000) && !(D_800DDD18[0] & 0x5000)) {
+            } else if ((g_padButtons[0] & 0x5000) && !(g_lastPadButtons[0] & 0x5000)) {
                 choice = !choice;
-                func_8005CBDC(D_800DE8E4, 0);
+                QueueBankSfx(g_menuSounds, 0);
                 frames = 900;
             }
-            func_8005CA00();
+            FlushSfxQueue();
             level = func_8005EA70(&glow);
             if (!choice) {
                 level = level * 100 >> 7; /* the lower line is darker */
             }
-            D_800DE994 = GREY(level);
+            g_drawColor = GREY(level);
             if (choice) {
                 func_8004045C(&sheets[0], 0, &picture);
-                func_80098270(XY(71, 148), 0, (s32)picture, 2);
+                DrawImage(XY(71, 148), 0, (s32)picture, 2);
             } else {
                 func_8004045C(&sheets[1], 0, &picture);
-                func_80098270(XY(24, 177), 0, (s32)picture, 2);
+                DrawImage(XY(24, 177), 0, (s32)picture, 2);
             }
         }
-        D_800DE994 = 0;
+        g_drawColor = 0;
         if (D_800DE9BD != 0) {
             func_8005B010();
         }
-        func_800993E4();
+        EndFrame();
         frames--;
-        now = func_80099E38(now, &remaining);
+        now = WaitTimedStep(now, &remaining);
     } while (frames > 0);
     func_800401DC(sheets, 2);
     func_80037624();
     if (frames == 0) {
         g_flags = (g_flags | 0x08000000) & ~0x8000;
-        func_8009A58C();
+        FadeOutMusic();
         func_80037710(0);
         func_8008ADB0();
         D_800DE808 = 0;
@@ -203,11 +203,11 @@ s8 func_8008AE44(void)
         return 0;
     }
     if (!choice) {
-        func_80037600(6, (s32)(D_800DE9A4 + 0x26800));
-        func_8009A58C();
+        func_80037600(6, (s32)(g_loadBuffer + 0x26800));
+        FadeOutMusic();
         func_80037710(0);
         WAIT_FOR_PICTURE();
-        D_800DE9C0 = 0;
+        g_fadeColor = 0;
         if (D_800DE9A8 != 0) {
             func_80037644(D_800DE9A8, 0);
         }
@@ -232,7 +232,7 @@ __inline__ u32 func_8008B52C(u32 previous)
     s32 result;
 
     for (;;) {
-        pick = func_8005BAE0() % count;
+        pick = NextRandom() % count;
         if (pick != previous) {
             switch (count) {
             case 14:
@@ -272,13 +272,13 @@ void func_8008B5E4(s8 *choice, s32 count)
     s32 dy = 0;
     s32 next;
 
-    if ((D_800DDD10[0] & 0x1000) && !(D_800DDD18[0] & 0x1000)) {
+    if ((g_padButtons[0] & 0x1000) && !(g_lastPadButtons[0] & 0x1000)) {
         dy = -1;
-    } else if ((D_800DDD10[0] & 0x4000) && !(D_800DDD18[0] & 0x4000)) {
+    } else if ((g_padButtons[0] & 0x4000) && !(g_lastPadButtons[0] & 0x4000)) {
         dy = 1;
-    } else if ((D_800DDD10[0] & 0x8000) && !(D_800DDD18[0] & 0x8000)) {
+    } else if ((g_padButtons[0] & 0x8000) && !(g_lastPadButtons[0] & 0x8000)) {
         dx = -1;
-    } else if ((D_800DDD10[0] & 0x2000) && !(D_800DDD18[0] & 0x2000)) {
+    } else if ((g_padButtons[0] & 0x2000) && !(g_lastPadButtons[0] & 0x2000)) {
         dx = 1;
     }
     if (row == 0) {
@@ -292,7 +292,7 @@ void func_8008B5E4(s8 *choice, s32 count)
         }
     }
     if (dx != 0 || dy != 0) {
-        func_8005CBDC(D_800DE8E4, 0);
+        QueueBankSfx(g_menuSounds, 0);
         next = (column + dx) * 2 + (row + dy);
         if (next < 0 || next >= count) {
             return;
@@ -333,17 +333,17 @@ __inline__ void func_8008B80C(s32 value)
 /* Loads the menu again after a game, at the screen where the player left it. */
 void func_8008B888(s32 screen)
 {
-    func_8009CC78(4, D_800DE9A4 + 0x26800, 1);
-    func_8009D0BC(7);
-    func_8009D5CC(D_800DE9A4 + (func_8009CED0(0) + 0x26800), func_8009CEB8(0));
-    D_800DE944 = D_800DE9A4;
-    func_8009CC78(5, D_800DE9A4, 1);
-    D_800DE91C = 1;
-    while (!func_8009D5EC()) {
+    ReadPackageFile(4, g_loadBuffer + 0x26800, 1);
+    SetSoundBankSlot(7);
+    TransferSamples(g_loadBuffer + (GetFileOffset(0) + 0x26800), GetFileSize(0));
+    g_fileData = g_loadBuffer;
+    ReadPackageFile(5, g_loadBuffer, 1);
+    g_nextFile = 1;
+    while (!IsSampleTransferDone()) {
     }
-    func_8009D0BC(7);
-    func_8009A3DC((s32)D_800DE944 + func_8009CED0(D_800DE91C++),
-                  (s32)D_800DE944 + func_8009CED0(D_800DE91C++), 0, &D_800E0AC0);
+    SetSoundBankSlot(7);
+    OpenMusic((s32)g_fileData + GetFileOffset(g_nextFile++),
+                  (s32)g_fileData + GetFileOffset(g_nextFile++), 0, &D_800E0AC0);
     FORGET_MUSIC();
     D_800DE63C = 1;
     D_800DE654 = 2;
@@ -361,25 +361,25 @@ void func_8008B888(s32 screen)
     D_800DE650 = screen;
     D_800DE80C = &D_800E0AE8[0].unk03;
     *D_800DE80C = screen;
-    func_80098F48(D_800E0AE8[0].unk04, 0xFF, 2);
+    FillData(D_800E0AE8[0].unk04, 0xFF, 2);
     D_800DE640 = 0;
     D_800DE684 = -1;
     D_800DE638 = 0;
     func_8007F868();
     func_8007F0B4(D_800DE648);
-    while (!func_8009CDA0()) {
+    while (!IsReadDone()) {
     }
-    func_80098E9C(D_800DE9A4 + (func_8009CED0(1) + 0x26800), D_800DE648 + 6, 1);
-    SET_LOAD_ADDRESS(D_800DE9A4 + 0x26800);
-    func_8009A5B8(&D_800E0AC0);
-    while (!func_8009CDA0()) {
+    LoadVramArea(g_loadBuffer + (GetFileOffset(1) + 0x26800), D_800DE648 + 6, 1);
+    SET_LOAD_ADDRESS(g_loadBuffer + 0x26800);
+    StartMusic(&D_800E0AC0);
+    while (!IsReadDone()) {
     }
-    D_800DE9A8 = (s32)(D_800DE998 + func_8009CED0(0));
+    D_800DE9A8 = (s32)(D_800DE998 + GetFileOffset(0));
     if (D_800DE648 != -1) {
-        func_8009A814(D_800DE800[D_800DE648]);
+        SwitchMusicSequence(D_800DE800[D_800DE648]);
     }
     func_8007FA38();
-    func_8005F01C(D_80124764, 0x1825E6);
+    func_8005F01C(g_cameras, 0x1825E6);
     func_8005AFEC(0);
     D_800DE650 = -1;
     D_800DE654 = 0;
@@ -387,14 +387,14 @@ void func_8008B888(s32 screen)
 }
 
 /* A button that player 1 has just pressed. */
-#define PRESSED_NOW(button) ((D_800DDD10[0] & (button)) && !(D_800DDD18[0] & (button)))
+#define PRESSED_NOW(button) ((g_padButtons[0] & (button)) && !(g_lastPadButtons[0] & (button)))
 
 /* Unlocks the next difficulty after a match has been won. */
 #define UNLOCK_LEVEL()                                                        \
     do {                                                                      \
         g_flags2 &= ~0x400000;                                                \
-        if (D_800C9FA4.unk03 < 6) {                                           \
-            D_800C9FA4.unk03++;                                               \
+        if (g_settings.unk03 < 6) {                                           \
+            g_settings.unk03++;                                               \
         }                                                                     \
         D_800DE658 = 0;                                                       \
     } while (0)
@@ -412,9 +412,9 @@ void func_8008B888(s32 screen)
         }                                                                     \
         if (step != 0) {                                                      \
             if (D_800DE80C[0] == 0) {                                         \
-                func_8005CBDC(D_800DE8E0, 5);                                 \
+                QueueBankSfx(D_800DE8E0, 5);                                 \
             } else {                                                          \
-                func_8005CBDC(D_800DE8E0, 2);                                 \
+                QueueBankSfx(D_800DE8E0, 2);                                 \
             }                                                                 \
             *choice += step;                                                  \
             if (*choice < 0) {                                                \
@@ -449,7 +449,7 @@ static __inline__ void MoveChoice(s32 previous)
 /* Follows the secret sequence of buttons. Returns 1 at its end. */
 static __inline__ s32 CheckSequence(void)
 {
-    s32 pressed = D_800DDD10[0] & ~D_800DDD18[0];
+    s32 pressed = g_padButtons[0] & ~g_lastPadButtons[0];
 
     if ((pressed & D_800C9FD0[D_800DE7F4]) == D_800C9FD0[D_800DE7F4]) {
         D_800DE7F4++;
@@ -482,7 +482,7 @@ static __inline__ void LeaveMenu(void)
     if (D_800DE80C != NULL) {
         func_8007EC44(D_800DE648);
         D_800DE648 = D_800DE80C[-3];
-        func_8009A814(D_800DE800[D_800DE648]);
+        SwitchMusicSequence(D_800DE800[D_800DE648]);
     }
 }
 
@@ -499,8 +499,8 @@ static __inline__ void ShowModelAgain(void)
 /* Loads the picture behind a menu, after the file with all of them. */
 #define LOAD_BACKGROUND(picture)                                              \
     do {                                                                      \
-        func_80098E9C(D_800DE9A4 + (func_8009CED0(1) + 0x26800), (picture), 1);\
-        D_800DE998 = (s32)(D_800DE9A4 + 0x26800);                             \
+        LoadVramArea(g_loadBuffer + (GetFileOffset(1) + 0x26800), (picture), 1);\
+        D_800DE998 = (s32)(g_loadBuffer + 0x26800);                             \
     } while (0)
 
 /* Starts the action of the chosen line, 12 frames from now. */
@@ -532,7 +532,7 @@ static __inline__ void ChangeValue(void)
 /* Of strategy mode: 0 to 2. A loop, so that the flags are stored first. */
 #define SET_DIFFICULTY(level)                                                 \
     do {                                                                      \
-        D_800C9FA4.unk00 = D_800C9FA4.unk01[0] = (level);                     \
+        g_settings.unk00 = g_settings.unk01[0] = (level);                     \
     } while (0)
 
 /* One frame of the menus. */
@@ -557,11 +557,11 @@ void func_8008BBB8(void)
             }
             if (func_8008AE44()) {
                 func_8007EDC8();
-                func_8009A814(D_800DE800[0]);
+                SwitchMusicSequence(D_800DE800[0]);
                 func_80081688();
                 D_800DE80C = &D_800E0AE8[0].unk00;
                 *D_800DE80C = 0;
-                func_80098F48((u8 *)D_800DE80C + 1, 0xFF, 2);
+                FillData((u8 *)D_800DE80C + 1, 0xFF, 2);
                 D_800DE8E8 = -1;
                 D_800DE8C8 = -2;
                 D_800DE910 = -2;
@@ -591,7 +591,7 @@ void func_8008BBB8(void)
         if (D_800DE650 != -1) {
             D_800DE80C += 3;
             *D_800DE80C = D_800DE650;
-            func_80098F48((u8 *)D_800DE80C + 1, 0xFF, 2);
+            FillData((u8 *)D_800DE80C + 1, 0xFF, 2);
         } else {
             D_800DE80C -= 3;
         }
@@ -604,15 +604,15 @@ void func_8008BBB8(void)
             func_8007F868();
             func_8007F0B4(D_800DE648);
             func_80037710(0);
-            while (!func_8009CDA0()) {
+            while (!IsReadDone()) {
             }
-            func_80097738(1);
+            LoadSavedGame(1);
             LOAD_BACKGROUND(D_800DE648 + 6);
-            while (!func_8009CDA0()) {
+            while (!IsReadDone()) {
             }
-            D_800DE9A8 = D_800DE998 + func_8009CED0(0);
+            D_800DE9A8 = D_800DE998 + GetFileOffset(0);
             if (D_800DE648 != -1) {
-                func_8009A814(D_800DE800[D_800DE648]);
+                SwitchMusicSequence(D_800DE800[D_800DE648]);
             }
             func_8007FA38();
             if (D_800DE648 == 3) {
@@ -644,8 +644,8 @@ void func_8008BBB8(void)
         D_800DE648 = 0;
         D_800DE640 = D_800DE80C[1];
         if (PRESSED_NOW(0x10)) {
-            func_8005CBDC(D_800DE8E4, 1);
-            func_8005CA00();
+            QueueBankSfx(g_menuSounds, 1);
+            FlushSfxQueue();
             D_800DE63C = 4;
             return;
         }
@@ -655,7 +655,7 @@ void func_8008BBB8(void)
                 return;
             }
             D_800DE6C8 = D_800DE80C[1];
-            func_8005CBDC(D_800DE8E0, 6);
+            QueueBankSfx(D_800DE8E0, 6);
             D_800DE8C8 = -2;
             D_800DE650 = D_800DE80C[1] + 1;
             if (D_800DE650 == 1) {
@@ -685,14 +685,14 @@ void func_8008BBB8(void)
                         D_800DE668 = 0;
                     }
                 } else if (D_800DE684 == 1) {
-                    s32 level = D_800C9FA4.unk01[1] + D_800DE688;
+                    s32 level = g_settings.unk01[1] + D_800DE688;
 
                     if (level < 0) {
                         level = 3;
                     } else if (level > 3) {
                         level = 0;
                     }
-                    D_800C9FA4.unk01[1] = level;
+                    g_settings.unk01[1] = level;
                 } else if (D_800DE684 == 2) {
                     if (D_800DE668 == 0 || D_800DE668 == 2 || D_800DE668 == 6) {
                         func_800632F4(0, (s8 *)0, 0);
@@ -709,9 +709,9 @@ void func_8008BBB8(void)
                         func_800632F4(1, (s8 *)2, 0);
                     }
                     g_flags &= ~0xC;
-                    if (D_800C9FA4.unk01[1] != 0) {
+                    if (g_settings.unk01[1] != 0) {
                         g_flags |= 8;
-                        D_800C9FA4.unk00 = D_800C9FA4.unk01[1] - 1;
+                        g_settings.unk00 = g_settings.unk01[1] - 1;
                     }
                     D_800DE80C += 3;
                     *D_800DE80C = 4;
@@ -722,7 +722,7 @@ void func_8008BBB8(void)
                     if (g_flags2 & 0x10000) {
                         D_800DE8B8++;
                     }
-                    func_80098F48((u8 *)D_800DE80C + 1, 0xFF, 2);
+                    FillData((u8 *)D_800DE80C + 1, 0xFF, 2);
                     D_800DE80C[1] = D_800DE664;
                     D_800DE640 = D_800DE80C[1];
                     D_800DE660 = D_800DE80C[1] / 2 + 1;
@@ -733,7 +733,7 @@ void func_8008BBB8(void)
                     func_8007F0B4(4);
                     func_80037710(0);
                     func_8007EC44(1);
-                    while (!func_8009CDA0()) {
+                    while (!IsReadDone()) {
                     }
                     LOAD_BACKGROUND(10);
                     func_8007EC0C(1);
@@ -761,7 +761,7 @@ void func_8008BBB8(void)
             }
         }
         if (PRESSED_NOW(0x10)) {
-            func_8005CBDC(D_800DE8E4, 1);
+            QueueBankSfx(g_menuSounds, 1);
             LeaveMenu();
             return;
         }
@@ -788,19 +788,19 @@ void func_8008BBB8(void)
                         D_800DE658 = 0;
                     }
                 } else if (D_800DE684 == 1) {
-                    s32 level = D_800C9FA4.unk03 + D_800DE688;
+                    s32 level = g_settings.unk03 + D_800DE688;
 
                     if (level < 0) {
                         level = 6;
                     } else if (level > 6) {
                         level = 0;
                     }
-                    D_800C9FA4.unk03 = level;
+                    g_settings.unk03 = level;
                 } else if (D_800DE684 == 2) {
                     func_8007EC0C(1);
                     func_80095C98(0);
                     do {
-                        func_80095D20();
+                        UpdateLoadGameScreen();
                     } while (g_flags2 & 8);
                     if (g_flags & 0x4200000) {
                         func_80037624();
@@ -818,14 +818,14 @@ void func_8008BBB8(void)
                 } else if (D_800DE684 == 3) {
                     s32 level;
 
-                    D_800DE9AC = D_800DE658 + 200;
+                    g_levelId = D_800DE658 + 200;
                     func_800387E8();
-                    func_80038560();
+                    ResetSceneLoad();
                     D_800DE63C = 3;
                     g_flags = (g_flags | 0x210000) & ~0x8000;
                     func_80037624();
                     g_flags &= ~0xC;
-                    level = D_800C9FA4.unk03;
+                    level = g_settings.unk03;
                     if (level > 0) {
                         if (level < 4) {
                             g_flags |= 8;
@@ -836,10 +836,10 @@ void func_8008BBB8(void)
                         }
                     }
                     if (g_flags & 0xC) {
-                        func_800973F8();
+                        ShowMemoryCardWarning();
                         g_flags2 |= 0x20000;
-                        if (D_800DE9AC != 200) {
-                            func_8003C778(D_800DE9AC - 1);
+                        if (g_levelId != 200) {
+                            func_8003C778(g_levelId - 1);
                             g_flags2 |= 0x40000;
                         }
                     }
@@ -855,7 +855,7 @@ void func_8008BBB8(void)
         D_800DE640 = D_800DE80C[1];
         if (D_800DE65C != 0) {
             if (PRESSED_NOW(0x40)) {
-                func_8005CBDC(D_800DE8E4, 2);
+                QueueBankSfx(g_menuSounds, 2);
                 D_800DE65C = 0;
             }
         } else {
@@ -863,7 +863,7 @@ void func_8008BBB8(void)
                 D_800DE9B8 = 1;
             }
             if (PRESSED_NOW(0x10)) {
-                func_8005CBDC(D_800DE8E4, 1);
+                QueueBankSfx(g_menuSounds, 1);
                 LeaveMenu();
                 return;
             }
@@ -874,9 +874,9 @@ void func_8008BBB8(void)
                 }
             } else if (PRESSED_NOW(0x40)) {
                 if (D_800DE9B8 == 0 && D_800DE684 == 3 &&
-                    D_800C9FA4.levels[D_800C9FA4.unk03] + 1 < D_800DE658) {
+                    g_settings.levels[g_settings.unk03] + 1 < D_800DE658) {
                     D_800DE65C = 1;
-                    func_8005CBDC(D_800DE8E0, 1);
+                    QueueBankSfx(D_800DE8E0, 1);
                     return;
                 }
                 StartChange();
@@ -889,12 +889,12 @@ void func_8008BBB8(void)
         D_800DE664 = D_800DE80C[1];
         D_800DE648 = 4;
         if (PRESSED_NOW(0x10)) {
-            func_8005CBDC(D_800DE8E4, 1);
+            QueueBankSfx(g_menuSounds, 1);
             func_80037624();
             func_8007F0B4(1);
             func_80037710(0);
             func_8007EC44(4);
-            while (!func_8009CDA0()) {
+            while (!IsReadDone()) {
             }
             LOAD_BACKGROUND(7);
             WAIT_FOR_PICTURE();
@@ -909,24 +909,24 @@ void func_8008BBB8(void)
             return;
         }
         if (PRESSED_NOW(0x40)) {
-            func_8005CBDC(D_800DE8E4, 2);
+            QueueBankSfx(g_menuSounds, 2);
             func_80037624();
             D_800DE63C = 3;
             g_flags &= ~0x8000;
-            D_800DE9AC = D_800DE80C[1] - 2;
-            if (D_800DE9AC == -2) {
+            g_levelId = D_800DE80C[1] - 2;
+            if (g_levelId == -2) {
                 func_800386AC(1);
-                D_800DE9AC = func_800387F8();
+                g_levelId = func_800387F8();
             } else {
                 func_800387E8();
-                if (D_800DE9AC == -1) {
-                    D_800DE9AC = func_8008B52C(-1);
-                } else if (D_800DE9AC == 14 && D_800DE8B8 != 18 && (g_flags2 & 0x10000)) {
-                    D_800DE9AC++;
+                if (g_levelId == -1) {
+                    g_levelId = func_8008B52C(-1);
+                } else if (g_levelId == 14 && D_800DE8B8 != 18 && (g_flags2 & 0x10000)) {
+                    g_levelId++;
                 }
             }
             D_800DDD30 = 2;
-            func_80038560();
+            ResetSceneLoad();
             g_flags |= 0x10C00;
         }
         return;
@@ -973,7 +973,7 @@ void func_8008BBB8(void)
         D_800DE648 = 3;
         if (PRESSED_NOW(0x10)) {
             func_80083ADC(&D_800E0AB0);
-            func_8005CBDC(D_800DE8E4, 1);
+            QueueBankSfx(g_menuSounds, 1);
             LeaveMenu();
             return;
         }
@@ -1034,7 +1034,7 @@ s32 func_8008DDAC(void)
             func_8007ECE4();
         } else {
             func_8007ECE4();
-            func_8009A58C();
+            FadeOutMusic();
             func_80037710(0);
             func_8008ADB0();
         }
@@ -1044,7 +1044,7 @@ s32 func_8008DDAC(void)
         break;
     case 4:
         func_8007ECE4();
-        func_8009A58C();
+        FadeOutMusic();
         func_80037710(0);
         func_8008ADB0();
         break;
@@ -1064,8 +1064,8 @@ s8 func_8008DFC8(void)
     if (!(g_flags & 0x1010000)) {
         if (D_800DE810 == -8) {
             func_8005DB14();
-            D_800DE9C0 = 0;
-            func_80097AD8(3, 0, 1);
+            g_fadeColor = 0;
+            PlayMovie(3, 0, 1);
             g_flags = (g_flags & 0xF7FFFFFF) | 0x8000;
             return 1;
         }
@@ -1075,13 +1075,13 @@ s8 func_8008DFC8(void)
                 picture = 2;
                 if (D_800DE7FC == 12) {
                     D_800DE7FC = 0;
-                    D_800DE9C0 = 0;
+                    g_fadeColor = 0;
                     picture = 4;
                 } else {
-                    D_800DE9C0 = 0xFFFFFF;
+                    g_fadeColor = 0xFFFFFF;
                 }
                 func_8005DB14();
-                func_80097AD8(picture, D_800DE9C0, 1);
+                PlayMovie(picture, g_fadeColor, 1);
                 g_flags = (g_flags & 0xF7FFFFFF) | 0x8000;
                 return 1;
             } else {
@@ -1092,24 +1092,24 @@ s8 func_8008DFC8(void)
                 func_800632F4(1, (s8 *)1, 0);
                 D_800DE810 = 900;
                 g_flags2 |= unlocked;
-                D_800DE7F8 = D_800C9FA4.unk00;
-                D_800C9FA4.unk00 = 2;
-                D_800DE9AC = func_8005BAE0() % 14;
+                D_800DE7F8 = g_settings.unk00;
+                g_settings.unk00 = 2;
+                g_levelId = NextRandom() % 14;
                 func_800387E8();
-                func_80038560();
+                ResetSceneLoad();
                 D_800DDD30 = 2;
                 g_flags |= 0x101100C;
             }
         } else if (D_800DE810 != 0) {
             D_800DE810--;
-            if (D_800DE810 == 0 || (g_flags & 0xE00) || D_800DDD10[0] != 0 ||
-                D_800DDD10[1] != 0) {
-                func_8009A58C();
+            if (D_800DE810 == 0 || (g_flags & 0xE00) || g_padButtons[0] != 0 ||
+                g_padButtons[1] != 0) {
+                FadeOutMusic();
                 g_flags |= 0x40;
-                D_800C9FA4.unk00 = D_800DE7F8;
+                g_settings.unk00 = D_800DE7F8;
                 D_800DE810 = -1;
                 g_flags &= 0xF7FFF1FF;
-                D_800DE9C0 = 0;
+                g_fadeColor = 0;
                 g_flags |= 0x8000;
             }
         }

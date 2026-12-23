@@ -14,7 +14,7 @@ void func_800821EC(char *text)
     char *line;
     char *end;
 
-    func_8005CBDC((SfxBank *)D_800DE9B0, 0x16);
+    QueueBankSfx((SfxBank *)D_800DE9B0, 0x16);
     strcpy(D_800E09A8.text, text);
     line = D_800E09A8.text;
     D_800E09A8.source = line;

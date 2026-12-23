@@ -11,12 +11,12 @@
 #include "u_8009D0BC.h"
 #include "u_8009D6A8.h"
 
-u32 D_800DE868;
-s32 D_800DE86C;
-s32 D_800DE8F4;
-u8 *D_800DE9A4;
+u32 g_lastFrameTicks;
+s32 g_frameRemainder;
+s32 g_updateDuration;
+u8 *g_loadBuffer;
 
-void func_80099EA8(s8 demo)
+void InitGame(s8 demo)
 {
     s32 mode;
 
@@ -27,59 +27,59 @@ void func_80099EA8(s8 demo)
     }
     FlushCache();
     ResetCallback();
-    if (D_800DE9A4 == NULL) {
-        D_800DE9A4 = HEAP_START;
+    if (g_loadBuffer == NULL) {
+        g_loadBuffer = HEAP_START;
         printf("memory available: %d bytes at %08x\n", HEAP_SIZE, HEAP_START);
         EnterCriticalSection();
-        InitHeap3(D_800DE9A4, HEAP_SIZE);
+        InitHeap3(g_loadBuffer, HEAP_SIZE);
         ExitCriticalSection();
     }
     InitGeom();
     gte_SetGeomOffset(160, 146);
-    func_8009D60C();
-    func_80099140(mode);
+    InitSound();
+    InitFrameBuffers(mode);
     CdInit();
-    func_8009D6A8();
-    func_80099C40();
-    func_80097924();
-    func_8005BBA8(GetRCnt(RCntCNT2));
-    D_800DE9A4 = malloc3(BIG_BUFFER_SIZE);
-    printf("big buffer: %d bytes at %08x\n", BIG_BUFFER_SIZE, D_800DE9A4);
+    StartTimer();
+    InitControllers();
+    InitMemoryCard();
+    SeedRandom(GetRCnt(RCntCNT2));
+    g_loadBuffer = malloc3(BIG_BUFFER_SIZE);
+    printf("big buffer: %d bytes at %08x\n", BIG_BUFFER_SIZE, g_loadBuffer);
     if (demo != 0) {
-        func_80097738(0);
-        func_800991D4(1);
-        func_80097AD8(1, 0, 0);
-        func_80097AD8(0, 0, 0);
-        func_80097AD8(2, 0xFFFFFF, 1);
+        LoadSavedGame(0);
+        StartDisplay(1);
+        PlayMovie(1, 0, 0);
+        PlayMovie(0, 0, 0);
+        PlayMovie(2, 0xFFFFFF, 1);
     } else {
         func_80083ADC((void *)0x80018458);
     }
-    func_8009CF4C();
+    OpenPackage();
     if (demo == 0) {
-        func_800991D4(1);
+        StartDisplay(1);
     }
     func_8005D800();
-    func_8005DA04();
+    LoadCommonFiles();
 }
 
-s8 func_8009A070(void)
+s8 RunFrame(void)
 {
-    u32 last = D_800DE868;
+    u32 last = g_lastFrameTicks;
     s32 blanks = 4;
     u32 start;
 
-    D_800DE86C -= 8;
-    if (D_800DE86C <= 0) {
+    g_frameRemainder -= 8;
+    if (g_frameRemainder <= 0) {
         blanks = 5;
-        D_800DE86C += 30;
+        g_frameRemainder += 30;
     }
     while (SCRATCHPAD->ticks < last + blanks) {
     }
     SCRATCHPAD->ticks;
-    D_800DE868 = SCRATCHPAD->ticks;
+    g_lastFrameTicks = SCRATCHPAD->ticks;
     start = GET_TIME();
     func_8005B0D4();
-    D_800DE8F4 = GET_TIME() - start;
+    g_updateDuration = GET_TIME() - start;
     if (g_flags & 0x40000000) {
         return 0;
     }
@@ -102,28 +102,28 @@ int main(int argc, s32 *argv)
     printf("The Unholy War: %d,%d\n", argc, argv[0]);
     demo = argv[0] == 0;
     if (demo) {
-        D_800DE9C0 = 0xFFFFFF;
+        g_fadeColor = 0xFFFFFF;
     } else {
-        D_800DE9C0 = 0;
+        g_fadeColor = 0;
     }
-    func_80099EA8(demo);
-    D_800DE86C = 30;
+    InitGame(demo);
+    g_frameRemainder = 30;
     g_flags |= 0x8000;
-    D_800DE868 = SCRATCHPAD->ticks;
-    while (func_8009A070()) {
+    g_lastFrameTicks = SCRATCHPAD->ticks;
+    while (RunFrame()) {
     }
-    func_8009D164();
-    func_8005DB54();
+    KeyOffSfxVoices();
+    FreeCommonFiles();
     func_8005D8BC();
     func_8009D0B4();
-    free3(D_800DE9A4);
+    free3(g_loadBuffer);
     func_8009794C();
-    func_80099C80();
-    func_8009D724();
+    StopControllers();
+    StopTimer();
     CdControlB(9, NULL, NULL);
     CdSync(0, NULL);
-    func_800992B8();
-    func_8009D65C();
+    ResetDisplay();
+    ShutdownSound();
     StopCallback();
     printf("The Unholy War: end of demo\n");
     return 0;

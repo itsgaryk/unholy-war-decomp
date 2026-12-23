@@ -7,7 +7,7 @@
 
 extern s8 D_800DE728;
 
-void func_80038560(void);
-s32 func_8003856C(s32 id);
+void ResetSceneLoad(void);
+s32 LoadScene(s32 id);
 
 #endif

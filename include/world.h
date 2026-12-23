@@ -189,6 +189,6 @@ typedef struct {
     Level *level;
 } World;
 
-extern World *D_800DE988;
+extern World *g_world;
 
 #endif

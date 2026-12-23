@@ -38,12 +38,12 @@ s32 func_800C25B8(s32 mode, s32 *command, s32 *result);
 
 /* Functions of other areas that no header declares yet. */
 void func_8003814C(s32 a);
-void func_8005D1B4(s32 a);
-void func_800986F0(s32 xy, char *text, s32 a, u8 *b);
-void func_800993E4(void);
+void ReadControllers(s32 a);
+void DrawString(s32 xy, char *text, s32 a, u8 *b);
+void EndFrame(void);
 
-void func_800973F8(void);
-void func_80097738(s8 merge);
-void func_80097924(void);
+void ShowMemoryCardWarning(void);
+void LoadSavedGame(s8 merge);
+void InitMemoryCard(void);
 
 #endif

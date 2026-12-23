@@ -391,7 +391,7 @@ s32 func_80024AB8(Object *object, Object *other, s32 targetSector)
         }
     }
     GET_ANSWER(object, answer)
-    link = D_800DE988->level->sectors[sector].links[targetSector][answer >> 1];
+    link = g_world->level->sectors[sector].links[targetSector][answer >> 1];
     if (link != 0) {
         if (link & 0xBFFF) {
             return 1;
@@ -482,7 +482,7 @@ s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer
         level = answer;
         D_800DF010[depth].left = &left;
         D_800DF010[depth].right = &right;
-        sector = &D_800DE988->level->sectors[fromSector];
+        sector = &g_world->level->sectors[fromSector];
         sector->visited = 1;
         if (level >= 0) {
             if (level < 6) {
@@ -524,7 +524,7 @@ s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer
                     if (next == 0xFF) {
                         continue;
                     }
-                    other = &D_800DE988->level->sectors[next];
+                    other = &g_world->level->sectors[next];
                     if (other->visited) {
                         continue;
                     }
@@ -613,7 +613,7 @@ s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, V
         if ((u32)distance < search->distance) {
             i = D_800DE9D0[0].count;
             if (i != 0 && search->steps != NULL) {
-                func_80098FE8((u8 *)search->steps, (u8 *)D_800DE9D0, i * sizeof(PathStep));
+                CopyData((u8 *)search->steps, (u8 *)D_800DE9D0, i * sizeof(PathStep));
             }
             D_800DE714 = distance;
         } else {
@@ -621,11 +621,11 @@ s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, V
         }
         return 1;
     }
-    id = D_800DE988->level->sectors[fromSector].routes[toSector][answer >> 1];
+    id = g_world->level->sectors[fromSector].routes[toSector][answer >> 1];
     if (id == 0xFFFF) {
         return 0;
     }
-    level = D_800DE988->level;
+    level = g_world->level;
     distance = 0x7FFFF000;
     route = level->routes[id];
     i = *route++;
@@ -697,7 +697,7 @@ s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, V
                     D_800DE9D0[i].sector = toSector;
                     i++;
                     D_800DE9D0[0].count = i;
-                    func_80098FE8((u8 *)search->steps, (u8 *)D_800DE9D0, i * sizeof(PathStep));
+                    CopyData((u8 *)search->steps, (u8 *)D_800DE9D0, i * sizeof(PathStep));
                 }
                 D_800DE714 = distance;
                 return 1;
@@ -755,7 +755,7 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
     Vec3 move;
     Vec3 place;
     PathTracer tracer;
-    Sector *sector = &D_800DE988->level->sectors[fromSector];
+    Sector *sector = &g_world->level->sectors[fromSector];
     Sector *other;
     Passage *passage;
     Passage *best;
@@ -889,7 +889,7 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             if ((u32)tracer.length >= (u32)D_800DE714) {
                 return -1;
             }
-            if (D_800DE988->level->sectors[~toSector].links[fromSector][targetAnswer >> 1] != 0) {
+            if (g_world->level->sectors[~toSector].links[fromSector][targetAnswer >> 1] != 0) {
                 D_800DE9D0[0].count = fromSector + 1;
                 *to = tracer.position;
                 D_800DE714 = tracer.length;
@@ -913,7 +913,7 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             if ((u32)tracer.length < (u32)D_800DE714) {
                 D_800DE9D0[0].count = tracer.count;
                 if (D_800DE710 != NULL) {
-                    func_80098FE8((u8 *)D_800DE710, (u8 *)D_800DE9D0,
+                    CopyData((u8 *)D_800DE710, (u8 *)D_800DE9D0,
                                   tracer.count * sizeof(PathStep));
                 }
                 if (tracer.length == 0) {
@@ -1056,7 +1056,7 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             if (next == 0xFF) {
                 continue;
             }
-            if (D_800DE988->level->sectors[next].visited) {
+            if (g_world->level->sectors[next].visited) {
                 continue;
             }
             if (i != 0) {
@@ -1064,7 +1064,7 @@ s32 func_8002669C(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, 
             } else {
                 D_800DF010[D_800DE718].kind = -(current->others[0] & 3);
             }
-            other = &D_800DE988->level->sectors[next];
+            other = &g_world->level->sectors[next];
             back = &other->passages[current->others[i] >> 2];
             if (sector->unk00 != other->unk00 || current->left != back->right ||
                 current->right != back->left) {
@@ -1197,7 +1197,7 @@ void func_80028B50(Object *object, PathStep *steps, s32 sector, s32 answer)
     if (radius > 0x6800) {
         radius = 0x6800;
     }
-    start = &D_800DE988->level->sectors[sector];
+    start = &g_world->level->sectors[sector];
     VEC_SUB_PLAIN(&place, &object->position, &start->ground->position);
     cross = VEC_DOT_SV(&delta, &object->unk98);
     if (cross < 0 && (u32)FixedMul(cross, cross, 12) >= (u32)FixedMul(0x7FF, distance, 12)) {
@@ -1219,7 +1219,7 @@ void func_80028B50(Object *object, PathStep *steps, s32 sector, s32 answer)
             ahead = VEC_DOT(&detour, &delta);
             detour.y = FixedMul(corner.y, FixedMul(ahead, 0x40000000 / dot, 18), 12);
         }
-        func_80098EF0((u8 *)&steps[1], (u8 *)&steps[0], steps->count * sizeof(PathStep));
+        MoveData((u8 *)&steps[1], (u8 *)&steps[0], steps->count * sizeof(PathStep));
         steps->flags = 4;
         steps->count = steps[1].count + 1;
         VEC_ADD(&steps->position, &detour, &object->position);
@@ -1229,7 +1229,7 @@ void func_80028B50(Object *object, PathStep *steps, s32 sector, s32 answer)
     }
     nearest = distance;
     mask = 0x520;
-    other = (Object *)D_800DE988->props;
+    other = (Object *)g_world->props;
 again: /* a loop with a statement would not match */
     for (; other != NULL; other = other->next) {
         if ((other->flags & mask) != 0x120 || (other->nodeFlags & 0x81)) {
@@ -1264,7 +1264,7 @@ again: /* a loop with a statement would not match */
     }
     if (mask & 0x400) {
         mask &= ~0x400;
-        other = (Object *)D_800DE988->grounds;
+        other = (Object *)g_world->grounds;
         goto again;
     }
     if (nearest != distance) {
@@ -1278,7 +1278,7 @@ again: /* a loop with a statement would not match */
             detour.y = object->position.y +
                        FixedMul(corner.y, FixedMul(ahead, 0x40000000 / dot, 18), 12);
         }
-        func_80098EF0((u8 *)&steps[1], (u8 *)&steps[0], steps->count * sizeof(PathStep));
+        MoveData((u8 *)&steps[1], (u8 *)&steps[0], steps->count * sizeof(PathStep));
         steps->flags = 4;
         steps->count = steps[1].count + 1;
         steps->position = detour;
@@ -1463,20 +1463,20 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
     LinkedNode *partner;
 
     D_800DF7F0[0].count = 0;
-    link = D_800DE988->level->sectors[sector].links[targetSector][answer >> 1];
+    link = g_world->level->sectors[sector].links[targetSector][answer >> 1];
     if (link & 0xC000) {
         if ((link & 0x4000) &&
             (!(object->flags & 0x10) || ((WarriorData *)object->data)->entry.unk06 == 0)) {
-            landing = D_800DE988->level->landings;
-            D_800DE988->level->landings = NULL;
+            landing = g_world->level->landings;
+            g_world->level->landings = NULL;
             do {
                 VEC_SUB_PLAIN(&delta, target, &landing->position);
                 landing->distance = distance = SQUARE_XZ(&delta);
-                INSERT_LANDING(D_800DE988->level->landings, landing);
+                INSERT_LANDING(g_world->level->landings, landing);
             } while (landing != NULL);
             VEC_SUB_PLAIN(&delta, target, &object->position);
             distance = SQUARE_XZ(&delta);
-            for (landing = D_800DE988->level->landings; landing != NULL; landing = landing->next) {
+            for (landing = g_world->level->landings; landing != NULL; landing = landing->next) {
                 if (landing->sector == sector) {
                     continue;
                 }
@@ -1504,8 +1504,8 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
                     steps = D_800DE9D0[0].count;
                     if (steps != 0) {
                         best = D_800DE714 + length;
-                        if (D_800DE988->level->sectors[sector].unk00 ==
-                                D_800DE988->level->sectors[start->sector].unk00 &&
+                        if (g_world->level->sectors[sector].unk00 ==
+                                g_world->level->sectors[start->sector].unk00 &&
                             (u32)D_800DE714 < 0x5000) {
                             D_800DF7F0[steps - 1].flags |= 0x28;
                         }
@@ -1514,10 +1514,10 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
                 } while (start != NULL);
             }
         }
-        if (D_800DE988->level->sectors[sector].links[targetSector][answer >> 1] & 0x8000) {
+        if (g_world->level->sectors[sector].links[targetSector][answer >> 1] & 0x8000) {
             VEC_SUB_PLAIN(&delta, target, &object->position);
             distance = SQUARE_XZ(&delta);
-            for (jump = D_800DE988->level->jumps; jump != NULL; jump = jump->next) {
+            for (jump = g_world->level->jumps; jump != NULL; jump = jump->next) {
                 if (answer < jump->unk5D) {
                     continue;
                 }
@@ -1563,7 +1563,7 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
         if (flags & 0x20) {
             level = answer;
             if (answer < 7) {
-                bonus = (s8)(D_800DE988->level->sectors + targetSector)->flags >> 3;
+                bonus = (s8)(g_world->level->sectors + targetSector)->flags >> 3;
                 level = answer + bonus;
                 if (level >= 7) {
                     if (bonus < 7 || sector == targetSector) {
@@ -1584,7 +1584,7 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
         }
         func_80028B50(object, D_800DF7F0, sector, answer);
         if (answer > 0) {
-            if (((D_800DE988->level->sectors + sector)->flags & 6) &&
+            if (((g_world->level->sectors + sector)->flags & 6) &&
                 object->position.y - object->unkC8->position.y < 0x3000 &&
                 (!(object->flags & 0x20) || object->unk40.y < 0)) {
                 VEC_SUB_PLAIN(&delta, &D_800DF7F0[0].position, &object->position);
@@ -1592,7 +1592,7 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
                     D_800DF7F0[0].sector = 0xFF;
                     D_800DF7F0[0].position.y = object->position.y + ((answer >> 1) + 1) * 0x5000;
                 } else {
-                    func_80098EF0((u8 *)&D_800DF7F0[1], (u8 *)&D_800DF7F0[0],
+                    MoveData((u8 *)&D_800DF7F0[1], (u8 *)&D_800DF7F0[0],
                                   D_800DF7F0[0].count * sizeof(PathStep));
                     delta.y = 0;
                     VEC_SET_LENGTH(&delta, 0x1000);
@@ -1602,12 +1602,12 @@ void func_8002A6A4(Object *object, s32 sector, s32 answer, Vec3 *target, s32 tar
                     D_800DF7F0[0].sector = 0xFF;
                     D_800DF7F0[0].count = D_800DF7F0[1].count + 1;
                 }
-                if (!((D_800DE988->level->sectors + sector)->flags & 2)) {
+                if (!((g_world->level->sectors + sector)->flags & 2)) {
                     D_800DF7F0[0].sector--;
                 }
-            } else if ((D_800DE988->level->sectors + targetSector)->flags & 6) {
+            } else if ((g_world->level->sectors + targetSector)->flags & 6) {
                 D_800DF7F0[0].sector = 0xFF;
-                if (!((D_800DE988->level->sectors + targetSector)->flags & 2)) {
+                if (!((g_world->level->sectors + targetSector)->flags & 2)) {
                     D_800DF7F0[0].sector = 0xFE;
                 }
             }

@@ -65,7 +65,7 @@ static __inline__ void ResetCameras(void)
     Camera *camera;
     s32 i;
 
-    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+    for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         camera->unk02 = 0;
     }
 }
@@ -85,9 +85,9 @@ void func_80021CC8(void)
     if (g_flags & 0x40) {
         return;
     }
-    func_800992E4();
+    BeginFrame();
     func_80034AF0();
-    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+    for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         camera->unk02 = 0;
         camera->flags &= ~6;
         if (!(camera->flags & 1)) {
@@ -96,7 +96,7 @@ void func_80021CC8(void)
         }
         /* The three loops that run once are needed to match: macros of the original. */
         do {
-            gte_SetRotMatrix(&D_800DE988->rotation);
+            gte_SetRotMatrix(&g_world->rotation);
         } while (0);
         func_8009DE98((RotMatrix *)&camera->toView, -camera->view.unk00, -camera->view.heading,
                       -camera->view.unk04 + 0x800);
@@ -124,7 +124,7 @@ void func_80021CC8(void)
                   eye.vz * camera->planes[j].z);
         }
     }
-    func_8002130C((ObjectNode *)D_800DE988, NULL, 0);
+    func_8002130C((ObjectNode *)g_world, NULL, 0);
     STACK_TO_SCRATCHPAD();
     func_8001DBAC();
     STACK_FROM_SCRATCHPAD();
@@ -135,7 +135,7 @@ void func_80021CC8(void)
     DRAW_LIST(D_800DE930, D_800DE9CC, func_80020318);
     STACK_FROM_SCRATCHPAD();
     func_8005B874();
-    func_800993E4();
+    EndFrame();
 }
 
 /* Moves the end of a path, and notes what it comes past on the way. */
@@ -168,7 +168,7 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
                 if (D_800DF010[i].passage->sectors[0] != 0xFF) {
                     found |= STEP_LAST;
                 }
-            } else if ((D_800DE988->level->sectors + D_800DF010[i].passage->sectors[0])->flags & 6) {
+            } else if ((g_world->level->sectors + D_800DF010[i].passage->sectors[0])->flags & 6) {
                 found = STEP_SECTOR;
             }
         }
@@ -247,7 +247,7 @@ void func_800221E0(PathTracer *tracer, s32 last, Vec3 *move, s32 flags)
                 if (D_800DF010[last].passage->sectors[0] != 0xFF) {
                     flags |= STEP_LAST;
                 }
-            } else if ((D_800DE988->level->sectors + D_800DF010[last].passage->sectors[0])->flags & 6) {
+            } else if ((g_world->level->sectors + D_800DF010[last].passage->sectors[0])->flags & 6) {
                 flags |= STEP_SECTOR;
             }
         }

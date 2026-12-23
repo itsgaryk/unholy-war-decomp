@@ -64,8 +64,8 @@ Object *func_800449C8(Object *object, Object *owner, WeaponSlot *slot)
                     RotMatrix rotation;
 
                     gte_MulMatrix0(&channel->node->rotation, &channel->rotation, &rotation);
-                    shot->heading = func_8005BC74(-rotation.m[2][2], -rotation.m[0][2]);
-                    shot->unkB8 = func_8005BE40(rotation.m[1][2], 0x1000) & 0xFFF;
+                    shot->heading = FastVectorAngle(-rotation.m[2][2], -rotation.m[0][2]);
+                    shot->unkB8 = ArcSine(rotation.m[1][2], 0x1000) & 0xFFF;
                 }
                 if (attack->unk42 != 0 && object != NULL && object->flags & 0x10) {
                     ((MoverData *)object->data)->unk12 = attack->unk42;

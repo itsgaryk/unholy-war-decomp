@@ -110,7 +110,7 @@ s32 func_8004045C(SheetRef *sheet, s32 index, DrawnImage **image)
         count = *(u8 *)&id[-1];
         do {
             if (*id != -1) {
-                part = (BankPart *)&D_8011DDB4[*id & 7]->entries[(*id >> 3) & 0x1FF];
+                part = (BankPart *)&g_imageBanks[*id & 7]->entries[(*id >> 3) & 0x1FF];
                 if (part->kind == PART_FRAMES) {
                     return ShowFrame(sheet, image, part, index);
                 }
@@ -456,11 +456,11 @@ void func_8004130C(Object *projectile, s8 bounce)
         }
         projectile->unk40 = step;
     }
-    angle = (s16)func_8005BD64(-step.z, -step.x);
+    angle = (s16)VectorAngle(-step.z, -step.x);
     if (angle != 0x1000) {
         projectile->heading = angle;
     }
-    angle = (s16)func_8005BE40(-step.y, VEC_LENGTH(&step));
+    angle = (s16)ArcSine(-step.y, VEC_LENGTH(&step));
     if (angle != 0x1000) {
         projectile->unkB8 = -angle & 0xFFF;
     }
@@ -492,20 +492,20 @@ void func_80041A2C(Object *object, Attack *attack)
 
     if (object->heading == 0x1000) {
         object->velocity.x = object->velocity.z = 0;
-        object->velocity.y = FixedMul(speed, func_8005BC24(object->unkB8) >> 2, 12);
+        object->velocity.y = FixedMul(speed, Sine(object->unkB8) >> 2, 12);
         func_8009EAA4(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0);
     } else if (!attack->unk00_5 && !(data->unk22 & 0x10)) {
-        object->velocity.x = -FixedMul(speed, func_8005BC24(object->heading) >> 2, 12);
-        object->velocity.z = -FixedMul(speed, func_8005BC24(0x400 - object->heading) >> 2, 12);
+        object->velocity.x = -FixedMul(speed, Sine(object->heading) >> 2, 12);
+        object->velocity.z = -FixedMul(speed, Sine(0x400 - object->heading) >> 2, 12);
         func_8009ED08(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0,
                       object->heading + 0x800);
     } else {
-        object->velocity.x = FixedMul(-FixedMul(speed, func_8005BC24(object->heading) >> 2, 12),
-                                      func_8005BC24(0x400 - object->unkB8) >> 2, 12);
-        object->velocity.y = FixedMul(speed, func_8005BC24(object->unkB8) >> 2, 12);
+        object->velocity.x = FixedMul(-FixedMul(speed, Sine(object->heading) >> 2, 12),
+                                      Sine(0x400 - object->unkB8) >> 2, 12);
+        object->velocity.y = FixedMul(speed, Sine(object->unkB8) >> 2, 12);
         object->velocity.z = FixedMul(-FixedMul(speed,
-                                               func_8005BC24(0x400 - object->heading) >> 2, 12),
-                                      func_8005BC24(0x400 - object->unkB8) >> 2, 12);
+                                               Sine(0x400 - object->heading) >> 2, 12),
+                                      Sine(0x400 - object->unkB8) >> 2, 12);
         func_8009ED08(&object->rotation, !attack->unk00_18 ? -object->unkB8 : 0,
                       object->heading + 0x800);
     }
@@ -521,12 +521,12 @@ void func_80041D00(Object *object, Attack *attack, s16 maxTurn)
         Object *target = data->slot.target;
 
         VEC_SUB(&distance, &object->position, &target->lastPosition);
-        angle = func_8005BD64(distance.z, distance.x);
+        angle = VectorAngle(distance.z, distance.x);
         if (angle != 0x1000) {
             object->heading = func_800524D0(angle, object->heading, maxTurn);
         }
         if (*(s32 *)attack & 0x28) {
-            angle = func_8005BE40(-distance.y, VEC_LENGTH(&distance));
+            angle = ArcSine(-distance.y, VEC_LENGTH(&distance));
             if (angle != 0x1000) {
                 object->unkB8 = func_800524D0(angle, object->unkB8, maxTurn);
             }
@@ -545,7 +545,7 @@ void func_80041D00(Object *object, Attack *attack, s16 maxTurn)
 #define SCATTER_SHOT(projectile, attack)                                                           \
     do {                                                                                           \
         (projectile)->heading = ((projectile)->heading + ((attack)->scatter >> 1) -                \
-                                 func_8005BAE0() % (attack)->scatter) &                            \
+                                 NextRandom() % (attack)->scatter) &                            \
                                 0xFFF;                                                             \
     } while (0)
 
@@ -575,7 +575,7 @@ void func_80041EF4(Object *projectile, Attack *attack)
             delta.y = owner->rotation.m[1][1];
             delta.z = owner->rotation.m[2][1];
         } while (0);
-        projectile->unkB8 = func_8005BE40(delta.y, 0x1000) & 0xFFF;
+        projectile->unkB8 = ArcSine(delta.y, 0x1000) & 0xFFF;
     } else {
         angle = attack->pitch;
         if (angle != 0) {
@@ -610,7 +610,7 @@ void func_80041EF4(Object *projectile, Attack *attack)
                         if (!(root & 0x80000000)) {
                             root = SQUARE_ROOT_LONG(root);
                             inverse = 0x40000000 / (c << 1);
-                            angle = func_8005BED8(
+                            angle = ArcCosine(
                                 SQUARE_ROOT_LONG(FixedMul(-b + root, inverse, 18)), speed);
                         }
                     }
@@ -622,7 +622,7 @@ void func_80041EF4(Object *projectile, Attack *attack)
     if (attack->scatter != 0) {
         /* Not SCATTER_SHOT: the match needs it without a loop. */
         projectile->heading =
-            (projectile->heading + (attack->scatter >> 1) - func_8005BAE0() % attack->scatter) &
+            (projectile->heading + (attack->scatter >> 1) - NextRandom() % attack->scatter) &
             0xFFF;
     }
     func_8009ED08(&projectile->rotation, !attack->unk00_18 ? -projectile->unkB8 : 0,
@@ -665,32 +665,32 @@ s8 func_800423F4(Object *projectile)
     }
     pitch = (u16)projectile->unkB8;
     func_80041D00(projectile, attack, 0x400);
-    projectile->heading = func_8005BD64(-projectile->velocity.z, -projectile->velocity.x);
+    projectile->heading = VectorAngle(-projectile->velocity.z, -projectile->velocity.x);
     turn = (pitch - projectile->unkB8) & 0xFFF;
     if (turn != 0) {
         if (turn <= 0x800) {
             projectile->velocity.y -= attack->push;
             pitch =
-                func_8005BE40(projectile->velocity.y, VEC_LENGTH(&projectile->velocity)) & 0xFFF;
+                ArcSine(projectile->velocity.y, VEC_LENGTH(&projectile->velocity)) & 0xFFF;
             if (((pitch - projectile->unkB8) & 0xFFF) > 0x800) {
-                s32 inverse = 0x40000000 / (func_8005BC24(0x400 - projectile->unkB8) >> 2);
+                s32 inverse = 0x40000000 / (Sine(0x400 - projectile->unkB8) >> 2);
 
                 projectile->velocity.y = FixedMul(
-                    FixedMul(func_8005BC24(projectile->unkB8) >> 2, length, 12), inverse, 18);
+                    FixedMul(Sine(projectile->unkB8) >> 2, length, 12), inverse, 18);
             } else {
                 projectile->unkB8 = pitch;
             }
         } else {
             projectile->velocity.y += attack->push;
             pitch =
-                func_8005BE40(projectile->velocity.y, VEC_LENGTH(&projectile->velocity)) & 0xFFF;
+                ArcSine(projectile->velocity.y, VEC_LENGTH(&projectile->velocity)) & 0xFFF;
             if (((pitch - projectile->unkB8) & 0xFFF) > 0x800) {
                 projectile->unkB8 = pitch;
             } else {
-                s32 inverse = 0x40000000 / (func_8005BC24(0x400 - projectile->unkB8) >> 2);
+                s32 inverse = 0x40000000 / (Sine(0x400 - projectile->unkB8) >> 2);
 
                 projectile->velocity.y = FixedMul(
-                    FixedMul(func_8005BC24(projectile->unkB8) >> 2, length, 12), inverse, 18);
+                    FixedMul(Sine(projectile->unkB8) >> 2, length, 12), inverse, 18);
             }
         }
     }
@@ -724,7 +724,7 @@ void func_80042B1C(Object *projectile)
                 count = ((ProjectileData *)projectile->data)->unk1C & 0xF;
 
                 if (weapon->chances[count] != 0 || weapon->chances[++count] != 0) {
-                    s32 chance = (func_8005BAE0() & 0x7F) + 1;
+                    s32 chance = (NextRandom() & 0x7F) + 1;
 
                     for (count = 0; count < 7; count++) {
                         if (weapon->chances[count] >= chance) {
@@ -736,7 +736,7 @@ void func_80042B1C(Object *projectile)
                 attack = &weapon->attacks[count];
                 ((ProjectileData *)projectile->data)->unk1C |= count;
                 if (attack->spread != 0) {
-                    count = attack->minCount + func_8005BAE0() % attack->spread + 1;
+                    count = attack->minCount + NextRandom() % attack->spread + 1;
                 } else {
                     count = attack->minCount;
                 }
@@ -753,7 +753,7 @@ void func_80042B1C(Object *projectile)
                 Vec3 delta;
 
                 VEC_SUB(&delta, &data->owner->position, &data->slot.target->position);
-                data->owner->targetHeading = func_8005BD64(delta.z, delta.x);
+                data->owner->targetHeading = VectorAngle(delta.z, delta.x);
             }
         } else {
             straight = (data->unk22 & 0x11) == 0;
@@ -773,7 +773,7 @@ void func_80042B1C(Object *projectile)
         s32 pitch;
 
         projectile->velocity.y -= attack->gravity;
-        pitch = (s16)func_8005BE40(-projectile->velocity.y, VEC_LENGTH(&projectile->velocity));
+        pitch = (s16)ArcSine(-projectile->velocity.y, VEC_LENGTH(&projectile->velocity));
         if (pitch != 0x1000) {
             projectile->unkB8 = -pitch & 0xFFF;
         }
@@ -795,22 +795,22 @@ Weapon *func_800430F4(s32 side, s32 kind)
     Object *object;
     s32 i;
 
-    if (func_8009CEB8(D_800DE91C) <= 0) {
-        D_800DE91C += 2;
+    if (GetFileSize(g_nextFile) <= 0) {
+        g_nextFile += 2;
         return NULL;
     }
-    weapon = (Weapon *)(D_800DE944 + func_8009CED0(D_800DE91C));
-    if (func_8009CEB8(D_800DE91C + 1) > 0) {
-        weapon->sounds = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C + 1)));
+    weapon = (Weapon *)(g_fileData + GetFileOffset(g_nextFile));
+    if (GetFileSize(g_nextFile + 1) > 0) {
+        weapon->sounds = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile + 1)));
     } else {
         weapon->sounds = NULL;
     }
     weapon->unk05 = kind;
     weapon->side = side;
-    D_800DE91C += 2;
+    g_nextFile += 2;
     for (i = 0; i < 4; i++) {
         if (weapon->models[i] != NULL) {
-            object = func_8009CBC0();
+            object = LoadNextObject();
             if (object != NULL) {
                 if (object->unkC8 != NULL) {
                     object->unkC8->unk5C = weapon->unk10;
@@ -851,7 +851,7 @@ void func_8004330C(Weapon *weapon)
             }
         }
     }
-    func_8009D514(weapon->sounds);
+    StopBankSfx(weapon->sounds);
 }
 
 void func_800433AC(void)
@@ -859,8 +859,8 @@ void func_800433AC(void)
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (D_800DE904->unk64[i].kind != 0) {
-            D_800DE904->unk64[i].weapon = func_800430F4(-1, --D_800DE904->unk64[i].kind);
+        if (g_sceneData->unk64[i].kind != 0) {
+            g_sceneData->unk64[i].weapon = func_800430F4(-1, --g_sceneData->unk64[i].kind);
         }
     }
 }
@@ -1139,11 +1139,11 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
                     tilt += channel->tilt;
                 }
                 ROTATE_VECTOR(&inverse, &delta, &local, &saved);
-                turn = (turn + func_8005BD64(local.vz, local.vx)) & 0xFFF;
+                turn = (turn + VectorAngle(local.vz, local.vx)) & 0xFFF;
                 if ((s16)func_800524D0(turn, 0, maxTurn) == turn) {
                     length =
                         (s32)length < 0 ? SquareRoot12(length >> 2) << 1 : SquareRoot12(length);
-                    tilt = (tilt + func_8005BE40(-local.vy, length)) & 0xFFF;
+                    tilt = (tilt + ArcSine(-local.vy, length)) & 0xFFF;
                     if ((s16)func_800524D0(tilt, 0, maxTilt) == tilt) {
                         if (turn < 0) {
                             tilt = (0x800 - tilt) & 0xFFF;
@@ -1215,7 +1215,7 @@ void func_800444A0(Object *projectile, Weapon *weapon)
     count = attack->minCount;
     if (count != 0 || attack->spread != 0) {
         if (attack->spread != 0) {
-            count += 1 + func_8005BAE0() % attack->spread;
+            count += 1 + NextRandom() % attack->spread;
         }
     }
     SET_SHOT_COUNT(projectile, count);
@@ -1258,12 +1258,12 @@ void func_800444A0(Object *projectile, Weapon *weapon)
     projectile->position.y += weapon->unk16 << 5;
     ahead = weapon->unk14 << 5;
     if (ahead != 0) {
-        projectile->position.x -= FixedMul(func_8005BC24(projectile->heading) >> 2, ahead, 12);
+        projectile->position.x -= FixedMul(Sine(projectile->heading) >> 2, ahead, 12);
         projectile->position.z -=
-            FixedMul(func_8005BC24(0x400 - projectile->heading) >> 2, ahead, 12);
+            FixedMul(Sine(0x400 - projectile->heading) >> 2, ahead, 12);
     }
     if (attack->unk00_30) {
-        data->voice = func_8005CF68(weapon->sounds, 0, -1, -1);
+        data->voice = StartBankSfx(weapon->sounds, 0, -1, -1);
     }
     func_80041EF4(projectile, attack);
 }
@@ -1305,7 +1305,7 @@ Object *func_80044830(Weapon *weapon, Object *from, Object *owner, s32 index)
                     direction.y = from->rotation.m[1][1];
                     direction.z = from->rotation.m[2][1];
                 } while (0);
-                object->heading = func_8005BC74(-direction.z, -direction.x);
+                object->heading = FastVectorAngle(-direction.z, -direction.x);
             } else {
                 object->ground = from->ground;
                 object->groundIndex = from->groundIndex;

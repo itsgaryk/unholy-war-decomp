@@ -53,7 +53,7 @@ void func_80034758(Texture *texture, ColorCycle *cycles, s32 time)
         }
         frame <<= texture->info->flags & 0x100 ? 4 : 8;
         texture->colors = (u32 *)((u16 *)texture->colors + frame);
-        func_80098128(texture);
+        LoadTexturePalette(texture);
         texture->colors = (u32 *)colors;
     } else {
         do {
@@ -72,10 +72,10 @@ void func_80034758(Texture *texture, ColorCycle *cycles, s32 time)
                 if (move == -1 || move == length) {
                     color = colors[cycles->last];
                     if (size > 0) {
-                        func_80098EF0((u8 *)&colors[cycles->first + 1],
+                        MoveData((u8 *)&colors[cycles->first + 1],
                                       (u8 *)&colors[cycles->first], length * 2);
                     } else {
-                        func_80098EF0((u8 *)&colors[cycles->last], (u8 *)&colors[cycles->last + 1],
+                        MoveData((u8 *)&colors[cycles->last], (u8 *)&colors[cycles->last + 1],
                                       length * 2);
                     }
                     colors[cycles->first] = color;
@@ -87,23 +87,23 @@ void func_80034758(Texture *texture, ColorCycle *cycles, s32 time)
                         move = -move;
                     }
                     length++;
-                    func_80098FE8((u8 *)copy, (u8 *)start, length * 2);
+                    CopyData((u8 *)copy, (u8 *)start, length * 2);
                     if (move > 0) {
                         length -= move;
                         /* As numbers, because that adds them in the order of the original. */
-                        func_80098FE8((u8 *)start, (u8 *)(length * 2 + (s32)copy), move * 2);
-                        func_80098FE8((u8 *)(move * 2 + (s32)start), (u8 *)copy, length * 2);
+                        CopyData((u8 *)start, (u8 *)(length * 2 + (s32)copy), move * 2);
+                        CopyData((u8 *)(move * 2 + (s32)start), (u8 *)copy, length * 2);
                     } else {
                         move = -move;
                         length -= move;
-                        func_80098FE8((u8 *)start, (u8 *)(move * 2 + (s32)copy), length * 2);
-                        func_80098FE8((u8 *)(length * 2 + (s32)start), (u8 *)copy, move * 2);
+                        CopyData((u8 *)start, (u8 *)(move * 2 + (s32)copy), length * 2);
+                        CopyData((u8 *)(length * 2 + (s32)start), (u8 *)copy, move * 2);
                     }
                 }
             }
             cycles++;
         } while (--count != 0);
-        func_80098128(texture);
+        LoadTexturePalette(texture);
     }
 }
 
@@ -157,7 +157,7 @@ void func_80034AF0(void)
     s32 *parts;
     s32 left;
 
-    func_80098248();
+    ResetPaletteSlots();
     list = D_800E017C;
     for (left = 10; left != 0; left--) {
         parts = *list++;
@@ -179,7 +179,7 @@ s8 func_80034B4C(s32 *parts, s32 time)
         return 1;
     }
     index = ((u32)*parts >> 3) & 0x1FF;
-    entry = &((LoadedBank *)D_8011DDB4[*parts & 7])->parts[index];
+    entry = &((LoadedBank *)g_imageBanks[*parts & 7])->parts[index];
     data = entry->data;
     switch (entry->kind) {
     case PART_PALETTE:
@@ -263,7 +263,7 @@ s8 func_80034B4C(s32 *parts, s32 time)
             if (step != (((u32)*parts >> 12) & 0xFF)) {
                 random = ((u32)*parts >> 20) & 0xFF;
                 do {
-                    frame = func_8005BAE0() % (u32)count;
+                    frame = NextRandom() % (u32)count;
                 } while (frame == random);
                 random = frame;
             }
@@ -311,7 +311,7 @@ void func_8003517C(Object **objects, s32 count, s32 flags)
     s32 i;
 
     for (i = 0; i < count; i++) {
-        if ((objects[i] = func_8009CBC0()) != NULL) {
+        if ((objects[i] = LoadNextObject()) != NULL) {
             objects[i]->flags |= flags;
         }
     }
@@ -874,7 +874,7 @@ void func_8003697C(Object *object)
             object->position.y = 0x3FFFF800;
         }
     }
-    for (other = (Ground *)D_800DE988->props; other != NULL; other = other->unk00) {
+    for (other = (Ground *)g_world->props; other != NULL; other = other->unk00) {
         if ((other->flags & 0x320) == 0x20 && !(other->nodeFlags & 0x81)) {
             point.x = object->position.x - other->position.x;
             point.y = object->position.y - other->position.y;
@@ -891,7 +891,7 @@ void func_8003697C(Object *object)
             }
         }
     }
-    for (other = D_800DE988->grounds; other != NULL; other = other->unk00) {
+    for (other = g_world->grounds; other != NULL; other = other->unk00) {
         if ((other->flags & 0x120) == 0x20 && !(other->nodeFlags & 0x81) &&
             other != ground) {
             point.x = object->position.x - other->center.x;
@@ -936,7 +936,7 @@ void func_80036D84(Object *object, void *source, s32 (*place)(void *, Vec3 *, s3
 
     object->unk40.x = object->unk40.y = object->unk40.z = 0;
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
-    if (D_800DE988->least.x > D_800DE988->most.x) {
+    if (g_world->least.x > g_world->most.x) {
         object->ground = NULL;
         return;
     }
@@ -944,11 +944,11 @@ void func_80036D84(Object *object, void *source, s32 (*place)(void *, Vec3 *, s3
 again:
     object->ground = NULL;
     if (place == NULL || !(s8)place(source, &object->position, 0)) {
-        object->position.x = D_800DE988->least.x +
-                             func_8005BAE0() % (D_800DE988->most.x - D_800DE988->least.x + 1);
-        object->position.y = D_800DE988->least.y + func_8005BAE0() % 0x50000;
-        object->position.z = D_800DE988->least.z +
-                             func_8005BAE0() % (D_800DE988->most.z - D_800DE988->least.z + 1);
+        object->position.x = g_world->least.x +
+                             NextRandom() % (g_world->most.x - g_world->least.x + 1);
+        object->position.y = g_world->least.y + NextRandom() % 0x50000;
+        object->position.z = g_world->least.z +
+                             NextRandom() % (g_world->most.z - g_world->least.z + 1);
     }
     func_8003697C(object);
     ground = object->ground;

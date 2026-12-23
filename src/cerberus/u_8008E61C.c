@@ -21,7 +21,7 @@
         (uv) = (((normal).vy + 0x1000) * height >> 12 << 8) + base;           \
     } while (0)
 #define GET_NORMAL_U(normal, uv)                                              \
-    (uv) |= (s16)func_8005BC74(-(normal).vz, -(normal).vx) * width >> 12
+    (uv) |= (s16)FastVectorAngle(-(normal).vz, -(normal).vx) * width >> 12
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008E61C);
@@ -148,7 +148,7 @@ void func_8008EB34(ModelVertex *vertices, ModelFace *face, s32 count)
     ModelVertex *corners[4];
     u32 flag;
     s32 depth;
-    s32 objectOffset = D_800DDD58->unk02;
+    s32 objectOffset = g_drawCamera->unk02;
     u32 code; /* of the packet, with bit 31 at first for a face that is seen from behind */
     u32 glow;
     s32 offset; /* first the distance of the face */
@@ -478,7 +478,7 @@ void func_8008FA38(ModelVertex *vertices, ModelFace *face, s32 count)
     ModelVertex *corners[4];
     u32 flag;
     s32 depth;
-    s32 objectOffset = D_800DDD58->unk02;
+    s32 objectOffset = g_drawCamera->unk02;
     u32 *colors;
     s32 offset; /* first the distance of the face */
     s32 level;
@@ -621,7 +621,7 @@ void func_800907B0(ModelVertex *vertices, ModelFace *face, s32 count)
     ModelVertex *corners[4];
     u32 flag;
     s32 depth;
-    s32 objectOffset = D_800DDD58->unk02;
+    s32 objectOffset = g_drawCamera->unk02;
     u32 *colors;
     u32 *mark; /* the last colour, whose high byte tells what is kept */
     u32 code;
@@ -874,7 +874,7 @@ void func_80091AAC(ModelVertex *vertices, ModelFace *face, s32 count)
 {
     ModelVertex *corners[4];
     s32 depth;
-    s32 objectOffset = D_800DDD58->unk02;
+    s32 objectOffset = g_drawCamera->unk02;
     s32 color;
     u32 word; /* the effect, then the words of the packets */
     s32 blend;
@@ -992,7 +992,7 @@ void func_80092010(ModelVertex *vertices, ModelFace *face, s32 count)
         func_80091AAC(vertices, face, count);
         return;
     }
-    objectOffset = D_800DDD58->unk02;
+    objectOffset = g_drawCamera->unk02;
     func_80039ACC(0);
     SET_PART_TO_VIEW();
     do {
@@ -1132,7 +1132,7 @@ void func_800929C4(ModelVertex *vertices, ModelFace *face, s32 count)
     Vec3 view;
     s32 side;
     s32 depth;
-    s32 objectOffset = D_800DDD58->unk02 + 0x40;
+    s32 objectOffset = g_drawCamera->unk02 + 0x40;
     s32 centerX = SCRATCHPAD->shadowCenter.vx << 5;
     s32 centerZ = SCRATCHPAD->shadowCenter.vz << 5;
     s16 scale = SCRATCHPAD->shadowCenter.pad;
@@ -1500,9 +1500,9 @@ void func_80093278(ObjectNode *node)
     }
     SET_PART_POSITION();
     flags = sprite->flags;
-    if ((flags & SPRITE_TILTED) || (angle = D_800DDD58->view.unk04) != 0) {
+    if ((flags & SPRITE_TILTED) || (angle = g_drawCamera->view.unk04) != 0) {
         if (flags & SPRITE_TILTED) {
-            func_8009D9D8(&g_partToView, func_8005BD64(g_viewPosition.z - g_eyePosition.z,
+            func_8009D9D8(&g_partToView, VectorAngle(g_viewPosition.z - g_eyePosition.z,
                 g_viewPosition.x - g_eyePosition.x));
         } else {
             flags |= SPRITE_TILTED;
@@ -1541,7 +1541,7 @@ void func_80093278(ObjectNode *node)
         }
         SET_SPRITE_CORNERS((TexturedQuad *)packet, flags, turn, &work.corners[0], at);
         gte_stsz1(&depth);
-        order = (depth + D_800DDD58->unk02) >> 5;
+        order = (depth + g_drawCamera->unk02) >> 5;
         depth = order;
         FIND_SPRITE_SLOT(order, at);
         ADD_SPRITE(packet, at, color, 9);
@@ -1552,7 +1552,7 @@ void func_80093278(ObjectNode *node)
         SET_SPRITE_UVS(packet, material, 3);
         SET_SPRITE_CORNERS(packet, flags, turn, &work.corners[0], at);
         gte_stsz1(&depth);
-        order = (depth + D_800DDD58->unk02) >> 5;
+        order = (depth + g_drawCamera->unk02) >> 5;
         depth = order;
         FIND_SPRITE_SLOT(order, at);
         ADD_SPRITE(packet, at, color, 12);
@@ -1570,10 +1570,10 @@ void func_80093278(ObjectNode *node)
             func_80039ACC(0);
         } else if (func_80039ACC((color & 0xFFFFFF) == 0x808080 ? 1 : -1) < 0) {
             at = D_800C5FC8;
-            if (D_800DDD58->flags & 4) {
+            if (g_drawCamera->flags & 4) {
                 goto lit;
             }
-            D_800DDD58->flags |= 4;
+            g_drawCamera->flags |= 4;
         }
         lit = color | 0x10000000;
         LOAD_COLOR(&lit);
@@ -1763,11 +1763,11 @@ void func_800942EC(Trail *trail, ModelVertex *vertices, ModelFace *face)
         step = trail->steps;
         i = length;
         TRANSPOSE_MATRIX((RotMatrix *)&g_partMatrix, &g_viewRotation);
-        SET_ROTATION(&D_800DDD58->toView);
+        SET_ROTATION(&g_drawCamera->toView);
         APPLY_MATRIX(&g_viewPosition, (Vec3 *)g_partToView.t);
-        VEC_ADD((Vec3 *)g_partToView.t, (Vec3 *)g_partToView.t, (Vec3 *)D_800DDD58->toView.t);
+        VEC_ADD((Vec3 *)g_partToView.t, (Vec3 *)g_partToView.t, (Vec3 *)g_drawCamera->toView.t);
         SET_PART_POSITION();
-        gte_MulMatrix0(&D_800DDD58->toView, &g_partMatrix, &g_partToView);
+        gte_MulMatrix0(&g_drawCamera->toView, &g_partMatrix, &g_partToView);
         gte_SetRotMatrix(&g_partToView);
         GET_MOVED(&moved, trail->steps);
         gte_ldv01(&vertices[face->vertices[0]], &vertices[face->vertices[1]]);
@@ -1783,7 +1783,7 @@ void func_800942EC(Trail *trail, ModelVertex *vertices, ModelFace *face)
             gte_rtpt();
             gte_stsxy01(&packet->xy3, &packet->xy2);
             gte_stsz1(&depth);
-            order = (depth + D_800DDD58->unk02) >> 5;
+            order = (depth + g_drawCamera->unk02) >> 5;
             depth = order;
             FIND_SPRITE_SLOT(order, slot);
             ADD_SPRITE(packet, slot, next, 9);
@@ -1865,7 +1865,7 @@ void func_800942EC(Trail *trail, ModelVertex *vertices, ModelFace *face)
                 PROJECT_STEP(&trail->steps[i]);
                 gte_stsxy01(&packet->xy1, &packet->xy3);
                 gte_stsz1(&depth);
-                order = (depth + D_800DDD58->unk02) >> 5;
+                order = (depth + g_drawCamera->unk02) >> 5;
                 depth = order;
                 FIND_SLOT(order, slot);
                 ADD_EDGE(packet, slot, next, 12);
@@ -1902,35 +1902,35 @@ void func_800957C4(s32 colour)
     for (i = 0; i < SAVE_SLOTS; i++) {
         x = i & 1 ? 231 : 84;
         y = i < 2 ? 66 : 137;
-        if (D_800E0AF8.choice == i) {
-            D_800DE994 = colour;
+        if (g_cardMenu.choice == i) {
+            g_drawColor = colour;
         } else {
-            D_800DE994 = 0x55;
+            g_drawColor = 0x55;
         }
-        if (D_800E0AF8.labels[i].unk00 != -1) {
-            sprintf(text, D_800DE6D4, D_800E0AF8.labels[i].unk00 - 199,
-                    func_80038504(D_800E0AF8.labels[i].unk00));
-            func_800986F0(SCREEN_XY(x, y), text, 1, D_8011BF48);
-            if (D_800E0AF8.labels[i].round < 0) {
+        if (g_cardMenu.labels[i].unk00 != -1) {
+            sprintf(text, D_800DE6D4, g_cardMenu.labels[i].unk00 - 199,
+                    func_80038504(g_cardMenu.labels[i].unk00));
+            DrawString(SCREEN_XY(x, y), text, 1, D_8011BF48);
+            if (g_cardMenu.labels[i].round < 0) {
                 sprintf(text, "Completed");
             } else {
-                sprintf(text, "Turn: %d", D_800E0AF8.labels[i].round);
+                sprintf(text, "Turn: %d", g_cardMenu.labels[i].round);
             }
             y += 10;
-            func_800986F0(SCREEN_XY(x, y), text, 1, D_8011BF48);
-            func_80060A04(D_800E0AF8.labels[i].unk04, (s32 *)names);
+            DrawString(SCREEN_XY(x, y), text, 1, D_8011BF48);
+            func_80060A04(g_cardMenu.labels[i].unk04, (s32 *)names);
             y += 10;
-            D_800DE994 = 0x80803C3C;
-            func_800986F0(SCREEN_XY(x, y), names[0], 1, D_8011BF48);
+            g_drawColor = 0x80803C3C;
+            DrawString(SCREEN_XY(x, y), names[0], 1, D_8011BF48);
             y += 10;
-            D_800DE994 = 0x803C3C80;
-            func_800986F0(SCREEN_XY(x, y), names[1], 1, D_8011BF48);
-            D_800DE994 = 0;
+            g_drawColor = 0x803C3C80;
+            DrawString(SCREEN_XY(x, y), names[1], 1, D_8011BF48);
+            g_drawColor = 0;
         } else {
             y += 15;
-            func_800986F0(SCREEN_XY(x, y), "(UNUSED)", 1, D_8011BF48);
+            DrawString(SCREEN_XY(x, y), "(UNUSED)", 1, D_8011BF48);
         }
-        D_800DE994 = 0;
+        g_drawColor = 0;
     }
 }
 
@@ -1947,20 +1947,20 @@ void func_800959F4(void)
         }
     } else {
         if (g_flags & 0x8000) {
-            func_80037600(0x21, D_800DE9A4 + 0x26800);
+            func_80037600(0x21, g_loadBuffer + 0x26800);
         }
         if (!(g_flags2 & 0x40000)) {
             func_80037710(0);
         }
         func_8005AFEC(0);
         if (g_flags & 0x8000) {
-            while (!func_8009CDA0()) {
+            while (!IsReadDone()) {
             }
-            D_800DE9A8 = D_800DE998 + func_8009CED0(0);
-            func_8005D1B4(1);
+            D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+            ReadControllers(1);
         }
     }
-    D_800E0AF8.buffer = NULL;
+    g_cardMenu.buffer = NULL;
     g_flags2 &= ~0xC;
 }
 
@@ -1968,36 +1968,36 @@ void func_800959F4(void)
 void func_80095B5C(void)
 {
 
-    if (D_800E0AF8.unk08 != D_800E0AF8.unk09) {
-        D_800E0AF8.unk09 = D_800E0AF8.unk08;
-        switch (D_800E0AF8.unk08) {
+    if (g_cardMenu.unk08 != g_cardMenu.unk09) {
+        g_cardMenu.unk09 = g_cardMenu.unk08;
+        switch (g_cardMenu.unk08) {
         case 0:
             if (g_flags & 0x8000) {
-                func_8005CBDC(D_800DE8E0, 3);
+                QueueBankSfx(D_800DE8E0, 3);
             } else {
-                func_8005CBDC(D_800DE9B0, 0x1A);
+                QueueBankSfx(D_800DE9B0, 0x1A);
             }
             break;
         case 3:
             if (g_flags & 0x8000) {
-                func_8005CBDC(D_800DE8E0, 1);
+                QueueBankSfx(D_800DE8E0, 1);
             } else {
-                func_8005CBDC(D_800DE9B0, 0x19);
+                QueueBankSfx(D_800DE9B0, 0x19);
             }
             break;
         case 1:
             if (g_flags & 0x8000) {
-                func_8005CBDC(D_800DE8E0, 0);
+                QueueBankSfx(D_800DE8E0, 0);
             } else {
-                func_8005CBDC(D_800DE9B0, 0x18);
+                QueueBankSfx(D_800DE9B0, 0x18);
             }
             break;
         case 2:
-            func_8005CBDC(D_800DE9B0, 0x17);
+            QueueBankSfx(D_800DE9B0, 0x17);
             break;
         }
     }
-    func_8005CA00();
+    FlushSfxQueue();
 }
 
 /* Opens the screen to load a match. */
@@ -2006,7 +2006,7 @@ void func_80095C98(s32 player)
     if (g_flags & 0xC) {
         player = 0;
     }
-    D_800E0AF8.player = player;
+    g_cardMenu.player = player;
     g_flags2 |= 0x1000000;
 }
 
@@ -2016,6 +2016,6 @@ void func_80095CDC(s32 player)
     if (g_flags & 0xC) {
         player = 0;
     }
-    D_800E0AF8.player = player;
+    g_cardMenu.player = player;
     g_flags2 |= 0x800000;
 }

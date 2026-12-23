@@ -95,8 +95,8 @@ void func_800825E8(void)
 /* Starts the timers of the buttons that a side has just pressed. Every fifth press counts. */
 s8 func_80082624(s8 *timers, s32 side)
 {
-    return UpdateTimers(timers, D_800DDD00[side] & USED_BUTTONS, D_800DDD08[side] & USED_BUTTONS)
-               ? (u32)func_8005BAE0() % 5 == 0
+    return UpdateTimers(timers, g_playerButtons[side] & USED_BUTTONS, g_lastPlayerButtons[side] & USED_BUTTONS)
+               ? (u32)NextRandom() % 5 == 0
                : 0;
 }
 
@@ -114,7 +114,7 @@ static __inline__ void DrawHits(HitLog *log, s32 x, s32 y)
                 log->used &= ~mask;
             } else {
                 mark->frame++;
-                func_80098270(((x - (PICTURE_WIDTH(number) >> 1) - mark->x) & 0xFFFF) | (y << 16),
+                DrawImage(((x - (PICTURE_WIDTH(number) >> 1) - mark->x) & 0xFFFF) | (y << 16),
                               0, (s32)number, 2);
             }
         }
@@ -140,18 +140,18 @@ void func_80082724(HitLog *log, s32 value, s32 step)
         }
         y = 172;
     }
-    func_80098270((x & 0xFFFF) | (180 << 16), 0, (s32)picture, 0);
+    DrawImage((x & 0xFFFF) | (180 << 16), 0, (s32)picture, 0);
     x += 103;
     left = x;
     func_8004045C(&log->sheets[1], 0, &picture);
     do {
-        func_80098270((left & 0xFFFF) | ((y + log->unk03 + 13) << 16), 0, (s32)picture, 0);
+        DrawImage((left & 0xFFFF) | ((y + log->unk03 + 13) << 16), 0, (s32)picture, 0);
         left -= 5;
         value -= step;
     } while (value > 0);
     left -= 4;
     func_8004045C(&log->sheets[2], 0, &picture);
-    func_80098270((left & 0xFFFF) | ((y + log->unk03 + 13) << 16), 0, (s32)picture, 0);
+    DrawImage((left & 0xFFFF) | ((y + log->unk03 + 13) << 16), 0, (s32)picture, 0);
     DrawHits(log, x - 2, y + 4);
 }
 
@@ -181,77 +181,77 @@ void func_80082A88(Camera *unused)
         if (D_800C9F84.time < 75) {
             s32 level = ((D_800C9F84.time - 60) << 12) / 15;
 
-            D_800DE994 = GREY((u32)(level * 0x80) >> 12);
-            func_80098270(XY(123, 29), 0, (s32)picture, 3);
-            func_80098270(XY(123, 31), 0, (s32)picture, 3);
-            func_80098270(XY(125, 29), 0, (s32)picture, 3);
-            func_80098270(XY(125, 31), 0, (s32)picture, 3);
-            D_800DE994 = RGB((u32)(level * 0x60) >> 12, (u32)(level * 0xB0) >> 12,
+            g_drawColor = GREY((u32)(level * 0x80) >> 12);
+            DrawImage(XY(123, 29), 0, (s32)picture, 3);
+            DrawImage(XY(123, 31), 0, (s32)picture, 3);
+            DrawImage(XY(125, 29), 0, (s32)picture, 3);
+            DrawImage(XY(125, 31), 0, (s32)picture, 3);
+            g_drawColor = RGB((u32)(level * 0x60) >> 12, (u32)(level * 0xB0) >> 12,
                              (u32)(level * 0xB0) >> 12);
-            func_80098270(XY(124, 30), 0, (s32)picture, 2);
+            DrawImage(XY(124, 30), 0, (s32)picture, 2);
         } else {
             Picture *button;
             s32 value; /* a level of grey, then the position of the text */
 
-            D_800DE994 = 0x80808080;
-            func_80098270(XY(123, 29), 0, (s32)picture, 3);
-            func_80098270(XY(123, 31), 0, (s32)picture, 3);
-            func_80098270(XY(125, 29), 0, (s32)picture, 3);
-            func_80098270(XY(125, 31), 0, (s32)picture, 3);
-            D_800DE994 = 0x8060B0B0;
-            func_80098270(XY(124, 30), 0, (s32)picture, 2);
-            D_800DE994 = 0;
+            g_drawColor = 0x80808080;
+            DrawImage(XY(123, 29), 0, (s32)picture, 3);
+            DrawImage(XY(123, 31), 0, (s32)picture, 3);
+            DrawImage(XY(125, 29), 0, (s32)picture, 3);
+            DrawImage(XY(125, 31), 0, (s32)picture, 3);
+            g_drawColor = 0x8060B0B0;
+            DrawImage(XY(124, 30), 0, (s32)picture, 2);
+            g_drawColor = 0;
             if (D_800C9F84.time < 90) {
                 value = (D_800C9F84.time - 75) * 127 / 15;
-                D_800DE994 = GREY(value);
+                g_drawColor = GREY(value);
             }
             button = (Picture *)D_8011BF50[0].id;
             func_800374C0(XY(200, 213), 0, (s32)button, 2);
             value = PICTURE_WIDTH(button) + 202;
             value = (value & 0xFFFF) | (215 << 16);
-            func_80037384(value, (s32) "Continue", 8, (s32)D_8011BF38);
+            func_80037384(value, (s32) "Continue", 8, (s32)g_fontSheets);
         }
-        D_800DE994 = 0;
+        g_drawColor = 0;
     }
 }
 
 void func_80082D90(void)
 {
     if (D_800C9F84.current == -1) {
-        s32 index = D_800C9FA4.unk03 - 1;
+        s32 index = g_settings.unk03 - 1;
 
         if (g_flags & 0x8000) {
-            D_800DE944 = D_800DE9A4 + 0x26800;
+            g_fileData = g_loadBuffer + 0x26800;
         } else {
-            D_800DE944 = D_800DE9A4 + 0x42000;
+            g_fileData = g_loadBuffer + 0x42000;
         }
-        func_8009CC78(index + 0x3E, D_800DE944, 0);
+        ReadPackageFile(index + 0x3E, g_fileData, 0);
         func_80037710(0);
-        while (!(s8)func_8009CDA0()) {
+        while (!(s8)IsReadDone()) {
         }
-        D_800DE998 = (s32)D_800DE944;
-        D_800DE9A8 = D_800DE998 + func_8009CED0(0);
-        func_80098E9C(D_800DE944 + func_8009CED0(2), 13, 1);
-        D_800DE920 = (ImageBank *)(D_800DE944 + func_8009CED0(1));
-        func_8009CAB8((s32)D_800DE920, 13);
-        func_800401E4(0, D_800DE920);
-        func_80040028(D_800C9F84.sheets, 1, 0);
+        D_800DE998 = (s32)g_fileData;
+        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+        LoadVramArea(g_fileData + GetFileOffset(2), 13, 1);
+        g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(1));
+        RelocateImageBankAs((s32)g_imageBank, 13);
+        SetImageBank(0, g_imageBank);
+        BuildSheets(D_800C9F84.sheets, 1, 0);
         D_800C9F84.current = 0;
         func_8005AFEC(0);
         D_800C9F84.time = 0;
     }
-    func_800992E4();
-    func_8009978C((u32 *)D_800DE9A8);
-    func_80082A88(D_80124764);
+    BeginFrame();
+    LoadBackground((u32 *)D_800DE9A8);
+    func_80082A88(g_cameras);
     if (D_800DE9BD != 0) {
         func_8005B010();
     }
-    func_800993E4();
+    EndFrame();
     if (D_800DE9BD == 0) {
-        func_8005D1B4(1);
+        ReadControllers(1);
         if (PRESSED(0) & PAD_CROSS) {
-            func_8005CBDC(D_800DE8E4, 2);
-            func_8005CA00();
+            QueueBankSfx(g_menuSounds, 2);
+            FlushSfxQueue();
             if (D_800C9F84.time < 75) {
                 D_800C9F84.time = 75;
             } else {
@@ -259,20 +259,20 @@ void func_80082D90(void)
                 func_800401DC(D_800C9F84.sheets, 1);
                 func_80037624();
                 if (g_flags & 0x8000) {
-                    func_80037600(0x21, (s32)(D_800DE9A4 + 0x26800));
+                    func_80037600(0x21, (s32)(g_loadBuffer + 0x26800));
                 }
                 func_80037710(0);
                 g_flags2 &= ~0x200000;
                 if (g_flags & 0x8000) {
                     func_8005AFEC(0);
-                    while (!(s8)func_8009CDA0()) {
+                    while (!(s8)IsReadDone()) {
                     }
-                    D_800DE9A8 = D_800DE998 + func_8009CED0(0);
+                    D_800DE9A8 = D_800DE998 + GetFileOffset(0);
                 }
                 if (g_flags2 & 0x4000000) {
                     g_flags2 &= ~0x4000000;
-                    func_8009A884();
-                    func_8009A92C(&D_8011B7A4);
+                    StopMusic();
+                    CloseMusic(&D_8011B7A4);
                     if (!(g_flags2 & 0x80000)) {
                         g_flags |= 0x8040;
                     }
@@ -303,59 +303,59 @@ void func_8008310C(void)
         } else {
             level = 0;
         }
-        D_800DE944 = D_800DE9A4 + 0x42000;
-        func_8009CC78(0x24, D_800DE944, 0);
+        g_fileData = g_loadBuffer + 0x42000;
+        ReadPackageFile(0x24, g_fileData, 0);
         func_80037710(0);
-        while (!(s8)func_8009CDA0()) {
+        while (!(s8)IsReadDone()) {
         }
-        func_80098E9C(D_800DE944 + func_8009CED0(2), 11, 1);
-        D_800DE920 = (ImageBank *)(D_800DE944 + func_8009CED0(1));
-        func_8009CAB8((s32)D_800DE920, 11);
-        func_800401E4(4, D_800DE920);
-        D_800DE91C = 0;
+        LoadVramArea(g_fileData + GetFileOffset(2), 11, 1);
+        g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(1));
+        RelocateImageBankAs((s32)g_imageBank, 11);
+        SetImageBank(4, g_imageBank);
+        g_nextFile = 0;
         func_8003517C(&D_800C9F84.object, 1, 0);
-        D_800DE944 += func_8009CED0(2);
-        func_8009CC78(level + 0x25, D_800DE944, 1);
-        D_800DE998 = (s32)D_800DE944;
-        D_800DE9A8 = D_800DE998 + func_8009CED0(0);
-        D_800DE920 = (ImageBank *)(D_800DE944 + func_8009CED0(1));
+        g_fileData += GetFileOffset(2);
+        ReadPackageFile(level + 0x25, g_fileData, 1);
+        D_800DE998 = (s32)g_fileData;
+        D_800DE9A8 = D_800DE998 + GetFileOffset(0);
+        g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(1));
         if (level == 0) {
-            func_80098E9C(D_800DE944 + func_8009CED0(2), 12, 1);
+            LoadVramArea(g_fileData + GetFileOffset(2), 12, 1);
         } else {
-            func_80098E9C(D_800DE944 + func_8009CED0(2), 13, 1);
+            LoadVramArea(g_fileData + GetFileOffset(2), 13, 1);
         }
-        func_8009CAB8((s32)D_800DE920, 12);
-        func_800401E4(0, D_800DE920);
+        RelocateImageBankAs((s32)g_imageBank, 12);
+        SetImageBank(0, g_imageBank);
         if (level == 0) {
-            func_80040028(&D_800C9F84.sheets[0], 1, 0);
+            BuildSheets(&D_800C9F84.sheets[0], 1, 0);
         } else {
-            func_80040028(&D_800C9F84.sheets[1], 1, 0);
+            BuildSheets(&D_800C9F84.sheets[1], 1, 0);
         }
         if (level == 0) {
-            D_800DE944 += func_8009CED0(2);
+            g_fileData += GetFileOffset(2);
             D_800C9F84.current = 0;
             if (g_flags & 4) {
-                func_8009CC78(0x32, D_800DE944, 1);
+                ReadPackageFile(0x32, g_fileData, 1);
             } else {
-                func_8009CC78(0x26, D_800DE944, 1);
+                ReadPackageFile(0x26, g_fileData, 1);
             }
-            func_80098E9C(D_800DE944 + func_8009CED0(1), 13, 0);
-            D_800DE920 = (ImageBank *)(D_800DE944 + func_8009CED0(0));
-            func_8009CAB8((s32)D_800DE920, 13);
-            func_800401E4(1, D_800DE920);
-            func_80040028(&D_800C9F84.sheets[1], 1, 0);
+            LoadVramArea(g_fileData + GetFileOffset(1), 13, 0);
+            g_imageBank = (ImageBank *)(g_fileData + GetFileOffset(0));
+            RelocateImageBankAs((s32)g_imageBank, 13);
+            SetImageBank(1, g_imageBank);
+            BuildSheets(&D_800C9F84.sheets[1], 1, 0);
         } else {
             D_800C9F84.current = 1;
         }
         func_8003427C();
-        D_800DE988->unkA0.vz = D_800DE988->unkA0.vy = D_800DE988->unkA0.vx = 0x100;
+        g_world->unkA0.vz = g_world->unkA0.vy = g_world->unkA0.vx = 0x100;
         func_80038E54();
-        D_800DE988->unk52 |= 1;
+        g_world->unk52 |= 1;
         object = func_800518CC(D_800C9F84.object);
         if (object != NULL) {
             object->unk90 = -1;
             object->heading = object->unkB8 = 0;
-            object->position = D_80124764[0].view.to;
+            object->position = g_cameras[0].view.to;
             SET_IDENTITY(&object->rotation);
             object->lastPosition = object->position;
             object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x3200;
@@ -372,8 +372,8 @@ void func_8008310C(void)
     }
     if (D_800DE9BD == 0) {
         if (PRESSED(0) & PAD_CROSS) {
-            func_8005CBDC(D_800DE8E4, 2);
-            func_8005CA00();
+            QueueBankSfx(g_menuSounds, 2);
+            FlushSfxQueue();
             if (D_800C9F84.time < 75) {
                 D_800C9F84.time = 75;
             } else if (D_800C9F84.current++ <= 0) {
@@ -381,13 +381,13 @@ void func_8008310C(void)
             } else {
                 D_800C9F84.current = -1;
                 func_80034480();
-                func_8009A884();
+                StopMusic();
                 g_flags2 &= ~0x4000000;
                 if (g_flags2 & 0x8000000) {
                     g_flags2 &= ~0x8000000;
                     func_8008ADB0();
                 } else {
-                    func_8009A92C(&D_8011B7A4);
+                    CloseMusic(&D_8011B7A4);
                 }
                 D_80124834 = NULL;
                 D_80124830 = NULL;
@@ -403,8 +403,8 @@ void func_8008310C(void)
                 func_80037710(0);
                 g_flags = (g_flags & ~0x10) | 0x10000;
                 if (g_flags2 & 0x40000) {
-                    D_800DE9AC = func_8003C768() + 1;
-                    func_80038560();
+                    g_levelId = func_8003C768() + 1;
+                    ResetSceneLoad();
                     g_flags |= 0x200000;
                 }
                 g_flags2 &= ~0x60000;
@@ -417,5 +417,5 @@ void func_8008310C(void)
 
 void func_80083788(void)
 {
-    func_8009978C((u32 *)D_800DE9A8);
+    LoadBackground((u32 *)D_800DE9A8);
 }

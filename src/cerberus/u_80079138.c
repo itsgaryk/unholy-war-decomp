@@ -140,7 +140,7 @@ static __inline__ void LoseHome(s32 side)
         if (object != NULL) {
             object->flags |= 0x800000;
         }
-        func_8005CBDC(D_800DE9B0, 21);
+        QueueBankSfx(D_800DE9B0, 21);
         home->pos.x = -1;
         func_80082498(0x80000032);
         if (home->object != NULL) {
@@ -258,7 +258,7 @@ s32 func_80079318(MapPos *pos, s32 side, s32 character)
                 numbers[count++] = i;
             }
         }
-        unit->number = numbers[(u32)func_8005BAE0() % count];
+        unit->number = numbers[(u32)NextRandom() % count];
         func_8003ACA0(unit, side);
     }
     return index;
@@ -327,13 +327,13 @@ void func_80079A88(SavedMatch *slots, s32 index)
     for (i = 0; i < 2; i++) {
         *(TeamHeader *)&D_8011C1C8.teams[i] = saved->teams[i].header;
         *(UnitList *)D_8011C1C8.teams[i].units = *(UnitList *)saved->teams[i].units;
-        func_80098F48((u8 *)&D_8011C1C8.teams[i].units[TEAM_UNITS], 0, 0x200);
+        FillData((u8 *)&D_8011C1C8.teams[i].units[TEAM_UNITS], 0, 0x200);
     }
-    D_800DE9AC = func_8003C768();
-    func_80038560();
-    D_800C9FA4.unk03 = D_8011C1C8.state.unk06;
+    g_levelId = func_8003C768();
+    ResetSceneLoad();
+    g_settings.unk03 = D_8011C1C8.state.unk06;
     if (D_8011C1C8.state.side < 0) {
-        if (D_800DE9AC == 211) {
+        if (g_levelId == 211) {
             g_flags2 |= 0x600000;
         } else {
             g_flags |= 0x210040;
@@ -347,10 +347,10 @@ void func_80079A88(SavedMatch *slots, s32 index)
     }
     g_flags &= ~0xC;
     if (D_8011C1C8.state.unk06 >= 4) {
-        D_800C9FA4.unk00 = D_8011C1C8.state.unk06 - 4;
+        g_settings.unk00 = D_8011C1C8.state.unk06 - 4;
         g_flags |= 4;
     } else if (D_8011C1C8.state.unk06 > 0) {
-        D_800C9FA4.unk00 = D_8011C1C8.state.unk06 - 1;
+        g_settings.unk00 = D_8011C1C8.state.unk06 - 1;
         g_flags |= 8;
     }
     func_8003E0E8();
@@ -436,7 +436,7 @@ s32 func_80079F08(s32 side)
         }
     }
     if (i == 2) {
-        func_80037384(XY(160, 120), "Tie Match", 1, D_8011BF38);
+        func_80037384(XY(160, 120), "Tie Match", 1, g_fontSheets);
         if (++D_800C91B0.time >= 90) {
             func_8003814C(120);
             D_800C91B0.time = 90;
@@ -452,10 +452,10 @@ s32 func_80079F08(s32 side)
         s32 score;
         s32 points;
 
-        func_8009A3DC(0, 4, side, &D_800E08F8);
+        OpenMusic(0, 4, side, &D_800E08F8);
         D_800E08F8.flags |= 1;
-        func_8009A884();
-        func_8009A5B8(&D_800E08F8);
+        StopMusic();
+        StartMusic(&D_800E08F8);
         for (j = 0; j < 3; j++) {
             D_800C91B0.largest[j] = D_8011C5B4[0].totals[j];
             if (D_800C91B0.largest[j] < D_8011C5B4[1].totals[j]) {
@@ -525,7 +525,7 @@ s32 func_80079F08(s32 side)
             } else {
                 x = 160;
             }
-            func_80037384(POSITION(x, value - 1), D_800C91B0.titles[j], 9, D_8011BF38);
+            func_80037384(POSITION(x, value - 1), D_800C91B0.titles[j], 9, g_fontSheets);
             start += 15;
             if (time >= start) {
                 row = value + 12;
@@ -536,7 +536,7 @@ s32 func_80079F08(s32 side)
                     s32 nowWidth;
                     u32 colour;
 
-                    func_80037384(XY(100, row - 1), func_800609E8(i), 10, D_8011BF38);
+                    func_80037384(XY(100, row - 1), func_800609E8(i), 10, g_fontSheets);
                     all = D_8011C5B4[i].totals[j];
                     now = D_800C91B0.totals[i][j];
                     if (D_800C91B0.largest[j] != 0) {
@@ -558,27 +558,27 @@ s32 func_80079F08(s32 side)
                         nowWidth = 1;
                         allWidth = 1;
                     }
-                    func_80098B2C(XY(109, row - 1), POSITION(allWidth, 10), 0x1000, 0);
+                    DrawRect(XY(109, row - 1), POSITION(allWidth, 10), 0x1000, 0);
                     colour = 0x3C3C80;
                     if (i == 0) {
                         colour = 0x803C3C;
                     }
-                    func_80098B2C(XY(110, row - 2), POSITION(allWidth, 10), 0x1000,
+                    DrawRect(XY(110, row - 2), POSITION(allWidth, 10), 0x1000,
                                   HALF_COLOUR(colour));
-                    func_80098B2C(XY(110, row - 2), POSITION(nowWidth, 10), 0x1000, colour);
+                    DrawRect(XY(110, row - 2), POSITION(nowWidth, 10), 0x1000, colour);
                     if (j != 2) {
                         sprintf(text, D_800DDE58, now, all);
                     } else {
                         sprintf(text, D_800DDE60, all);
                     }
-                    func_80037384(POSITION(allWidth + 120, row - 1), text, 8, D_8011BF38);
+                    func_80037384(POSITION(allWidth + 120, row - 1), text, 8, g_fontSheets);
                 }
             } else {
                 row = value + 16;
                 for (i = 0; i < 2; i++, row += 12) {
                     /* BUG: start has been moved on already, so the names stay off the screen. */
                     x = (time - start) * 250 / 15 - 150;
-                    func_80037384(POSITION(x, row - 1), func_800609E8(i), 10, D_8011BF38);
+                    func_80037384(POSITION(x, row - 1), func_800609E8(i), 10, g_fontSheets);
                 }
             }
         }
@@ -613,7 +613,7 @@ s32 func_80079F08(s32 side)
             x = (time - 165) * 320 / 15 - 160;
         } else {
             value = func_8005EA70(&D_800C91B0.pulse);
-            D_800DE994 = GREY(value);
+            g_drawColor = GREY(value);
         }
         for (value = 0; value < sizeof(ranks) / sizeof(ranks[0]); value++) {
             if (ranks[value].score >= D_800C91B0.score) {
@@ -621,27 +621,27 @@ s32 func_80079F08(s32 side)
             }
         }
         sprintf(text, "%s VICTORY", ranks[value].name);
-        func_80037384(POSITION(x, 196), text, 9, D_8011BF38);
-        D_800DE994 = 0;
+        func_80037384(POSITION(x, 196), text, 9, g_fontSheets);
+        g_drawColor = 0;
     }
     if (time > 186) {
-        if (func_8009A9C4()) {
-            func_8009A5B8(&D_8011B7A4);
+        if (IsMusicStopped()) {
+            StartMusic(&D_8011B7A4);
             D_800E08F8.type = -1;
         }
         D_800C91B0.time = 187;
         func_8003814C(120);
         if ((NEWLY_HELD(0) & 0x40) || (NEWLY_HELD(1) & 0x40)) {
-            if (D_800E08F8.type != -1 && !func_8009A9C4()) {
-                func_8009A884();
-                func_8009A5B8(&D_8011B7A4);
+            if (D_800E08F8.type != -1 && !IsMusicStopped()) {
+                StopMusic();
+                StartMusic(&D_8011B7A4);
             }
             D_800C91B0.time = 0;
             if (g_flags & (4 << (1 - side))) {
                 func_800342E8();
                 func_8005944C();
-                if (D_800C9FA4.levels[D_8011C1C8.state.unk06] < D_8011C1C8.state.unk04 - 200) {
-                    D_800C9FA4.levels[D_8011C1C8.state.unk06] = D_8011C1C8.state.unk04 - 200;
+                if (g_settings.levels[D_8011C1C8.state.unk06] < D_8011C1C8.state.unk04 - 200) {
+                    g_settings.levels[D_8011C1C8.state.unk06] = D_8011C1C8.state.unk04 - 200;
                 }
                 func_80083920();
                 if (func_8003C768() == 211) {
@@ -654,7 +654,7 @@ s32 func_80079F08(s32 side)
             }
             return 1;
         }
-    } else if ((D_800DDD00[0] & 0x40) || (D_800DDD00[1] & 0x40)) {
+    } else if ((g_playerButtons[0] & 0x40) || (g_playerButtons[1] & 0x40)) {
         if (D_800C91B0.step < 4) {
             D_800C91B0.step++;
         }
@@ -719,7 +719,7 @@ void func_8007ACEC(ViewGoal *goal)
         goal->height = view->heightStep == 2 ? 0x400 : view->heightStep == 1 ? 0x200 : 0x155;
         D_8011BE5C.unk0C = goal->to->y;
     } else {
-        D_8011BE5C.unk0C = D_80124764[0].view.to.y;
+        D_8011BE5C.unk0C = g_cameras[0].view.to.y;
     }
     D_8011BE5C.unk03 = -1;
     unit = D_8011C1C8.teams[1 - D_8011C1C8.state.side].units;
@@ -1190,10 +1190,10 @@ s32 func_8007CAF4(s32 event, MapPos *pos)
             if (D_8011DFB0.time == -1) {
                 FirePower();
             } else if (D_8011DFB0.time == 0x1000) {
-                s32 chance = (u32)func_8005BAE0() % 100;
+                s32 chance = (u32)NextRandom() % 100;
 
                 if (chance < 25 || (chance < 50 && MAP_CELL(&D_800E090C.pos)->terrain == 9)) {
-                    chance = (u32)func_8005BAE0() % D_800DE914;
+                    chance = (u32)NextRandom() % D_800DE914;
 
                     D_800E090C.unk08 = 0;
                     D_8011DFB0.time = 0;
@@ -1563,8 +1563,8 @@ s32 func_8007E290(s32 step)
         if (D_800DE7C4 == 1) {
             return 2;
         }
-        if (D_800DE7C4 != -1 || !(D_800DDD00[D_8011C1C8.state.side] & 0x40) ||
-            (D_800DDD08[D_8011C1C8.state.side] & 0x40) || (pos != NULL && !func_8003D2F4(pos))) {
+        if (D_800DE7C4 != -1 || !(g_playerButtons[D_8011C1C8.state.side] & 0x40) ||
+            (g_lastPlayerButtons[D_8011C1C8.state.side] & 0x40) || (pos != NULL && !func_8003D2F4(pos))) {
             goto show;
         }
         answer = func_8003D9F4(&D_800DE8CC, &D_800E090C.pos);
@@ -1586,7 +1586,7 @@ s32 func_8007E290(s32 step)
             func_80082498(0x80000006);
             goto show;
         }
-        func_8005CBDC(D_800DE9B0, 8);
+        QueueBankSfx(D_800DE9B0, 8);
     }
     D_800E090C.index++;
     D_800E090C.power++;
@@ -1594,7 +1594,7 @@ s32 func_8007E290(s32 step)
         team->unk04 -= cost;
         D_800DE7C8.cost = 0;
         D_800DE7C8.text = 0;
-        func_8005CBDC(D_800DE9B0, 8);
+        QueueBankSfx(D_800DE9B0, 8);
         if (pos == NULL) {
             pos = &D_800E090C.pos;
         }
@@ -1654,8 +1654,8 @@ s32 func_8007E9D8(s32 arg)
                 D_8011DFB0.time = 0x2000;
             }
         }
-    } else if (result == 2 || (arg != 0 && (D_800DDD00[D_8011C1C8.state.side] & 0x10) &&
-                               !(D_800DDD08[D_8011C1C8.state.side] & 0x10))) {
+    } else if (result == 2 || (arg != 0 && (g_playerButtons[D_8011C1C8.state.side] & 0x10) &&
+                               !(g_lastPlayerButtons[D_8011C1C8.state.side] & 0x10))) {
         result = 2;
     }
     if (result == 3) {

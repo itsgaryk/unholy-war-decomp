@@ -14,6 +14,6 @@ typedef struct {
     s16 musicVolume; /* 0 to 0x1000, in steps of 455 */
 } Settings;
 
-extern Settings D_800C9FA4;
+extern Settings g_settings;
 
 #endif

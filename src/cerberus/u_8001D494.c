@@ -106,7 +106,7 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
             draw = func_800907B0;
         }
         SCRATCHPAD->unkA8 =
-            (s32)(D_800DE988->unk98 + *(u16 *)&object->unk52 * 4 + part->firstFace * 16);
+            (s32)(g_world->unk98 + *(u16 *)&object->unk52 * 4 + part->firstFace * 16);
     }
     *(RotMatrix *)&g_partMatrix = node->rotation;
     index = part->place & 0xF;
@@ -119,14 +119,14 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
         if (!active && trail->unk0A == 0) {
             return;
         }
-        if (!(s8)func_8001D2BC((Trail *)trail, object->vertices,
+        if (!(s8)UpdateTrail((Trail *)trail, object->vertices,
                                &((ModelFace *)object->faces)[part->firstFace], active)) {
             return;
         }
     }
     g_flags &= ~1;
-    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
-        D_800DDD58 = camera;
+    for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
+        g_drawCamera = camera;
         if (part->place & 0xF) {
             func_800942EC((Trail *)trail, object->vertices,
                           &((ModelFace *)object->faces)[part->firstFace]);
@@ -193,7 +193,7 @@ void func_8001DBAC(void)
     s32 reach;
     s8 ready; /* the matrices are set for this camera */
 
-    prop = D_800DE988->props;
+    prop = g_world->props;
     while (prop != NULL) {
         next = prop->next;
         prop->flags |= 1;
@@ -216,17 +216,17 @@ void func_8001DBAC(void)
                     } while (prop != NULL && prop->unk56 < 0);
                 }
             }
-        } else if (!(prop->nodeFlags & 0x81) && (s8)func_8001D090(&prop->position, prop->radius)) {
+        } else if (!(prop->nodeFlags & 0x81) && (s8)IsInView(&prop->position, prop->radius)) {
             model = prop;
             if (prop->unk56 <= 0) {
                 model = prop->vertices;
             }
             i = 0;
-            camera = D_80124764;
+            camera = g_cameras;
             func_800350F0(model->unk60);
             g_partMatrix = *(MATRIX *)&model->rotation;
             do {
-                D_800DDD58 = camera;
+                g_drawCamera = camera;
                 ready = 0;
                 part = prop;
                 for (;;) {
@@ -246,7 +246,7 @@ void func_8001DBAC(void)
                             } else {
                                 gte_SetRotMatrix(&g_viewRotation);
                             }
-                            SCRATCHPAD->unkA8 = (s32)(D_800DE988->unk98 + part->unk52 * 4);
+                            SCRATCHPAD->unkA8 = (s32)(g_world->unk98 + part->unk52 * 4);
                             if ((g_flags & 2) && (model->flags & 0x40)) {
                                 func_8008EB34(model->vertices, (ModelFace *)part->faces,
                                               part->faceCount);
@@ -265,7 +265,7 @@ void func_8001DBAC(void)
                         break;
                     }
                     part = next;
-                    if (camera == D_80124764) {
+                    if (camera == g_cameras) {
                         next->flags |= 1;
                     }
                     eye.vx = next->position.x >> 8;
@@ -428,9 +428,9 @@ static __inline__ void GetPartPlace(Object *object, ObjectNode *node, s32 *frame
 
 #define DRAW_SPRITE_PART(node)                                                \
     if (UpdatePart(node)) {                                                   \
-        for (i = 0, camera = D_80124764; i < 1; i++, camera++) {              \
+        for (i = 0, camera = g_cameras; i < 1; i++, camera++) {              \
             if (camera->flags & 2) {                                          \
-                D_800DDD58 = camera;                                          \
+                g_drawCamera = camera;                                          \
                 func_80093278(node);                                          \
             }                                                                 \
         }                                                                     \
@@ -579,15 +579,15 @@ void func_8001E6B8(Object *parent)
         if ((D_800DE70C->flags & FLAGS_APART) == FLAGS_APART) {
             Tumble *tumble = (Tumble *)&node->offset;
 
-            node->unk40.x = 0x800 - (func_8005BAE0() & 0xFFF);
-            node->unk40.y = (func_8005BAE0() & 0xFFF) + 0x1000;
-            node->unk40.z = 0x800 - (func_8005BAE0() & 0xFFF);
-            tumble->x = func_8005BAE0() & 0xFFF;
-            tumble->y = func_8005BAE0() & 0xFFF;
-            tumble->z = func_8005BAE0() & 0xFFF;
-            tumble->stepX = func_8005BAE0() & 0x3FF;
-            tumble->stepY = func_8005BAE0() & 0x3FF;
-            tumble->stepZ = func_8005BAE0() & 0x3FF;
+            node->unk40.x = 0x800 - (NextRandom() & 0xFFF);
+            node->unk40.y = (NextRandom() & 0xFFF) + 0x1000;
+            node->unk40.z = 0x800 - (NextRandom() & 0xFFF);
+            tumble->x = NextRandom() & 0xFFF;
+            tumble->y = NextRandom() & 0xFFF;
+            tumble->z = NextRandom() & 0xFFF;
+            tumble->stepX = NextRandom() & 0x3FF;
+            tumble->stepY = NextRandom() & 0x3FF;
+            tumble->stepZ = NextRandom() & 0x3FF;
         } else if (state & (PART_RESET | PART_SKIPPED)) {
             node->unk40.x = node->unk40.y = node->unk40.z = 0;
         } else {
@@ -680,7 +680,7 @@ void func_8001F108(Object *object)
 
         object->flags |= 1;
         VEC_DIFFERENCE(place, object->lastPosition, object->unk40);
-        if ((s8)func_8001D090(&place, object->flags & 0x10 ? -1 : object->unk7A)) {
+        if ((s8)IsInView(&place, object->flags & 0x10 ? -1 : object->unk7A)) {
             if (object->flags & 0x4000000) {
                 SCRATCHPAD->unkAC = D_8011D644[0].id;
             } else if ((object->flags & 0x10) && ((MoverData *)object->data)->unk10 > 0) {
@@ -780,7 +780,7 @@ void func_8001F108(Object *object)
     }
 hidden:
     object->flags &= ~0x80;
-    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+    for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         camera->unk02 = 0;
         if (!visible) {
             camera->unkB8 = 0;
@@ -852,9 +852,9 @@ void func_8001F84C(Object *object)
         track = object->tracks;
         do {
             if (track->unk0A != 0 && track->unk09 == 0
-                && (s8)func_8001D2BC((Trail *)track, NULL, NULL, 0)) {
-                for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
-                    D_800DDD58 = camera;
+                && (s8)UpdateTrail((Trail *)track, NULL, NULL, 0)) {
+                for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
+                    g_drawCamera = camera;
                     func_800942EC((Trail *)track, NULL, NULL);
                 }
             }
@@ -886,7 +886,7 @@ void func_8001FA94(void)
     Object *object;
     Object *next;
 
-    func_8005D1B4(0);
+    ReadControllers(0);
     STACK_TO_SCRATCHPAD();
     last = NULL;
     func_8004CFD8();
@@ -922,9 +922,9 @@ draw:
             goto draw;
         }
     }
-    object = D_800DE988->objects;
+    object = g_world->objects;
     if (object != NULL) {
-        D_800DE988->objects = NULL;
+        g_world->objects = NULL;
         LINK_AFTER(last, object);
         goto draw;
     }
@@ -951,8 +951,8 @@ void func_8001FC9C(ObjectNode *node)
     }
     g_partMatrix = *(MATRIX *)&node->rotation;
     g_flags &= ~1;
-    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
-        D_800DDD58 = camera;
+    for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
+        g_drawCamera = camera;
         if (camera->flags & 2) {
             SET_PART_VIEW(eye);
             func_80092010(D_800DE70C->vertices,
@@ -995,9 +995,9 @@ void func_8002009C(ObjectNode *parent)
                 if ((node->flags & 0x14) == 0x10) {
                     g_viewPosition = node->position;
                     if (UpdatePart(node)) {
-                        for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+                        for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
                             if (camera->flags & 2) {
-                                D_800DDD58 = camera;
+                                g_drawCamera = camera;
                                 func_80093278(node);
                             }
                         }
@@ -1023,7 +1023,7 @@ void func_80020318(Object *object)
         object->lastPosition = object->position;
     }
     object->flags |= 1;
-    inView = func_8001D090(&object->lastPosition, object->unk7A);
+    inView = IsInView(&object->lastPosition, object->unk7A);
     if ((s8)inView) {
         if (!(object->flags & 0x100000)) {
             *(s32 *)&object->red = 0x808080;
@@ -1043,7 +1043,7 @@ void func_80020318(Object *object)
     }
 hidden:
     object->flags &= ~0x80;
-    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+    for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         camera->unk02 = 0;
         if (!(s8)inView) {
             camera->unkB8 = 0;
@@ -1104,8 +1104,8 @@ void func_80020600(ObjectNode *node, s32 track)
     }
     *(RotMatrix *)&g_partMatrix = node->rotation;
     g_flags &= ~1;
-    for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
-        D_800DDD58 = camera;
+    for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
+        g_drawCamera = camera;
         if (camera->flags & 2) {
             if (anim != NULL) {
                 SHAPE_PART(time, anim, track, part);
@@ -1211,7 +1211,7 @@ void func_8002100C(Object *object)
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = object->unk7A;
     }
     object->flags |= 1;
-    if ((s8)func_8001D090(&object->lastPosition, object->unk7A)) {
+    if ((s8)IsInView(&object->lastPosition, object->unk7A)) {
         brightness = FIXED_ONE;
         if (!(object->flags & 0x8000)) {
             brightness = -1;
@@ -1413,7 +1413,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
                     if (owner->flags & 0x100) {
                         state &= ~0x10;
                     }
-                    if ((s8)func_8001D090(&owner->lastPosition, owner->unk7A) &&
+                    if ((s8)IsInView(&owner->lastPosition, owner->unk7A) &&
                         (s8)func_800394C8(&owner->lastPosition, owner->unk7A, -1, -1, NULL)) {
                         owner->flags &= ~1;
                         if (state & 0x10) {
@@ -1460,7 +1460,7 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
 
                         func_80030B44(sprite);
                         size = sprite->unk5C + sprite->unk5E;
-                        if (!(s8)func_8001D090(&g_viewPosition, size) ||
+                        if (!(s8)IsInView(&g_viewPosition, size) ||
                             !(s8)func_800394C8(&sprite->position, size, -1, -1, NULL)) {
                             state &= ~0x10;
                         }
@@ -1470,9 +1470,9 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
                     if (state & 0x10) {
                         STACK_TO_SCRATCHPAD();
                         if (StartModel(sprite)) {
-                            for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
+                            for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
                                 if (camera->flags & 2) {
-                                    D_800DDD58 = camera;
+                                    g_drawCamera = camera;
                                     func_80093278(sprite);
                                 }
                             }
@@ -1507,9 +1507,9 @@ void func_8002130C(ObjectNode *parent, Object *object, s32 flags)
                 trail = owner->tracks;
                 do {
                     if (trail->unk0A != 0 && trail->unk09 == 0 &&
-                        (s8)func_8001D2BC((Trail *)trail, NULL, NULL, 0)) {
-                        for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
-                            D_800DDD58 = camera;
+                        (s8)UpdateTrail((Trail *)trail, NULL, NULL, 0)) {
+                        for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
+                            g_drawCamera = camera;
                             func_800942EC((Trail *)trail, NULL, NULL);
                         }
                     }

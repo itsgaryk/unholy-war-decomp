@@ -69,7 +69,7 @@ typedef struct {
 #define CARD_SAVED 0x800     /* the same for the save screen */
 #define CARD_FULL 0x1000
 
-extern CardMenu D_800E0AF8;
+extern CardMenu g_cardMenu;
 extern char *D_800CA0A0[]; /* the message for each status */
 extern IconPixels D_800CA000;
 extern IconPalette D_800CA080;
@@ -78,12 +78,12 @@ extern char D_800DE6E0[]; /* "No" */
 extern char D_800DE6E4[]; /* "Load" */
 extern char D_800DE6EC[]; /* "Save" */
 extern char D_800DE6F4[]; /* "Accept" */
-extern s32 D_800DE994;    /* the colour of the text, 0 for its own */
+extern s32 g_drawColor;    /* the colour of the text, 0 for its own */
 extern u8 *D_800DE998;
 extern u8 *D_800DE9A8;
 
-void func_80095D20(void);
-void func_8009646C(void);
+void UpdateLoadGameScreen(void);
+void UpdateSaveGameScreen(void);
 
 /* Unnamed library functions. */
 void func_800C1D5C(void *buffer, s32 offset, s32 size);

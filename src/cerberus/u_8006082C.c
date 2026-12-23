@@ -48,7 +48,7 @@ s32 func_80060874(s32 index)
 
 static __inline__ s32 PickCharacter(SelectState *state)
 {
-    state->current = func_8005BAE0() % (u32)state->count;
+    state->current = NextRandom() % (u32)state->count;
     return state->characters[state->current];
 }
 
@@ -171,14 +171,14 @@ void func_80060A7C(s32 side)
                 x = otherX;
             }
             x += shift;
-            func_80098270((x & 0xFFFF) | (y << 16), 0, (s32)frame, 0);
+            DrawImage((x & 0xFFFF) | (y << 16), 0, (s32)frame, 0);
             if (row >= 0 && row < state->count) {
                 func_8004045C(&D_800E0600[state->characters[row] + 4], 0, &picture);
-                func_80098270(((x + 16) & 0xFFFF) | ((y + 8) << 16), 0, (s32)picture,
+                DrawImage(((x + 16) & 0xFFFF) | ((y + 8) << 16), 0, (s32)picture,
                               side == 0 ? 8 : 0);
                 if (!((state->flags >> row) & 1)) {
                     func_8004045C(&D_800E0600[1], 0, &picture);
-                    func_80098270(((x + 13) & 0xFFFF) | ((y + 4) << 16), 0, (s32)picture, 0);
+                    DrawImage(((x + 13) & 0xFFFF) | ((y + 4) << 16), 0, (s32)picture, 0);
                 }
             }
             y += 48;
@@ -194,19 +194,19 @@ void func_80060A7C(s32 side)
         otherX += shift;
         currentX += shift;
         func_8004045C(&D_800E06BC[4], side, &picture);
-        func_80098270((otherX & 0xFFFF) | (56 << 16), 0, (s32)picture, 0);
+        DrawImage((otherX & 0xFFFF) | (56 << 16), 0, (s32)picture, 0);
         func_8004045C(&D_800E06BC[5], side, &picture);
-        func_80098270((otherX & 0xFFFF) | (120 << 16), 0, (s32)picture, 0);
+        DrawImage((otherX & 0xFFFF) | (120 << 16), 0, (s32)picture, 0);
         func_8004045C(&D_800E06BC[6], 0, &picture);
-        func_80098270(currentX & 0xFFFF, XY(52, 56), (s32)picture, 0);
-        func_80098270((currentX & 0xFFFF) | (184 << 16), XY(52, 56), (s32)picture, 0);
+        DrawImage(currentX & 0xFFFF, XY(52, 56), (s32)picture, 0);
+        DrawImage((currentX & 0xFFFF) | (184 << 16), XY(52, 56), (s32)picture, 0);
         if (state->unk02 >= 8) {
             SelectPanel panel;
 
             panel.side = side;
             panel.flags = 1;
             panel.picture = 0;
-            func_80098F48(panel.unk0C, 0xFF, sizeof(panel.unk0C));
+            FillData(panel.unk0C, 0xFF, sizeof(panel.unk0C));
             if (state->unk04 >= 6 && ((state->flags >> state->lastCursor) & 1)) {
                 SET_PANEL(panel, state, side, state->lastCursor);
                 func_8006409C(&panel, (state->unk04 - 5) * 4, 16, 88);
@@ -260,8 +260,8 @@ void func_80061140(s32 side)
     } else if (state->unk02 < 24) {
         state->unk02++;
     }
-    pressed = D_800DDD00[side];
-    held = D_800DDD08[side];
+    pressed = g_playerButtons[side];
+    held = g_lastPlayerButtons[side];
     if (state->unk04 == 0) {
         if (state->unk02 < 24) {
             pressed = 0;
@@ -269,7 +269,7 @@ void func_80061140(s32 side)
             pressed &= ~held;
         }
         if (state->unk02 >= 24 && (g_flags & (4 << side))) {
-            result = func_800ABE70(side, state->current, D_800E06FC[1 - side].current, D_800DE9AC);
+            result = func_800ABE70(side, state->current, D_800E06FC[1 - side].current, g_levelId);
             if (result == 0) {
                 if (state->unk02 >= 24) {
                     pressed |= 0x10;
@@ -282,7 +282,7 @@ void func_80061140(s32 side)
             }
         }
         if (pressed & 0x50) {
-            func_8005CBDC(D_800DE8E4, 2);
+            QueueBankSfx(g_menuSounds, 2);
             if (pressed & 0x10) {
                 count = 0;
                 i = state->count - 1;
@@ -291,14 +291,14 @@ void func_80061140(s32 side)
                         list[count++] = i;
                     }
                 } while (i--);
-                choice = list[func_8005BAE0() % (u32)count];
+                choice = list[NextRandom() % (u32)count];
                 if (g_flags & 0x8000000) {
                     s8 *theirs = D_800E06FC[1 - side].characters;
                     s8 taken = state->characters[choice];
 
                     if (taken == theirs[D_800E06FC[1 - side].current]) {
                         do {
-                            choice = list[func_8005BAE0() % (u32)count];
+                            choice = list[NextRandom() % (u32)count];
                         } while (state->characters[choice] == taken);
                     }
                 }
@@ -320,13 +320,13 @@ void func_80061140(s32 side)
             }
         } else if (pressed & 0x80) {
             if (state->characters[state->cursor] < 14) {
-                while (!func_8009CDA0()) {
+                while (!IsReadDone()) {
                 }
-                func_8005CBDC(D_800DE8BC, 3);
-                func_8008E254(side, state->characters[state->cursor]);
+                QueueBankSfx(D_800DE8BC, 3);
+                StartPictureChoice(side, state->characters[state->cursor]);
             }
         } else if ((g_flags & 0x40000) && (pressed & 0x20)) {
-            func_8005CBDC(D_800DE8E4, 2);
+            QueueBankSfx(g_menuSounds, 2);
             D_800E06FC[0].unk02 = 0;
             g_flags |= 0x200;
         }
@@ -341,7 +341,7 @@ void func_80061140(s32 side)
             }
             if (state->lastCursor != state->cursor) {
                 state->unk04 = 10;
-                func_8005CBDC(D_800DE950, side + 3);
+                QueueBankSfx(D_800DE950, side + 3);
             }
         }
     } else {
@@ -352,9 +352,9 @@ void func_80061140(s32 side)
 
 /* What the button that was just drawn does. */
 #define DRAW_ACTION(text)                                                     \
-    func_80037384(POSITION(x + PICTURE_WIDTH(picture) + 4, y + 2), (s32)text, 8, (s32)D_8011BF38)
+    func_80037384(POSITION(x + PICTURE_WIDTH(picture) + 4, y + 2), (s32)text, 8, (s32)g_fontSheets)
 
-/* The button that a sheet of D_8011BF38 shows, and what it does. */
+/* The button that a sheet of g_fontSheets shows, and what it does. */
 #define DRAW_BUTTON(sheet, text)                                              \
     do {                                                                      \
         func_8004045C(sheet, 0, &picture);                                    \
@@ -405,26 +405,26 @@ s8 func_800616A0(s8 open)
             x = -PICTURE_WIDTH(picture) +
                 (((320 - PICTURE_WIDTH(picture)) >> 1) + PICTURE_WIDTH(picture)) * x / 7;
         }
-        D_800DE994 = GREY(y);
+        g_drawColor = GREY(y);
         func_800374C0(POSITION(x, 70), 0, (s32)picture, 2);
-        D_800DE994 = 0;
+        g_drawColor = 0;
         if (shown->unk02 >= 24) {
             x = 84;
         } else {
             x = shown->unk02 - 17;
             x = x * 184 / 7 - 100;
         }
-        func_8004045C(&D_8011BF38[3], 0, &picture);
+        func_8004045C(&g_fontSheets[3], 0, &picture);
         func_800374C0(POSITION(x, 156), 0, (s32)picture, 0);
         y = 156;
         DRAW_ACTION("Select Character");
         y += PICTURE_HEIGHT(picture) + 4;
-        DRAW_BUTTON(&D_8011BF38[5], "Random Character");
+        DRAW_BUTTON(&g_fontSheets[5], "Random Character");
         y += PICTURE_HEIGHT(picture) + 4;
-        DRAW_BUTTON(&D_8011BF38[6], "Character Info");
+        DRAW_BUTTON(&g_fontSheets[6], "Character Info");
         if (g_flags & 0x40000) {
             y += PICTURE_HEIGHT(picture) + 4;
-            DRAW_BUTTON(&D_8011BF38[4], D_800DDD7C);
+            DRAW_BUTTON(&g_fontSheets[4], D_800DDD7C);
         }
     }
     for (i = 0; i < 2; i++) {
@@ -458,20 +458,20 @@ void func_80061ED8(s32 step, s32 x, s32 y, s32 sprite)
     s32 bottom;
 
     t = (t * 0x3F) >> 12;
-    D_800DE994 = ((u8)t << 16) | ((u8)t << 8) | t | 0x80000000;
+    g_drawColor = ((u8)t << 16) | ((u8)t << 8) | t | 0x80000000;
     left = (x - radius) & 0xFFFF;
     top = (y - radius) << 16;
-    func_80098270(left | top, 0, sprite, 4);
+    DrawImage(left | top, 0, sprite, 4);
     right = (x + radius) & 0xFFFF;
-    func_80098270(right | top, 0, sprite, 4);
+    DrawImage(right | top, 0, sprite, 4);
     bottom = (y + radius) << 16;
-    func_80098270(right | bottom, 0, sprite, 4);
-    func_80098270(left | bottom, 0, sprite, 4);
-    func_80098270(left | (y << 16), 0, sprite, 4);
-    func_80098270(right | (y << 16), 0, sprite, 4);
-    func_80098270((x & 0xFFFF) | top, 0, sprite, 4);
-    func_80098270((x & 0xFFFF) | bottom, 0, sprite, 4);
-    D_800DE994 = 0;
+    DrawImage(right | bottom, 0, sprite, 4);
+    DrawImage(left | bottom, 0, sprite, 4);
+    DrawImage(left | (y << 16), 0, sprite, 4);
+    DrawImage(right | (y << 16), 0, sprite, 4);
+    DrawImage((x & 0xFFFF) | top, 0, sprite, 4);
+    DrawImage((x & 0xFFFF) | bottom, 0, sprite, 4);
+    g_drawColor = 0;
 }
 
 /* Draws the two-part heading of a screen: the parts slide in one after the other. */
@@ -496,7 +496,7 @@ void func_80062078(s32 kind, s32 step, s32 offset)
     } else {
         second = 3;
         if (g_flags & 2) { first = 2; } else { first = 5; if (g_flags & 8) {
-                first = D_800C9FA4.unk00 + 6;
+                first = g_settings.unk00 + 6;
             } }
     }
     func_8004045C(D_8011D64C, first, &picture);
@@ -543,7 +543,7 @@ s8 func_80062320(s32 side, SelectState *state)
         } else {
             x = 160;
         }
-        func_80037384(POSITION(x, 78), (s32)"Survivors", 9, (s32)D_8011BF38);
+        func_80037384(POSITION(x, 78), (s32)"Survivors", 9, (s32)g_fontSheets);
     }
     if (time >= 39) {
         perRow = 7;
@@ -579,11 +579,11 @@ s8 func_80062320(s32 side, SelectState *state)
                 s32 left = (since - i * 15) * 320 / 15 - 320;
 
                 x += left;
-                func_80098270(POSITION(x, y), 0, (s32)picture, 0);
+                DrawImage(POSITION(x, y), 0, (s32)picture, 0);
                 break;
             }
             total += D_800E07CC[i];
-            func_80098270(POSITION(x, y), 0, (s32)picture, 0);
+            DrawImage(POSITION(x, y), 0, (s32)picture, 0);
         }
         if (time >= 54 && time < D_800DE7A8 * 15 + 54) {
             sprintf(text, "%04d/%04d", total, D_800DE7AC);
@@ -591,10 +591,10 @@ s8 func_80062320(s32 side, SelectState *state)
                 s32 since = time - 39;
 
                 x = 128 - ((since - D_800DE7A8 * 15) << 7) / 15;
-                D_800DE994 = GREY(x);
+                g_drawColor = GREY(x);
             }
-            func_80037384(XY(160, 192), (s32)text, 9, (s32)D_8011BF38);
-            D_800DE994 = 0;
+            func_80037384(XY(160, 192), (s32)text, 9, (s32)g_fontSheets);
+            g_drawColor = 0;
         }
         if (time >= D_800DE7A8 * 15 + 39) {
             if (time < D_800DE7A8 * 15 + 54) {
@@ -602,7 +602,7 @@ s8 func_80062320(s32 side, SelectState *state)
 
                 x = (since - D_800DE7A8 * 15) * 320 / 15 - 160;
                 sprintf(text, D_800DDD84);
-                func_80037384(POSITION(x, 192), (s32)text, 9, (s32)D_8011BF38);
+                func_80037384(POSITION(x, 192), (s32)text, 9, (s32)g_fontSheets);
             } else if (time < D_800DE7A8 * 15 + 99) {
                 y = (total * 100 + D_800DE7AC - 1) / D_800DE7AC;
                 if (y <= 0) {
@@ -614,13 +614,13 @@ s8 func_80062320(s32 side, SelectState *state)
                     s32 since = time - 84;
 
                     x = 128 - ((since - D_800DE7A8 * 15) << 7) / 15;
-                    D_800DE994 = GREY(x);
+                    g_drawColor = GREY(x);
                 } else {
                     y = y * (time - D_800DE7A8 * 15 - 54) / 30;
                 }
                 sprintf(text, D_800DDD8C, y);
-                func_80037384(XY(160, 192), (s32)text, 9, (s32)D_8011BF38);
-                D_800DE994 = 0;
+                func_80037384(XY(160, 192), (s32)text, 9, (s32)g_fontSheets);
+                g_drawColor = 0;
             }
         }
         if (time > D_800DE7A8 * 15 + 84) {
@@ -649,7 +649,7 @@ s8 func_80062320(s32 side, SelectState *state)
                 x = (since - D_800DE7A8 * 15) * 320 / 15 - 160;
             } else {
                 y = func_8005EA70(&D_800DE7B4);
-                D_800DE994 = GREY(y);
+                g_drawColor = GREY(y);
             }
             for (y = 0; y < sizeof(ranks) / sizeof(ranks[0]); y++) {
                 if (ranks[y].part >= D_800DE7B0) {
@@ -657,8 +657,8 @@ s8 func_80062320(s32 side, SelectState *state)
                 }
             }
             sprintf(text, "%s VICTORY", ranks[y].name);
-            func_80037384(POSITION(x, 192), (s32)text, 9, (s32)D_8011BF38);
-            D_800DE994 = 0;
+            func_80037384(POSITION(x, 192), (s32)text, 9, (s32)g_fontSheets);
+            g_drawColor = 0;
         }
     }
     state->unk02 += state->unk04;
@@ -669,7 +669,7 @@ s8 func_80062320(s32 side, SelectState *state)
             state->unk02 = 0;
             return 1;
         }
-    } else if ((D_800DDD00[0] & PAD_CROSS) || (D_800DDD00[1] & PAD_CROSS)) {
+    } else if ((g_playerButtons[0] & PAD_CROSS) || (g_playerButtons[1] & PAD_CROSS)) {
         if (state->unk04 < 4) {
             state->unk04++;
         }
@@ -709,13 +709,13 @@ s8 func_80062C0C(void)
             }
         }
         if (side == 2) {
-            D_800DE9AC = func_8003C768();
+            g_levelId = func_8003C768();
             g_flags = (g_flags | 0x10000000) & ~0xE00;
             return 0;
         }
         GetLastChoice(&side, &entry);
         if (side == -1 || IS_OUT(side, entry)) {
-            D_800DE9AC = func_8003C768();
+            g_levelId = func_8003C768();
             g_flags = (g_flags | 0x10000000) & ~0xE00;
             return 0;
         }
@@ -724,7 +724,7 @@ s8 func_80062C0C(void)
             object->flags |= 0x9000;
             D_800E06FC[0].unk02 = 30;
             func_80054B58(object);
-            func_8009A58C();
+            FadeOutMusic();
         }
         D_800E06FC[0].unk02--;
         entry = (D_800E06FC[0].unk02 << 12) / 30;
@@ -733,9 +733,9 @@ s8 func_80062C0C(void)
         if (D_800E06FC[0].unk02 == 0) {
             D_800DE9BC = 3;
             D_800DE9BE = 0xE66;
-            D_800DE9AC = func_8003C768();
+            g_levelId = func_8003C768();
             object->flags |= 0x100;
-            func_80038560();
+            ResetSceneLoad();
             g_flags = (g_flags | 0x10040) & ~0xE00;
         }
         return 0;
@@ -747,7 +747,7 @@ s8 func_80062C0C(void)
             }
         }
         if (side == 2) {
-            D_800DE9AC = func_800387F8();
+            g_levelId = func_800387F8();
             g_flags = (g_flags | 0x10000000) & ~0x200;
             return 0;
         }
@@ -814,7 +814,7 @@ s8 func_80062C0C(void)
         }
         return 0;
     }
-    func_80037384(XY(160, 120), (s32)"Tie Match", 1, (s32)D_8011BF38);
+    func_80037384(XY(160, 120), (s32)"Tie Match", 1, (s32)g_fontSheets);
     state = D_800E06FC;
     if (++state->unk02 >= 90) {
         func_8003814C(120);

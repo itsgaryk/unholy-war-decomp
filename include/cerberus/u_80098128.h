@@ -39,7 +39,7 @@ extern s16 D_800DE846;
 extern s16 D_800DE848;
 extern s16 D_800DE84A;
 
-void func_80098128(Texture *texture);
-void func_80098248(void);
+void LoadTexturePalette(Texture *texture);
+void ResetPaletteSlots(void);
 
 #endif

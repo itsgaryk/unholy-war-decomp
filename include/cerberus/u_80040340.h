@@ -87,16 +87,16 @@ static __inline__ void PlayWeaponSound(Object *object, Weapon *weapon, s32 index
     s32 pan;
 
     if (object != NULL && weapon->sounds != NULL) {
-        func_8005C384(&object->lastPosition, weapon->soundRange, &level, &pan);
+        GetSfxVolumeAndPan(&object->lastPosition, weapon->soundRange, &level, &pan);
         if (level < 0x555) {
             if (level == 0) {
                 pan = 5;
             }
             level = 0x555;
         }
-        level = (level * D_800C9FB0) >> 12;
+        level = (level * g_sfxVolume) >> 12;
         if (level != 0) {
-            func_8005C068(BankSample(weapon->sounds, index), NULL, 0, level, pan, 2);
+            QueueSfx(BankSample(weapon->sounds, index), NULL, 0, level, pan, 2);
         }
     }
 }
@@ -107,16 +107,16 @@ static __inline__ void PlayFirstWeaponSound(Object *object, Weapon *weapon)
     s32 pan;
 
     if (object != NULL && weapon->sounds != NULL) {
-        func_8005C384(&object->lastPosition, weapon->soundRange, &level, &pan);
+        GetSfxVolumeAndPan(&object->lastPosition, weapon->soundRange, &level, &pan);
         if (level < 0x555) {
             if (level == 0) {
                 pan = 5;
             }
             level = 0x555;
         }
-        level = (level * D_800C9FB0) >> 12;
+        level = (level * g_sfxVolume) >> 12;
         if (level != 0) {
-            func_8005C068(FirstSample(weapon->sounds), NULL, 0, level, pan, 2);
+            QueueSfx(FirstSample(weapon->sounds), NULL, 0, level, pan, 2);
         }
     }
 }

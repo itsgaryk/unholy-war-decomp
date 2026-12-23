@@ -28,7 +28,7 @@ typedef struct {
 /* Remember the last packet of the list being built and where the next one goes. */
 #define END_PACKETS(last, next)          \
     do {                                 \
-        D_800DE934 = (last);             \
+        g_overlayLast = (last);             \
         SCRATCHPAD->nextPrim = (next);   \
     } while (0)
 
@@ -49,27 +49,27 @@ typedef struct {
         ((u32)(count_ * 1000) >> 12) + ((SCRATCHPAD->ticks * 15625) >> 1); \
     })
 
-extern FrameBuffer D_800E0B28[2];
-extern s16 D_800DE95C;
+extern FrameBuffer g_frameBuffers[2];
+extern s16 g_overlayPage;
 extern s32 D_800DE900;
-extern s32 D_800DE854[];
-extern u32 *D_800DE934;
-extern u32 *D_800DE964;
-extern s32 D_800DE908;
-extern s32 D_800DE96C;
-extern u32 *D_800DE860;
-extern u32 *D_800DE864;
+extern s32 g_drawStartTimes[];
+extern u32 *g_overlayLast;
+extern u32 *g_lastDrawList;
+extern s32 g_primitiveBuffer;
+extern s32 g_overlayFirst;
+extern u32 *g_backdropFirst;
+extern u32 *g_backdropLast;
 
-void func_800992E4(void);
-void func_800993E4(void);
-void func_80099664(u32 *list);
-void func_80099B34(void);
-void func_8009978C(u32 *pixels);
-void func_800992B8(void);
-void func_80099994(s32 position, s32 size, s32 color);
-void func_800999E0(s32 position, s32 size, s32 color);
-void func_80099A84(u32 position, u32 size, u32 top, u32 bottom);
-void func_80099834(s32 level);
-void func_80099C0C(void);
+void BeginFrame(void);
+void EndFrame(void);
+void SwapAndDrawList(u32 *list);
+void OnDrawDone(void);
+void LoadBackground(u32 *pixels);
+void ResetDisplay(void);
+void AddBackdropRect(s32 position, s32 size, s32 color);
+void AddBackdropBlendRect(s32 position, s32 size, s32 color);
+void AddBackdropGradient(u32 position, u32 size, u32 top, u32 bottom);
+void CopyShownFrame(s32 level);
+void OnFrameSync(void);
 
 #endif

@@ -167,7 +167,7 @@ typedef struct {
     do {                                                                      \
         s32 near_ = (depth) + (offset);                                       \
                                                                               \
-        near_ += D_800DDD58->unk02;                                           \
+        near_ += g_drawCamera->unk02;                                           \
         (order) = near_ >> 5;                                                 \
         (depth) = (order);                                                    \
     } while (0)

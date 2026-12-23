@@ -30,7 +30,7 @@ void func_800386AC(s8 shuffle)
         }
         i = 0;
         do {
-            k = func_8005BAE0() % count;
+            k = NextRandom() % count;
             D_800E01A4[i++] = deck[k];
             for (; k < count - 1; k++) {
                 deck[k] = deck[k + 1];
@@ -100,13 +100,13 @@ void func_80038864(Light *light)
     if (light == NULL || light->unk53 != 2) {
         everywhere = 1;
     }
-    for (ground = D_800DE988->grounds; ground != NULL; ground = ground->unk00) {
+    for (ground = g_world->grounds; ground != NULL; ground = ground->unk00) {
         if (!(ground->nodeFlags & (NODE_HIDDEN | NODE_RELIGHT)) && !(ground->flags & 0x100) &&
             ground->faceCount != 0) {
             RELIGHT(ground, ground->center, ground->radius + light->range)
         }
     }
-    for (prop = D_800DE988->props; prop != NULL; prop = prop->next) {
+    for (prop = g_world->props; prop != NULL; prop = prop->next) {
         if (!(prop->nodeFlags & (NODE_HIDDEN | NODE_RELIGHT)) && !(prop->flags & 0x100)) {
             RELIGHT(prop, prop->position, light->range + prop->radius)
         }

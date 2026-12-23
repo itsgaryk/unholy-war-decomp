@@ -77,7 +77,7 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
  * 90 degrees. The nested ifs keep the compiler from joining the two comparisons. */
 #define STEER_CLIMB(data, way, delta, buttons, minAngle)                                           \
     if (((way) & 0x20) && !(HELD_BUTTONS(data) & D_800DE6BC[3])) {                                 \
-        s32 angle = func_8005BE40((delta)->y, VEC_LENGTH_LONG(delta)) & 0xFFF;                     \
+        s32 angle = ArcSine((delta)->y, VEC_LENGTH_LONG(delta)) & 0xFFF;                     \
                                                                                                    \
         if (angle <= 0x400) {                                                                      \
             if (angle >= (minAngle)) {                                                             \
@@ -101,8 +101,8 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
 /* True when the heading of a warrior is as good as the one of eight directions, as they look from the
  * camera, that is nearest to another heading. */
 #define IS_SAME_WAY(turned, wanted)                                                                \
-    ((((turned) - D_80124764[0].view.heading + 0x900) & 0xFFF) >> 9 ==                             \
-     (((wanted) - D_80124764[0].view.heading + 0x100) & 0xFFF) >> 9)
+    ((((turned) - g_cameras[0].view.heading + 0x900) & 0xFFF) >> 9 ==                             \
+     (((wanted) - g_cameras[0].view.heading + 0x100) & 0xFFF) >> 9)
 
 #define IS_HEADING_FOR(object, wanted) IS_SAME_WAY((object)->targetHeading, wanted)
 
@@ -118,7 +118,7 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
     (D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2] | (u16)(D_800DE6BC[3] | 0xF000))
 
 /* The buttons that a side holds down. */
-#define HELD_BUTTONS(data) D_800DDD08[(data)->side->side]
+#define HELD_BUTTONS(data) g_lastPlayerButtons[(data)->side->side]
 
 /* True when a weapon has a target and can be used on it. */
 static __inline__ s32 IsWeaponReady(WarriorData *data, s32 slot)
@@ -147,14 +147,14 @@ static __inline__ s32 IsWeaponReady(WarriorData *data, s32 slot)
  * used or is loaded. */
 #define IS_TURN_DUE(object, data, buttons, ready, slot)                                            \
     (!(HELD_BUTTONS(data) & 0xF000) &&                                                             \
-     (!(func_8005BAE0() & 3) ||                                                                    \
+     (!(NextRandom() & 3) ||                                                                    \
       (!((object)->flags & 0x20) && !((buttons) & D_800DE6BC[slot]) &&                             \
        ((ready) || !func_8002A2D0(object, (data)->opponent) || IS_WEAPON_LOADED(data, slot)))))
 
 /* A random one of the nodes of a list that is not empty. */
 static __inline__ Object *PickNode(NodeList *list)
 {
-    s32 left = func_8005BAE0() % list->count;
+    s32 left = NextRandom() % list->count;
     LinkedNode *node = list->first;
 
     while (left-- != 0) {
@@ -168,6 +168,6 @@ s32 func_8002BC74(Vec3 *position);
 Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range);
 s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes);
 s32 func_8002C9FC(WarriorData *data, WarriorData **enemy);
-s32 func_8005BE40(s32 opposite, s32 hypotenuse);
+s32 ArcSine(s32 opposite, s32 hypotenuse);
 
 #endif

@@ -29,24 +29,24 @@ typedef struct {
     MusicTrack track; /* what is playing */
 } MusicPlayer;
 
-extern MusicPlayer D_80117C44;
+extern MusicPlayer g_music;
 extern char D_801178D4[];
 
 extern s16 D_800CA0E8[]; /* length in sectors of each channel of each XA file, four a file */
 
-void func_8009A3DC(s32 header, s32 data, s32 channel, MusicHandle *music);
-void func_8009A4CC(void);
-void func_8009A4FC(void);
-void func_8009A58C(void);
-void func_8009A5B8(MusicHandle *music);
-void func_8009A814(s32 seq);
-void func_8009A884(void);
-void func_8009A9D4(void);
-void func_8009A92C(MusicHandle *music);
-void func_8009A978(s16 volume);
-s32 func_8009A9C4(void);
-void func_8009ADD4(s32 stereo);
-void func_8009AE1C(u8 voices);
-void func_8009AE70(void);
+void OpenMusic(s32 header, s32 data, s32 channel, MusicHandle *music);
+void PauseMusic(void);
+void ResumeMusic(void);
+void FadeOutMusic(void);
+void StartMusic(MusicHandle *music);
+void SwitchMusicSequence(s32 seq);
+void StopMusic(void);
+void UpdateMusic(void);
+void CloseMusic(MusicHandle *music);
+void SetMusicVolume(s16 volume);
+s32 IsMusicStopped(void);
+void SetStereo(s32 stereo);
+void InitSequencer(u8 voices);
+void ShutdownSequencer(void);
 
 #endif

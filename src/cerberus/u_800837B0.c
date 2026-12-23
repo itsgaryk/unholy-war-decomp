@@ -4,20 +4,20 @@
 
 void func_800837B0(s32 steps)
 {
-    s16 step = D_800C9FA4.unk0C + steps * 455;
+    s16 step = g_settings.unk0C + steps * 455;
 
     step /= 455;
-    D_800C9FA4.unk0C = step * 455;
-    if (D_800C9FA4.unk0C < 0) {
-        D_800C9FA4.unk0C = 0;
-    } else if (D_800C9FA4.unk0C > 0x1000) {
-        D_800C9FA4.unk0C = 0x1000;
+    g_settings.unk0C = step * 455;
+    if (g_settings.unk0C < 0) {
+        g_settings.unk0C = 0;
+    } else if (g_settings.unk0C > 0x1000) {
+        g_settings.unk0C = 0x1000;
     }
 }
 
 void func_80083840(s32 steps)
 {
-    s32 volume = D_800C9FA4.musicVolume + steps * 455;
+    s32 volume = g_settings.musicVolume + steps * 455;
 
     volume = volume / 455 * 455;
     if (volume < 0) {
@@ -25,16 +25,16 @@ void func_80083840(s32 steps)
     } else if (volume > 0x1000) {
         volume = 0x1000;
     }
-    if (volume != D_800C9FA4.musicVolume) {
-        D_800C9FA4.musicVolume = volume;
-        func_8009A978(D_800C9FA4.musicVolume);
+    if (volume != g_settings.musicVolume) {
+        g_settings.musicVolume = volume;
+        SetMusicVolume(g_settings.musicVolume);
     }
 }
 
 void func_800838E8(void)
 {
-    D_800C9FA4.mono = !D_800C9FA4.mono;
-    func_8009ADD4(!D_800C9FA4.mono);
+    g_settings.mono = !g_settings.mono;
+    SetStereo(!g_settings.mono);
 }
 
 void func_80083920(void)
@@ -42,49 +42,49 @@ void func_80083920(void)
     s32 i;
 
     for (i = 1; i < 7; i++) {
-        if (D_800C9FA4.levels[i] > D_800C9FA4.levels[0]) {
-            D_800C9FA4.levels[0] = D_800C9FA4.levels[i];
+        if (g_settings.levels[i] > g_settings.levels[0]) {
+            g_settings.levels[0] = g_settings.levels[i];
         }
     }
-    if (D_800C9FA4.levels[3] > D_800C9FA4.levels[2]) {
-        D_800C9FA4.levels[2] = D_800C9FA4.levels[3];
+    if (g_settings.levels[3] > g_settings.levels[2]) {
+        g_settings.levels[2] = g_settings.levels[3];
     }
-    if (D_800C9FA4.levels[3] > D_800C9FA4.levels[1]) {
-        D_800C9FA4.levels[1] = D_800C9FA4.levels[3];
-    } else if (D_800C9FA4.levels[2] > D_800C9FA4.levels[1]) {
-        D_800C9FA4.levels[1] = D_800C9FA4.levels[2];
+    if (g_settings.levels[3] > g_settings.levels[1]) {
+        g_settings.levels[1] = g_settings.levels[3];
+    } else if (g_settings.levels[2] > g_settings.levels[1]) {
+        g_settings.levels[1] = g_settings.levels[2];
     }
-    if (D_800C9FA4.levels[6] > D_800C9FA4.levels[5]) {
-        D_800C9FA4.levels[5] = D_800C9FA4.levels[6];
+    if (g_settings.levels[6] > g_settings.levels[5]) {
+        g_settings.levels[5] = g_settings.levels[6];
     }
-    if (D_800C9FA4.levels[6] > D_800C9FA4.levels[4]) {
-        D_800C9FA4.levels[4] = D_800C9FA4.levels[6];
-    } else if (D_800C9FA4.levels[5] > D_800C9FA4.levels[4]) {
-        D_800C9FA4.levels[4] = D_800C9FA4.levels[5];
+    if (g_settings.levels[6] > g_settings.levels[4]) {
+        g_settings.levels[4] = g_settings.levels[6];
+    } else if (g_settings.levels[5] > g_settings.levels[4]) {
+        g_settings.levels[4] = g_settings.levels[5];
     }
-    if (D_800C9FA4.levels[2] == 11) {
+    if (g_settings.levels[2] == 11) {
         g_flags2 |= 0x8000;
     }
-    if (D_800C9FA4.levels[5] == 11) {
+    if (g_settings.levels[5] == 11) {
         g_flags2 |= 0x10000;
     }
-    if (D_800C9FA4.levels[3] == 11) {
+    if (g_settings.levels[3] == 11) {
         g_flags2 |= 0x2000;
     }
-    if (D_800C9FA4.levels[6] == 11) {
+    if (g_settings.levels[6] == 11) {
         g_flags2 |= 0x4000;
     }
 }
 
 void func_80083ADC(Settings *settings)
 {
-    D_800C9FA4 = *settings;
+    g_settings = *settings;
     func_80083920();
-    func_8009A978(D_800C9FA4.musicVolume);
-    func_8009ADD4(!D_800C9FA4.mono);
+    SetMusicVolume(g_settings.musicVolume);
+    SetStereo(!g_settings.mono);
 }
 
 void func_80083B68(Settings *settings)
 {
-    *settings = D_800C9FA4;
+    *settings = g_settings;
 }

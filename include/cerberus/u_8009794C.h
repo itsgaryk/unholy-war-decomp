@@ -14,16 +14,16 @@ typedef struct {
     s16 lastFrame; /* -1 to play on */
 } Movie;
 
-extern Movie D_800CA0C0[];
-extern volatile s32 D_800DE700; /* set by the interrupt when a frame is decoded */
-extern u16 D_800DE81C;          /* size of the movie */
-extern u16 D_800DE820;
-extern u16 D_800DE824; /* where the movie is in the frame buffer; x in 16-bit pixels */
-extern u16 D_800DE828;
-extern u8 D_800DE82C;    /* the frame buffer being drawn, 0 or 1 */
-extern u8 D_800DE830;    /* the code buffer being decoded, 0 or 1 */
-extern u32 *D_800DE834;  /* the decoded slice */
-extern u32 *D_800DE838;  /* the frame as read from the disc */
+extern Movie g_movies[];
+extern volatile s32 g_movieFrameDone; /* set by the interrupt when a frame is decoded */
+extern u16 g_movieWidth;          /* size of the movie */
+extern u16 g_movieHeight;
+extern u16 g_movieX; /* where the movie is in the frame buffer; x in 16-bit pixels */
+extern u16 g_movieY;
+extern u8 g_movieBuffer;    /* the frame buffer being drawn, 0 or 1 */
+extern u8 g_movieCodeBuffer;    /* the code buffer being decoded, 0 or 1 */
+extern u32 *g_movieSlice;  /* the decoded slice */
+extern u32 *g_movieFrameData;  /* the frame as read from the disc */
 extern s32 D_8011BFC8;   /* the disc interrupt has been put off */
 
 
@@ -32,8 +32,8 @@ void func_800C150C(void);
 void GsSetProjection_800C149C(void);
 
 void func_8009794C(void);
-void func_80097974(u8 arg0, u8 arg1);
-void func_8009799C(void);
-void func_80097AD8(s32 index, s32 color, s8 skip);
+void OnCardCommandDone(u8 arg0, u8 arg1);
+void OnMovieSliceDecoded(void);
+void PlayMovie(s32 index, s32 color, s8 skip);
 
 #endif

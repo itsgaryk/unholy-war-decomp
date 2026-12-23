@@ -23,9 +23,9 @@
 static __inline__ void DrawHint(s32 side, s32 picture)
 {
     if (side == 0) {
-        func_80098270(XY(16, 16), 0, picture, 0);
+        DrawImage(XY(16, 16), 0, picture, 0);
     } else {
-        func_80098270(XY(264, 16), 0, picture, 0);
+        DrawImage(XY(264, 16), 0, picture, 0);
     }
 }
 
@@ -40,12 +40,12 @@ static __inline__ void DrawHint(s32 side, s32 picture)
                 (mode) = -1;                                                  \
             } else {                                                          \
                 time_ = (time_ + 1) * 127 / ((length) + 1);                   \
-                D_800DE994 = GREY(time_);                                     \
+                g_drawColor = GREY(time_);                                     \
                 (mode) = 2;                                                   \
             }                                                                 \
         } else {                                                              \
             (mode) = 0;                                                       \
-            D_800DE994 = 0;                                                   \
+            g_drawColor = 0;                                                   \
         }                                                                     \
     } while (0)
 
@@ -61,14 +61,14 @@ static __inline__ void DrawHint(s32 side, s32 picture)
         FADE_IN(mode_, step, start, 4);                                       \
         if (mode_ != -1) {                                                    \
             if (colour) {                                                     \
-                D_800DE994 = (colour);                                        \
+                g_drawColor = (colour);                                        \
             }                                                                 \
             if ((panel)->side == 0) {                                         \
-                func_80098270(POSITION(x, y), size, (s32)(picture), mode_);   \
+                DrawImage(POSITION(x, y), size, (s32)(picture), mode_);   \
             } else {                                                          \
                 s32 mirrored_ = 320 - (x) - ((size) ? (size) : PICTURE_WIDTH(picture)); \
                                                                               \
-                func_80098270(POSITION(mirrored_, y), size, (s32)(picture), mode_); \
+                DrawImage(POSITION(mirrored_, y), size, (s32)(picture), mode_); \
             }                                                                 \
         }                                                                     \
     } while (0)
@@ -128,7 +128,7 @@ void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind)
     for (; amount > 0; amount -= 100) {
         start++;
         DRAW_PART(panel, step, start, colour, x, y, 0, picture);
-        D_800DE994 = colour;
+        g_drawColor = colour;
         x += 5;
         most -= 100;
     }
@@ -150,28 +150,28 @@ void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind)
         at = left - 16;
         top = y + 2;
         if (colour) {
-            D_800DE994 = colour;
+            g_drawColor = colour;
         }
         if (panel->side == 0) {
             func_8004045C((u8 *)numbers, digits[0] - '0', &picture);
-            func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+            DrawImage(POSITION(at, top), 0, (s32)picture, 2);
             at += PICTURE_WIDTH(picture) + 1;
             func_8004045C((u8 *)numbers, digits[1] - '0', &picture);
-            func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+            DrawImage(POSITION(at, top), 0, (s32)picture, 2);
             at += PICTURE_WIDTH(picture) + 1;
             func_8004045C((u8 *)numbers, digits[2] - '0', &picture);
         } else {
             at = 320 - at;
             func_8004045C((u8 *)numbers, digits[2] - '0', &picture);
             at -= PICTURE_WIDTH(picture);
-            func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+            DrawImage(POSITION(at, top), 0, (s32)picture, 2);
             func_8004045C((u8 *)numbers, digits[1] - '0', &picture);
             at -= PICTURE_WIDTH(picture) + 1;
-            func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+            DrawImage(POSITION(at, top), 0, (s32)picture, 2);
             func_8004045C((u8 *)numbers, digits[0] - '0', &picture);
             at -= PICTURE_WIDTH(picture) + 1;
         }
-        func_80098270(POSITION(at, top), 0, (s32)picture, 2);
+        DrawImage(POSITION(at, top), 0, (s32)picture, 2);
     }
     colour = 0;
     start++;
@@ -180,15 +180,15 @@ void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind)
     start++;
     func_8004045C((u8 *)&panel->sheets[kind + 4], 0, &picture);
     DRAW_PART(panel, step, start, colour, left, y + 8, x - left, picture);
-    D_800DE994 = 0;
+    g_drawColor = 0;
 }
 
 #define DRAW_VALUE(panel, x, y)                                               \
     do {                                                                      \
         if ((panel)->side == 0) {                                             \
-            func_800986F0(POSITION((x) + 82, (y) + 16), (panel)->value, 9, (s32)D_8011BF38); \
+            DrawString(POSITION((x) + 82, (y) + 16), (panel)->value, 9, (s32)g_fontSheets); \
         } else {                                                              \
-            func_800986F0(POSITION(238 - (x), (y) + 16), (panel)->value, 9, (s32)D_8011BF38); \
+            DrawString(POSITION(238 - (x), (y) + 16), (panel)->value, 9, (s32)g_fontSheets); \
         }                                                                     \
     } while (0)
 
@@ -216,12 +216,12 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
     }
     if (panel->picture != 0) {
         FADE_IN(mode, step, 0, 4);
-        func_80098270(position, 0, panel->picture, mode | flip);
+        DrawImage(position, 0, panel->picture, mode | flip);
     }
     if (panel->flags & 1) {
         FADE_IN(mode, step, 4, 6);
         if (mode != -1) {
-            func_80098270(second, 0, (s32)picture, 3);
+            DrawImage(second, 0, (s32)picture, 3);
         }
     }
     func_800634F0(panel, step, x + 47, y + 26, 1);
@@ -232,7 +232,7 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
     if (mode != -1 && (!(panel->flags & 2) || (g_time & 3) >= 2)) {
         DRAW_VALUE(panel, x, y);
     }
-    D_800DE994 = 0;
+    g_drawColor = 0;
     if (step >= 20) {
         for (i = 0; i < 3; i++) {
             s32 value = panel->unk0C[i];
@@ -244,7 +244,7 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
                     position = 320 - position - PICTURE_WIDTH(picture);
                 }
                 mode = panel->unk08 < value ? 4 : 0;
-                func_80098270(POSITION(position, y + 37), 0, (s32)picture, mode);
+                DrawImage(POSITION(position, y + 37), 0, (s32)picture, mode);
             }
         }
         y += 60;
@@ -257,7 +257,7 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
                     } else {
                         position = POSITION(304 - x - PICTURE_WIDTH(picture), y);
                     }
-                    func_80098270(position, 0, (s32)picture, 2);
+                    DrawImage(position, 0, (s32)picture, 2);
                     y += PICTURE_HEIGHT(picture) + 4;
                 }
             }
@@ -304,8 +304,8 @@ __inline__ void func_800647E4(void)
 
 void func_8006481C(void)
 {
-    func_80040028(D_800E07EC, 16, (s32)D_800DE904->unkAC);
-    func_80040028(D_800E086C, 16, (s32)D_800DE904->unkB0);
+    BuildSheets(D_800E07EC, 16, (s32)g_sceneData->unkAC);
+    BuildSheets(D_800E086C, 16, (s32)g_sceneData->unkB0);
 }
 
 void func_80064870(void)
@@ -319,15 +319,15 @@ void func_80064870(void)
 
 void func_800648F0(void)
 {
-    func_80040028(D_800E0600, 20, (s32)D_800DE904->unkA4);
+    BuildSheets(D_800E0600, 20, (s32)g_sceneData->unkA4);
     if (D_800E0600[2].id != 0) {
         ((Picture *)D_800E0600[2].id)->flags |= 0x400;
     }
-    func_80040028(D_800E06BC, 8, (s32)D_800DE904->unkA8);
-    func_80040028(D_800E07EC, 16, (s32)D_800DE904->unkAC);
-    func_80040028(D_800E086C, 16, (s32)D_800DE904->unkB0);
+    BuildSheets(D_800E06BC, 8, (s32)g_sceneData->unkA8);
+    BuildSheets(D_800E07EC, 16, (s32)g_sceneData->unkAC);
+    BuildSheets(D_800E086C, 16, (s32)g_sceneData->unkB0);
     func_8003517C(D_800E06A0, 7, 0);
-    D_800DE950 = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C++)));
+    D_800DE950 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
 }
 
 Object *func_800649F4(s32 index)
@@ -404,8 +404,8 @@ s32 func_80064C80(Object *object, WarriorData *data)
 
     busy = func_8002C9FC(data, &enemy);
     if (chase->unk01 != 3) {
-        if (D_800C9FA4.unk00 != 0 && (data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy))) {
-            SET_CHASE_STATE(chase, 3, 150 + func_8005BAE0() % 150);
+        if (g_settings.unk00 != 0 && (data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy))) {
+            SET_CHASE_STATE(chase, 3, 150 + NextRandom() % 150);
         } else {
             ready = IsWeaponReady(data, 0);
             if (ready && func_8002A2D0(object, data->weapons[0].target)) {
@@ -426,12 +426,12 @@ s32 func_80064C80(Object *object, WarriorData *data)
         switch (chase->unk01) {
         case 0:
             if (data->opponent != NULL && busy == 0 && enemy->mover.unk10 == 0 &&
-                D_800C9FA4.unk00 != 0 && !(func_8005BAE0() & 1)) {
+                g_settings.unk00 != 0 && !(NextRandom() & 1)) {
                 buttons &= ~D_800DE6BC[0];
-                SET_CHASE_STATE(chase, 3, 150 + func_8005BAE0() % 150);
+                SET_CHASE_STATE(chase, 3, 150 + NextRandom() % 150);
                 break;
             }
-            SET_CHASE_STATE(chase, 1, 60 + func_8005BAE0() % 90);
+            SET_CHASE_STATE(chase, 1, 60 + NextRandom() % 90);
             /* fall through */
         case 1:
             target = func_8002C628(object, data, chase, func_8004370C(data->weapons[0].weapon));
@@ -466,7 +466,7 @@ search:
             buttons &= 0xFFFF0FFF;
             if (target == NULL && chase->unk01 < 2 && object->heading == object->targetHeading &&
                 !(HELD_BUTTONS(data) & 0xF000) &&
-                (!(func_8005BAE0() & 3) ||
+                (!(NextRandom() & 3) ||
                  (!(buttons & D_800DE6BC[0]) &&
                   (ready || !func_8002A2D0(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
                 TAKE_OPPONENT(chase, data, target, 15);
@@ -515,7 +515,7 @@ s32 func_80065754(Object *object, s32 event, void *arg)
         if (arg == NULL) {
             func_800539F8(object, event, 0);
             D_801246DC[data->side->side] = func_80064A38;
-            func_80098F48((u8 *)own, 0, sizeof(Chase));
+            FillData((u8 *)own, 0, sizeof(Chase));
         } else {
             LinkedNode *node = arg;
 
@@ -552,7 +552,7 @@ s32 func_80065754(Object *object, s32 event, void *arg)
 
             *(s32 *)arg = !(object->flags & 0x20) && object->ground != NULL &&
                                   (sector = OBJECT_SECTOR(object)) >= 0 &&
-                                  (D_800DE988->level->sectors + sector)->flags << 24 < 0
+                                  (g_world->level->sectors + sector)->flags << 24 < 0
                               ? 0
                               : 6;
         } else {
@@ -570,7 +570,7 @@ s32 func_80065754(Object *object, s32 event, void *arg)
 /* A random distance along one axis, up to four units to each side. */
 static __inline__ s32 RandomOffset(void)
 {
-    return ((func_8005BAE0() & 7) << 12) - 0x4000;
+    return ((NextRandom() & 7) << 12) - 0x4000;
 }
 
 /* Ends the charge. With ready set the next one can start at once. */
@@ -578,9 +578,9 @@ static __inline__ void StopCharge(Object *object, WarriorData *data, Charger *ow
 {
     object->unk84 = 0x80;
     if (own->flags & CHARGE_STARTED) {
-        func_8005D0C8(data->side->sounds, 5, own->sound);
+        StopSfx(data->side->sounds, 5, own->sound);
     } else if (own->flags & CHARGE_FULL) {
-        func_8005D0C8(data->side->sounds, 6, own->sound);
+        StopSfx(data->side->sounds, 6, own->sound);
     }
     own->sound = -1;
     data->flags &= ~0x40000;
@@ -636,12 +636,12 @@ void func_800659C0(Object *object)
                         Object *spark = func_80035204(own->models[0]);
 
                         if (spark != NULL) {
-                            spark->timer = func_8005BAE0() % 15 + 1;
+                            spark->timer = NextRandom() % 15 + 1;
                             spark->nodeFlags |= NODE_HIDDEN;
                             spark->unk91 = data->side->side + 1;
                             spark->unkC2 = 1;
                             spark->position.x = object->position.x - RandomOffset();
-                            spark->position.y = object->position.y + ((func_8005BAE0() & 3) << 12);
+                            spark->position.y = object->position.y + ((NextRandom() & 3) << 12);
                             spark->position.z = object->position.z - RandomOffset();
                             spark->lastPosition = spark->position;
                             spark->unk74 = spark->unk76 = spark->unk78 = spark->unk7A = 0x180;
@@ -668,7 +668,7 @@ void func_80065D70(Object *object)
                 s32 level;
 
                 if (!(own->flags & CHARGE_STARTED)) {
-                    own->sound = func_8005CF68(data->side->sounds, 5, -1, -1);
+                    own->sound = StartBankSfx(data->side->sounds, 5, -1, -1);
                     own->flags |= CHARGE_STARTED;
                 }
                 own->time++;
@@ -680,7 +680,7 @@ void func_80065D70(Object *object)
                     level = own->time > 2;
                 }
                 if ((object->unk84 >> 7) - 1 != level) {
-                    func_8005CD84(data->side->sounds, 5, level * 0x553 + 0x1000, own->sound);
+                    SetSfxPitch(data->side->sounds, 5, level * 0x553 + 0x1000, own->sound);
                     object->unk84 = (level + 1) << 7;
                 }
                 if (data->mover.input & 0xF000) {
@@ -691,8 +691,8 @@ void func_80065D70(Object *object)
                 }
                 data->mover.input &= ~(D_800DE6BC[3] | 0xF000);
                 if (own->time >= 15) {
-                    func_8005D0C8(data->side->sounds, 5, own->sound);
-                    own->sound = func_8005CF68(data->side->sounds, 6, -1, -1);
+                    StopSfx(data->side->sounds, 5, own->sound);
+                    own->sound = StartBankSfx(data->side->sounds, 6, -1, -1);
                     object->unk84 = 0x80;
                     own->used = 0;
                     own->flags = (own->flags | CHARGE_FULL) & ~CHARGE_STARTED;
@@ -706,9 +706,9 @@ void func_80065D70(Object *object)
                     }
                     func_800525D4(object, &object->velocity, data->mover.unk12);
                     object->velocity.x = -FixedMul(data->mover.move.unk14 * 3,
-                                                   func_8005BC24(object->heading) >> 2, 12);
+                                                   Sine(object->heading) >> 2, 12);
                     object->velocity.z = -FixedMul(data->mover.move.unk14 * 3,
-                                                   func_8005BC24(0x400 - object->heading) >> 2, 12);
+                                                   Sine(0x400 - object->heading) >> 2, 12);
                     data->mover.input |= 0xF000;
                     data->mover.input &= ~D_800DE6BC[3];
                     func_800552C4(object, data);
@@ -762,7 +762,7 @@ s32 func_80066214(Object *object, WarriorData *data)
                 func_8004370C(data->weapons[0].weapon) >= data->opponentDistance &&
                 IS_LEAVING(object, data->opponent, &delta)) ||
                IS_CREATURE_NEAR(object, data, 0x400)) {
-        if (D_800C9FA4.unk00 != 0) {
+        if (g_settings.unk00 != 0) {
             rush = 1;
         }
         SET_CHASE_STATE(&own->chase, 0, 0);
@@ -772,7 +772,7 @@ s32 func_80066214(Object *object, WarriorData *data)
         case 4:
             if (own->chase.target == data->other) {
                 target = own->chase.target;
-                if (target != NULL && D_800C9FA4.unk00 == 2) {
+                if (target != NULL && g_settings.unk00 == 2) {
                     rush = 1;
                 }
             } else {
@@ -811,7 +811,7 @@ s32 func_80066214(Object *object, WarriorData *data)
                 if (!(HAS_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
                       (u32)data->weapons[0].unk10 < func_8004370C(data->weapons[0].weapon))) {
                     target = data->opponent;
-                    if (target != NULL && D_800C9FA4.unk00 == 2) {
+                    if (target != NULL && g_settings.unk00 == 2) {
                         rush = 1;
                     }
                 }
@@ -838,10 +838,10 @@ s32 func_80066214(Object *object, WarriorData *data)
                 if (target != NULL) {
                     own->chase.target = target;
                     own->chase.until = g_time + 15;
-                    if (D_800C9FA4.unk00 != 0) {
+                    if (g_settings.unk00 != 0) {
                         buttons |= D_800DE6BC[1];
                     }
-                    if (busy == 0 && D_800C9FA4.unk00 == 2) {
+                    if (busy == 0 && g_settings.unk00 == 2) {
                         delta.x = target->position.x - object->position.x;
                         delta.y = target->position.y - object->position.y;
                         delta.z = target->position.z - object->position.z;
@@ -895,7 +895,7 @@ search:
     goto end;
 follow:
     way = func_8002B57C(object, target, &delta);
-    if ((way & 0x1400) && D_800C9FA4.unk00 != 0) {
+    if ((way & 0x1400) && g_settings.unk00 != 0) {
         way &= ~0x20;
         if (!(data->flags & 0x20) || (own->flags & (CHARGE_STARTED | CHARGE_FULL))) {
             buttons |= D_800DE6BC[1];
@@ -907,7 +907,7 @@ follow:
                 buttons |= D_800DE6BC[3];
             }
         } else {
-            if ((own->chase.unk00 & 2) && D_800C9FA4.unk00 == 2 && buttons == 0) {
+            if ((own->chase.unk00 & 2) && g_settings.unk00 == 2 && buttons == 0) {
                 buttons = D_800DE6BC[2];
             }
             STEER_CLIMB(data, way, &delta, buttons, 0x238)
@@ -935,7 +935,7 @@ end:
             buttons |= D_800DE6BC[0];
             buttons &= ~D_800DE6BC[1];
         }
-        if (D_800C9FA4.unk00 != 0 && HAS_SURE_AIM(data, 2) &&
+        if (g_settings.unk00 != 0 && HAS_SURE_AIM(data, 2) &&
             data->energy >= func_80043548(data->weapons[2].weapon) &&
             (u32)data->weapons[2].unk10 <= 0x13FFF) {
             buttons |= D_800DE6BC[2];
@@ -964,7 +964,7 @@ s32 func_80067438(Object *object, s32 event, void *arg)
             own->time = 0;
             own->used = 0;
             object->unkC2 = 0;
-            func_80098F48((u8 *)own, 0, sizeof(Chase));
+            FillData((u8 *)own, 0, sizeof(Chase));
         } else {
             LinkedNode *node = arg;
 
@@ -995,7 +995,7 @@ s32 func_80067438(Object *object, s32 event, void *arg)
     case 8: {
         s32 *values = arg;
 
-        func_8005CBDC(data->side->sounds, 7);
+        QueueBankSfx(data->side->sounds, 7);
         func_80032844(0x5000);
         values[0] = 250;
         values[1] = 0x3000;
@@ -1140,8 +1140,8 @@ s32 func_80067AC8(Object *object, WarriorData *data)
     }
     if (own->chase.unk01 < 3) {
         if (busy == 0 && IS_OPPONENT_OPEN(data, enemy) &&
-            (data->mover.unk0A != 0 || (data->opponentDistance <= 0x14000 && (func_8005BAE0() & 0x3F) < 4))) {
-            SET_CHASE_STATE(&own->chase, 3, 90 + func_8005BAE0() % 150);
+            (data->mover.unk0A != 0 || (data->opponentDistance <= 0x14000 && (NextRandom() & 0x3F) < 4))) {
+            SET_CHASE_STATE(&own->chase, 3, 90 + NextRandom() % 150);
         }
         ready = IsWeaponReady(data, 0);
         if (ready && func_8002A2D0(object, data->weapons[0].target)) {
@@ -1162,12 +1162,12 @@ s32 func_80067AC8(Object *object, WarriorData *data)
     } else {
         switch (own->chase.unk01) {
         case 0:
-            SET_CHASE_STATE(&own->chase, 1, 90 + func_8005BAE0() % 210);
+            SET_CHASE_STATE(&own->chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
             target =
                 func_8002C628(object, data, &own->chase, func_8004370C(data->weapons[0].weapon));
-            if (D_800C9FA4.unk00 == 2 && buttons == 0 && target != NULL && data->opponent != NULL &&
+            if (g_settings.unk00 == 2 && buttons == 0 && target != NULL && data->opponent != NULL &&
                 target != data->opponent && !(object->flags & 0x20) && busy == 0 &&
                 data->opponentDistance <= 0x1E000 && IS_LEAVING(object, data->opponent, &delta)) {
                 buttons = D_800DE6BC[2];
@@ -1175,7 +1175,7 @@ s32 func_80067AC8(Object *object, WarriorData *data)
             if (own->chase.unk08 >= g_time) {
                 break;
             }
-            if (D_800C9FA4.unk00 == 0 || own->others.count == 0 || (func_8005BAE0() & 1)) {
+            if (g_settings.unk00 == 0 || own->others.count == 0 || (NextRandom() & 1)) {
                 SET_CHASE_STATE(&own->chase, 0, 0);
             } else {
                 target = PickNode(&own->others);
@@ -1190,9 +1190,9 @@ s32 func_80067AC8(Object *object, WarriorData *data)
             distance = FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12);
             if (busy == 0 && IS_OPPONENT_OPEN(data, enemy) &&
                 (data->mover.unk0A != 0 ||
-                 (data->opponentDistance <= 0x13FFF && (func_8005BAE0() & 0x3F) < 4))) {
+                 (data->opponentDistance <= 0x13FFF && (NextRandom() & 0x3F) < 4))) {
                 target = data->opponent;
-                SET_CHASE_STATE(&own->chase, 3, 90 + func_8005BAE0() % 150);
+                SET_CHASE_STATE(&own->chase, 3, 90 + NextRandom() % 150);
             } else if (data->other != NULL && data->otherDistance <= 0x13FFF &&
                        FixedMul(data->otherDistance, data->otherDistance, 12) < distance) {
                 target = data->other;
@@ -1233,7 +1233,7 @@ search:
         if (IS_HEADING_FOR(object, heading)) {
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2) {
-                if (D_800C9FA4.unk00 != 0 && !(object->flags & 0x20) &&
+                if (g_settings.unk00 != 0 && !(object->flags & 0x20) &&
                     !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
                     buttons |= D_800DE6BC[3];
                 }
@@ -1252,8 +1252,8 @@ follow:
         if (way & 8) {
             buttons |= D_800DE6BC[3];
         }
-    } else if ((own->chase.unk00 & 2) && D_800C9FA4.unk00 == 2 && buttons == 0 &&
-               !(func_8005BAE0() & 1)) {
+    } else if ((own->chase.unk00 & 2) && g_settings.unk00 == 2 && buttons == 0 &&
+               !(NextRandom() & 1)) {
         buttons |= D_800DE6BC[2];
     } else {
         STEER_CLIMB(data, way, &delta, buttons, 0x238)
@@ -1278,7 +1278,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
     }
     switch (event) {
     case 1:
-        func_80040028(own->log.sheets, 5, data->side->unkB8);
+        BuildSheets(own->log.sheets, 5, data->side->unkB8);
         break;
     case 2:
         func_800401DC(own->log.sheets, 5);
@@ -1292,8 +1292,8 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
             D_801246DC[data->side->side] = func_80068F38;
             own->log.unk02 = data->side->side != 1 ? 2 : 0;
             own->log.unk03 = 2;
-            func_80098F48((u8 *)own, 0, sizeof(Chase));
-            func_80098F48((u8 *)&own->others, 0, sizeof(own->others));
+            FillData((u8 *)own, 0, sizeof(Chase));
+            FillData((u8 *)&own->others, 0, sizeof(own->others));
         } else {
             LinkedNode *node = arg;
 
@@ -1316,7 +1316,7 @@ s32 func_80068A44(Object *object, s32 event, void *arg)
         }
         own->target = arg;
         if (func_80082624(own->timers, 1 - data->side->side)) {
-            s32 amount = func_8005BAE0() % 3 * 8 + 8;
+            s32 amount = NextRandom() % 3 * 8 + 8;
 
             func_800829D8(&own->log, 0, (own->target->timer + 7) / 8);
             if ((own->target->timer -= amount) <= 0) {
@@ -1404,9 +1404,9 @@ s32 func_80068F90(Object *object, Object *other)
                 s32 otherSector = OBJECT_SECTOR(other);
 
                 if (otherSector >= 0) {
-                    if (((D_800DE988->level->sectors + otherSector)->flags >> 3) == 0) {
-                        if (D_800DE988->level->sectors[sector].unk00 ==
-                                D_800DE988->level->sectors[otherSector].unk00 &&
+                    if (((g_world->level->sectors + otherSector)->flags >> 3) == 0) {
+                        if (g_world->level->sectors[sector].unk00 ==
+                                g_world->level->sectors[otherSector].unk00 &&
                             ((object->flags & 0x20) ||
                              (u32)(object->position.y - other->position.y + 0x3000) <= 0x6000)) {
                             return 1;
@@ -1438,14 +1438,14 @@ s32 func_80069148(Object *object, WarriorData *data)
     target = NULL;
     ready = 0;
     if (own->chase.unk01 < 2) {
-        if (D_800C9FA4.unk00 != 0 && busy == 0 && data->opponent != NULL &&
+        if (g_settings.unk00 != 0 && busy == 0 && data->opponent != NULL &&
             (func_80068F90(object, data->opponent) != 0 ||
              (!(data->opponent->flags & 0x4000000) &&
               (data->mover.unk10 != 0 ||
                (enemy->side->character == 11 && enemy->unk3D6 > 0 && enemy->mover.unk10 == 0) ||
                (enemy->side->character != 8 && data->opponentDistance <= (range * 3 >> 2) - 0x5000 &&
-                data->opponent->position.y < object->position.y && !(func_8005BAE0() & 0xFF)))))) {
-            SET_CHASE_STATE(&own->chase, 3, 90 + func_8005BAE0() % 150);
+                data->opponent->position.y < object->position.y && !(NextRandom() & 0xFF)))))) {
+            SET_CHASE_STATE(&own->chase, 3, 90 + NextRandom() % 150);
         } else {
             ready = IsWeaponReady(data, 0);
             if (ready && func_8002A2D0(object, data->weapons[0].target)) {
@@ -1463,11 +1463,11 @@ s32 func_80069148(Object *object, WarriorData *data)
     } else {
         switch (own->chase.unk01) {
         case 0:
-            if (D_800C9FA4.unk00 != 0 && data->opponent != NULL &&
+            if (g_settings.unk00 != 0 && data->opponent != NULL &&
                 func_80068F90(object, data->opponent) != 0) {
                 goto dash;
             }
-            SET_CHASE_STATE(&own->chase, 1, 90 + func_8005BAE0() % 210);
+            SET_CHASE_STATE(&own->chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
             if (func_8002BFA4(object, data, 30, 1) >= 2) {
@@ -1499,7 +1499,7 @@ s32 func_80069148(Object *object, WarriorData *data)
                 func_80068F90(object, data->opponent) <= 0) {
                 break;
             }
-            if (D_800C9FA4.unk00 == 0) {
+            if (g_settings.unk00 == 0) {
                 if (HAS_AIM(data, 0) && data->energy >= func_80043548(data->weapons[0].weapon) &&
                     (u32)data->weapons[0].unk10 < func_8004370C(data->weapons[0].weapon) &&
                     func_8002A2D0(object, data->weapons[0].target)) {
@@ -1510,7 +1510,7 @@ s32 func_80069148(Object *object, WarriorData *data)
             if (own->state == 1 && !(HELD_BUTTONS(data) & D_800DE6BC[3])) {
                 buttons |= D_800DE6BC[3];
             }
-            SET_CHASE_STATE(&own->chase, 4, 90 + func_8005BAE0() % 210);
+            SET_CHASE_STATE(&own->chase, 4, 90 + NextRandom() % 210);
             break;
         case 4:
             if (object->flags & 0x20) {
@@ -1559,7 +1559,7 @@ search:
         if (IS_HEADING_FOR(object, heading) && target == NULL && own->chase.unk01 < 2 &&
             object->heading == object->targetHeading && own->state == 1 &&
             !(HELD_BUTTONS(data) & 0xF000) &&
-            (!(func_8005BAE0() & 3) ||
+            (!(NextRandom() & 3) ||
              (!(buttons & D_800DE6BC[0]) &&
               (ready || !func_8002A2D0(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
             TAKE_OPPONENT(&own->chase, data, target, 15);
@@ -1617,7 +1617,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
     }
     switch (event) {
     case 1:
-        func_80040028(own->log.sheets, 5, data->side->unkB8);
+        BuildSheets(own->log.sheets, 5, data->side->unkB8);
         break;
     case 2:
         func_800401DC(own->log.sheets, 5);
@@ -1637,7 +1637,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
             own->log.unk02 = data->side->side != 1 ? 2 : 0;
             own->log.unk03 = -1;
             own->climb = data->mover.move.unk08;
-            func_80098F48((u8 *)own, 0, sizeof(Chase));
+            FillData((u8 *)own, 0, sizeof(Chase));
         } else {
             LinkedNode *node = arg;
 
@@ -1760,7 +1760,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
         }
         own->log.unk02 = side != 0 ? 2 : 0;
         if (func_80082624(own->timers, side)) {
-            s32 amount = func_8005BAE0() % 3 * 8 + 8;
+            s32 amount = NextRandom() % 3 * 8 + 8;
 
             func_800829D8(&own->log, 0, (own->target->timer + 7) / 8);
             if ((own->target->timer -= amount) <= 0) {
@@ -1787,7 +1787,7 @@ s32 func_8006A03C(Object *object, s32 event, void *arg)
         }
         *(s32 *)arg = !(object->flags & 0x20) && object->ground != NULL &&
                               (sector = OBJECT_SECTOR(object)) >= 0 &&
-                              (D_800DE988->level->sectors + sector)->flags << 24 < 0
+                              (g_world->level->sectors + sector)->flags << 24 < 0
                           ? 0
                           : 5;
         break;
@@ -1878,8 +1878,8 @@ s32 func_8006ABDC(Object *object, WarriorData *data)
 
     busy = func_8002C9FC(data, &enemy);
     if (own->chase.unk01 != 3) {
-        if (D_800C9FA4.unk00 != 0 && (data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy))) {
-            SET_CHASE_STATE(&own->chase, 3, 150 + func_8005BAE0() % 150);
+        if (g_settings.unk00 != 0 && (data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy))) {
+            SET_CHASE_STATE(&own->chase, 3, 150 + NextRandom() % 150);
         } else {
             ready = IsWeaponReady(data, 0);
             if (ready && func_8002A2D0(object, data->weapons[0].target)) {
@@ -1896,21 +1896,21 @@ s32 func_8006ABDC(Object *object, WarriorData *data)
         switch (own->chase.unk01) {
         case 0:
             if (data->opponent != NULL && busy == 0 && enemy->mover.unk10 == 0) {
-                u32 chance = func_8005BAE0() & 31;
+                u32 chance = NextRandom() & 31;
 
-                if (D_800C9FA4.unk00 != 0 && chance < 5 && own->others.first != NULL) {
+                if (g_settings.unk00 != 0 && chance < 5 && own->others.first != NULL) {
                     target = PickNode(&own->others);
                     buttons &= ~D_800DE6BC[0];
                     SET_CHASE(&own->chase, 4, 0, target, 0);
                     break;
                 }
-                if (chance < 9 || (D_800C9FA4.unk00 != 0 && chance < 23)) {
+                if (chance < 9 || (g_settings.unk00 != 0 && chance < 23)) {
                     buttons &= ~D_800DE6BC[0];
-                    SET_CHASE_STATE(&own->chase, 3, 150 + func_8005BAE0() % 150);
+                    SET_CHASE_STATE(&own->chase, 3, 150 + NextRandom() % 150);
                     break;
                 }
             }
-            SET_CHASE_STATE(&own->chase, 1, 90 + func_8005BAE0() % 210);
+            SET_CHASE_STATE(&own->chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
             target = func_8002C628(object, data, &own->chase,
@@ -1938,9 +1938,9 @@ s32 func_8006ABDC(Object *object, WarriorData *data)
             delta.y = target->position.y - object->position.y;
             delta.z = target->position.z - object->position.z;
             distance = FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12);
-            if (D_800C9FA4.unk00 == 2 && data->opponent != NULL && data->opponentDistance <= 0x13FFF) {
+            if (g_settings.unk00 == 2 && data->opponent != NULL && data->opponentDistance <= 0x13FFF) {
                 target = data->opponent;
-                SET_CHASE_STATE(&own->chase, 3, 150 + func_8005BAE0() % 150);
+                SET_CHASE_STATE(&own->chase, 3, 150 + NextRandom() % 150);
             } else if (data->other != NULL && data->otherDistance <= 0x13FFF &&
                        FixedMul(data->otherDistance, data->otherDistance, 12) < distance) {
                 target = data->other;
@@ -1969,7 +1969,7 @@ search:
             buttons &= 0xFFFF0FFF;
             if (target == NULL && own->chase.unk01 < 2 &&
                 object->heading == object->targetHeading && !(HELD_BUTTONS(data) & 0xF000) &&
-                (!(func_8005BAE0() & 3) ||
+                (!(NextRandom() & 3) ||
                  (!(buttons & D_800DE6BC[0]) &&
                   (ready || !func_8002A2D0(object, data->opponent) || IS_WEAPON_LOADED(data, 0))))) {
                 TAKE_OPPONENT(&own->chase, data, target, 15);
@@ -2019,8 +2019,8 @@ s32 func_8006B7DC(Object *object, s32 event, void *arg)
         if (arg == NULL) {
             func_800539F8(object, event, 0);
             D_801246DC[data->side->side] = func_8006A98C;
-            func_80098F48((u8 *)own, 0, sizeof(Chase));
-            func_80098F48((u8 *)&own->others, 0, sizeof(own->others));
+            FillData((u8 *)own, 0, sizeof(Chase));
+            FillData((u8 *)&own->others, 0, sizeof(own->others));
         } else {
             LinkedNode *node = arg;
 
@@ -2060,7 +2060,7 @@ s32 func_8006B7DC(Object *object, s32 event, void *arg)
             *(s32 *)arg =
                 own->state == 2 || (!(object->flags & 0x20) && object->ground != NULL &&
                                     (sector = OBJECT_SECTOR(object)) >= 0 &&
-                                    (D_800DE988->level->sectors + sector)->flags << 24 < 0)
+                                    (g_world->level->sectors + sector)->flags << 24 < 0)
                     ? 0
                     : 6;
         } else {
@@ -2107,7 +2107,7 @@ s32 func_8006B7DC(Object *object, s32 event, void *arg)
             if ((level) < 4) {                                                \
                 if ((level) >= 0) {                                           \
                     (level) = ((level) + 1) * 127 / 5;                        \
-                    D_800DE994 = GREY(level);                                 \
+                    g_drawColor = GREY(level);                                 \
                 }                                                             \
             }                                                                 \
         } else {                                                              \
@@ -2129,9 +2129,9 @@ void func_8006BC14(void)
                     slot->last = slot->wanted;
                     if ((slot->wanted & 3) == side && ((slot->wanted >> 8) & 7) == 1) {
                         if (side == D_8011C1C8.state.side) {
-                            func_8005CBDC(D_800DE9B0, 4);
+                            QueueBankSfx(D_800DE9B0, 4);
                         } else {
-                            func_8005CBDC(D_800DE9B0, 5);
+                            QueueBankSfx(D_800DE9B0, 5);
                         }
                     }
                 }
@@ -2174,7 +2174,7 @@ void func_8006BC14(void)
                 panel.flags = 1;
                 panel.picture = D_8011CC6C[unit->character + 26].id;
                 panel.value = D_800C91F0[unit->character][unit->number];
-                func_80098F48((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
+                FillData((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
                 func_8006409C(&panel, slot->time, 0, i * 60);
                 turns = unit->unk02;
                 marks = unit->unk01;
@@ -2195,9 +2195,9 @@ void func_8006BC14(void)
                         do {
                             SET_FADE_LEVEL(level, slot->time, start);
                             if (level >= 0) {
-                                func_80098270(POSITION(x, i * 60 + 36), 0, (s32)picture, 2);
+                                DrawImage(POSITION(x, i * 60 + 36), 0, (s32)picture, 2);
                             }
-                            D_800DE994 = 0;
+                            g_drawColor = 0;
                             start++;
                             x += step;
                         } while (--turns);
@@ -2207,9 +2207,9 @@ void func_8006BC14(void)
                         do {
                             SET_FADE_LEVEL(level, slot->time, start);
                             if (level >= 0) {
-                                func_80098270(POSITION(x, i * 60 + 36), 0, (s32)picture, 2);
+                                DrawImage(POSITION(x, i * 60 + 36), 0, (s32)picture, 2);
                             }
-                            D_800DE994 = 0;
+                            g_drawColor = 0;
                             start++;
                             x += step;
                         } while (--marks);
@@ -2229,8 +2229,8 @@ void func_8006BC14(void)
                             kind = 10;
                         }
                         sprintf(text, D_800DDDC0, D_8011C5B4[side].unk04);
-                        func_80037384(POSITION(x, 50), (s32)text, kind, (s32)D_8011BF38);
-                        D_800DE994 = 0;
+                        func_80037384(POSITION(x, 50), (s32)text, kind, (s32)g_fontSheets);
+                        g_drawColor = 0;
                     }
                 }
             }
@@ -2258,13 +2258,13 @@ void func_8006C1E8(void)
                 func_8003A700(&D_80123E3C[i], &delta);
                 VEC_MIDDLE(&mark->position, &D_8011BEB4.from, &delta);
                 VEC_SUBTRACT(&delta, &D_8011BEB4.from);
-                pitch = -func_8005BE40(delta.y, D_800DE958->unk04) & 0xFFF;
-                func_8009ED08(&mark->rotation, pitch, func_8005BD64(delta.z, delta.x));
+                pitch = -ArcSine(delta.y, D_800DE958->unk04) & 0xFFF;
+                func_8009ED08(&mark->rotation, pitch, VectorAngle(delta.z, delta.x));
                 D_8011BEB4.objects[i] = mark;
             }
         }
     }
-    D_8011BEB0 = func_8005CF68(D_800DE9B0, 15, -1, -1);
+    D_8011BEB0 = StartBankSfx(D_800DE9B0, 15, -1, -1);
 }
 
 s32 func_8006C3CC(MapPos *from)

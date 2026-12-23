@@ -94,7 +94,7 @@ Object *func_80045404(Weapon *weapon, Object *projectile, Object *target)
         }
         if (projectile->velocity.x != 0 || projectile->velocity.y != 0 ||
             projectile->velocity.z != 0) {
-            effect->heading = func_8005BD64(projectile->velocity.z, projectile->velocity.x);
+            effect->heading = VectorAngle(projectile->velocity.z, projectile->velocity.x);
         } else {
             effect->heading = (projectile->heading + 0x800) & 0xFFF;
         }
@@ -152,8 +152,8 @@ static __inline__ Weapon *SceneWeapon(s32 kind)
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (kind == D_800DE904->unk64[i].kind) {
-            return D_800DE904->unk64[i].weapon;
+        if (kind == g_sceneData->unk64[i].kind) {
+            return g_sceneData->unk64[i].weapon;
         }
     }
     return NULL;
@@ -176,7 +176,7 @@ static __inline__ void StopShotSound(Object *projectile)
     ProjectileData *data = projectile->data;
 
     if (data->voice != -1) {
-        func_8005D0C8(data->slot.weapon->sounds, 0, data->voice);
+        StopSfx(data->slot.weapon->sounds, 0, data->voice);
         data->voice = -1;
     }
 }
@@ -494,8 +494,8 @@ __inline__ void func_80046AF8(Object *object)
 {
     SummonData *data = object->data;
 
-    if ((s8)func_8005C32C(data->sound, data->voice)) {
-        func_8009D450(data->voice);
+    if ((s8)IsSamplePlaying(data->sound, data->voice)) {
+        KeyOffVoice(data->voice);
     }
     data->sound = NULL;
     data->voice = -1;
@@ -646,16 +646,16 @@ void func_80046F0C(Object *object)
         func_8004E7C8(object, data);
         if (!StepToTarget(object, data, &step)) {
             if (data->unk3C0 == 0 || --data->unk3C0 == 0) {
-                u32 random = func_8005BAE0();
+                u32 random = NextRandom();
                 s16 angle = random & 0xFFF;
 
-                data->unk3C0 = func_8005BAE0() % 150 + 60;
+                data->unk3C0 = NextRandom() % 150 + 60;
                 if (!(random & 0x15)) {
                     step.x = step.y = step.z = 0;
                 } else {
-                    step.x = func_8005BC24(angle) >> 2;
+                    step.x = Sine(angle) >> 2;
                     step.y = 0;
-                    step.z = func_8005BC24(0x400 - angle) >> 2;
+                    step.z = Sine(0x400 - angle) >> 2;
                 }
             } else {
                 step = object->velocity;
@@ -667,7 +667,7 @@ void func_80046F0C(Object *object)
         }
     }
     func_8004F680(object, &step, 0);
-    func_80098F48((u8 *)&data->unk3D4, 0, 4);
+    FillData((u8 *)&data->unk3D4, 0, 4);
     func_800438DC(&data->slot, 1, -1);
 }
 
@@ -676,8 +676,8 @@ static __inline__ Summon *FindSummon(s32 kind)
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (kind == D_800DE904->unk84[i].kind) {
-            return D_800DE904->unk84[i].summon;
+        if (kind == g_sceneData->unk84[i].kind) {
+            return g_sceneData->unk84[i].summon;
         }
     }
     return NULL;
@@ -720,7 +720,7 @@ void func_800471A0(SummonPlace *place)
             if (summon->spread == 0) {
                 place->timer = -1;
             } else {
-                place->timer = summon->delay + func_8005BAE0() % summon->spread;
+                place->timer = summon->delay + NextRandom() % summon->spread;
             }
         }
     } else if (place->object != NULL) {
@@ -745,11 +745,11 @@ static __inline__ void PlaySummonSound(Object *object, SfxSample *wanted, s32 ar
         frequency = data->frequency;
     } else {
         frequency = sample->frequency;
-        frequency += func_8005BAE0() % (frequency >> 2) - (frequency >> 3);
+        frequency += NextRandom() % (frequency >> 2) - (frequency >> 3);
         data->frequency = frequency;
     }
     data->sound = sample;
-    data->voice = func_8005C72C(sample, volume + 0x1000, 0, frequency, &object->lastPosition,
+    data->voice = PlaySfxAt(sample, volume + 0x1000, 0, frequency, &object->lastPosition,
                                 data->kind->soundRange << 5, data->voice, arg3, 0);
 }
 
@@ -867,7 +867,7 @@ void func_800473A4(Object *object)
         if (track != last && always) {
             func_80046AF8(object);
         }
-        if (track == 1 && (data->voice >= 0 || always || func_8005BAE0() % kind->unk62 == 0)) {
+        if (track == 1 && (data->voice >= 0 || always || NextRandom() % kind->unk62 == 0)) {
             bank = kind->sound;
             sample = bank == NULL ? NULL : &bank->samples[0];
         }
@@ -883,9 +883,9 @@ s32 func_80047AC8(Object *object, Vec3 *position, s32 event)
         Vec3 offset;
         RotMatrix saved;
 
-        offset.x = func_8005BAE0() % (object->unk74 * 2) - object->unk74;
-        offset.y = func_8005BAE0() % (object->unk76 * 2) - object->unk76;
-        offset.z = func_8005BAE0() % (object->unk78 * 2) - object->unk78;
+        offset.x = NextRandom() % (object->unk74 * 2) - object->unk74;
+        offset.y = NextRandom() % (object->unk76 * 2) - object->unk76;
+        offset.z = NextRandom() % (object->unk78 * 2) - object->unk78;
         offset.x <<= 5;
         offset.y <<= 5;
         offset.z <<= 5;
@@ -910,8 +910,8 @@ s32 func_80047C80(void *source, Vec3 *position, s32 event)
 
         offset.y = 0;
         do {
-            offset.x = (func_8005BAE0() & 1) ? -object->unk74 : (func_8005BAE0() & 2) ? object->unk74 : 0;
-            offset.z = (func_8005BAE0() & 1) ? -object->unk78 : (func_8005BAE0() & 2) ? object->unk78 : 0;
+            offset.x = (NextRandom() & 1) ? -object->unk74 : (NextRandom() & 2) ? object->unk74 : 0;
+            offset.z = (NextRandom() & 1) ? -object->unk78 : (NextRandom() & 2) ? object->unk78 : 0;
         } while (offset.x == 0 && offset.z == 0);
         offset.x <<= 5;
         offset.z <<= 5;
@@ -935,7 +935,7 @@ void func_80047E24(Object *object, Object *source)
     Summon *kind;
 
     data->unk3CC = g_time;
-    func_80098F48((u8 *)&data->unk3D4, 0, 4);
+    FillData((u8 *)&data->unk3D4, 0, 4);
     kind = data->kind;
     data->voice = -1;
     object->unk7C = kind->unk4C;
@@ -945,11 +945,11 @@ void func_80047E24(Object *object, Object *source)
     object->unk91 = 10;
     object->unk93 = 0;
     object->timer = kind->unk04;
-    object->heading = object->targetHeading = func_8005BAE0() & 0xFFF;
+    object->heading = object->targetHeading = NextRandom() & 0xFFF;
     if (object->unkC8 != NULL) {
         object->unkC8->flags &= ~NODE_HIDDEN;
     }
-    func_80098F48((u8 *)&data->mover, 0, sizeof(MoverData));
+    FillData((u8 *)&data->mover, 0, sizeof(MoverData));
     data->mover.move = kind->move;
     data->mover.unk12 = kind->unk14;
     data->mover.unk4C = 0x1000;
@@ -988,18 +988,18 @@ Object *func_80048040(Object *source, Summon *summon)
 
 Summon *func_80048090(s32 side, s32 kind)
 {
-    Summon *summon = (Summon *)(D_800DE944 + func_8009CED0(D_800DE91C));
+    Summon *summon = (Summon *)(g_fileData + GetFileOffset(g_nextFile));
     ImageBank *bank;
 
     summon->side = side;
-    if (func_8009CEB8(D_800DE91C + 1) > 0) {
-        summon->sound = func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(D_800DE91C + 1)));
+    if (GetFileSize(g_nextFile + 1) > 0) {
+        summon->sound = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile + 1)));
     } else {
         summon->sound = NULL;
     }
-    bank = D_800DE920;
-    summon->model = (Object *)(D_800DE944 + func_8009CED0(D_800DE91C + 2));
-    func_8009CAF4(summon->model, bank);
+    bank = g_imageBank;
+    summon->model = (Object *)(g_fileData + GetFileOffset(g_nextFile + 2));
+    RelocateObjectFile(summon->model, bank);
     if (summon->model->data != NULL) {
         SummonData *data = summon->model->data;
 
@@ -1014,14 +1014,14 @@ Summon *func_80048090(s32 side, s32 kind)
         summon->model->unkC8->unk5E = summon->unk0A;
         summon->model->unkC8->unk54.word = D_8011D62C[summon->sheet].id;
     }
-    func_8009CB14((s32 *)(D_800DE944 + func_8009CED0(D_800DE91C + 3)), (Model **)summon->unk4C, 4);
-    D_800DE91C += 4;
+    RelocateModels((s32 *)(g_fileData + GetFileOffset(g_nextFile + 3)), (Model **)summon->unk4C, 4);
+    g_nextFile += 4;
     return summon;
 }
 
 void func_8004822C(Summon *summon)
 {
-    func_8009D514(summon->sound);
+    StopBankSfx(summon->sound);
 }
 
 void func_80048250(void)
@@ -1038,8 +1038,8 @@ void func_800482A8(void)
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (D_800DE904->unk84[i].kind != 0) {
-            D_800DE904->unk84[i].summon = func_80048090(-1, --D_800DE904->unk84[i].kind);
+        if (g_sceneData->unk84[i].kind != 0) {
+            g_sceneData->unk84[i].summon = func_80048090(-1, --g_sceneData->unk84[i].kind);
         }
     }
 }
@@ -2168,7 +2168,7 @@ void func_8004C084(Object *object)
         mask = 0x21;
     }
     mask |= 0x600;
-    for (prop = D_800DE988->props; prop != NULL; prop = prop->next) {
+    for (prop = g_world->props; prop != NULL; prop = prop->next) {
         if ((prop->flags & mask) == 0x20 && !(prop->nodeFlags & 0x81)) {
             u32 reach = (prop->radius << 5) + speed;
 
@@ -2180,7 +2180,7 @@ void func_8004C084(Object *object)
         }
     }
     mask &= ~0x600;
-    for (ground = D_800DE988->grounds; ground != NULL; ground = ground->unk00) {
+    for (ground = g_world->grounds; ground != NULL; ground = ground->unk00) {
         if ((ground->flags & mask) == 0x20 && !(ground->nodeFlags & 0x81)) {
             u32 reach = (ground->radius << 5) + speed +
                         func_8003524C(ground->unk40.x, ground->unk40.y, ground->unk40.z);

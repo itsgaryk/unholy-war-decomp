@@ -136,7 +136,7 @@ void func_800525D4(Object *object, Vec3 *velocity, s32 maxTurn)
     s16 heading;
 
     if ((u32)(velocity->x + 0x20) > 0x40 || (u32)(velocity->z + 0x20) > 0x40) {
-        heading = func_8005BD64(-velocity->z, -velocity->x);
+        heading = VectorAngle(-velocity->z, -velocity->x);
     } else {
         heading = object->targetHeading;
     }
@@ -231,9 +231,9 @@ s32 func_80052964(StartPlace *start, Vec3 *position, s32 pass)
         if (place == NULL) {
             return 0;
         }
-        offset.vx = func_8005BAE0() % (place->sizeX * 2) - place->sizeX;
-        offset.vy = func_8005BAE0() % (place->sizeY * 2) - place->sizeY;
-        offset.vz = func_8005BAE0() % (place->sizeZ * 2) - place->sizeZ;
+        offset.vx = NextRandom() % (place->sizeX * 2) - place->sizeX;
+        offset.vy = NextRandom() % (place->sizeY * 2) - place->sizeY;
+        offset.vz = NextRandom() % (place->sizeZ * 2) - place->sizeZ;
         offset.vx <<= 5;
         offset.vy <<= 5;
         offset.vz <<= 5;
@@ -282,14 +282,14 @@ void func_80052BDC(Object *object, Object *near, s32 kind)
     s32 j;
     s32 k;
 
-    for (place = D_800DE988->unk68[5]; place != NULL; place = place->next) {
+    for (place = g_world->unk68[5]; place != NULL; place = place->next) {
         if (place->unk53 == PLACE_START && place->unk5C == kind) {
             places[count++] = place;
         }
     }
     if (count != 0) {
         if (near != NULL) {
-            func_80098F48((u8 *)sorted, 0, sizeof(sorted));
+            FillData((u8 *)sorted, 0, sizeof(sorted));
             for (i = 0; i < count; i++) {
                 delta.vx = places[i]->position.x - near->position.x;
                 delta.vy = places[i]->position.y - near->position.y;
@@ -322,7 +322,7 @@ void func_80052BDC(Object *object, Object *near, s32 kind)
                 start.place = sorted[count - 1].place;
             }
         } else {
-            start.place = places[func_8005BAE0() % count];
+            start.place = places[NextRandom() % count];
         }
     } else {
         start.place = NULL;
@@ -376,7 +376,7 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
         if (other->kind == 5) {
             distance = func_8003524C(other->position.x - object->position.x, 0,
                                      other->position.z - object->position.z);
-            if (D_800C9FA4.unk00 != 0 && (data->other == NULL || distance < data->otherDistance)
+            if (g_settings.unk00 != 0 && (data->other == NULL || distance < data->otherDistance)
                 && func_80024AB8(object, other, -1) > 0) {
                 data->other = other;
                 data->otherDistance = distance;
@@ -673,22 +673,22 @@ s32 func_800539F8(Object *object, s32 event, s32 arg)
             return 0;
         }
         if (data->mover.totals[7] != 0) {
-            return D_800DDD00[data->side->side] &
+            return g_playerButtons[data->side->side] &
                    ~(D_800DE6BC[0] | D_800DE6BC[1] | D_800DE6BC[2] | D_800DE6BC[3]);
         }
         if (g_flags & 2) {
             func_800ABEAC(object, data->side->side);
-            return D_800DDD00[data->side->side];
+            return g_playerButtons[data->side->side];
         }
-        if (!(D_800DDD00[data->side->side] & D_800DE6BC[3])) {
+        if (!(g_playerButtons[data->side->side] & D_800DE6BC[3])) {
             data->flags &= ~1;
         } else if (!(object->flags & 0x20)) {
             data->flags |= 1;
         }
-        if (D_800DDD00[data->side->side] & 3) {
-            D_800DDD00[data->side->side] |= D_800DE6BC[3];
+        if (g_playerButtons[data->side->side] & 3) {
+            g_playerButtons[data->side->side] |= D_800DE6BC[3];
         }
-        return D_800DDD00[data->side->side];
+        return g_playerButtons[data->side->side];
     case 12:
         if (((Object *)arg)->kind != 5) {
             func_80043ABC(data->weapons, 3, object, (Object *)arg);
@@ -783,7 +783,7 @@ void func_800541D4(Object *object)
                 data->unk3FA = 60;
             }
             D_800C9170[data->side->character](object, 4, 0);
-            func_8005CBDC(data->side->sounds, 3);
+            QueueBankSfx(data->side->sounds, 3);
             func_8002F238(object, -0x180, 1);
             object->flags |= 0x400000;
         }
@@ -823,7 +823,7 @@ void func_800541D4(Object *object)
         if (func_80060784(data->side->side)) {
             g_flags |= 0x200;
         } else if (!func_80060784(1 - data->side->side)) {
-            func_8009A58C();
+            FadeOutMusic();
             if (func_80038850()) {
                 g_flags |= 0x200 | (0x400 << data->side->side);
                 if (enemy->unk3F8 == 3) {
@@ -917,7 +917,7 @@ s8 func_8005463C(Object *object)
                     direction.vx = direction.vy = direction.vz = 0;
                 }
             }
-            object->targetHeading = func_8005BD64(-direction.vz, -direction.vx);
+            object->targetHeading = VectorAngle(-direction.vz, -direction.vx);
             if (object->targetHeading == 0x1000) {
                 object->targetHeading = object->heading;
             } else {
@@ -945,7 +945,7 @@ s8 func_8005463C(Object *object)
         }
         view.unk00 = view.heading = -1;
         view.unk04 = eye->unk54.half[0];
-        view.screen = func_8005F054(D_80124764, eye->unk54.half[1]);
+        view.screen = func_8005F054(g_cameras, eye->unk54.half[1]);
         view.from = eye->position;
         view.to = target->position;
         func_80031220(&view, -frames);
@@ -1016,7 +1016,7 @@ void func_80054C14(Object *object, WarriorData *data)
                 }
             }
         }
-        func_8005CBDC(data->side->sounds, 4);
+        QueueBankSfx(data->side->sounds, 4);
         func_8002F238(object, -0x180, 9);
     }
     if (data->unk3F8 == 6 && func_800311E8() == 0) {
@@ -1033,7 +1033,7 @@ s16 func_80054F5C(Vec3 *direction, s32 buttons)
     s16 heading;
 
     if (buttons & 0xFFFF0000) {
-        angle = func_8005BC74(-((buttons >> 24) << 5), -(((buttons << 8) >> 24) << 5));
+        angle = FastVectorAngle(-((buttons >> 24) << 5), -(((buttons << 8) >> 24) << 5));
     } else {
         switch ((u32)(buttons & 0xF000)) {
         case 0x1000:
@@ -1067,10 +1067,10 @@ s16 func_80054F5C(Vec3 *direction, s32 buttons)
             return 0x1000;
         }
     }
-    heading = angle + (D_80124764[0].view.heading - D_80124764[0].view.unk04);
-    direction->x = func_8005BC24(heading) >> 2;
+    heading = angle + (g_cameras[0].view.heading - g_cameras[0].view.unk04);
+    direction->x = Sine(heading) >> 2;
     direction->y = 0;
-    direction->z = func_8005BC24(0x400 - heading) >> 2;
+    direction->z = Sine(0x400 - heading) >> 2;
     return heading;
 }
 
@@ -1264,7 +1264,7 @@ void func_80055474(Object *object, WarriorData *data)
         }
     } else if (!(data->mover.input & FLIGHT_BUTTON)) {
         if (!once && data->unk3D3 >= 0) {
-            func_8005D0C8(data->side->sounds, 0, data->unk3D3);
+            StopSfx(data->side->sounds, 0, data->unk3D3);
             data->unk3D3 = -1;
         }
         if (object->flags & 0x20) {
@@ -1291,7 +1291,7 @@ void func_80055474(Object *object, WarriorData *data)
                 data->energy -= data->side->unkB4;
             }
             if (once) {
-                func_8005CBDC(data->side->sounds, 0);
+                QueueBankSfx(data->side->sounds, 0);
             }
         }
     } else if ((data->side->flags & 1) && !(data->flags & 0x80000)) {
@@ -1304,7 +1304,7 @@ void func_80055474(Object *object, WarriorData *data)
             data->energy -= cost;
             data->flags |= 0x100000;
             if (data->side->unkB4 > 0) {
-                func_8005CBDC(data->side->sounds, 0);
+                QueueBankSfx(data->side->sounds, 0);
             }
             height = HEIGHT(object) - data->mover.totals[2] * data->side->unkB6;
             if (height < 0) {
@@ -1320,7 +1320,7 @@ void func_80055474(Object *object, WarriorData *data)
         if (data->side->unkB4 > 0) {
             data->flags |= 0x80000;
         } else if (data->unk3D3 == -1) {
-            data->unk3D3 = func_8005CF68(data->side->sounds, 0, -1, -1);
+            data->unk3D3 = StartBankSfx(data->side->sounds, 0, -1, -1);
         }
     }
     if ((data->side->flags & 0x21) == 1 &&
@@ -1435,7 +1435,7 @@ void func_80056108(Object *object, WarriorData *data)
             func_80032844(data->side->unkBE);
         }
         data->unk3D2 = 0;
-        func_8005CBDC(data->side->sounds, 1);
+        QueueBankSfx(data->side->sounds, 1);
     } else if (!(object->flags & 0x20) || object->unk4C != NULL) {
         data->unk3D2 = 0;
     } else if (data->unk3D2 != 0) {
@@ -1472,16 +1472,16 @@ void func_80056108(Object *object, WarriorData *data)
         if (!(g_flags & 0x80000)) {
             change = 0;
         } else if (g_flags & (8 >> data->side->side)) {
-            if (D_800C9FA4.unk00 == 0) {
+            if (g_settings.unk00 == 0) {
                 change >>= 1;
-            } else if (D_800C9FA4.unk00 == 1) {
+            } else if (g_settings.unk00 == 1) {
                 change = change * 3 >> 2;
             }
         }
     } else if (change > 0 && (g_flags & (4 << data->side->side))) {
-        if (D_800C9FA4.unk00 == 0) {
+        if (g_settings.unk00 == 0) {
             change >>= 1;
-        } else if (D_800C9FA4.unk00 == 1) {
+        } else if (g_settings.unk00 == 1) {
             change = change * 3 >> 2;
         }
     }
@@ -1493,7 +1493,7 @@ void func_80056108(Object *object, WarriorData *data)
     if (mover->unk08 == 7) {
         data->unk3D6 = 0;
         if (mover->unk10 == 0 && mover->totals[10] == 0) {
-            func_8005CBDC(data->side->sounds, 2);
+            QueueBankSfx(data->side->sounds, 2);
         }
     }
     if (data->health <= 0) {
@@ -1657,8 +1657,8 @@ static __inline__ s16 Regain(WarriorData *data, s32 energy)
     Side *side = data->side;
     s32 step;
 
-    if ((g_flags & (4 << side->side)) && (u8)D_800C9FA4.unk00 < 2) {
-        if ((u8)D_800C9FA4.unk00 == 0) {
+    if ((g_flags & (4 << side->side)) && (u8)g_settings.unk00 < 2) {
+        if ((u8)g_settings.unk00 == 0) {
             step = side->unk9C >> 1;
         } else {
             step = side->unk9C * 3 >> 2;
@@ -1796,7 +1796,7 @@ void func_80057010(s32 side, FighterInfo *info)
             info->health = info->maxHealth = state->maxHealth;
             info->energy = info->maxEnergy = state->maxEnergy;
         }
-        func_80098F48((u8 *)&info->unk0C, 0xFF, 6);
+        FillData((u8 *)&info->unk0C, 0xFF, 6);
     }
 }
 
@@ -1889,18 +1889,18 @@ static __inline__ s32 CharacterFile(s32 character, s32 index)
 /* Where the files of the fighter of a side are loaded to. */
 static __inline__ u8 *FighterMemory(s32 side)
 {
-    return D_800DE9A4 + (side * 0x26800 + 0x42000);
+    return g_loadBuffer + (side * 0x26800 + 0x42000);
 }
 
 /* The files of the character that is being loaded. */
 static __inline__ s32 FileSize(s32 index)
 {
-    return func_8009CEB8(D_800DE91C + index);
+    return GetFileSize(g_nextFile + index);
 }
 
 static __inline__ u8 *LoadedFile(s32 index)
 {
-    return D_800DE944 + func_8009CED0(D_800DE91C + index);
+    return g_fileData + GetFileOffset(g_nextFile + index);
 }
 
 /* Turns the kind of weapon in the file, -1 for none, into the weapon. */
@@ -1930,33 +1930,33 @@ void func_8005754C(s32 side, s32 character)
     ImageBank *bank;
     s32 i;
 
-    D_800DE91C = 0;
-    D_800DE8F8 = (PkgEntry *)(D_800DE944 = FighterMemory(side));
+    g_nextFile = 0;
+    g_fileTable = (PkgEntry *)(g_fileData = FighterMemory(side));
     *fighter = D_800DE8EC[character];
     /* i is reused for which of the two sound files it is. */
     i = (g_flags & 0x400002) == 2;
     if (FileSize(i + 3) > 0) {
-        func_8009D0BC(i ? side + 3 : side + 5);
-        fighter->sounds = func_8009D5A0((SfxBank *)(LoadedFile(i + 3)));
+        SetSoundBankSlot(i ? side + 3 : side + 5);
+        fighter->sounds = RelocateSfxBank((SfxBank *)(LoadedFile(i + 3)));
         fighter->flags |= 0x40 << i;
     } else {
         fighter->sounds = NULL;
     }
     bank = (ImageBank *)LoadedFile(2);
     D_800DE8DC = (Tint *)fighter->tints[side];
-    func_8009CAB8((s32)bank, side + 2);
+    RelocateImageBankAs((s32)bank, side + 2);
     D_800DE8DC = NULL;
-    func_800401E4(side, bank);
+    SetImageBank(side, bank);
     object = fighter->object = fighter->objects[0] = (Object *)LoadedFile(0);
     object->flags |= 0x10;
-    func_8009CAF4(object, bank);
+    RelocateObjectFile(object, bank);
     data = object->data;
     if (data != NULL) {
         data->side = fighter;
         data->unk4C0 = data + 1;
     }
-    func_8009CB14((s32 *)LoadedFile(1), (Model **)fighter->anims, 16);
-    D_800DE91C += 5;
+    RelocateModels((s32 *)LoadedFile(1), (Model **)fighter->anims, 16);
+    g_nextFile += 5;
     for (i = 0; i < 16; i++) {
         if (fighter->anims[i] != NULL && (fighter->anims[i]->flags & 1)) {
             func_80057334(fighter->anims[i], object, object, 1);
@@ -1966,15 +1966,15 @@ void func_8005754C(s32 side, s32 character)
         }
     }
     for (i = 1; i < 3; i++) {
-        if (func_8009CEB8(D_800DE91C) > 0) {
-            fighter->objects[i] = (Object *)(D_800DE944 + func_8009CED0(D_800DE91C));
-            func_8009CAF4(fighter->objects[i], bank);
+        if (GetFileSize(g_nextFile) > 0) {
+            fighter->objects[i] = (Object *)(g_fileData + GetFileOffset(g_nextFile));
+            RelocateObjectFile(fighter->objects[i], bank);
         }
-        D_800DE91C++;
+        g_nextFile++;
     }
     RELOCATE(data->unk4B0, object);
     RELOCATE(data->unk4B4, object);
-    func_8009D0BC(side + 5);
+    SetSoundBankSlot(side + 5);
     for (i = 0; i < 3; i++) {
         FIND_WEAPON(fighter->weapons[i], side);
         data->weapons[i].weapon = fighter->weapons[i];
@@ -1983,7 +1983,7 @@ void func_8005754C(s32 side, s32 character)
     FIND_WEAPON(fighter->unkAC, side);
     data->unk45C.weapon = fighter->unkAC;
     RELOCATE(data->unk45C.unk08, object);
-    func_8009D0BC(side + 3);
+    SetSoundBankSlot(side + 3);
     for (i = 0; i < 1; i++) {
         FIND_WEAPON(fighter->unkB0[i], side);
     }
@@ -2017,15 +2017,15 @@ s8 func_80057A3C(s32 side, s32 character)
     case 0:
         if (D_800E03EF[side] == 0) {
             D_800E03E5[0] = side;
-            func_8009CC78(D_800DE91C = CharacterFile(character, 0),
-                          D_800DE944 = FighterMemory(side), 0);
+            ReadPackageFile(g_nextFile = CharacterFile(character, 0),
+                          g_fileData = FighterMemory(side), 0);
             D_800E03E7[side] = 2;
             D_800E03E6[0] = 0;
             break;
         }
         break;
     case 1:
-        if (!func_8009CDA0()) {
+        if (!IsReadDone()) {
             break;
         }
         if (D_800E03EF[side] != 0) {
@@ -2042,11 +2042,11 @@ s8 func_80057A3C(s32 side, s32 character)
         part.y = place->y + D_800E03E6[0] * 16;
         if (part.y >= place->y + place->h) {
             D_800E03E6[0] = 0;
-            file = D_800DE91C + 1;
+            file = g_nextFile + 1;
             if ((g_flags & 0x400002) == 2) {
-                file = D_800DE91C + 2;
+                file = g_nextFile + 2;
             }
-            func_8009CC78(file, D_800DE944, 0);
+            ReadPackageFile(file, g_fileData, 0);
             D_800E03E7[side] = 3;
             break;
         }
@@ -2056,7 +2056,7 @@ s8 func_80057A3C(s32 side, s32 character)
         if (part.y + 16 > place->y + place->h) {
             part.h = place->y + place->h - part.y;
         }
-        data = (u16 *)(D_800DE944 + func_8009CED0(0));
+        data = (u16 *)(g_fileData + GetFileOffset(0));
         size = part.w * 16;
         data += D_800E03E6[0] * size;
         LoadImage(&part, (u32 *)data);
@@ -2064,28 +2064,28 @@ s8 func_80057A3C(s32 side, s32 character)
         break;
     }
     case 2:
-        if (!func_8009CDA0()) {
+        if (!IsReadDone()) {
             break;
         }
         if (D_800E03EF[side] != 0) {
             break;
         }
-        func_8009D0BC((g_flags & 0x400002) == 2 ? side + 3 : side + 5);
-        func_8009D5CC(D_800DE944 + func_8009CED0(0), func_8009CEB8(0));
+        SetSoundBankSlot((g_flags & 0x400002) == 2 ? side + 3 : side + 5);
+        TransferSamples(g_fileData + GetFileOffset(0), GetFileSize(0));
         D_800E03E7[side] = 6;
         /* fall through */
     case 5:
-        if (!func_8009D5EC()) {
+        if (!IsSampleTransferDone()) {
             break;
         }
         if (D_800E03EF[side] == 0) {
-            func_8009CC78(D_800DE91C + 3, D_800DE944 = FighterMemory(side), 0);
+            ReadPackageFile(g_nextFile + 3, g_fileData = FighterMemory(side), 0);
             D_800E03E7[side] = 4;
             break;
         }
         break;
     case 3:
-        if (!func_8009CDA0()) {
+        if (!IsReadDone()) {
             break;
         }
         if (D_800E03EF[side] == 0) {
@@ -2109,30 +2109,30 @@ s32 func_80057E64(s32 side, s32 second)
     switch (D_800E03E6[0]) {
     case 0:
         data = D_800E0224[side].object->data;
-        D_800DE944 = func_8009CC78(CharacterFile(data->side->character, second + 1),
+        g_fileData = ReadPackageFile(CharacterFile(data->side->character, second + 1),
                                     FighterMemory(1 - side), 0);
         D_800E03E6[0] = 1;
         break;
     case 1:
-        if (func_8009CDA0()) {
+        if (IsReadDone()) {
             bank = side + 3;
             if (!second) {
-                func_8009A884();
+                StopMusic();
                 bank = side + 5;
             }
-            func_8009D0BC(bank);
-            func_8009D5CC(D_800DE944 + func_8009CED0(0), func_8009CEB8(0));
+            SetSoundBankSlot(bank);
+            TransferSamples(g_fileData + GetFileOffset(0), GetFileSize(0));
             D_800E03E5[1] = 2;
         }
         return 0;
     case 2:
-        if (func_8009D5EC()) {
+        if (IsSampleTransferDone()) {
             data = D_800E0224[side].object->data;
-            D_800DE8F8 = (PkgEntry *)(D_800DE944 = FighterMemory(side));
+            g_fileTable = (PkgEntry *)(g_fileData = FighterMemory(side));
             bit = 0x40 << second;
             if (!(data->side->flags & bit)) {
                 data->side->sounds =
-                    func_8009D5A0((SfxBank *)(D_800DE944 + func_8009CED0(second + 3)));
+                    RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(second + 3)));
                 data->side->flags |= bit;
             }
             D_800E03E6[0] = 0;
@@ -2148,7 +2148,7 @@ __inline__ void func_800580D0(s32 side)
     Side *fighter = &D_800E0224[side];
     s32 i;
 
-    func_8009D514(fighter->sounds);
+    StopBankSfx(fighter->sounds);
     for (i = 0; i < 3; i++) {
         if (fighter->weapons[i] != NULL) {
             func_8004330C(fighter->weapons[i]);
@@ -2170,10 +2170,10 @@ void func_80058194(Object **objects, s32 side)
     Object *object;
     ImageBank *bank;
 
-    if (func_8009CEB8(D_800DE91C) > 0) {
-        bank = D_800DE920;
-        object = (Object *)(D_800DE944 + func_8009CED0(D_800DE91C));
-        func_8009CAF4(object, bank);
+    if (GetFileSize(g_nextFile) > 0) {
+        bank = g_imageBank;
+        object = (Object *)(g_fileData + GetFileOffset(g_nextFile));
+        RelocateObjectFile(object, bank);
         object->unkA4.value = 1;
         object->unk7C = NULL;
         object->flags |= 0x10000000;
@@ -2189,7 +2189,7 @@ void func_80058194(Object **objects, s32 side)
         object = NULL;
     }
     objects[side] = object;
-    D_800DE91C++;
+    g_nextFile++;
 }
 
 void func_800582C0(Object **slots, s32 index)
@@ -2318,7 +2318,7 @@ static __inline__ s32 FaceEnemy(Object *object, Object *enemy)
             s32 angle;
 
             VEC_SUB(&way, &object->position, &enemy->position);
-            angle = func_8005BD64(way.z, way.x);
+            angle = VectorAngle(way.z, way.x);
             object->targetHeading = angle;
             object->heading = angle;
             angle = angle + 0x800;
@@ -2353,8 +2353,8 @@ void func_800587BC(s32 side, s32 kind)
     fighter->character = D_800E03E9[side];
     data = fighter->object->data;
     data->side = fighter;
-    func_80098F48((u8 *)&data->entry, 0, sizeof(Entry));
-    func_80098F48((u8 *)&data->unk3F8, 0, 4);
+    FillData((u8 *)&data->entry, 0, sizeof(Entry));
+    FillData((u8 *)&data->unk3F8, 0, 4);
     data->flags = 0;
     data->unk3D3 = -1;
     if ((s8)kind != 0) {
@@ -2367,7 +2367,7 @@ void func_800587BC(s32 side, s32 kind)
         }
         data->unk3D0 = 0;
         data->fullEnergyFrames = 0;
-        func_80098F48((u8 *)data, 0, sizeof(MoverData));
+        FillData((u8 *)data, 0, sizeof(MoverData));
         data->mover.unk4C = fighter->unkBC;
         object->unk90 = side + 1;
         object->unk91 = side + 1;
@@ -2418,7 +2418,7 @@ void func_800587BC(s32 side, s32 kind)
                 } else if (character == 14) {
                     character = 11;
                 }
-                for (place = D_800DE988->unk68[6]; place != NULL; place = place->next) {
+                for (place = g_world->unk68[6]; place != NULL; place = place->next) {
                     if ((u8)place->unk5C == character) {
                         D_800C9170[D_800E03E9[side]](object, 0, (s32)place);
                     }
@@ -2434,7 +2434,7 @@ void func_800587BC(s32 side, s32 kind)
     } else {
         data->mover.unk08 = 0;
         data->mover.unk05 = 0;
-        func_80098F48((u8 *)data->mover.contacts, 0, sizeof(data->mover.contacts));
+        FillData((u8 *)data->mover.contacts, 0, sizeof(data->mover.contacts));
         data->flags |= 0x200;
     }
 }
@@ -2444,7 +2444,7 @@ s8 func_80058DD8(s32 side, s32 event)
 {
     if (event == 0) {
         D_800E03E6[0] = 0;
-        if (!func_8009CDA0()) {
+        if (!IsReadDone()) {
             D_800E03EF[side] = 1;
             return 0;
         }
@@ -2460,7 +2460,7 @@ s8 func_80058DD8(s32 side, s32 event)
         return 1;
     }
     if (D_800E03EF[side] != 0) {
-        if (!func_8009CDA0()) {
+        if (!IsReadDone()) {
             return 0;
         }
         D_800E03EF[side] = 0;
@@ -2488,7 +2488,7 @@ s8 func_80058DD8(s32 side, s32 event)
 void func_8005904C(s32 side)
 {
     if ((u8)(D_800E03E7[side] - 2) < 3) {
-        while (!(s8)func_8009CDA0()) {
+        while (!(s8)IsReadDone()) {
         }
     }
     if (D_800E0224[side].object != NULL) {
@@ -2552,8 +2552,8 @@ void func_80059338(void)
     D_8011D65C = func_80053710;
     D_8011B790 = func_800530AC;
     g_flags |= 0x80000;
-    D_800DE774 = &D_800DE944[func_8009CED0(++D_800DE91C)];
-    D_800DE778 = &D_800DE944[func_8009CED0(++D_800DE91C)];
-    D_800DE8EC = (Side *)&D_800DE944[func_8009CED0(++D_800DE91C)];
-    D_800DE91C += 16;
+    D_800DE774 = &g_fileData[GetFileOffset(++g_nextFile)];
+    D_800DE778 = &g_fileData[GetFileOffset(++g_nextFile)];
+    D_800DE8EC = (Side *)&g_fileData[GetFileOffset(++g_nextFile)];
+    g_nextFile += 16;
 }

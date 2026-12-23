@@ -5,50 +5,50 @@
 #include "fixed.h"
 #include "u_8009A3DC.h"
 
-u32 D_800DE92C;
+u32 g_soundMemoryNext;
 
 
 /* Sets where in sound memory the next sample bank is written. */
-void func_8009D0BC(u32 bank)
+void SetSoundBankSlot(u32 bank)
 {
     switch (bank) {
     case 0:
-        D_800DE92C = 0x4AB0;
+        g_soundMemoryNext = 0x4AB0;
         break;
     case 1:
-        D_800DE92C = 0x1010;
+        g_soundMemoryNext = 0x1010;
         break;
     case 2:
-        D_800DE92C = 0x8160;
+        g_soundMemoryNext = 0x8160;
         break;
     case 3:
-        D_800DE92C = 0x5B180;
+        g_soundMemoryNext = 0x5B180;
         break;
     case 4:
-        D_800DE92C = 0x626B0;
+        g_soundMemoryNext = 0x626B0;
         break;
     case 5:
-        D_800DE92C = 0x192D0;
+        g_soundMemoryNext = 0x192D0;
         break;
     case 6:
-        D_800DE92C = 0x3B5B0;
+        g_soundMemoryNext = 0x3B5B0;
         break;
     case 7:
-        D_800DE92C = 0x4AB0;
+        g_soundMemoryNext = 0x4AB0;
         break;
     case 8:
-        D_800DE92C = 0x37F00;
+        g_soundMemoryNext = 0x37F00;
         break;
     }
-    SpuSetTransferStartAddr(D_800DE92C);
+    SpuSetTransferStartAddr(g_soundMemoryNext);
 }
 
-void func_8009D164(void)
+void KeyOffSfxVoices(void)
 {
     SpuSetKey(0, 0xFF0000);
 }
 
-void func_8009D188(u16 voice, u16 pan)
+void SetVoicePan(u16 voice, u16 pan)
 {
     SpuVoiceAttr attr;
     SfxVoice *sfx;
@@ -58,7 +58,7 @@ void func_8009D188(u16 voice, u16 pan)
         pan = 8;
     }
     offset = (pan - 4) << 9;
-    sfx = &D_80118380[voice];
+    sfx = &g_voiceVolumes[voice];
     if (offset < 0) {
         sfx->left = -offset + 0x800;
     } else {
@@ -72,12 +72,12 @@ void func_8009D188(u16 voice, u16 pan)
     SpuSetVoiceAttr(&attr);
 }
 
-void func_8009D278(u16 voice, u16 level)
+void SetVoiceLevel(u16 voice, u16 level)
 {
     SpuVoiceAttr attr;
     SfxVoice *sfx;
 
-    sfx = &D_80118380[voice];
+    sfx = &g_voiceVolumes[voice];
     sfx->level = (level * 0x3FFF) >> 8;
     attr.voice = 1 << (voice + 16);
     attr.mask = 3;
@@ -86,7 +86,7 @@ void func_8009D278(u16 voice, u16 level)
     SpuSetVoiceAttr(&attr);
 }
 
-void func_8009D330(u16 voice, s32 frequency)
+void SetVoiceFrequency(u16 voice, s32 frequency)
 {
     SpuVoiceAttr attr;
 
@@ -96,7 +96,7 @@ void func_8009D330(u16 voice, s32 frequency)
     SpuSetVoiceAttr(&attr);
 }
 
-void func_8009D384(u16 voice, SfxSample *sample, s32 arg2, s32 arg3, s32 arg4)
+void KeyOnVoice(u16 voice, SfxSample *sample, s32 arg2, s32 arg3, s32 arg4)
 {
     SpuVoiceAttr attr;
     u32 bit;
@@ -120,12 +120,12 @@ void func_8009D384(u16 voice, SfxSample *sample, s32 arg2, s32 arg3, s32 arg4)
 }
 
 /* Tells whether one of the eight sound effect voices (16 to 23) is playing. */
-s32 func_8009D420(u16 channel)
+s32 IsVoicePlaying(u16 channel)
 {
     return SpuGetKeyStatus(1 << (channel + 16)) == SPU_ON;
 }
 
-void func_8009D450(u16 voice)
+void KeyOffVoice(u16 voice)
 {
     SpuVoiceAttr attr;
     SfxVoice *sfx;
@@ -133,7 +133,7 @@ void func_8009D450(u16 voice)
 
     bit = 1 << (voice + 16);
     SpuSetKey(0, bit);
-    sfx = &D_80118380[voice];
+    sfx = &g_voiceVolumes[voice];
     sfx->level = 0;
     attr.voice = bit;
     attr.mask = 3;
@@ -142,7 +142,7 @@ void func_8009D450(u16 voice)
     SpuSetVoiceAttr(&attr);
 }
 
-void func_8009D514(SfxBank *bank)
+void StopBankSfx(SfxBank *bank)
 {
     s32 *count;
     s32 program;
@@ -152,14 +152,14 @@ void func_8009D514(SfxBank *bank)
         count = &bank->count;
         for (program = 0; program < *count; program++) {
             for (tone = 0; tone < 16; tone++) {
-                func_8005D0C8(bank, program, tone);
+                StopSfx(bank, program, tone);
             }
         }
     }
 }
 
 /* Turns a loaded bank's sample offsets into sound memory addresses. */
-SfxBank *func_8009D5A0(SfxBank *bank)
+SfxBank *RelocateSfxBank(SfxBank *bank)
 {
     s32 count;
     SfxSample *sample;
@@ -167,23 +167,24 @@ SfxBank *func_8009D5A0(SfxBank *bank)
     count = bank->count;
     sample = bank->samples;
     do {
-        sample->addr += D_800DE92C;
+        sample->addr += g_soundMemoryNext;
         sample++;
     } while (--count != 0);
     return bank;
 }
 
-void func_8009D5CC(u8 *addr, u32 size)
+/* Name guessed. */
+void TransferSamples(u8 *addr, u32 size)
 {
     SpuRead(addr, size);
 }
 
-s8 func_8009D5EC(void)
+s8 IsSampleTransferDone(void)
 {
     return SpuIsTransferCompleted(0) != 0;
 }
 
-void func_8009D60C(void)
+void InitSound(void)
 {
     SpuReverbAttr reverb;
 
@@ -194,10 +195,10 @@ void func_8009D60C(void)
     reverb.depth.right = 0;
     SpuSetReverbModeParam(&reverb);
     SpuSetTransferMode(0);
-    func_8009AE1C(0x10);
+    InitSequencer(0x10);
 }
 
-void func_8009D65C(void)
+void ShutdownSound(void)
 {
     SpuReverbAttr reverb;
 
@@ -206,7 +207,7 @@ void func_8009D65C(void)
     reverb.depth.right = 0;
     SpuSetReverbModeParam(&reverb);
     SpuSetKey(0, 0xFF0000);
-    func_8009AE70();
+    ShutdownSequencer();
     SpuQuit();
 }
 

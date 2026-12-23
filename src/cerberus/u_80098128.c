@@ -7,7 +7,7 @@ s16 D_800DE848;
 s16 D_800DE84A;
 
 /* Loads a texture's palette and points the texture at where it went. */
-void func_80098128(Texture *texture)
+void LoadTexturePalette(Texture *texture)
 {
     TextureInfo *info;
 
@@ -33,7 +33,7 @@ void func_80098128(Texture *texture)
     D_800DE844 += D_800DE848;
 }
 
-void func_80098248(void)
+void ResetPaletteSlots(void)
 {
     D_800DE84A = 1;
     D_800DE844 = D_800C910C;

@@ -127,8 +127,8 @@ void func_8002FBD4(ObjectChannel *channel, Object *target, s32 always)
     } else {
         VEC_SUB(&delta, &target->lastPosition, &channel->node->position);
         ROTATE_VECTOR(&inverse, &delta, &local, &saved);
-        tilt = func_8005BE40(-local.y, VEC_LENGTH_LONG(&local));
-        turn = func_8005BD64(local.z, local.x);
+        tilt = ArcSine(-local.y, VEC_LENGTH_LONG(&local));
+        turn = VectorAngle(local.z, local.x);
         if (always == 0 &&
             (IS_OUTSIDE(turn, channel->maxTurn) || IS_OUTSIDE(tilt, channel->maxTilt))) {
             tilt = 0;
@@ -374,16 +374,16 @@ __inline__ void func_80030C04(View *view, s32 distance, s32 flat, s32 rise)
     s32 side;
 
     if (flat == 0x1000) {
-        flat = func_8005BC24(0x400 - view->unk00) >> 2;
+        flat = Sine(0x400 - view->unk00) >> 2;
     }
     if (rise == 0x1000) {
-        rise = func_8005BC24(view->unk00) >> 2;
+        rise = Sine(view->unk00) >> 2;
     }
-    side = FixedMul(func_8005BC24(view->heading) >> 2, distance, 12);
+    side = FixedMul(Sine(view->heading) >> 2, distance, 12);
     side = FixedMul(side, flat, 12);
     view->from.x = view->to.x - side;
     view->from.y = view->to.y + FixedMul(rise, distance, 12);
-    side = FixedMul(func_8005BC24(0x400 - view->heading) >> 2, distance, 12);
+    side = FixedMul(Sine(0x400 - view->heading) >> 2, distance, 12);
     side = FixedMul(side, flat, 12);
     view->from.z = view->to.z - side;
 }
@@ -398,11 +398,11 @@ __inline__ s32 func_80030D60(View *view)
     delta.y = view->to.y - view->from.y;
     delta.z = view->to.z - view->from.z;
     length = VEC_LENGTH(&delta);
-    angle = func_8005BD64(delta.z, delta.x);
+    angle = VectorAngle(delta.z, delta.x);
     if ((s16)angle != 0x1000) {
         view->heading = angle;
     }
-    angle = func_8005BE40(delta.y, length);
+    angle = ArcSine(delta.y, length);
     if ((s16)angle != 0x1000) {
         view->unk00 = -angle & 0xFFF;
     }
@@ -411,7 +411,7 @@ __inline__ s32 func_80030D60(View *view)
 
 void func_80030EF0(s32 side, MapView *view)
 {
-    s32 pressed = D_800DDD00[side] & ~D_800DDD08[side];
+    s32 pressed = g_playerButtons[side] & ~g_lastPlayerButtons[side];
     s32 goal;
     s32 delta;
 
@@ -483,10 +483,10 @@ void func_80030EF0(s32 side, MapView *view)
     }
     if (g_flags & 2) {
         if (pressed & 4) {
-            func_8005CBDC(D_800DE9B0, 1);
+            QueueBankSfx(D_800DE9B0, 1);
         }
         if (pressed & 0xB) {
-            func_8005CBDC(D_800DE9B0, 0);
+            QueueBankSfx(D_800DE9B0, 0);
         }
     }
 }
@@ -541,9 +541,9 @@ void func_80031220(View *view, s32 time)
         func_80030C04(view, distance, 0x1000, 0x1000);
     }
     if (view->screen == 0) {
-        view->screen = func_8005F124(D_80124764);
+        view->screen = func_8005F124(g_cameras);
     }
-    D_800DFE5C.start = D_80124764[0].view;
+    D_800DFE5C.start = g_cameras[0].view;
     SET_ANGLE_CHANGE(D_800DFE5C.change.unk00, D_800DFE5C.start.unk00, view->unk00);
     SET_ANGLE_CHANGE(D_800DFE5C.change.heading, D_800DFE5C.start.heading, view->heading);
     SET_ANGLE_CHANGE(D_800DFE5C.change.unk04, D_800DFE5C.start.unk04, view->unk04);
@@ -639,7 +639,7 @@ void func_80031B8C(View *view)
         {
             s32 screen = D_800DFE5C.start.screen + FixedMul(D_800DFE5C.change.screen, done, 12);
 
-            if (view == &D_80124764[0].view) {
+            if (view == &g_cameras[0].view) {
                 func_8005F01C((Camera *)((u8 *)view - 4), screen);
             } else {
                 view->screen = screen;
@@ -650,7 +650,7 @@ void func_80031B8C(View *view)
         /* The distance. */
         step.x = D_800DFE5C.start.from.x + FixedMul(D_800DFE5C.change.from.x, done, 12);
         func_80030C04(view, step.x, 0x1000, 0x1000);
-        D_80124764[0].flags |= 1;
+        g_cameras[0].flags |= 1;
     }
 }
 #endif
@@ -681,13 +681,13 @@ void func_80031F98(Vec3 *from, Vec3 *to, s32 part)
     s32 pitch;
     s16 turn;
 
-    delta.x = D_80124764[0].view.to.x - D_80124764[0].view.from.x;
-    delta.y = D_80124764[0].view.to.y - D_80124764[0].view.from.y;
-    delta.z = D_80124764[0].view.to.z - D_80124764[0].view.from.z;
+    delta.x = g_cameras[0].view.to.x - g_cameras[0].view.from.x;
+    delta.y = g_cameras[0].view.to.y - g_cameras[0].view.from.y;
+    delta.z = g_cameras[0].view.to.z - g_cameras[0].view.from.z;
 
     distance = VEC_LENGTH_LONG(&delta);
-    heading = func_8005BD64(delta.z, delta.x);
-    pitch = -func_8005BE40(delta.y, distance) & 0xFFF;
+    heading = VectorAngle(delta.z, delta.x);
+    pitch = -ArcSine(delta.y, distance) & 0xFFF;
     delta.y = 0;
     flat = VEC_LENGTH_LONG(&delta);
     delta.x = to->x - from->x;
@@ -695,21 +695,21 @@ void func_80031F98(Vec3 *from, Vec3 *to, s32 part)
     delta.z = to->z - from->z;
 
     goal = VEC_LENGTH_LONG(&delta);
-    SHORT_TURN(turn, func_8005BD64(delta.z, delta.x) - heading);
+    SHORT_TURN(turn, VectorAngle(delta.z, delta.x) - heading);
     heading = (heading + FixedMul(turn, part, 12)) & 0xFFF;
-    SHORT_TURN(turn, (-func_8005BE40(delta.y, goal) & 0xFFF) - pitch);
+    SHORT_TURN(turn, (-ArcSine(delta.y, goal) & 0xFFF) - pitch);
     pitch += FixedMul(turn, part, 12);
     delta.y = 0;
     flat += FixedMul(VEC_LENGTH_LONG(&delta) - flat, part, 12);
-    delta.x = FixedMul(func_8005BC24(heading) >> 2, flat, 12);
-    delta.z = FixedMul(func_8005BC24(0x400 - heading) >> 2, flat, 12);
+    delta.x = FixedMul(Sine(heading) >> 2, flat, 12);
+    delta.z = FixedMul(Sine(0x400 - heading) >> 2, flat, 12);
     distance += FixedMul(goal - distance, part, 12);
-    delta.y = -FixedMul(func_8005BC24(pitch) >> 2, distance, 12);
-    D_80124764[0].view.from.x = D_80124764[0].view.to.x - delta.x;
-    D_80124764[0].view.from.y = D_80124764[0].view.to.y - delta.y;
-    D_80124764[0].view.from.z = D_80124764[0].view.to.z - delta.z;
+    delta.y = -FixedMul(Sine(pitch) >> 2, distance, 12);
+    g_cameras[0].view.from.x = g_cameras[0].view.to.x - delta.x;
+    g_cameras[0].view.from.y = g_cameras[0].view.to.y - delta.y;
+    g_cameras[0].view.from.z = g_cameras[0].view.to.z - delta.z;
 
-    D_80124764[0].flags &= ~1;
+    g_cameras[0].flags &= ~1;
 }
 
 void func_80032844(s16 value)
@@ -752,7 +752,7 @@ void func_80032844(s16 value)
         if (length > max) {                                                   \
             VEC_SET_LENGTH(&delta, max);                                      \
             VEC_ADD(place, old, &delta);                                      \
-            D_80124764[0].flags &= ~1;                                        \
+            g_cameras[0].flags &= ~1;                                        \
         }                                                                     \
     }
 
@@ -789,16 +789,16 @@ void func_80032858(Object **fighters, View *view, s8 start)
     view->unk00 = 0x200;
     if (start || g_flags & 0x2000) {
         if (g_flags & 0x40000) {
-            view->heading = (func_8005BD64(delta.z, delta.x) + 0x400) & 0xFFF;
+            view->heading = (VectorAngle(delta.z, delta.x) + 0x400) & 0xFFF;
         } else {
-            s32 heading = func_8005BD64(delta.z, delta.x);
+            s32 heading = VectorAngle(delta.z, delta.x);
 
             if ((s16)heading == 0x1000) {
-                view->heading = D_80124764[0].view.heading;
+                view->heading = g_cameras[0].view.heading;
             } else {
                 s16 turn;
 
-                s16 ahead = D_80124764[0].view.heading - 0x400;
+                s16 ahead = g_cameras[0].view.heading - 0x400;
                 s16 change = heading - ahead;
 
                 turn = change;
@@ -819,7 +819,7 @@ void func_80032858(Object **fighters, View *view, s8 start)
     }
     /* The match needs this loop: perhaps a macro. */
     do {
-        gte_SetRotMatrix(&D_800DE988->rotation);
+        gte_SetRotMatrix(&g_world->rotation);
     } while (0);
     func_8009DE98(&rotation, -view->unk00, -view->heading, -view->unk04 + 0x800);
     TRANSPOSE_MATRIX(&rotation, &rotation);
@@ -829,8 +829,8 @@ void func_80032858(Object **fighters, View *view, s8 start)
         gte_rtv0();
         gte_stsv(&normals[i]);
     }
-    side = FixedMul(func_8005BC24(view->heading) >> 2, 0xB50, 12);
-    forward = FixedMul(func_8005BC24(0x400 - view->heading) >> 2, 0xB50, 12);
+    side = FixedMul(Sine(view->heading) >> 2, 0xB50, 12);
+    forward = FixedMul(Sine(0x400 - view->heading) >> 2, 0xB50, 12);
     distance = 0x1F4000;
     PLACE_CAMERA(view, side, forward, distance);
     for (i = 0; i < 2; i++) {
@@ -906,7 +906,7 @@ void func_80033848(void)
     s8 moved;
 
     if (D_800DFE58[0] < 0) {
-        D_80124764[0].flags |= 1;
+        g_cameras[0].flags |= 1;
         return;
     }
     start = 0;
@@ -922,23 +922,23 @@ void func_80033848(void)
                 g_flags &= ~0x1000;
             }
         } else {
-            D_80124764[0].view.heading = (D_80124764[0].view.heading + (D_800DDD30 - 1)) & 0xFFF;
+            g_cameras[0].view.heading = (g_cameras[0].view.heading + (D_800DDD30 - 1)) & 0xFFF;
         }
         if (!(g_flags & 0x40002)) {
             distance = 0x96000;
             if (D_800DDD30 == 1) {
                 distance = 0x64000;
             }
-            D_80124764[0].view.unk00 = 0x200;
-            D_80124764[0].view.to.x = D_80124764[0].view.to.y = D_80124764[0].view.to.z = 0;
-            func_80030C04(&D_80124764[0].view, distance, 0xB50, 0xB50);
-            D_80124764[0].flags |= 1;
+            g_cameras[0].view.unk00 = 0x200;
+            g_cameras[0].view.to.x = g_cameras[0].view.to.y = g_cameras[0].view.to.z = 0;
+            func_80030C04(&g_cameras[0].view, distance, 0xB50, 0xB50);
+            g_cameras[0].flags |= 1;
         }
         return;
     }
 follow:
     if (!(g_flags & 0x2000)) {
-        view = &D_80124764[0].view;
+        view = &g_cameras[0].view;
     } else {
         view = &moving;
         moving.unk04 = 0;
@@ -953,23 +953,23 @@ follow:
     if (g_flags & 0x10) {
         g_flags |= 0x4000;
         if (D_8011DFC0.from == NULL || D_8011DFC0.to == NULL) {
-            D_80124764[0].flags |= 1;
+            g_cameras[0].flags |= 1;
             if (!(g_flags & 0x8000) && !(g_flags2 & 0x20000)) {
                 g_flags &= ~0x10;
             }
         } else {
-            D_80124764[0].flags &= ~1;
+            g_cameras[0].flags &= ~1;
             view->to = D_8011DFC0.to->position;
             view->from = D_8011DFC0.from->position;
             view->unk04 = D_8011DFC0.from->unk54.half[0];
-            func_8005F01C(D_80124764, func_8005F054(D_80124764, D_8011DFC0.from->unk54.half[1]));
+            func_8005F01C(g_cameras, func_8005F054(g_cameras, D_8011DFC0.from->unk54.half[1]));
         }
         D_8011DFC0.from = NULL;
         D_8011DFC0.to = NULL;
         return;
     }
     g_flags &= ~0x4000;
-    D_80124764[0].flags |= 1;
+    g_cameras[0].flags |= 1;
     if (D_800DDD30 == 1) {
         MapView *map;
 

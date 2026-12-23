@@ -18,7 +18,7 @@
 s8 D_800DDDBC;
 
 /* Whether a side has just pushed a button. */
-#define IS_PUSHED(side, button) ((D_800DDD00[side] & (button)) && !(D_800DDD08[side] & (button)))
+#define IS_PUSHED(side, button) ((g_playerButtons[side] & (button)) && !(g_lastPlayerButtons[side] & (button)))
 
 /* Whether the view or a fight still has to finish something. */
 #define IS_BUSY() ((g_flags & 0x6000) || func_800311E8())
@@ -33,7 +33,7 @@ s8 D_800DDDBC;
 /* Uses up one of the actions of a turn. */
 static __inline__ void UseAction(void)
 {
-    func_8005CBDC(D_800DE9B0, 12);
+    QueueBankSfx(D_800DE9B0, 12);
     D_800DE955 = 7;
     D_8011C1C8.state.highlight--;
 }
@@ -60,7 +60,7 @@ static __inline__ void RemoveMarks(void)
             }
         }
         if (D_8011BE5C.markSound != -1) {
-            func_8005D0C8(D_800DE9B0, 15, D_8011BE5C.markSound);
+            StopSfx(D_800DE9B0, 15, D_8011BE5C.markSound);
             D_8011BE5C.markSound = -1;
         }
     }
@@ -76,7 +76,7 @@ static __inline__ s8 IsMatchStarted(s32 player)
             player = 1 - player;
         }
         if (IS_PUSHED(player, PAD_CROSS)) {
-            func_8005CBDC(D_800DE8E4, 2);
+            QueueBankSfx(g_menuSounds, 2);
             D_8011BE5C.state = TURN_CHOOSE;
         }
     }
@@ -190,9 +190,9 @@ void func_8006F3AC(void)
 
     /* Nobody gets to see the buttons while a message is shown (func_80082498). */
     if (g_flags & 0x20000000) {
-        buttons = D_800DDD00[D_8011C1C8.state.side];
-        lastButtons = D_800DDD08[D_8011C1C8.state.side];
-        D_800DDD00[D_8011C1C8.state.side] = D_800DDD08[D_8011C1C8.state.side] = 0;
+        buttons = g_playerButtons[D_8011C1C8.state.side];
+        lastButtons = g_lastPlayerButtons[D_8011C1C8.state.side];
+        g_playerButtons[D_8011C1C8.state.side] = g_lastPlayerButtons[D_8011C1C8.state.side] = 0;
     } else {
         buttons = -1;
     }
@@ -214,7 +214,7 @@ void func_8006F3AC(void)
             }
         }
         if (D_8011BE5C.unk03 == -4) {
-            func_8005CBDC(D_800DE9B0, 2);
+            QueueBankSfx(D_800DE9B0, 2);
             if (D_8011C1C8.state.unk02 == 1) {
                 D_8011BE5C.unk03 = -5;
             } else {
@@ -280,10 +280,10 @@ void func_8006F3AC(void)
             }
             /* The match needs this copy of the end of RemoveMarks written out. */
             if (D_8011BE5C.markSound != -1) {
-                func_8005D0C8(D_800DE9B0, 15, D_8011BE5C.markSound);
+                StopSfx(D_800DE9B0, 15, D_8011BE5C.markSound);
                 D_8011BE5C.markSound = -1;
             }
-            func_8008E254(side, character | 0x80000000);
+            StartPictureChoice(side, character | 0x80000000);
         }
     } else if (D_8011BE5C.state == TURN_POWER) {
         func_8003BF1C();
@@ -304,7 +304,7 @@ void func_8006F3AC(void)
                     func_8007992C(1 - D_8011C1C8.state.side);
                 }
             } else {
-                func_8005CBDC(D_800DE8E4, 1);
+                QueueBankSfx(g_menuSounds, 1);
                 func_8003F524(side, 0);
             }
             func_8003CCF0();
@@ -318,7 +318,7 @@ void func_8006F3AC(void)
         func_8006C1E8();
         if ((g_flags & (4 << side)) || !IS_BUSY()) {
             if (IS_PUSHED(side, PAD_TRIANGLE)) {
-                func_8005CBDC(D_800DE8E4, 1);
+                QueueBankSfx(g_menuSounds, 1);
                 if (!SAME_CELL(D_8011D670, &D_8011D670[D_800DE90C])) {
                     D_8011C1C8.state.first |= 1 << team->current;
                     UseAction();
@@ -346,7 +346,7 @@ void func_8006F3AC(void)
                                 delta.y = D_8011BE5C.marks.from.y - delta.y;
                                 delta.z = D_8011BE5C.marks.from.z - delta.z;
                                 func_800572CC(side)->targetHeading =
-                                    func_8005BD64(delta.z, delta.x);
+                                    VectorAngle(delta.z, delta.x);
                                 break;
                             }
                         }
@@ -359,7 +359,7 @@ void func_8006F3AC(void)
                             func_8003CCF0();
                             func_8003EAFC(&D_80123E3C[D_8011BE5C.unk01], side, value);
                             func_8003DE30();
-                            func_8005CBDC(D_800DE9B0, 10);
+                            QueueBankSfx(D_800DE9B0, 10);
                             g_flags |= 0x400000;
                             return;
                         }
@@ -374,35 +374,35 @@ void func_8006F3AC(void)
         }
     } else if (D_8011BE5C.state == TURN_ASK_END) {
         if (IS_PUSHED(side, PAD_CROSS)) {
-            func_8005CBDC(D_800DE8E4, 2);
+            QueueBankSfx(g_menuSounds, 2);
             D_8011C1C8.state.highlight = 0;
             func_8003F3FC();
         } else if (IS_PUSHED(side, PAD_SQUARE)) {
             if (D_8011BE5C.unk02 & 2) {
-                func_8005CBDC(D_800DE8E4, 2);
+                QueueBankSfx(g_menuSounds, 2);
                 func_80095CDC(side);
                 func_8003E0E8();
             }
         } else if (IS_PUSHED(side, PAD_CIRCLE)) {
             if (D_8011BE5C.unk02 & 1) {
-                func_8005CBDC(D_800DE8E4, 2);
+                QueueBankSfx(g_menuSounds, 2);
                 func_80095C98(side);
                 func_8003E0E8();
             }
         } else if (IS_PUSHED(side, PAD_TRIANGLE)) {
-            func_8005CBDC(D_800DE8E4, 1);
+            QueueBankSfx(g_menuSounds, 1);
             func_8003E0E8();
         }
     } else if (D_8011BE5C.state == TURN_WAIT) {
         func_80058DD8(side, 1);
         func_8003BF1C();
         if (IS_PUSHED(side, PAD_TRIANGLE)) {
-            func_8005CBDC(D_800DE8E4, 1);
+            QueueBankSfx(g_menuSounds, 1);
             func_8003E0E8();
         } else if (IS_PUSHED(side, PAD_CROSS) && ((D_8011BE5C.unk02 >> D_8011BE5C.unk01) & 1)) {
             if (!func_800311E8()) {
                 D_8011BE5C.goal.to = &D_8011BE5C.unit->object->position;
-                D_8011BE5C.goal.pitch = D_80124764[0].view.heading;
+                D_8011BE5C.goal.pitch = g_cameras[0].view.heading;
             }
             func_8006E454();
         }
@@ -411,7 +411,7 @@ void func_8006F3AC(void)
         if (!IS_BUSY()) {
             if (IS_PUSHED(side, PAD_TRIANGLE)) {
                 if (D_8011BE5C.unk06 != 0) {
-                    func_8005CBDC(D_800DE8E4, 1);
+                    QueueBankSfx(g_menuSounds, 1);
                     D_8011BE5C.unk01 = 0;
                     D_8011BE5C.unk06 = 0;
                 } else {
@@ -420,7 +420,7 @@ void func_8006F3AC(void)
                                             && func_8003CBEC(side, &pos) == NO_UNIT);
 
                     if (next != NO_UNIT && next != team->current) {
-                        func_8005CBDC(D_800DE9B0, 6);
+                        QueueBankSfx(D_800DE9B0, 6);
                         if (next == -1) {
                             D_8011BE5C.goal.to = func_80079284(side);
                         } else {
@@ -434,7 +434,7 @@ void func_8006F3AC(void)
                     }
                 }
             } else if (IS_PUSHED(side, 0x100)) {
-                func_8005CBDC(D_800DE9B0, 9);
+                QueueBankSfx(D_800DE9B0, 9);
                 func_8003E158();
                 ForgetCharacter();
                 D_8011BE5C.state = TURN_ASK_END;
@@ -511,13 +511,13 @@ void func_8006F3AC(void)
                     func_8003E158();
                     if (D_8011BE5C.unk01 == 2) {
                         if (IS_PUSHED(side, PAD_CROSS)) {
-                            func_8005CBDC(D_800DE9B0, 16);
+                            QueueBankSfx(D_800DE9B0, 16);
                             func_8003CCF0();
                             D_8011BE5C.state = TURN_PICK_NEW;
                         } else if (IS_PUSHED(side, PAD_SQUARE)) {
                             TeamUnit *unit;
 
-                            func_8005CBDC(D_800DE8E4, 2);
+                            QueueBankSfx(g_menuSounds, 2);
                             func_80078F34();
                             unit = D_8011C1C8.teams[side].units;
                             for (value = TEAM_UNITS; value != 0; value--, unit++) {
@@ -534,10 +534,10 @@ void func_8006F3AC(void)
                         }
                     } else if (D_8011BE5C.unk01 == 3) {
                         if (IS_PUSHED(side, PAD_CROSS)) {
-                            func_8005CBDC(D_800DE8E4, 2);
+                            QueueBankSfx(g_menuSounds, 2);
                             D_8011BE5C.unk06 = 1;
                         } else if (IS_PUSHED(side, PAD_SQUARE)) {
-                            func_8005CBDC(D_800DE8E4, 2);
+                            QueueBankSfx(g_menuSounds, 2);
                             D_8011BE5C.unk06 = 2;
                         }
                     } else if (D_8011BE5C.unk0A == 1) {
@@ -552,7 +552,7 @@ void func_8006F3AC(void)
         func_8003C1AC(&func_800572CC(side)->position);
         func_8003DE30();
         if (IS_PUSHED(side, PAD_TRIANGLE)) {
-            func_8005CBDC(D_800DE8E4, 1);
+            QueueBankSfx(g_menuSounds, 1);
             func_80078F34();
             func_8003CD1C();
             func_8003F524(side, 0);
@@ -587,7 +587,7 @@ void func_8006F3AC(void)
                             func_80079138(1 - D_8011C1C8.state.side);
                             D_8011BE5C.state = TURN_ATTACK;
                         } else {
-                            func_8005CBDC(D_800DE9B0, 14);
+                            QueueBankSfx(D_800DE9B0, 14);
                             if (!SAME_CELL(D_8011D670, &pos)) {
                                 UseAction();
                                 D_8011C1C8.state.first |= 1 << team->current;
@@ -606,7 +606,7 @@ void func_8006F3AC(void)
         func_8006CC2C(side, team);
     } else if (D_8011BE5C.state == TURN_PLACE) {
         if (IS_PUSHED(side, PAD_TRIANGLE)) {
-            func_8005CBDC(D_800DE8E4, 1);
+            QueueBankSfx(g_menuSounds, 1);
             func_8003CD1C();
             func_8003E158();
             func_8003CCF0();
@@ -639,7 +639,7 @@ void func_8006F3AC(void)
                                 if (unit < 0) {
                                     value = 0x13;
                                 } else {
-                                    func_8005CBDC(D_800DE9B0, 14);
+                                    QueueBankSfx(D_800DE9B0, 14);
                                     team->unk04 -=
                                         D_800DE8EC[D_8011BEE4[side + 1]].unk3E;
                                     D_8011C1C8.teams[D_8011C1C8.state.side]
@@ -667,7 +667,7 @@ void func_8006F3AC(void)
         }
     } else if (D_8011BE5C.state == TURN_RECALL) {
         if (IS_PUSHED(side, PAD_TRIANGLE)) {
-            func_8005CBDC(D_800DE8E4, 1);
+            QueueBankSfx(g_menuSounds, 1);
             func_80078F34();
             func_8003E0E8();
         } else if (LookUnderCursor(side, team) & 1) {
@@ -719,8 +719,8 @@ done:
         func_80031220(&view, D_8011BE5C.viewTime);
     }
     if (buttons != -1) {
-        D_800DDD00[D_8011C1C8.state.side] = buttons;
-        D_800DDD08[D_8011C1C8.state.side] = lastButtons;
+        g_playerButtons[D_8011C1C8.state.side] = buttons;
+        g_lastPlayerButtons[D_8011C1C8.state.side] = lastButtons;
     }
     func_8003FF34((s32)info);
 }

@@ -21,7 +21,7 @@ typedef struct {
     s32 sequences;
 } AnimFile;
 
-/* What func_8009B180 works on: an object as it is in a file, with offsets where Object, ObjectNode
+/* What RelocateObject works on: an object as it is in a file, with offsets where Object, ObjectNode
  * and the others have addresses. They are replaced in place. */
 typedef struct PackedNode {
     u8 unk00[4];
@@ -150,10 +150,10 @@ typedef struct {
     s32 level;
 } Package;
 
-void func_8009AFD4(PackedNode *node, s32 base, ImageBank *bank);
-void func_8009BCDC(Package *package, ImageBank *bank);
-void func_8009BA04(PackedObject *object, Package *package, ImageBank *bank);
-void func_8009B180(PackedObject *object, ImageBank *bank);
-void func_8009AE98(AnimFile *file, s32 base, ImageBank *bank);
+void RelocateNode(PackedNode *node, s32 base, ImageBank *bank);
+void RelocatePackage(Package *package, ImageBank *bank);
+void RelocatePackageObject(PackedObject *object, Package *package, ImageBank *bank);
+void RelocateObject(PackedObject *object, ImageBank *bank);
+void RelocateAnimFile(AnimFile *file, s32 base, ImageBank *bank);
 
 #endif
