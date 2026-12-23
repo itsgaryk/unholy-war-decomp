@@ -292,7 +292,38 @@ void func_8005DC6C(Object *object)
     }
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DCCC);
+#else
+/* What is left: the two calls to func_8003083C are not fully merged into one. */
+/* Keeps an effect's state in step with the object it belongs to. */
+void func_8005DCCC(Object *object)
+{
+    Object *owner = *(Object **)&object->velocity.z;
+
+    if ((object->nodeFlags & NODE_VISIBLE) && !(owner->flags & 0x800)) {
+        object->flags |= 0x1000;
+        object->nodeFlags &= ~NODE_VISIBLE;
+        return;
+    }
+    if (owner->flags & 0x480000) {
+        if (owner->flags & 0x100000) {
+            object->flags |= 4;
+        } else if (owner->flags & 0x200000) {
+            object->flags |= 0x200;
+        }
+        object->flags |= 0x4000;
+        if (!(owner->flags & 0x20000)) {
+            func_8003083C(object, 1);
+        } else {
+            func_8003083C(object, -1);
+        }
+        if ((owner->flags & 0x404000) == 0x400000 && (object->flags & 0x4000)) {
+            owner->flags |= 0x4000;
+        }
+    }
+}
+#endif
 
 void func_8005DDEC(void)
 {
@@ -300,12 +331,32 @@ void func_8005DDEC(void)
     Object *object;
 
     for (i = 0; i < 3; i++) {
-        if (D_800DE904->slots[i].object != NULL) {
+        if (D_800DE904->slots[i].source != NULL) {
             object = func_8009CBC0();
-            D_800DE904->slots[i].object = object;
+            D_800DE904->slots[i].source = object;
             object->flags |= 0x2000000;
         }
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DE80);
+/* Now and then drops a new object where this one is, facing backwards. */
+void func_8005DE80(Object *object)
+{
+    s32 surface;
+    Object *drop;
+
+    if (object->ground != NULL) {
+        surface = func_800363F8(object->ground, object->groundIndex) - 1;
+        if (surface >= 0
+            && ((object->flags & 0x40)
+                || SCRATCHPAD->time % (D_800DE904->slots[surface].period + 1) == 0)) {
+            drop = func_80035204(D_800DE904->slots[surface].source);
+            if (drop != NULL) {
+                drop->position = object->position;
+                func_8009EB70(&drop->rotation, object->heading + 0x800);
+                drop->lastPosition = drop->position;
+                drop->unk74 = drop->unk76 = drop->unk78 = drop->unk7A = 0x180;
+            }
+        }
+    }
+}

@@ -427,9 +427,9 @@ cerberus,8005DB8C,8,func_8005DB8C,u_8005CCB0,system,matched
 cerberus,8005DB94,208,func_8005DB94,u_8005CCB0,system,matched
 cerberus,8005DC64,8,func_8005DC64,u_8005CCB0,system,matched
 cerberus,8005DC6C,96,func_8005DC6C,u_8005CCB0,system,matched
-cerberus,8005DCCC,288,func_8005DCCC,u_8005CCB0,system,todo
+cerberus,8005DCCC,288,func_8005DCCC,u_8005CCB0,system,draft
 cerberus,8005DDEC,148,func_8005DDEC,u_8005CCB0,system,matched
-cerberus,8005DE80,300,func_8005DE80,u_8005CCB0,system,todo
+cerberus,8005DE80,300,func_8005DE80,u_8005CCB0,system,matched
 cerberus,8005DFAC,824,func_8005DFAC,u_8005DFAC,front-end,todo
 cerberus,8005E2E4,1816,func_8005E2E4,u_8005E2E4,front-end,todo
 cerberus,8005E9FC,116,func_8005E9FC,u_8005E2E4,front-end,matched
