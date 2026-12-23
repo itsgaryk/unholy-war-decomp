@@ -424,9 +424,9 @@ s32 func_800A53E4(s32 side, TeamUnit *unit, TeamUnit *enemy, s32 terrain)
     return gain;
 }
 
-/* Looks ahead at the fights of a piece on one kind of terrain, each named by its entry in the menus.
- * With a piece (entry): what its side gains when it fights the given enemy and then, as long as it has
- * health, the enemy that costs it most. Without one: tries all pieces that are left. Returns
+/* Looks ahead at the fights of a piece on one kind of terrain, each named by its entry in the
+ * menus. With a piece (entry): what its side gains when it fights the given enemy and then, as long
+ * as it has health, the enemy that costs it most. Without one: tries all pieces that are left. Returns
  * the best gain, or the entry of the best piece if there is an enemy: -1 if none of them gains. */
 s32 func_800A57D0(s32 side, s32 entry, s32 enemy, s32 terrain)
 {
@@ -643,8 +643,14 @@ s32 func_800A6C08(MapPos *to, Mover *mover, MapPos *found, MapPos *last)
     return MAP_CELL(found)->distance;
 }
 
-/* Keeps a plan for a piece if it is better than the ones there are: to go towards pos, for what is at
- * the target of the mover. Each piece has PLANS plans, at most one for each target. */
+/* What a source of income is worth to a side: more when it has little AUR. */
+#define INCOME_WORTH(side) ((400 - D_8011C1C8.teams[side].unk04) << 12 >> 3)
+
+/* For these two characters it counts twice. */
+#define GAINS_FROM_SOURCES(unit) ((unit)->character == 3 || (unit)->character == 10)
+
+/* Keeps a plan for a piece if it is better than the ones there are: to go towards pos, for what is
+ * at the target of the mover. Each piece has PLANS plans, at most one for each target. */
 void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score)
 {
     MapPos home;
@@ -682,7 +688,9 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
     } else {
         flags |= 0x80;
         cost += mover->leader->cost;
-        price += mover->unit != mover->leader->unit && mover->leader->unit->object == NULL ? D_800DE8EC[mover->leader->unit->character].unk3E : 0;
+        price += mover->unit != mover->leader->unit && mover->leader->unit->object == NULL
+                     ? D_800DE8EC[mover->leader->unit->character].unk3E
+                     : 0;
     }
     total = cost + price;
     turns = (distance - 0xFFF) >> 12;
@@ -718,10 +726,10 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
             score -= (mover->unit->health << 12) / mover->unit->maxHealth *
                      D_800DE8EC[mover->unit->character].unk3E;
         } else if (mover->flags & 0x40) {
-            s32 bonus = (400 - D_8011C1C8.teams[mover->side].unk04) << 12 >> 3;
+            s32 bonus = INCOME_WORTH(mover->side);
 
             if (bonus > 0) {
-                if (mover->unit->character == 3 || mover->unit->character == 10) {
+                if (GAINS_FROM_SOURCES(mover->unit)) {
                     bonus *= 2;
                 }
                 score -= bonus + mover->unk18;
@@ -739,7 +747,8 @@ void func_800A7284(Mover *mover, MapPos *pos, s32 distance, s32 flags, s32 score
         }
         if (SAME_CELL(mover->to, &plan->target)) {
             same = plan;
-            if (distance == 0 && SAME_CELL(&same->unk10, &same->to) && ((flags | same->flags) & 2)) {
+            if (distance == 0 && SAME_CELL(&same->unk10, &same->to) &&
+                ((flags | same->flags) & 2)) {
                 if (flags & 2) {
                     if (score >= 0) {
                         score += plan->score;
@@ -962,7 +971,8 @@ void func_800A7FF4(Mover *mover, s32 score)
 }
 
 /* Rates the use of a cell's effect by a piece that goes there. Mover.unk16 says what for (see
- * func_800A5CB4) and loses the bits that turn out not to matter. Returns NO_SCORE if it is of no use. */
+ * func_800A5CB4) and loses the bits that turn out not to matter. Returns NO_SCORE if it is of
+ * no use. */
 s32 func_800A81B0(Mover *mover)
 {
     Object *object;
@@ -986,11 +996,11 @@ s32 func_800A81B0(Mover *mover)
     bonus = 0;
     if ((mover->unk16 & 0x68) == 0x40) {
         if (!(mover->unk16 & 0x14)) {
-            bonus = (400 - D_8011C1C8.teams[mover->side].unk04) << 12 >> 3;
+            bonus = INCOME_WORTH(mover->side);
             if (bonus <= 0) {
                 return NO_SCORE;
             }
-            if (mover->unit->character == 3 || mover->unit->character == 10) {
+            if (GAINS_FROM_SOURCES(mover->unit)) {
                 bonus *= 2;
             }
             if (gain > 0) {
