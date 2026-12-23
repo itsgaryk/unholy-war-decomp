@@ -4,7 +4,7 @@
 #include "sfx_queue.h"
 #include "package_file.h"
 #include "ui_common.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 #include "frame.h"
 
 s8 g_choiceOffersAll;
@@ -19,7 +19,7 @@ u8 *g_choicePicture;
 /* Name guessed. */
 void StartPictureChoice(s32 index, s32 next)
 {
-    QueueBankSfx(D_800DE8BC, 3);
+    QueueBankSfx(g_titleSounds, 3);
     g_choicePort = index;
     if (next >= 0) {
         g_choiceOffersAll = 0;

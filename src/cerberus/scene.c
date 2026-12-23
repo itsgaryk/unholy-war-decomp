@@ -4,8 +4,8 @@
 #include "u_80034748.h"
 #include "u_80038610.h"
 #include "lighting.h"
-#include "u_8004D55C.h"
-#include "u_8005242C.h"
+#include "object_update.h"
+#include "fighters.h"
 #include "u_8005CCB0.h"
 #include "draw_2d.h"
 
@@ -100,7 +100,7 @@ void StartScene(void)
     if (!(g_world->sceneStarted & 1)) {
         g_time = 0;
         FillData(g_counters, 0, 0x19);
-        D_80123E3B = 0;
+        g_sceneHasStarted = 0;
         ResetSceneLighting();
         g_world->sceneStarted |= 1;
         for (i = 0; i < 7; i++) {
@@ -127,9 +127,9 @@ void StartScene(void)
                 g_flags = (g_flags & ~0x1000) | 0x2000;
                 g_unkBA = -1;
             }
-            func_8005861C();
+            FinishFighterLoads();
         }
-        D_80123E3B = 1;
+        g_sceneHasStarted = 1;
         g_flags &= ~0x100080;
         StartMusic(&D_8011B7A4);
     }

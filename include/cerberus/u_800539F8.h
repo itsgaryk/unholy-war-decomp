@@ -3,9 +3,9 @@
 
 #include "object.h"
 #include "u_8001D088.h"
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 
-extern s32 D_800DE93C;
+extern s32 g_darkness;
 extern Side g_sides[2];
 
 /* State of a fight, straight after the two sides. */
@@ -13,18 +13,18 @@ extern s8 D_800E03E4;
 extern s8 g_loadingSide[]; /* [0]: the side whose turn it is? -1 for neither */
 extern s8 g_borrowStep[];  /* step of LoadBorrowedCharacter, which also names it g_loadingSide[1] */
 extern s8 g_fighterLoadStep[2]; /* step of LoadCharacterFiles for each side, 0 when there is nothing to load */
-extern RECT D_800C90F4[2]; /* where the picture of a fighter goes in video memory */
+extern RECT g_portraitRects[2]; /* where the picture of a fighter goes in video memory */
 extern s8 g_sideCharacters[2];
 extern s8 g_loadKind[2];
 extern s8 g_unloadNeeded[2];
 extern s8 D_800E03EF[2];
-extern u16 D_800C5F94[]; /* by character: the first of its sound files */
-extern u8 D_800DDD30;
+extern u16 g_characterSfxStarts[]; /* by character: the first of its sound files */
+extern u8 g_sideCount;
 extern Object *D_800DE948;
-extern u8 g_fadeFrames; /* also in u_8005A098.h */
+extern u8 g_fadeFrames; /* also in game_turn.h */
 extern u8 *g_actionButtons; /* the input bit of each weapon */
 
-/* Handlers filled in by func_80059338. */
+/* Handlers filled in by InitFighterFiles. */
 extern void (*D_801246E4)();
 extern void (*D_8011B778)();
 extern s32 (*D_8011D65C)();
@@ -52,7 +52,7 @@ typedef struct {
 void GetFighterInfo(s32 side, FighterInfo *info);
 
 s32 CanReachObject(Object *object, Object *other, s32 arg2);
-s32 func_800530AC(Object *object, Object *other, s32 distance);
+s32 SenseNearby(Object *object, Object *other, s32 distance);
 s32 CollideWarriors(Object *object, Object *other, s32 distance, WarriorData *data);
 s32 ReactToNearby(Object *object, Object *other, s32 distance);
 void SteerEnteringWarrior(Object *object);
@@ -61,12 +61,12 @@ s8 LoadCharacterFiles(s32 side, s32 character);
 void ReadyFighter(s32 side, s32 kind);
 s32 LoadBorrowedCharacter(s32 side, s32 second);
 void UpdateDyingWarrior();
-void func_800583FC(s32 side, s16 event);
-void func_80059338(void);
-void func_80059208(void);
+void ChangeFighterModel(s32 side, s16 event);
+void InitFighterFiles(void);
+void PutAwayFighters(void);
 s32 func_800582E4(Object **fighters, s32 arg);
 void ChooseWarriorAnim(Object *object, WarriorData *data);
-s32 func_800550D8(Object *object, WarriorData *data, s8 held);
+s32 CatchShot(Object *object, WarriorData *data, s8 held);
 void ReadAttackButtons(Object *object, WarriorData *data);
 void SteerWarrior(Object *object);
 void ApplyInput(Object *object, WarriorData *data);
@@ -75,8 +75,8 @@ void UpdateWarriorInput(Object *object, WarriorData *data);
 extern s32 (*g_characterHandlers[])(Object *object, s32 event, s32 arg);
 void SetIntroCamera(Object *object, s32 event);
 
-void func_800545F8(s32 value);
-void func_80054604(s32 amount);
+void SetDarkness(s32 value);
+void LowerDarkness(s32 amount);
 void UpdateWarriorState(Object *object, WarriorData *data);
 void UpdateWarriorEnergy(Object *object, WarriorData *data);
 void UpdateWarriorWeapons(Object *object, WarriorData *data);
@@ -90,8 +90,8 @@ void FreeFighter(s32 side);
 s32 LoadNextFighter(void);
 s8 StepFighterLoad(s32 side, s32 event);
 s32 IsSideDefeated(s32 side);
-void func_800582C0(Object **slots, s32 index);
+void ClearFighterSlot(Object **slots, s32 index);
 void UnloadSide(s32 side);
-void func_800591BC(Object *object);
+void RemoveWarrior(Object *object);
 
 #endif

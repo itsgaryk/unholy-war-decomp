@@ -1,19 +1,19 @@
 #include "common.h"
 #include "u_80034748.h"
 #include "lighting.h"
-#include "u_8003A648.h"
-#include "u_8004D55C.h"
-#include "u_8005242C.h"
+#include "map_board.h"
+#include "object_update.h"
+#include "fighters.h"
 #include "u_800539F8.h"
 #include "u_8005CCB0.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 #include "scene_load.h"
 #include "draw_2d.h"
 #include "character_select.h"
 #include "map_powers.h"
 #include "music_and_relocate.h"
 #include "computer_player.h"
-#include "u_8002F7F4.h"
+#include "camera.h"
 #include "message_box.h"
 #include "u_800634F0.h"
 #include "pad.h"
@@ -21,7 +21,8 @@
 #include "gte.h"
 
 MapPos g_cursorCell;
-MapPos D_800DE924;
+/* Name guessed. */
+MapPos g_battleCell;
 s32 D_800DE750;
 s32 g_searchState;
 s32 g_searchFlags;
@@ -76,12 +77,12 @@ void StartFight(s32 level)
     TeamUnit *unit;
 
     FillData((u8 *)&g_powerAnim, 0, 0x18);
-    D_800DDD30 = 2;
+    g_sideCount = 2;
     flags = g_flags | 0x1040;
     g_flags = flags;
     if (level != 0) {
         g_unkBA = level;
-        g_levelId = MAP_CELL(&D_800DE924)->terrain - 1;
+        g_levelId = MAP_CELL(&g_battleCell)->terrain - 1;
         ResetSceneLoad();
         g_flags |= 0x50000;
     } else {
@@ -183,7 +184,7 @@ TeamUnit *ResolveFight(void)
                 g_match.teams[1 - side].totals[TOTAL_KILLS]++;
                 g_match.teams[side].units[entry->unit].health = 0;
                 PositionToCell(&g_match.teams[side].units[entry->unit].position, &pos);
-                if (pos.x != D_800DE924.x || pos.y != D_800DE924.y) {
+                if (pos.x != g_battleCell.x || pos.y != g_battleCell.y) {
                     SET_CELL_OWNER(&pos, -1, -1);
                 }
             } else if (side == winnerSide && i == winner) {
@@ -193,16 +194,16 @@ TeamUnit *ResolveFight(void)
                 g_match.teams[side].current = index;
                 PositionToCell(&unit->position, &pos);
                 SET_CELL_OWNER(&pos, -1, -1);
-                SET_CELL_OWNER(&D_800DE924, side, index);
-                GetCellCentre(&D_800DE924, &unit->position);
+                SET_CELL_OWNER(&g_battleCell, side, index);
+                GetCellCentre(&g_battleCell, &unit->position);
                 BeginFightIntro(side, index, 30);
-                func_800583FC(side, unit->heading);
+                ChangeFighterModel(side, unit->heading);
                 g_flags |= 0x800000;
             }
         }
     }
     if (unit == NULL) {
-        SET_CELL_OWNER(&D_800DE924, -1, -1);
+        SET_CELL_OWNER(&g_battleCell, -1, -1);
     }
     g_fadeState = 0;
     view = (MapView *)func_8003C714(g_match.state.side);
@@ -210,7 +211,7 @@ TeamUnit *ResolveFight(void)
     if (!(g_flags & 0x800000)) {
         g_cameras[0].view.unk00 = view->height & 0xFFF;
         g_cameras[0].view.heading = view->pitch & 0xFFF;
-        GetCellCentre(&D_800DE924, &g_cameras[0].view.to);
+        GetCellCentre(&g_battleCell, &g_cameras[0].view.to);
         OrbitView(&g_cameras[0].view, view->distance, 0x1000, 0x1000);
     }
     QueueBankSfx(D_800DE9B0, 11);
@@ -336,7 +337,7 @@ void SetUpMap(void)
             g_barrierObjects[i] = NULL;
             g_match.state.effects[i].turns = 0;
         }
-        D_800DE924.x = g_map->width + 1;
+        g_battleCell.x = g_map->width + 1;
         g_turn.state = TURN_START;
         for (i = 0; i < 2; i++) {
             Team *team = &g_teams[i];
@@ -394,7 +395,7 @@ void SetUpMap(void)
 
             SpawnTeamObjects();
             g_flags &= ~0x4000000;
-            D_800DE924.x = g_map->width + 1;
+            g_battleCell.x = g_map->width + 1;
             g_turn.state = TURN_START;
             D_800DE94C = g_match.state.side;
             view = (MapView *)func_8003C714(g_match.state.side);
@@ -418,12 +419,12 @@ void SetUpMap(void)
             g_flags &= ~0x1000;
             StartScreenFade(0);
         } else {
-            if (IsCellOnMap(&D_800DE924)) {
+            if (IsCellOnMap(&g_battleCell)) {
                 winner = ResolveFight();
                 if (winner == NULL) {
                     g_turn.state = TURN_START;
                 }
-                D_800DE924.x = g_map->width + 1;
+                g_battleCell.x = g_map->width + 1;
             } else {
                 winner = NULL;
             }
@@ -437,7 +438,7 @@ void SetUpMap(void)
         }
     }
     g_match.state.unk04 = g_levelId;
-    D_800DDD30 = 1;
+    g_sideCount = 1;
     g_cursorCell.x = g_map->width + 1;
     RefreshAurSites();
     RefreshBarriers();
@@ -660,12 +661,12 @@ s32 *func_8003C714(s32 side)
     return g_match.state.unk32C[1 - side];
 }
 
-s16 func_8003C768(void)
+s16 GetScenarioId(void)
 {
     return g_match.state.unk04;
 }
 
-void func_8003C778(s16 value)
+void SetScenarioId(s16 value)
 {
     g_match.state.unk04 = value;
 }
@@ -1078,9 +1079,9 @@ void MarkCell(MapPos *pos)
         object->nodeFlags &= ~NODE_HIDDEN;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = size;
         if (g_match.state.side == 0) {
-            D_800DE8D0 = 0xFF3F3F;
+            g_markedCellColor = 0xFF3F3F;
         } else {
-            D_800DE8D0 = 0x3F3FFF;
+            g_markedCellColor = 0x3F3FFF;
         }
         GET_CELL_FACES(pos->x, pos->y, faces);
         for (i = 0; i < 2; i++) {
@@ -1246,7 +1247,7 @@ void UpdateFightIntro(void)
         }
         part = ((30 - g_fightIntro.time) << 12) / 30;
         ScaleLighting(part, part);
-        func_80054604(0x89);
+        LowerDarkness(0x89);
     } else {
         s32 side = g_fightIntro.side;
         Team *team;
@@ -1270,8 +1271,8 @@ void StartBattleAt(MapPos *pos, s32 side, s32 index)
     g_fightIntro.unk04 = 1;
     FadeOutMusic();
     LoadBorrowedCharacter(side, 0);
-    D_800DE924 = *pos;
-    SetBattleEntries(side, &D_800DE924);
+    g_battleCell = *pos;
+    SetBattleEntries(side, &g_battleCell);
     g_fightIntro.time = 150;
 }
 
@@ -1363,7 +1364,7 @@ void UpdateFightTransition(void)
                 model->targetHeading = (object->targetHeading + 0x800) & 0xFFF;
                 object->flags |= 0x1000;
                 model->flags |= 0x1000;
-                func_800545F8(0);
+                SetDarkness(0);
                 {
                     s32 turn;
 
@@ -1415,7 +1416,7 @@ void UpdateFightTransition(void)
                     GetSideObject(other)->targetHeading = model->targetHeading;
                 }
                 if (g_fightIntro.time >= 120) {
-                    func_80054604(-0x88);
+                    LowerDarkness(-0x88);
                     i = ((g_fightIntro.time - 120) << 12) / 30;
                     ScaleLighting(i, i);
                     if (g_fightIntro.time == 120) {
@@ -1714,4 +1715,4 @@ s32 func_8004001C(void)
     return 0x7FFFF000;
 }
 
-INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_8003A648", D_800189AC);
+INCLUDE_RODATA("build/cerberus/asm/nonmatchings/map_board", D_800189AC);

@@ -1,15 +1,15 @@
 #include "common.h"
 #include "fixed.h"
 #include "sdk.h"
-#include "u_8002F7F4.h"
-#include "u_8002B57C.h"
+#include "camera.h"
+#include "computer_fighter.h"
 #include "u_8009D838.h"
 #include "random_trig.h"
 #include "sfx_queue.h"
 #include "u_8005CCB0.h"
-#include "u_8003A648.h"
+#include "map_board.h"
 #include "lighting.h"
-#include "u_80040340.h"
+#include "weapons.h"
 #include "u_8005E2E4.h"
 #include "u_80071BFC.h"
 #include "u_800539F8.h"
@@ -158,7 +158,7 @@ void PoseNode(Object *object, ObjectNode *parent, ObjectNode *node)
     s32 kind = node->kind;
 
     if (kind != 2) {
-        if (object != NULL && (anim = object->unk7C) != NULL) {
+        if (object != NULL && (anim = object->animData) != NULL) {
             Vec3 value;
 
             i = node->anim.indices[0];
@@ -230,7 +230,7 @@ void PoseNode(Object *object, ObjectNode *parent, ObjectNode *node)
                 ObjectChannel *channel = &object->channels[i - 1];
                 Object *target;
 
-                if (object->unk91 != 6) {
+                if (object->updateIndex != 6) {
                     i = 0;
                     target = NULL;
                 } else {
@@ -253,9 +253,9 @@ void StepObjectAnim(Object *object, s32 direction)
     s32 i;
 
     if (direction == 0) {
-        if (object->unk91 == 5) {
+        if (object->updateIndex == 5) {
             start = object->timer;
-        } else if (object->unk91 == 7) {
+        } else if (object->updateIndex == 7) {
             start = ((Object *)object->velocity.z)->timer;
         } else {
             /* The match needs this loop and the one below: perhaps macros. */
@@ -270,7 +270,7 @@ void StepObjectAnim(Object *object, s32 direction)
     if (!changed) {
         direction <<= 7;
     }
-    anim = object->unk7C;
+    anim = object->animData;
     if (anim != NULL) {
         for (i = 0; i < 6; i++) {
             count = anim->counts[i];
@@ -280,7 +280,7 @@ void StepObjectAnim(Object *object, s32 direction)
                     if (i == 0) {
                         if (direction != 0) {
                             if (MoveAlongTrack(track, &object->offset, direction,
-                                              object->unk84 << 5)) {
+                                              object->animSpeed << 5)) {
                                 changed = 1;
                             }
                             goto next;
@@ -592,7 +592,7 @@ void MoveCameraTo(View *view, s32 time)
 
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", StepCameraMove);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/camera", StepCameraMove);
 #else
 /* What is left: the eased part is in $v1, not $s0, just before it is taken from 0x1000 (4
  * words). The loops around slope are a trick, which gives it the right register. */
@@ -815,7 +815,7 @@ void FrameFighters(Object **fighters, View *view, s8 start)
             }
         }
     } else {
-        view->heading = (view->heading + (D_800DDD30 - 1)) & 0xFFF;
+        view->heading = (view->heading + (g_sideCount - 1)) & 0xFFF;
     }
     /* The match needs this loop: perhaps a macro. */
     do {
@@ -922,11 +922,11 @@ void UpdateCamera(void)
                 g_flags &= ~0x1000;
             }
         } else {
-            g_cameras[0].view.heading = (g_cameras[0].view.heading + (D_800DDD30 - 1)) & 0xFFF;
+            g_cameras[0].view.heading = (g_cameras[0].view.heading + (g_sideCount - 1)) & 0xFFF;
         }
         if (!(g_flags & 0x40002)) {
             distance = 0x96000;
-            if (D_800DDD30 == 1) {
+            if (g_sideCount == 1) {
                 distance = 0x64000;
             }
             g_cameras[0].view.unk00 = 0x200;
@@ -952,26 +952,26 @@ follow:
     }
     if (g_flags & 0x10) {
         g_flags |= 0x4000;
-        if (D_8011DFC0.from == NULL || D_8011DFC0.to == NULL) {
+        if (g_shownView.from == NULL || g_shownView.to == NULL) {
             g_cameras[0].flags |= 1;
             if (!(g_flags & 0x8000) && !(g_flags2 & 0x20000)) {
                 g_flags &= ~0x10;
             }
         } else {
             g_cameras[0].flags &= ~1;
-            view->to = D_8011DFC0.to->position;
-            view->from = D_8011DFC0.from->position;
-            view->unk04 = D_8011DFC0.from->unk54.half[0];
+            view->to = g_shownView.to->position;
+            view->from = g_shownView.from->position;
+            view->unk04 = g_shownView.from->unk54.half[0];
             SetCameraScreenDistance(
-                g_cameras, GetScreenDistanceForAngle(g_cameras, D_8011DFC0.from->unk54.half[1]));
+                g_cameras, GetScreenDistanceForAngle(g_cameras, g_shownView.from->unk54.half[1]));
         }
-        D_8011DFC0.from = NULL;
-        D_8011DFC0.to = NULL;
+        g_shownView.from = NULL;
+        g_shownView.to = NULL;
         return;
     }
     g_flags &= ~0x4000;
     g_cameras[0].flags |= 1;
-    if (D_800DDD30 == 1) {
+    if (g_sideCount == 1) {
         MapView *map;
 
         moved = !(g_flags & 0x20002000);
@@ -1006,7 +1006,7 @@ follow:
     } else {
         distance = func_800582E4(fighters, (s32)view);
         if (distance != 0) {
-            view->heading = (view->heading + (D_800DDD30 - 1)) & 0xFFF;
+            view->heading = (view->heading + (g_sideCount - 1)) & 0xFFF;
             if (distance == -1) {
                 if (D_800DE720 == -1) {
                     Vec3 delta;

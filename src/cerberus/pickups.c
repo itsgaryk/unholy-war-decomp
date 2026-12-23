@@ -1,9 +1,9 @@
 #include "common.h"
 #include "strategy.h"
 #include "u_800539F8.h"
-#include "u_8005944C.h"
+#include "pickups.h"
 #include "gte.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 #include "random_trig.h"
 #include "object_load.h"
 
@@ -26,7 +26,7 @@ void LoadPickups(void)
         }
     }
     D_801246FC = UpdatePickup;
-    D_8011D66C = func_8005A2F0;
+    D_8011D66C = FilterPickupHit;
 }
 
 /* Throws a pickup from where the camera looks to an object. */
@@ -37,7 +37,7 @@ void ThrowPickup(Object *object)
 
     if (pickup != NULL) {
         pickup->unkC2 = -1;
-        pickup->unk91 = 9;
+        pickup->updateIndex = 9;
         pickup->position = g_cameras[0].view.to;
         pickup->lastPosition = pickup->position;
         pickup->unk74 = pickup->unk76 = pickup->unk78 = pickup->unk7A = 0x180;
@@ -84,7 +84,8 @@ s32 PickEmitterPoint(SoundEmitter *emitter, Vec3 *position, s32 event)
     return 1;
 }
 
-s8 func_800599B8(Object *object, s32 kind, s32 slot)
+/* Name guessed. */
+s8 PlaceAtEmitter(Object *object, s32 kind, s32 slot)
 {
     SoundEmitter *emitter = g_world->places[object->kind];
     SoundEmitter *found[10];
@@ -159,9 +160,9 @@ s32 SpawnPickup(s32 slot)
     object->unkC2 = slot;
     object->flags |= 0x520;
     object->timer = g_sceneData->pickups[slot].lifetime * 30;
-    object->unk91 = 9;
+    object->updateIndex = 9;
     object->kind = 5;
-    if (!func_800599B8(object, 0x13, slot)) {
+    if (!PlaceAtEmitter(object, 0x13, slot)) {
         object->nodeFlags |= NODE_DELETE | NODE_HIDDEN;
         return 0;
     }
@@ -240,21 +241,22 @@ void CollectPickup(Object *object, s32 time, Object *by)
 
 void UpdatePickup(Object *object)
 {
-    Object *holder = object->unk4C;
+    Object *holder = object->holder;
 
-    if (holder != NULL && holder->unk93 == 1) {
+    if (holder != NULL && holder->overrideIndex == 1) {
         object->timer = 0;
     } else if (!(g_flags & 0x80) || object->unkC2 == -1) {
         object->timer--;
     }
     if (object->timer <= 0 || (g_flags & 0x1200)
         || ((g_flags & 0x80) && HasStageList())) {
-        object->unk91 = 0;
+        object->updateIndex = 0;
         object->nodeFlags |= NODE_DELETE;
     }
 }
 
-s32 func_8005A2F0(s32 unused, Object *object)
+/* Name guessed. */
+s32 FilterPickupHit(s32 unused, Object *object)
 {
     if (object->unk50 == 3 && object->unk53 == 0x13 && (s32)object->unk60 < 0) {
         return -1;

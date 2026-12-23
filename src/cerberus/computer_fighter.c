@@ -1,6 +1,6 @@
 #include "common.h"
 #include "world.h"
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 #include "u_80034748.h"
 #include "gte.h"
 #include "character_select.h"
@@ -74,8 +74,8 @@ s32 FindWayToObject(Object *object, Object *target, Vec3 *delta)
         PathStep *last;
         PathStep *step;
 
-        if (target->unk40.x != 0 || target->unk40.z != 0) {
-            back = target->unk40;
+        if (target->lastStep.x != 0 || target->lastStep.z != 0) {
+            back = target->lastStep;
         } else if (object->velocity.x != 0 || object->velocity.z != 0) {
             s32 distance;
 
@@ -253,20 +253,21 @@ s32 GetPathStepButtons(Vec3 *position)
     return 0;
 }
 
-__inline__ s8 func_8002BF20(Object *from, Object *to, s32 scale)
+__inline__ s8 WillReach(Object *from, Object *to, s32 scale)
 {
     Vec3 step;
 
-    step.x = from->unk40.x - to->unk40.x;
-    step.y = from->unk40.y - to->unk40.y;
-    step.z = from->unk40.z - to->unk40.z;
+    step.x = from->lastStep.x - to->lastStep.x;
+    step.y = from->lastStep.y - to->lastStep.y;
+    step.z = from->lastStep.z - to->lastStep.z;
     step.x *= scale;
     step.y *= scale;
     step.z *= scale;
     return IsWithinSweep(from, &to->lastPosition, &step, to->unk7A);
 }
 
-s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
+/* Name guessed. */
+s32 ChooseDefence(Object *object, WarriorData *data, s32 frames, s8 sometimes)
 {
     if (data->mover.unk10 == 0
         && (!sometimes || g_settings.unk00 == 2 || (g_settings.unk00 == 1 && (NextRandom() & 0xF) == 0))) {
@@ -282,9 +283,9 @@ s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
                 if (projectile->timer + 7 < frames) {
                     frames = projectile->timer + 7;
                 }
-                step.x = object->unk40.x - projectile->unk40.x;
-                step.y = object->unk40.y - projectile->unk40.y;
-                step.z = object->unk40.z - projectile->unk40.z;
+                step.x = object->lastStep.x - projectile->lastStep.x;
+                step.y = object->lastStep.y - projectile->lastStep.y;
+                step.z = object->lastStep.z - projectile->lastStep.z;
                 step.x *= frames;
                 step.y *= frames;
                 step.z *= frames;
@@ -336,10 +337,10 @@ LinkedNode *FindRetreatPlace(Object *object, Object *enemy, Chase *chase, s32 ra
         from.x = enemy->position.x;
         from.z = enemy->position.z;
     } else {
-        from.x = enemy->position.x + enemy->unk40.x * 4;
-        from.z = enemy->position.z + enemy->unk40.z * 4;
-        way.x = object->position.x + object->unk40.x * 4 - from.x;
-        way.z = object->position.z + object->unk40.z * 4 - from.z;
+        from.x = enemy->position.x + enemy->lastStep.x * 4;
+        from.z = enemy->position.z + enemy->lastStep.z * 4;
+        way.x = object->position.x + object->lastStep.x * 4 - from.x;
+        way.z = object->position.z + object->lastStep.z * 4 - from.z;
     }
     least = 0x1000;
     heading = VectorAngle(way.z, way.x);
@@ -368,7 +369,8 @@ LinkedNode *FindRetreatPlace(Object *object, Object *enemy, Chase *chase, s32 ra
     return best;
 }
 
-Object *func_8002C4BC(Object *object, WarriorData *data, Chase *chase)
+/* Name guessed. */
+Object *PickChaseTarget(Object *object, WarriorData *data, Chase *chase)
 {
     Object *target = NULL;
 
@@ -525,9 +527,9 @@ void StartRetreat(Object *object, Object *enemy)
     if ((chase->unk01 & 0xFF) == 2) {
         s32 danger;
 
-        if (chase->unk08 < g_time || (danger = func_8002BFA4(object, data, 3, 0)) == 2
+        if (chase->unk08 < g_time || (danger = ChooseDefence(object, data, 3, 0)) == 2
             || (danger == 1
-                && FixedMul(object->unk40.x, enemy->unk40.x, 12) + FixedMul(object->unk40.z, enemy->unk40.z, 12) > 0)) {
+                && FixedMul(object->lastStep.x, enemy->lastStep.x, 12) + FixedMul(object->lastStep.z, enemy->lastStep.z, 12) > 0)) {
             s16 health = ((WarriorData *)enemy->data)->health;
 
             CHASE_STATE(chase, 0, 0);
@@ -582,7 +584,7 @@ static __inline__ s32 IsTurn(u32 held, u32 buttons)
 }
 
 /* The buttons that the computer holds down for a side in this frame. */
-s32 func_8002CF00(s32 side)
+s32 ReadComputerInput(s32 side)
 {
     u32 buttons = 0;
 
@@ -597,13 +599,13 @@ s32 func_8002CF00(s32 side)
             Object *other = GetSideObject(1 - side);
 
             StartRetreat(object, other);
-            if (g_time >= 15 && !(g_flags & 0x11C073E0) && other != NULL && object->unk91 != 3) {
+            if (g_time >= 15 && !(g_flags & 0x11C073E0) && other != NULL && object->updateIndex != 3) {
                 WarriorData *data = object->data;
 
                 if (data->unk3F8 == 0) {
                     buttons = HELD_BUTTONS(data);
                     if ((g_time & 1) == data->side->side) {
-                        if (other->unk4C == object || data->mover.totals[7] != 0 ||
+                        if (other->holder == object || data->mover.totals[7] != 0 ||
                             data->mover.totals[5] != 0) {
                             buttons ^= USED_BUTTONS;
                         } else {
@@ -629,14 +631,14 @@ s32 func_8002CF00(s32 side)
 
                                     if ((data->threat != NULL && data->threatDistance < 20 << 12 &&
                                          (kind = func_8004386C(data->threat)) == 7 &&
-                                         func_8002BF20(object, data->threat, kind)) ||
+                                         WillReach(object, data->threat, kind)) ||
                                         (data->opponent != NULL &&
                                          (((WarriorData *)other->data)->flags & 0x40000) &&
                                          !(data->flags & 0x40000) &&
                                          data->side->character !=
                                              ((WarriorData *)other->data)->side->character &&
                                          data->opponentDistance < 35 << 12 &&
-                                         func_8002BF20(object, data->opponent, 30))) {
+                                         WillReach(object, data->opponent, 30))) {
                                         buttons |= g_actionButtons[3];
                                     }
                                 }
@@ -672,7 +674,7 @@ s32 GetKeyBlend(s32 time, u32 when, u32 from, u32 to, u32 *keys)
     when = (when - begin) >> 7;
     time -= begin;
     if (when <= 0x100) {
-        inverse = D_800C59A0[when];
+        inverse = g_reciprocals[when];
     } else {
         inverse = 0x100000 / when;
     }
@@ -950,7 +952,8 @@ void GetTrackTurn(s32 time, KeyTrack *track, Quaternion *turn)
     }
 }
 
-s32 func_8002E680(s32 time, KeyTrack *track)
+/* Name guessed. */
+s32 IsKeyedOn(s32 time, KeyTrack *track)
 {
     u32 *keys;
     u32 *key;
@@ -1222,7 +1225,7 @@ s32 GetAnimProgress(Object *object)
 
 void SetAnimFrame(Object *object, u32 frame, s32 anim)
 {
-    Anim *place = object->unk7C;
+    Anim *place = object->animData;
     s32 count;
 
     if (place != NULL) {

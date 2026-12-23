@@ -14,9 +14,9 @@
 #include "scene_load.h"
 #include "u_800386AC.h"
 #include "music_and_relocate.h"
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 #include "u_8005CCB0.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 
 static PingPong g_headingPulse;
 s8 g_lastChoiceSide;
@@ -325,7 +325,7 @@ void UpdateCharacterChoice(s32 side)
             if (state->characters[state->cursor] < 14) {
                 while (!IsReadDone()) {
                 }
-                QueueBankSfx(D_800DE8BC, 3);
+                QueueBankSfx(g_titleSounds, 3);
                 StartPictureChoice(side, state->characters[state->cursor]);
             }
         } else if ((g_flags & 0x40000) && (pressed & 0x20)) {
@@ -713,13 +713,13 @@ s8 UpdateFightAftermath(void)
             }
         }
         if (side == 2) {
-            g_levelId = func_8003C768();
+            g_levelId = GetScenarioId();
             g_flags = (g_flags | 0x10000000) & ~0xE00;
             return 0;
         }
         GetLastChoice(&side, &entry);
         if (side == -1 || IS_OUT(side, entry)) {
-            g_levelId = func_8003C768();
+            g_levelId = GetScenarioId();
             g_flags = (g_flags | 0x10000000) & ~0xE00;
             return 0;
         }
@@ -732,12 +732,12 @@ s8 UpdateFightAftermath(void)
         }
         g_selectStates[0].unk02--;
         entry = (g_selectStates[0].unk02 << 12) / 30;
-        func_800545F8(0x1000 - entry);
+        SetDarkness(0x1000 - entry);
         ScaleLighting(entry, entry);
         if (g_selectStates[0].unk02 == 0) {
             g_fadeState = 3;
             g_fadeLevel = 0xE66;
-            g_levelId = func_8003C768();
+            g_levelId = GetScenarioId();
             object->flags |= 0x100;
             ResetSceneLoad();
             g_flags = (g_flags | 0x10040) & ~0xE00;

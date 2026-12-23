@@ -4,7 +4,7 @@
 #include "strategy.h"
 #include "render.h"
 #include "u_80034748.h"
-#include "u_8003A648.h"
+#include "map_board.h"
 #include "u_800539F8.h"
 #include "u_8005E2E4.h"
 #include "u_80071BFC.h"
@@ -1035,7 +1035,7 @@ s32 RateTerrainFights(s32 side, s32 entry, s32 enemy, s32 terrain)
         if (enemy < 0) {
             return best;
         }
-        if (best > 0 || (home != NULL && SAME_CELL(&D_800DE924, home))) {
+        if (best > 0 || (home != NULL && SAME_CELL(&g_battleCell, home))) {
             return entry;
         }
         return -1;

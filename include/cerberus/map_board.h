@@ -1,5 +1,5 @@
-#ifndef U_8003A648_H
-#define U_8003A648_H
+#ifndef MAP_BOARD_H
+#define MAP_BOARD_H
 
 #include "object.h"
 #include "ground_marks.h"
@@ -43,7 +43,7 @@ extern Handover g_fightIntro;
 
 extern s32 D_800DE750; /* how fast the view of the map moves */
 extern s32 g_searchState;
-extern s32 D_800DE8D0; /* colour of the marked cell */
+extern s32 g_markedCellColor; /* colour of the marked cell */
 extern s32 g_searchFlags;
 
 /* Functions of other areas that no header declares yet. */
@@ -77,8 +77,8 @@ void ClearUnitHighlight(void);
 void BeginFightIntro(s32 side, s32 other, s16 time);
 s32 UpdateComputerSearch(void);
 void func_8003F760(void);
-s16 func_8003C768(void);
-void func_8003C778(s16 value);
+s16 GetScenarioId(void);
+void SetScenarioId(s16 value);
 s32 func_8004001C(void);
 s32 GetStepCost(MapPos *from, MapPos *to, PieceInfo *info);
 void TrimMovePath(Vec3 *position);

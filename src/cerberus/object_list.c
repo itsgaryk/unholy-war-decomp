@@ -1,5 +1,5 @@
 #include "common.h"
-#include "u_8005240C.h"
+#include "object_list.h"
 
 Object *g_objectList;
 

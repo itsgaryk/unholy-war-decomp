@@ -1,5 +1,5 @@
 #include "common.h"
-#include "u_8002F398.h"
+#include "animation.h"
 
 s32 g_animEventCount;
 
@@ -27,7 +27,7 @@ void AdvanceAnimation(Object *object)
     u32 length;
 
     object->flags &= ~0x200000;
-    anim = object->unk7C;
+    anim = object->animData;
     if (anim == NULL) {
         object->flags |= 0x200000;
     } else if (!(object->nodeFlags & (NODE_DELETE | NODE_HIDDEN)) && !(object->flags & 4)) {
@@ -39,22 +39,22 @@ void AdvanceAnimation(Object *object)
             GET_ANIM_PLACE(object, channel, &frame, &anim);
             for (i = 0; i < g_animEventCount; i++) {
                 s32 id = g_animEvents[i];
-                Anim *next = ((Anim **)object->unk7C)[id];
+                Anim *next = ((Anim **)object->animData)[id];
 
                 if (next != NULL && ((next->tracks[1][channel].flags & 8) ||
                                      (!(next->flags & 1) && !(anim->flags & 1)))) {
                     anim = next;
-                    frame = next->flags & 2 ? -object->unk84 : -0x180;
+                    frame = next->flags & 2 ? -object->animSpeed : -0x180;
                     SET_CHANNEL(object, channel, 0xFFF, frame << 12);
                     SET_CHANNEL(object, channel, ~0xFF0, id << 4);
                     break;
                 }
             }
             length = anim->frameCount << 7;
-            frame += object->unk84;
+            frame += object->animSpeed;
             if ((u32)frame >= length) {
                 if (frame < 0) {
-                    if (object->unk84 < 0) {
+                    if (object->animSpeed < 0) {
                         if (!(anim->flags & 1)) {
                             frame += length;
                             if (channel == 0) {

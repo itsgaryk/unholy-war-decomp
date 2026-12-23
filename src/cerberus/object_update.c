@@ -1,5 +1,5 @@
 #include "common.h"
-#include "u_8004D55C.h"
+#include "object_update.h"
 #include "world.h"
 #include "gte.h"
 #include "strategy.h"
@@ -8,11 +8,11 @@
 #include "frontend_imports.h"
 #include "u_8009D838.h"
 #include "u_800539F8.h"
-#include "u_8005242C.h"
+#include "fighters.h"
 #include "object_draw.h"
 #include "u_80083BBC.h"
-#include "u_800451F4.h"
-#include "u_80040340.h"
+#include "shots.h"
+#include "weapons.h"
 
 /* Moves an object, puts it on the ground below it and tells its handler. */
 void MoveObject(Object *object)
@@ -34,8 +34,8 @@ void MoveObject(Object *object)
         }
     }
     VEC_SUB(&old, &object->position, &object->velocity);
-    if (object->unk4C != NULL || (object->flags & 0x100)) {
-        holder = object->unk4C;
+    if (object->holder != NULL || (object->flags & 0x100)) {
+        holder = object->holder;
         if (holder != NULL) {
             old = object->offset;
             if (!(holder->nodeFlags & 4)) {
@@ -47,8 +47,8 @@ void MoveObject(Object *object)
             goto placed;
         }
     } else {
-        if (object->unkA2 != 0x1000) {
-            VEC_SCALE(&step, &object->velocity, object->unkA2, 12);
+        if (object->hitTime != 0x1000) {
+            VEC_SCALE(&step, &object->velocity, object->hitTime, 12);
             if ((object->flags & 0x30) == 0x30 &&
                 (((WarriorData *)object->data)->flags & 0x20000)) {
                 step.y = object->velocity.y;
@@ -80,7 +80,7 @@ void MoveObject(Object *object)
             }
             object->position.y = step.x;
             if (way == 1) {
-                object->unk40.x = object->unk40.y = object->unk40.z = 0;
+                object->lastStep.x = object->lastStep.y = object->lastStep.z = 0;
             }
             ground = object->ground;
         }
@@ -118,11 +118,11 @@ void MoveObject(Object *object)
                                       (SVECTOR *)&ground->faces[object->groundIndex].normalX);
                         object->position.y += reach;
                     } else {
-                        object->unk40 = ground->movement;
+                        object->lastStep = ground->movement;
                     }
                     if (inAir) {
                         if (object->flags & 0x200) {
-                            object->unkA2 = 0xFFF;
+                            object->hitTime = 0xFFF;
                         }
                         object->flags |= 0x40;
                     }
@@ -139,8 +139,8 @@ void MoveObject(Object *object)
                 inAir = 0x20;
             }
             if (!(object->flags & 0x20) && ground->kind != 2 &&
-                (inAir || object->unk40.x != object->velocity.x ||
-                 object->unk40.y != object->velocity.y || object->unk40.z != object->velocity.z)) {
+                (inAir || object->lastStep.x != object->velocity.x ||
+                 object->lastStep.y != object->velocity.y || object->lastStep.z != object->velocity.z)) {
                 RotMatrix inverse;
                 RotMatrix saved;
 
@@ -153,26 +153,26 @@ void MoveObject(Object *object)
 placed:
     step = object->velocity;
     if (way == 2 || (way == 1 && !(object->flags & 0x20))) {
-        object->velocity.x = object->velocity.x - object->unk40.x;
-        object->velocity.y = object->velocity.y - object->unk40.y;
-        object->velocity.z = object->velocity.z - object->unk40.z;
+        object->velocity.x = object->velocity.x - object->lastStep.x;
+        object->velocity.y = object->velocity.y - object->lastStep.y;
+        object->velocity.z = object->velocity.z - object->lastStep.z;
 
         if ((object->flags & 0x430) == 0x10 &&
             (object->velocity.x != 0 || object->velocity.y != 0 || object->velocity.z != 0)) {
             DropSurfaceEffect(object);
         }
     }
-    if (object->unk93 > 0) {
-        D_8011B774[object->unk93](object);
-    } else if (object->unk91 != 0) {
-        D_801246D8[object->unk91](object);
+    if (object->overrideIndex > 0) {
+        g_overrideHandlers[object->overrideIndex](object);
+    } else if (object->updateIndex != 0) {
+        g_updateHandlers[object->updateIndex](object);
     }
-    object->unk40.x = object->position.x - old.x;
-    object->unk40.y = object->position.y - old.y;
-    object->unk40.z = object->position.z - old.z;
-    step.x = object->unk40.x - step.x;
-    step.y = object->unk40.y - step.y;
-    step.z = object->unk40.z - step.z;
+    object->lastStep.x = object->position.x - old.x;
+    object->lastStep.y = object->position.y - old.y;
+    object->lastStep.z = object->position.z - old.z;
+    step.x = object->lastStep.x - step.x;
+    step.y = object->lastStep.y - step.y;
+    step.z = object->lastStep.z - step.z;
     if (step.x != 0 || step.y != 0 || step.z != 0) {
         MoveSpheres(object, &step);
     }
@@ -198,7 +198,8 @@ __inline__ s32 CanAddContact(Contact *contacts, Object *object, s32 arg2)
     return 1;
 }
 
-s8 func_8004DF28(Contact *contacts, Object *object, s32 arg2, u32 arg3)
+/* Name guessed. */
+s8 RecordContact(Contact *contacts, Object *object, s32 arg2, u32 arg3)
 {
     s32 i;
 
@@ -233,7 +234,7 @@ __inline__ s8 func_8004E054(Object *object, ObjectNode *part)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", CanUsePart);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/object_update", CanUsePart);
 #else
 /* What is left: the code is exact, but the first jump table sends cases 2, 5, 8 and 9 to the
  * `return -1` of case 1. The original sends them to their own. About 200 forms
@@ -826,8 +827,8 @@ void UpdateVelocity(Object *object, Vec3 *step, s32 buttons)
             ApplyPushPart(object, data, part, step, maxSpeed);
         }
         if (!((object->flags & 0x10) && (((WarriorData *)object->data)->flags & 0x20000) &&
-              (object->velocity.x != 0 || object->velocity.z != 0) && object->unk40.x == 0 &&
-              object->unk40.z == 0) &&
+              (object->velocity.x != 0 || object->velocity.z != 0) && object->lastStep.x == 0 &&
+              object->lastStep.z == 0) &&
             data->totals[6] != 0) {
             ApplyPulls(object, data, step);
         }
@@ -954,7 +955,7 @@ s32 UpdateMover(Object *object, MoverData *data, s32 *change)
     s8 immune;
 
     for (i = 0; i < 7; i++) {
-        if (data->effects[i].unk00 != NULL && object->unkA2 < data->effects[i].time) {
+        if (data->effects[i].unk00 != NULL && object->hitTime < data->effects[i].time) {
             data->effects[i].unk00 = NULL;
         }
     }
@@ -972,7 +973,7 @@ s32 UpdateMover(Object *object, MoverData *data, s32 *change)
         }
     }
     pickup = data->effects[6].unk00;
-    if (pickup != NULL && (object->flags & 0x10) && pickup->unk4C == NULL && pickup->timer != 0) {
+    if (pickup != NULL && (object->flags & 0x10) && pickup->holder == NULL && pickup->timer != 0) {
         ApplyPickup(object, pickup, data);
     }
     if (data->unk08 != 0 && --data->unk08 == 0) {
@@ -1100,7 +1101,7 @@ s32 UpdateMover(Object *object, MoverData *data, s32 *change)
             }
         }
         if (damage != 0) {
-            if ((object->flags & 0x10) && object->unk93 == 0) {
+            if ((object->flags & 0x10) && object->overrideIndex == 0) {
                 g_characterHandlers[((WarriorData *)object->data)->side->character](object, event, 0);
             }
             if (data->unk08 == 0) {
@@ -1163,13 +1164,13 @@ __inline__ void RestartModelAnim(Object *object)
 void ResetObject(Object *object)
 {
     object->heading = 0x1000;
-    object->unk84 = 0x80;
+    object->animSpeed = 0x80;
     object->nodeFlags = 0;
     RestartModelAnim(object);
     object->flags &= 0x12000012;
     DetachObject(object);
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
-    object->unk40.x = object->unk40.y = object->unk40.z = 0;
+    object->lastStep.x = object->lastStep.y = object->lastStep.z = 0;
     SetAnimFrame(object, 0, 0);
     object->spheres = NULL;
     object->flags |= 4;
@@ -1207,7 +1208,7 @@ static __inline__ Object *PushObject(Object **list, Object *object)
     Object *first = *list;
 
     *list = object;
-    object->unk91 = 0;
+    object->updateIndex = 0;
     object->next = first;
     return object;
 }
@@ -1293,7 +1294,7 @@ Object *CloneObject(Object *object)
         *link = NULL;
     }
     object->heading = 0x1000;
-    object->unk84 = 0x80;
+    object->animSpeed = 0x80;
     object->unk04 = NULL;
     object->nodeFlags = 0;
     object->flags &= ~8;
@@ -1327,7 +1328,7 @@ Object *CloneObject(Object *object)
     object->flags &= 0x12000012;
     DetachObject(object);
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
-    object->unk40.x = object->unk40.y = object->unk40.z = 0;
+    object->lastStep.x = object->lastStep.y = object->lastStep.z = 0;
     SetAnimFrame(object, 0, 0);
     object->spheres = NULL;
     object->flags |= 4;
@@ -1358,7 +1359,7 @@ void AttachNodeObjects(ObjectNode *parent, Object *object)
     for (node = parent->child; node != NULL; node = node->next) {
         if (!(node->flags & 0x81) && node->kind != 0) {
             if (node->kind == 5 && (s16)node->unk5E != 0 && !(node->unk54.word & 0xF)) {
-                ObjectNode *nearest = (ObjectNode *)object->unk4C;
+                ObjectNode *nearest = (ObjectNode *)object->holder;
 
                 if (nearest != NULL) {
                     Vec3 old;
@@ -1367,10 +1368,10 @@ void AttachNodeObjects(ObjectNode *parent, Object *object)
                     VEC_SUB(&old, &object->position, &nearest->position);
                     VEC_SUB(&delta, &object->position, &node->position);
                     if (VEC_DOT(&delta, &delta) < VEC_DOT(&old, &old)) {
-                        object->unk4C = (Object *)node;
+                        object->holder = (Object *)node;
                     }
                 } else {
-                    object->unk4C = (Object *)node;
+                    object->holder = (Object *)node;
                 }
             }
             AttachNodeObjects(node, object);
@@ -1384,7 +1385,7 @@ Object *AttachObject(Object *object, Object *to, Object *part, s32 arg3)
 {
     object->unk98.pad = arg3;
     if (part == NULL) {
-        object->unk4C = NULL;
+        object->holder = NULL;
         if (SCRATCHPAD->scratchStack != NULL) {
             void *stack;
             ObjectNode *node;
@@ -1393,7 +1394,7 @@ Object *AttachObject(Object *object, Object *to, Object *part, s32 arg3)
             for (node = to->children; node != NULL; node = node->next) {
                 if (!(node->flags & 0x81) && node->kind != 0) {
                     if (node->kind == 5 && (s16)node->unk5E != 0 && !(node->unk54.word & 0xF)) {
-                        Object *held = object->unk4C;
+                        Object *held = object->holder;
 
                         if (held != NULL) {
                             Vec3 old;
@@ -1402,10 +1403,10 @@ Object *AttachObject(Object *object, Object *to, Object *part, s32 arg3)
                             VEC_SUB(&old, &object->position, &held->position);
                             VEC_SUB(&new, &object->position, &node->position);
                             if (VEC_DOT(&new, &new) < VEC_DOT(&old, &old)) {
-                                object->unk4C = (Object *)node;
+                                object->holder = (Object *)node;
                             }
                         } else {
-                            object->unk4C = (Object *)node;
+                            object->holder = (Object *)node;
                         }
                     }
                     AttachNodeObjects(node, object);
@@ -1432,14 +1433,14 @@ Object *AttachObject(Object *object, Object *to, Object *part, s32 arg3)
         part->children = (ObjectNode *)object;
     } while (0);
     part->nodeFlags &= ~8;
-    object->unk4C = to;
+    object->holder = to;
     object->flags |= 0x20;
     return part;
 }
 
 void DetachObject(Object *object)
 {
-    object->unk4C = NULL;
+    object->holder = NULL;
 }
 
 __inline__ void SetObjectFade(Object *object, s32 frames, s32 fadeIn)
@@ -1464,21 +1465,22 @@ __inline__ void SetObjectFade(Object *object, s32 frames, s32 fadeIn)
     object->red = object->green = object->blue = light;
 }
 
-s32 func_800522EC(Object *object, u16 time)
+/* Name guessed. */
+s32 FadeAwayObject(Object *object, u16 time)
 {
     if (object->flags & 0x01000000) {
         object->timer--;
         SetObjectFade(object, object->timer, 0);
         if (object->timer == 0) {
-            if (object->unk4C != NULL) {
-                object->unk4C->nodeFlags |= 0x40;
+            if (object->holder != NULL) {
+                object->holder->nodeFlags |= 0x40;
             }
             object->nodeFlags |= NODE_DELETE;
             return 1;
         }
     } else {
         object->timer = time;
-        object->unk90 = 0;
+        object->controlIndex = 0;
         object->kind = 0;
         if (object->unkC8 != NULL) {
             object->unkC8->flags |= 1;

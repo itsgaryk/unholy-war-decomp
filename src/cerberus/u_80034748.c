@@ -1,6 +1,6 @@
 #include "common.h"
 #include "gte.h"
-#include "u_8004D55C.h"
+#include "object_update.h"
 #include "font.h"
 #include "u_80034748.h"
 #include "menu_screen.h"
@@ -330,7 +330,7 @@ Object *CloneDisplayObject(Object *source)
         return NULL;
     }
     object->flags |= 0x800520;
-    object->unk91 = 0;
+    object->updateIndex = 0;
     object->kind = 0;
     return object;
 }
@@ -810,7 +810,7 @@ Ground *MoveOverGround(Object *object, s16 *index)
             }
             face = next;
             if ((object->flags & 0x2020) == 0x2000 && FACE_LEVEL(ground, face) < FACE_LEVEL_LEAST &&
-                object->unk91 != 9) {
+                object->updateIndex != 9) {
                 object->flags |= 0x20;
             }
         }
@@ -935,7 +935,7 @@ void PlaceOnGround(Object *object, void *source, s32 (*place)(void *, Vec3 *, s3
     GroundFace *face;
     s32 level;
 
-    object->unk40.x = object->unk40.y = object->unk40.z = 0;
+    object->lastStep.x = object->lastStep.y = object->lastStep.z = 0;
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
     if (g_world->least.x > g_world->most.x) {
         object->ground = NULL;

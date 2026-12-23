@@ -1,8 +1,8 @@
 #include "common.h"
 #include "random_trig.h"
-#include "u_80040340.h"
+#include "weapons.h"
 #include "font.h"
-#include "u_800451F4.h"
+#include "shots.h"
 #include "u_800539F8.h"
 #include "u_8005CCB0.h"
 #include "sfx_queue.h"
@@ -10,7 +10,7 @@
 #include "package_file.h"
 #include "gte.h"
 #include "strategy.h"
-#include "u_8004D55C.h"
+#include "object_update.h"
 
 void func_80040340(void)
 {
@@ -74,7 +74,7 @@ __inline__ void MakeImageSprite(BankImage *image)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", GetSheetImage);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/weapons", GetSheetImage);
 #else
 /* What is left: 11 of 210 words, 9 with ? : in ShowFrame. $t3 and $t4 are swapped (0x1F400 and the
  * mask ~0xFF): 0x1F400 comes second by a priority of 2545 to 4657, or to 2671 without the loop in
@@ -200,7 +200,7 @@ s32 HasShotHit(Object *projectile, Object *target)
     s32 i = data->hitCount;
 
     while (i--) {
-        if (projectile->unkA2 >= data->hitTimes[i] && data->hits[i] == target) {
+        if (projectile->hitTime >= data->hitTimes[i] && data->hits[i] == target) {
             return 1;
         }
     }
@@ -321,9 +321,9 @@ s32 ShotReactToNearby(Object *projectile, Object *target, s32 when)
             }
             length = VEC_LENGTH(&projectile->velocity);
             if (length != 0) {
-                projectile->unkA2 -= FixedMul(projectile->unk7A << 4, 0x40000000 / length, 18);
-                if (projectile->unkA2 < 0) {
-                    projectile->unkA2 = 0;
+                projectile->hitTime -= FixedMul(projectile->unk7A << 4, 0x40000000 / length, 18);
+                if (projectile->hitTime < 0) {
+                    projectile->hitTime = 0;
                 }
             }
         }
@@ -451,10 +451,10 @@ void BounceShot(Object *projectile, s8 bounce)
         step = projectile->velocity;
     } else {
         VEC_ADD(&step, &projectile->velocity, &step);
-        if (projectile->unkA2 > 0) {
-            VEC_SCALE(&step, &step, 0x1000 - projectile->unkA2, 12);
+        if (projectile->hitTime > 0) {
+            VEC_SCALE(&step, &step, 0x1000 - projectile->hitTime, 12);
         }
-        projectile->unk40 = step;
+        projectile->lastStep = step;
     }
     angle = (s16)VectorAngle(-step.z, -step.x);
     if (angle != 0x1000) {
@@ -1047,7 +1047,7 @@ void UpdateWeaponSlots(WeaponSlot *slots, s32 count, u32 energy)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80040340", AimWeapons);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/weapons", AimWeapons);
 #else
 /* What is left: the address of the rotation is set in the delay slot of the test of pitch, here one
  * place later. The branch goes to the top of a loop in the original. The code is exact when the test
@@ -1232,8 +1232,8 @@ void InitShot(Object *projectile, Weapon *weapon)
     projectile->lastPosition = projectile->position;
     projectile->unk74 = projectile->unk76 = projectile->unk78 = projectile->unk7A = 0x180;
     data->unkFC = 0;
-    projectile->unkA2 = 0x1000;
-    projectile->unk90 = 3;
+    projectile->hitTime = 0x1000;
+    projectile->controlIndex = 3;
     projectile->flags |= 0xA00;
     if (attack->unk14 != 0) {
         data->unk22 |= 0x11;
@@ -1276,9 +1276,9 @@ Object *CreateShot(Weapon *weapon, Object *from, Object *owner, s32 index)
         object->unkC2 = index;
         ((ProjectileData *)object->data)->owner = owner;
         object->timer = 0;
-        object->unk90 = 0;
+        object->controlIndex = 0;
         object->kind = 0;
-        object->unk91 = 6;
+        object->updateIndex = 6;
         if (owner->unk50 == 0) {
             object->flags |= owner->flags & 0x8000;
         }

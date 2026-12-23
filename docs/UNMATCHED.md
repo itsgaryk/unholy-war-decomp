@@ -43,12 +43,12 @@ original before it is used there.
 
 | Function (address) | Unit | What it does | How far off | What is left, and what was tried |
 |---|---|---|---|---|
-| `ReadyFighter` (0x800587BC) | `u_8005242C` | Makes a fighter ready | 4 of 391 | One register, for the yes/no value of `FaceEnemy`. |
-| `StepCameraMove` (0x80031B8C) | `u_8002F7F4` | Moves the view on by one frame, easing in and out | 4 of 259 | One value is in `$v1`, not `$s0`. |
-| `LoadCharacterFiles` (0x80057A3C) | `u_8005242C` | Loads a character's files, one step at each call | 6 of 266 | Two registers swapped. About 250 forms and random changes. |
-| `GetSheetImage` (0x8004045C) | `u_80040340` | Finds the image a sheet draws with | 11 of 210 | `$t3` and `$t4` are swapped. The change that would fix it breaks `MakeImageSprite`. |
-| `AimWeapons` (0x80043ABC) | `u_80040340` | Aims weapons at a target | 19 of 495 * | Exact only with a jump into a `do { } while (0)` block. |
-| `CanUsePart` (0x8004E0F0) | `u_8004D55C` | Tests whether an object can use a part of another | Only a jump table differs | The code is exact, but four cases of the first table go to another case's `return`. About 200 forms. |
-| `StepAngle` (0x800524D0) | `u_8005242C` | Turns a heading by a limited step | Not close | Registers and order of tests. It is probably inlined into `TurnObjectTowards`; no signature tried gives either. |
-| `TurnObjectTowards` (0x80052548) | `u_8005242C` | The same, for a warrior | Not close | As above. |
-| `FaceVelocity` (0x800525D4) | `u_8005242C` | Turns a warrior the way it is moving | 48 of 71 | Registers around the calls. |
+| `ReadyFighter` (0x800587BC) | `fighters` | Makes a fighter ready | 4 of 391 | One register, for the yes/no value of `FaceEnemy`. |
+| `StepCameraMove` (0x80031B8C) | `camera` | Moves the view on by one frame, easing in and out | 4 of 259 | One value is in `$v1`, not `$s0`. |
+| `LoadCharacterFiles` (0x80057A3C) | `fighters` | Loads a character's files, one step at each call | 6 of 266 | Two registers swapped. About 250 forms and random changes. |
+| `GetSheetImage` (0x8004045C) | `weapons` | Finds the image a sheet draws with | 11 of 210 | `$t3` and `$t4` are swapped. The change that would fix it breaks `MakeImageSprite`. |
+| `AimWeapons` (0x80043ABC) | `weapons` | Aims weapons at a target | 19 of 495 * | Exact only with a jump into a `do { } while (0)` block. |
+| `CanUsePart` (0x8004E0F0) | `object_update` | Tests whether an object can use a part of another | Only a jump table differs | The code is exact, but four cases of the first table go to another case's `return`. About 200 forms. |
+| `StepAngle` (0x800524D0) | `fighters` | Turns a heading by a limited step | Not close | Registers and order of tests. It is probably inlined into `TurnObjectTowards`; no signature tried gives either. |
+| `TurnObjectTowards` (0x80052548) | `fighters` | The same, for a warrior | Not close | As above. |
+| `FaceVelocity` (0x800525D4) | `fighters` | Turns a warrior the way it is moving | 48 of 71 | Registers around the calls. |

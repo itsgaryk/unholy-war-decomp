@@ -2,7 +2,7 @@
 #include "effects.h"
 #include "render.h"
 #include "u_80034748.h"
-#include "u_8003A648.h"
+#include "map_board.h"
 #include "ground_marks.h"
 #include "model_draw.h"
 #include "u_8009D838.h"
@@ -179,7 +179,7 @@ void DrawLitFaces(ModelVertex *vertices, ModelFace *face, s32 count)
             GET_KEPT_FACE_OFFSET(face, depth, objectOffset, flags, offset, &code);
             if ((face->normal.pad & 8) || (face->normal.pad & 4) || (face->normal.pad & 2)) {
                 if (face->normal.pad & 8) {
-                    glow = (material->color & PACKET_BLEND) | D_800DE8D0;
+                    glow = (material->color & PACKET_BLEND) | g_markedCellColor;
                 } else if (face->normal.pad & 4) {
                     glow = (material->color & PACKET_BLEND) | g_pulsingMarkColour;
                 } else if (face->normal.pad & 2) {

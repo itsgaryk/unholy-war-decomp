@@ -12,7 +12,7 @@
 #include "u_8005CCB0.h"
 #include "message_screens.h"
 #include "u_800539F8.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 #include "music_and_relocate.h"
 #include "draw_2d.h"
 #include "timer.h"
@@ -77,14 +77,14 @@ s32 UpdatePauseMenu(void)
         if (pressed) {
             if (pressed == 0x100) {
                 if (!(g_flags2 & 0x180)) {
-                    QueueBankSfx(D_800DE8BC, 0);
+                    QueueBankSfx(g_titleSounds, 0);
                     g_pauseMenu.choice = 0;
                     g_flags2 |= 0x80;
                     InitPingPong(&g_pauseMenu.pulse, 2, 0x30003, 0xFF007F);
                     goto paused;
                 }
                 if (!(g_flags2 & 0x100)) {
-                    QueueBankSfx(D_800DE8BC, 0);
+                    QueueBankSfx(g_titleSounds, 0);
                     g_pauseMenu.choice = 0;
                     g_flags2 &= ~0x80;
                     g_flags2 |= 0x100;
@@ -93,18 +93,18 @@ s32 UpdatePauseMenu(void)
             }
             ReadControllers(1);
             if (pressed & 0x800) {
-                QueueBankSfx(D_800DE8BC, 1);
+                QueueBankSfx(g_titleSounds, 1);
                 if (!(g_flags & 0x1000C00)) {
                     ResumeMusic();
                 }
                 ResumeSfx();
             } else if (pressed & 0x100) {
-                QueueBankSfx(D_800DE8BC, 0);
+                QueueBankSfx(g_titleSounds, 0);
                 FlushSfxQueue();
                 while (!IsReadDone()) {
                 }
                 g_fadeColor = 0;
-                D_800DDD30 = 2;
+                g_sideCount = 2;
                 g_flags = (g_flags | 0x8040) & 0xEE1AF1FF;
             }
             g_flags &= ~0x100;
@@ -119,7 +119,7 @@ s32 UpdatePauseMenu(void)
                 PauseMusic();
             }
             StopAllSfx();
-            QueueBankSfx(D_800DE8BC, 0);
+            QueueBankSfx(g_titleSounds, 0);
             g_flags |= 0x100;
         }
     }
@@ -345,7 +345,7 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
         buttons = g_actionButtons[1];
     }
     if (chase->unk01 == 2) {
-        target = func_8002C4BC(object, data, chase);
+        target = PickChaseTarget(object, data, chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                (IS_CREATURE_NEAR(object, data, 0xC00) && (buttons |= g_actionButtons[3]) != 0)) {
         if (chase->unk01 != 3) {
@@ -389,7 +389,7 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
                 }
                 chase->unk08 = g_time;
             }
-            if (func_8002BFA4(object, data, 30, 1) >= 2 &&
+            if (ChooseDefence(object, data, 30, 1) >= 2 &&
                 (target = FindRetreatPlace(object, data->threat, chase, 0x4B000)) != NULL) {
                 if (object->position.y - object->unkC8->position.y <= 0x13FFF &&
                     chase->unk08 >= g_time) {
@@ -439,7 +439,7 @@ s32 ThinkTransporter(Object *object, WarriorData *data)
                     }
                 }
             }
-            target = func_8002C4BC(object, data, chase);
+            target = PickChaseTarget(object, data, chase);
             if (target != NULL && jump) {
                 buttons |= g_actionButtons[3];
             }

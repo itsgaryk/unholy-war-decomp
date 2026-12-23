@@ -1,7 +1,7 @@
 #ifndef COMPUTER_H
 #define COMPUTER_H
 
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 #include "u_8001D088.h"
 #include "image_sheets.h"
 #include "random_trig.h"
@@ -9,7 +9,7 @@
 /*
  * What the functions share that steer the computer's warriors. Each character has its own, which
  * returns the buttons that the computer holds down. Chase.unk01 is what the warrior is up to: 0
- * nothing, 1 a target from ChooseChaseTarget, 2 one from func_8002C4BC, 3 the opponent.
+ * nothing, 1 a target from ChooseChaseTarget, 2 one from PickChaseTarget, 3 the opponent.
  */
 
 static __inline__ void AddNode(NodeList *list, LinkedNode *node)
@@ -26,7 +26,7 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
      ((data)->weapons[slot].target == (data)->opponent ||                                            \
       (data)->weapons[slot].target->kind != OBJECT_PROJECTILE ||                                  \
       func_8004386C((data)->weapons[slot].target) >= 0 ||                                          \
-      ((data)->weapons[slot].target->unk4C == NULL &&                                              \
+      ((data)->weapons[slot].target->holder == NULL &&                                              \
        VEC_DOT(&(data)->weapons[slot].target->velocity,                                            \
                &(data)->weapons[slot].target->velocity) <= 0x3011)))
 
@@ -108,10 +108,10 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
 
 /* True when an object moves away from another, compared with it. Leaves the difference in delta. */
 #define IS_LEAVING(object, other, delta)                                                           \
-    ((delta)->x = (object)->unk40.x - (other)->unk40.x,                                            \
-     (delta)->y = (object)->unk40.y - (other)->unk40.y,                                            \
-     (delta)->z = (object)->unk40.z - (other)->unk40.z,                                            \
-     FixedMul((object)->unk40.x, (delta)->x, 12) + FixedMul((object)->unk40.z, (delta)->z, 12) < 0)
+    ((delta)->x = (object)->lastStep.x - (other)->lastStep.x,                                            \
+     (delta)->y = (object)->lastStep.y - (other)->lastStep.y,                                            \
+     (delta)->z = (object)->lastStep.z - (other)->lastStep.z,                                            \
+     FixedMul((object)->lastStep.x, (delta)->x, 12) + FixedMul((object)->lastStep.z, (delta)->z, 12) < 0)
 
 /* The four buttons that do something in a fight, and the directions. */
 #define USED_BUTTONS                                                                               \
@@ -166,7 +166,7 @@ static __inline__ Object *PickNode(NodeList *list)
 s32 FindWayToObject(Object *object, Object *target, Vec3 *delta);
 s32 GetPathStepButtons(Vec3 *position);
 Object *ChooseChaseTarget(Object *object, void *moverData, Chase *chase, s32 range);
-s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes);
+s32 ChooseDefence(Object *object, WarriorData *data, s32 frames, s8 sometimes);
 s32 func_8002C9FC(WarriorData *data, WarriorData **enemy);
 s32 ArcSine(s32 opposite, s32 hypotenuse);
 

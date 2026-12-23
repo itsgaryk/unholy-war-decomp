@@ -1,8 +1,8 @@
-#ifndef U_8004D55C_H
-#define U_8004D55C_H
+#ifndef OBJECT_UPDATE_H
+#define OBJECT_UPDATE_H
 
 #include "object.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 
 /* A part that moves the objects on it or near it. It starts like an ObjectNode, and has its
  * sizes at the same place as a SoundEmitter. */
@@ -30,7 +30,7 @@ void StartModelAnimation(void *model, s32 frame);
 void RestartModelAnim(Object *object);
 void SetObjectFade(Object *object, s32 frames, s32 fadeIn);
 Object *CloneObject(Object *model);
-s8 func_8004DF28(Contact *contacts, Object *object, s32 arg2, u32 arg3);
+s8 RecordContact(Contact *contacts, Object *object, s32 arg2, u32 arg3);
 s32 CanUsePart(Object *object, Object *other);
 s32 UsePart(Object *object, SoundEmitter *emitter, s32 time);
 void AttachNodeObjects(ObjectNode *parent, Object *object);
@@ -38,9 +38,9 @@ void ApplyPulls(Object *object, MoverData *data, Vec3 *step);
 Object *AttachObject(Object *object, Object *to, Object *part, s32 arg3);
 void GetContactPush(Object *object, s32 when, Vec3 *push, Vec3 *place);
 
-/* In u_8005A098. */
+/* In game_turn. */
 void TriggerEmitter(SoundEmitter *emitter, s32 time);
-s32 func_800522EC(Object *object, u16 time);
+s32 FadeAwayObject(Object *object, u16 time);
 void FreeObject(Object *object);
 void DetachObject(Object *object);
 void ResetTracks(Object *object);

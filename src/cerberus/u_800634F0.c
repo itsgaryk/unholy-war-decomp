@@ -1,7 +1,7 @@
 #include "common.h"
 #include "u_80034748.h"
 #include "lighting.h"
-#include "u_8003A648.h"
+#include "map_board.h"
 #include "random_trig.h"
 #include "u_8005CCB0.h"
 #include "u_80083BBC.h"
@@ -9,14 +9,14 @@
 #include "message_box.h"
 #include "package_file.h"
 #include "u_800539F8.h"
-#include "u_8002F7F4.h"
+#include "camera.h"
 #include "swapper_burrower.h"
 #include "map_powers.h"
 #include "sfx_queue.h"
 #include "ui_common.h"
 #include "u_80071BFC.h"
-#include "u_80040340.h"
-#include "u_8004D55C.h"
+#include "weapons.h"
+#include "object_update.h"
 #include "u_800634F0.h"
 
 /* Tells the player of one side which button picks a piece? */
@@ -418,7 +418,7 @@ s32 ThinkDasher(Object *object, WarriorData *data)
         buttons = g_actionButtons[1];
     }
     if (chase->unk01 == 2) {
-        target = func_8002C4BC(object, data, chase);
+        target = PickChaseTarget(object, data, chase);
     } else if (IS_CREATURE_NEAR(object, data, 0xC00) && (buttons |= g_actionButtons[3]) != 0) {
         SET_CHASE_STATE(chase, 0, 0);
         target = data->opponent;
@@ -576,7 +576,7 @@ static __inline__ s32 RandomOffset(void)
 /* Ends the charge. With ready set the next one can start at once. */
 static __inline__ void StopCharge(Object *object, WarriorData *data, Charger *own, s8 ready)
 {
-    object->unk84 = 0x80;
+    object->animSpeed = 0x80;
     if (own->flags & CHARGE_STARTED) {
         StopSfx(data->side->sounds, 5, own->sound);
     } else if (own->flags & CHARGE_FULL) {
@@ -598,7 +598,7 @@ void UpdateCharger(Object *object)
     if (object->unkC2 != 0) {
         /* one of the sparks */
         if (--object->timer == 0) {
-            object->unk91 = 0;
+            object->updateIndex = 0;
             object->nodeFlags &= 0xFA;
             object->flags |= 4;
         }
@@ -609,7 +609,7 @@ void UpdateCharger(Object *object)
         UpdateWarriorState(object, data);
         UpdateWarriorWeapons(object, data);
         own = data->unk4C0;
-        if (object->unk91 == 3 || data->unk3F8 != 0) {
+        if (object->updateIndex == 3 || data->unk3F8 != 0) {
             if (!(data->flags & 0x40000)) {
                 StopCharge(object, data, own, 1);
             }
@@ -629,7 +629,7 @@ void UpdateCharger(Object *object)
         } else {
             UpdateWarriorEnergy(object, data);
             if (own->flags & CHARGE_STARTED) {
-                s32 i = 1 << ((object->unk84 >> 7) - 1);
+                s32 i = 1 << ((object->animSpeed >> 7) - 1);
 
                 while (i--) {
                     if (!((own->used >> i) & 1)) {
@@ -638,7 +638,7 @@ void UpdateCharger(Object *object)
                         if (spark != NULL) {
                             spark->timer = NextRandom() % 15 + 1;
                             spark->nodeFlags |= NODE_HIDDEN;
-                            spark->unk91 = data->side->side + 1;
+                            spark->updateIndex = data->side->side + 1;
                             spark->unkC2 = 1;
                             spark->position.x = object->position.x - RandomOffset();
                             spark->position.y = object->position.y + ((NextRandom() & 3) << 12);
@@ -679,9 +679,9 @@ void ChargeUp(Object *object)
                 } else {
                     level = own->time > 2;
                 }
-                if ((object->unk84 >> 7) - 1 != level) {
+                if ((object->animSpeed >> 7) - 1 != level) {
                     SetSfxPitch(data->side->sounds, 5, level * 0x553 + 0x1000, own->sound);
-                    object->unk84 = (level + 1) << 7;
+                    object->animSpeed = (level + 1) << 7;
                 }
                 if (data->mover.input & 0xF000) {
                     Vec3 direction;
@@ -693,7 +693,7 @@ void ChargeUp(Object *object)
                 if (own->time >= 15) {
                     StopSfx(data->side->sounds, 5, own->sound);
                     own->sound = StartBankSfx(data->side->sounds, 6, -1, -1);
-                    object->unk84 = 0x80;
+                    object->animSpeed = 0x80;
                     own->used = 0;
                     own->flags = (own->flags | CHARGE_FULL) & ~CHARGE_STARTED;
                 }
@@ -755,7 +755,7 @@ s32 ThinkCharger(Object *object, WarriorData *data)
 
     busy = func_8002C9FC(data, &enemy);
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                (own->chase.unk01 == 6 && busy == 0 && data->opponent != NULL &&
                 IS_WEAPON_LOADED(data, 0) &&
@@ -786,7 +786,7 @@ s32 ThinkCharger(Object *object, WarriorData *data)
                 } else if (busy != 0 || (data->energy < data->side->maxEnergy >> 2 &&
                                          own->chase.nodes.count != 0)) {
                     SET_CHASE_STATE(&own->chase, 6, 0);
-                    target = func_8002C4BC(object, data, &own->chase);
+                    target = PickChaseTarget(object, data, &own->chase);
                 }
             }
             if (data->opponent == NULL || busy != 0 || enemy->mover.unk10 != 0 ||
@@ -823,7 +823,7 @@ s32 ThinkCharger(Object *object, WarriorData *data)
             SET_CHASE_STATE(&own->chase, 6, 0);
             /* fall through */
         case 6:
-            target = func_8002C4BC(object, data, &own->chase);
+            target = PickChaseTarget(object, data, &own->chase);
             if (busy == 0 && data->opponent != NULL && enemy->mover.unk10 == 0 &&
                 (data->mover.unk10 != 0 || data->energy >= data->side->maxEnergy >> 2)) {
                 TEST_CHARGE(charge, own, object, data->opponent);
@@ -1154,7 +1154,7 @@ s32 ThinkShrinker(Object *object, WarriorData *data)
         ready = 0;
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                IS_CREATURE_NEAR(object, data, 0xC00)) {
         SET_CHASE_STATE(&own->chase, 0, 0);
@@ -1454,7 +1454,7 @@ s32 ThinkHopper(Object *object, WarriorData *data) /* Name guessed. */
         }
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if (own->chase.unk01 < 3 &&
                (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                 IS_CREATURE_NEAR(object, data, 0xE00))) {
@@ -1470,7 +1470,7 @@ s32 ThinkHopper(Object *object, WarriorData *data) /* Name guessed. */
             SET_CHASE_STATE(&own->chase, 1, 90 + NextRandom() % 210);
             /* fall through */
         case 1:
-            if (func_8002BFA4(object, data, 30, 1) >= 2) {
+            if (ChooseDefence(object, data, 30, 1) >= 2) {
                 target = (Object *)FindRetreatPlace(object, data->threat, &own->chase, 0x4B000);
                 if (target != NULL) {
                     own->chase.target = target;
@@ -1650,7 +1650,7 @@ s32 HandleHopperEvent(Object *object, s32 event, void *arg) /* Name guessed. */
         if (object->flags & 0x20) {
             Object *found[2];
 
-            D_8011B78C[object->kind](object, found, 0);
+            g_nearHandlers[object->kind](object, found, 0);
             if (found[0] != NULL) {
                 Vec3 delta;
 
@@ -1689,7 +1689,7 @@ s32 HandleHopperEvent(Object *object, s32 event, void *arg) /* Name guessed. */
             height = object->position.y - object->unkC8->position.y -
                      data->mover.totals[2] * data->side->unkB6;
             if (own->hover == HOVER_OFF) {
-                if (height >= 0 || object->unk40.y <= 0) {
+                if (height >= 0 || object->lastStep.y <= 0) {
                     data->mover.unk48 = 0;
                     if ((buttons & g_actionButtons[3]) && !held) {
                         buttons &= ~g_actionButtons[3];
@@ -1888,7 +1888,7 @@ s32 ThinkCarrier(Object *object, WarriorData *data)
         }
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if (IS_CREATURE_NEAR(object, data, 0xC00) && (buttons |= g_actionButtons[3]) != 0) {
         SET_CHASE_STATE(&own->chase, 0, 0);
         target = data->opponent;

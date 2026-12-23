@@ -1,9 +1,9 @@
-#ifndef U_8004CF94_H
-#define U_8004CF94_H
+#ifndef HIT_TEST_H
+#define HIT_TEST_H
 
 #include "u_80034748.h"
 #include "scene.h"
-#include "u_800451F4.h"
+#include "shots.h"
 #include "u_8005CCB0.h"
 
 #define PAIR_LIST_LENGTH 12

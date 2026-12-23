@@ -1,5 +1,5 @@
 #include "common.h"
-#include "u_8004CF94.h"
+#include "hit_test.h"
 
 s32 g_hitPairCount;
 
@@ -36,8 +36,8 @@ void TestHits(void)
             Vec3 position = object->lastPosition;
             s32 size = object->unk7A;
             Object *other = object->next;
-            s32 (*hits)() = D_8011D658[object->kind];
-            s32 (*moves)() = D_8011B78C[object->kind];
+            s32 (*hits)() = g_hitHandlers[object->kind];
+            s32 (*moves)() = g_nearHandlers[object->kind];
 
             for (; other != NULL; other = other->next) {
                 s32 (*otherHits)();
@@ -59,7 +59,7 @@ void TestHits(void)
                 if (first == -2) {
                     continue;
                 }
-                otherHits = D_8011D658[other->kind];
+                otherHits = g_hitHandlers[other->kind];
                 second = otherHits(other, object, -2);
                 if (!(first | second)) {
                     continue;
@@ -84,7 +84,7 @@ void TestHits(void)
                         first = 0;
                     }
                     if (distance < second) {
-                        second = D_8011B78C[other->kind](other, object, distance);
+                        second = g_nearHandlers[other->kind](other, object, distance);
                     } else if (second > 0) {
                         second = 0;
                     }
@@ -93,11 +93,11 @@ void TestHits(void)
                 if (reach) {
                     reach = SweepSpheres(object, other, &speed);
                     if (reach <= 0x1000) {
-                        if (first && hits(object, other, reach) && object->unkA2 >= reach) {
-                            object->unkA2 = reach;
+                        if (first && hits(object, other, reach) && object->hitTime >= reach) {
+                            object->hitTime = reach;
                         }
-                        if (second && otherHits(other, object, reach) && other->unkA2 >= reach) {
-                            other->unkA2 = reach;
+                        if (second && otherHits(other, object, reach) && other->hitTime >= reach) {
+                            other->hitTime = reach;
                         }
                     }
                 }
@@ -115,7 +115,7 @@ void TestHits(void)
                     s32 distance = (emitter->unk5A << 5) + 0xF000;
 
                     if (IS_WITHIN(&object->lastPosition, &emitter->position, distance) &&
-                        D_8011D658[object->kind](object, emitter, -1)) {
+                        g_hitHandlers[object->kind](object, emitter, -1)) {
                         CollideWithEmitter(object, emitter);
                     }
                 }
@@ -125,7 +125,7 @@ void TestHits(void)
             Pair *pair = g_hitPairs;
 
             do {
-                if (object->unkA2 >= pair->second && pair->first != 0) {
+                if (object->hitTime >= pair->second && pair->first != 0) {
                     TriggerEmitter((SoundEmitter *)pair->first, 0);
                 }
                 pair++;

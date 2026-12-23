@@ -1,5 +1,5 @@
 #include "common.h"
-#include "u_8005A098.h"
+#include "game_turn.h"
 #include "card_screens.h"
 #include "frame.h"
 #include "scratch.h"

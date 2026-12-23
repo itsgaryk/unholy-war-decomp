@@ -1,10 +1,10 @@
-#ifndef U_8002F7F4_H
-#define U_8002F7F4_H
+#ifndef CAMERA_H
+#define CAMERA_H
 
 #include "scratch.h"
 #include "object.h"
 #include "u_8001D088.h"
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 
 /* A part of kind 3. It starts like an ObjectNode. */
 typedef struct {

@@ -1,7 +1,7 @@
 #ifndef OBJECT_DRAW_H
 #define OBJECT_DRAW_H
 
-#include "u_8002B57C.h"
+#include "computer_fighter.h"
 #include "world.h"
 
 extern Object *g_drawnObject;
@@ -27,7 +27,7 @@ void ResetScenePart(ObjectNode *node, ObjectNode *parent);
 void GetTrackValue(s32 time, KeyTrack *track, s16 *value);
 void AimChannelAt(ObjectChannel *channel, Object *target, s32 a);
 void MorphPart(s32 time, KeyTrack *track, Mesh *mesh, MeshPart *part);
-s32 func_8002E680(s32 time, KeyTrack *track);
+s32 IsKeyedOn(s32 time, KeyTrack *track);
 void GetTrackTurn(s32 time, KeyTrack *track, Quaternion *turn);
 void GetTrackPosition(s32 time, KeyTrack *track, Vec3 *value);
 

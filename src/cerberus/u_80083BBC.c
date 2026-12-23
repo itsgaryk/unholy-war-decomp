@@ -1,8 +1,8 @@
 #include "common.h"
 #include "gte.h"
-#include "u_8003A648.h"
-#include "u_8004D55C.h"
-#include "u_8005242C.h"
+#include "map_board.h"
+#include "object_update.h"
+#include "fighters.h"
 #include "u_800539F8.h"
 #include "random_trig.h"
 #include "u_8005CCB0.h"
@@ -22,7 +22,7 @@ static __inline__ s32 NotNegative(s32 value)
 /* Puts a warrior down where the one stands that holds it, facing the other way. */
 static __inline__ void LeaveHolder(Object *object, WarriorData *data)
 {
-    Object *holder = object->unk4C;
+    Object *holder = object->holder;
 
     if (holder != NULL) {
         Ground *ground;
@@ -66,15 +66,15 @@ void UpdateSwallower(Object *object)
     s8 pressed;
 
     UpdateWarriorState(object, data);
-    if (object->unk4C != NULL || own->times[data->side->side][8] != 0) {
+    if (object->holder != NULL || own->times[data->side->side][8] != 0) {
         data->flags &= ~0xA;
     }
     UpdateWarriorWeapons(object, data);
     pressed = (u32)data->flags >> 2 & 1;
-    if (object->unk91 != 3 && data->unk3F8 == 0) {
+    if (object->updateIndex != 3 && data->unk3F8 == 0) {
         Object *other = GetSideObject(1 - data->side->side);
 
-        if (object->unk4C != NULL) {
+        if (object->holder != NULL) {
             WarriorData *enemy;
 
             if (own->state != 0 && --own->state == 0) {
@@ -128,7 +128,7 @@ void UpdateSwallower(Object *object)
             } else if (object->unkC2 > 2000) {
                 object->unkC2 = 2000;
             }
-        } else if (other != NULL && other->unk4C == NULL) {
+        } else if (other != NULL && other->holder == NULL) {
             if ((own->swallowCooldown == 0 || --own->swallowCooldown == 0) && pressed &&
                 !IsSideDefeated(1 - data->side->side)) {
                 if (data->energy < 250) {
@@ -272,7 +272,7 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
     Vec3 delta;
     s32 distance;
 
-    if (GetHolder(&object->unk4C) != NULL) {
+    if (GetHolder(&object->holder) != NULL) {
         s32 held = HELD_BUTTONS(data) & USED_BUTTONS;
         s8 *time = own->times[data->side->side];
         u32 button = 0x8000;
@@ -321,7 +321,7 @@ s32 ThinkSwallower(Object *object, WarriorData *data)
         SET_CHASE_STATE(&own->chase, 0, 0);
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if (IS_CREATURE_NEAR(object, data, 0xC00)) {
         SET_CHASE_STATE(&own->chase, 0, 0);
         target = data->opponent;
@@ -452,12 +452,12 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
         func_800401DC(own->log.sheets, 5);
         break;
     case 10:
-        if (object->unk4C != NULL) {
+        if (object->holder != NULL) {
             return 0;
         }
         break;
     case 6:
-        if (object->unk4C != NULL) {
+        if (object->holder != NULL) {
             return 0xFFFF000C;
         }
         if (own->times[data->side->side][8] != 0) {
@@ -483,7 +483,7 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
         }
         break;
     case 15:
-        if (object->unk4C != NULL) {
+        if (object->holder != NULL) {
             DrawHealthBar(&own->log, object->unkC2, 100);
         }
         break;
@@ -534,14 +534,14 @@ s32 ThinkMaddener(Object *object, WarriorData *data)
         (u32)data->weapons[0].unk10 <= 0x9FFF) {
         buttons = g_actionButtons[0];
         SET_CHASE_STATE(chase, 0, 0);
-    } else if (func_8002BFA4(object, data, 7, 1) == 2 ||
+    } else if (ChooseDefence(object, data, 7, 1) == 2 ||
                (data->opponent != NULL &&
                 (enemy->side->character == 11 || enemy->side->character == 14) &&
                 data->opponentDistance <= 0x28000 && busy < 0 && enemy->unk3D6 > 0)) {
         buttons = g_actionButtons[2];
     }
     if (chase->unk01 == 2) {
-        target = func_8002C4BC(object, data, chase);
+        target = PickChaseTarget(object, data, chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                (busy == 0 && data->opponent != NULL && data->opponentDistance <= 0x19000 &&
                 data->mover.unk0A == 0 && chase->unk01 != 3 && IS_WEAPON_LOADED(data, 0) &&
@@ -709,7 +709,7 @@ s32 ThinkBarrierMaker(Object *object, WarriorData *data)
         buttons = g_actionButtons[1];
     }
     if (own->chase.unk01 == 2) {
-        target = func_8002C4BC(object, data, &own->chase);
+        target = PickChaseTarget(object, data, &own->chase);
     } else if (busy > 0 || data->mover.unk10 != 0 || IS_OPPONENT_MARKED(data, enemy) ||
                (busy == 0 && data->opponent != NULL && data->opponentDistance <= 0x28000 &&
                 data->mover.unk0A == 0 && own->chase.unk01 != 3 && IS_WEAPON_LOADED(data, 1) &&
