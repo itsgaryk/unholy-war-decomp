@@ -141,7 +141,17 @@ void func_8005D1B4(void)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D2F0);
+/* Lets a hidden object go once its last part is done. */
+s8 func_8005D2F0(Object *object)
+{
+    if (object->nodeFlags & NODE_VISIBLE) {
+        if (!(object->flags & 0x800)) {
+            object->flags |= 0x1000;
+            object->nodeFlags &= ~NODE_VISIBLE;
+        }
+    }
+    return func_8005A444(&object->velocity.z);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D34C);
 
@@ -249,10 +259,36 @@ s32 func_8005DC64(void)
     return 0;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DC6C);
+void func_8005DC6C(Object *object)
+{
+    s32 flags = object->flags;
+
+    if (flags & 0x84000) {
+        if (flags & 0x4000) {
+            object->flags = flags | 0x400000;
+        }
+        if (object->flags & 0x20000) {
+            func_8003083C(object, -1);
+        } else {
+            func_8003083C(object, 1);
+        }
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DCCC);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DDEC);
+void func_8005DDEC(void)
+{
+    s32 i;
+    Object *object;
+
+    for (i = 0; i < 3; i++) {
+        if (D_800DE904->slots[i].object != NULL) {
+            object = func_8009CBC0();
+            D_800DE904->slots[i].object = object;
+            object->flags |= 0x2000000;
+        }
+    }
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005DE80);
