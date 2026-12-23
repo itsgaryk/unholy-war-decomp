@@ -149,7 +149,6 @@ extern SfxBank *D_800DE950;
 extern s32 D_800DE914; /* how many of D_80123E3C are used */
 extern MapPos D_80123E3C[6];
 extern MoveMarks D_8011BEB4;
-extern s32 (*D_8011B78C[])(); /* finds what an object is close to, by Object.unk92 */
 extern s8 D_8011BEB0; /* the sound that plays with them, -1 for none */
 
 void func_800634F0(SelectPanel *panel, s32 step, s32 x, s32 y, s32 kind);

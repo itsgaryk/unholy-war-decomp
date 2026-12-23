@@ -17,6 +17,7 @@ typedef struct {
     u8 delay;
 } PingPong;
 
+s32 func_8005E2E4(void);
 void func_8005E9FC(PingPong *p, s32 speed, u32 delays, u32 limits);
 s32 func_8005EA70(PingPong *p);
 s32 func_80060784(s32 index);

@@ -1208,7 +1208,7 @@ s32 func_8002F164(Object *object)
     s32 frame;
     Anim *anim;
 
-    GET_ANIM_PLACE(object, &frame, &anim);
+    GET_ANIM_PLACE(object, 0, &frame, &anim);
     if (anim != NULL && anim->frameCount >= 2) {
         if (frame <= 0) {
             return 0;
@@ -1217,19 +1217,6 @@ s32 func_8002F164(Object *object)
     }
     return 0x1000;
 }
-
-/* Changes some bits of one entry of unkA4, or of unkA4 itself if it holds the only one. */
-#define SET_CHANNEL(object, index, mask, bits)                                \
-    do {                                                                      \
-        s32 *channel_ = (object)->unkA4.array;                                \
-                                                                              \
-        if ((s32)channel_ & 1) {                                              \
-            channel_ = &(object)->unkA4.value;                                \
-        } else {                                                              \
-            channel_ += (index);                                              \
-        }                                                                     \
-        *channel_ = (*channel_ & (mask)) | (bits);                            \
-    } while (0)
 
 void func_8002F238(Object *object, u32 frame, s32 anim)
 {
