@@ -30,7 +30,7 @@ void func_80038F14(void);
 void func_80038EFC(s32 *a, s32 *b);
 void func_80039794(void);
 void func_80039448(Object *object, Light *light);
-s32 func_800394C8(Vec3 *position, s32 a, s32 brightness, s32 ambient, CVECTOR *color);
+s32 func_800394C8(Vec3 *position, s32 radius, s32 brightness, s32 ambient, CVECTOR *color);
 void func_8003A218(Light *light, Vec3 *color);
 GroundFace *func_8003A264(Ground *ground, s32 index, GroundFace **faces);
 void func_8003A394(s32 side, s32 entry, FightHealth *health);

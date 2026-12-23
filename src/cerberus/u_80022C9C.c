@@ -1331,7 +1331,6 @@ s8 func_8002A2D0(Object *object, Object *target)
     s32 deltaY;
     s32 deltaZ;
     s32 distance; /* along x, and then whether it is further along z */
-    s32 alongZ;
     s32 rise;
     PathStep *step;
 

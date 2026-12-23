@@ -81,7 +81,7 @@ void func_8003427C(void);
 void func_80038E54(void);
 void func_80038EB0(s32 a, s32 b);
 s32 func_80038CA0(CVECTOR *color);
-s32 func_800394C8(Vec3 *position, s32 a, s32 brightness, s32 ambient, CVECTOR *color);
+s32 func_800394C8(Vec3 *position, s32 radius, s32 brightness, s32 ambient, CVECTOR *color);
 void func_8009ED08(RotMatrix *rotation, s16 a, s16 b);
 void func_8007FEC4(void);
 void func_80081B7C(void);
