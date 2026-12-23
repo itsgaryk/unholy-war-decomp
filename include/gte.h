@@ -300,6 +300,10 @@
         "nop\n" \
         "cop2 0x1A8003E\n")
 
+#define gte_gpf12_b() __asm__ volatile("cop2 0x198003D")
+
+#define gte_gpl12_b() __asm__ volatile("cop2 0x1A8003E")
+
 /* MVMVA: rotate and translate V0 */
 #define gte_rt() \
     __asm__ volatile( \

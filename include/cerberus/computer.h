@@ -165,7 +165,7 @@ static __inline__ Object *PickNode(NodeList *list)
 
 s32 func_8002B57C(Object *object, Object *target, Vec3 *delta);
 s32 func_8002BC74(Vec3 *position);
-Object *func_8002C628(Object *object, WarriorData *data, Chase *chase, u32 range);
+Object *func_8002C628(Object *object, void *moverData, Chase *chase, s32 range);
 s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes);
 s32 func_8002C9FC(WarriorData *data, WarriorData **enemy);
 s32 func_8005BE40(s32 opposite, s32 hypotenuse);
