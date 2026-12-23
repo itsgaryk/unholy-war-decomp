@@ -1,9 +1,50 @@
 #include "common.h"
 #include "u_8002B57C.h"
+#include "u_8005BAE0.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002B57C);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002BB58);
+#else
+/* What is left: uses a jump table, which needs the unit's read-only data split out, and has not been compared closely. */
+s32 func_8002BB58(Vec3 *direction, s32 *buttons)
+{
+    s32 sector;
+
+    if (direction->x == 0 && direction->z == 0) {
+        return 0x1000;
+    }
+    sector = ((func_8005BD64(direction->z, direction->x) - D_8012476A + 0x100) & 0xFFF) >> 9;
+    switch (sector) {
+    case 0:
+        *buttons |= 0x1000;
+        break;
+    case 1:
+        *buttons |= 0x9000;
+        break;
+    case 2:
+        *buttons |= 0x8000;
+        break;
+    case 3:
+        *buttons |= 0xC000;
+        break;
+    case 4:
+        *buttons |= 0x4000;
+        break;
+    case 5:
+        *buttons |= 0x6000;
+        break;
+    case 6:
+        *buttons |= 0x2000;
+        break;
+    case 7:
+        *buttons |= 0x3000;
+        break;
+    }
+    return (D_8012476A + (sector << 9)) & 0xFFF;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002BC74);
 

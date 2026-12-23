@@ -14,6 +14,27 @@ extern s8 D_800E03E9[2];
 extern s8 D_800E03EB[2];
 extern s8 D_800E03ED[2];
 extern u8 D_800DDD30;
+extern u8 D_800DE9BD; /* also in u_8005A098.h */
+extern u8 *D_800DE6BC; /* the input bit of each weapon */
+
+/* Handlers filled in by func_80059338. */
+extern void (*D_801246E4)();
+extern void (*D_8011B778)();
+extern void (*D_8011D65C)();
+extern void (*D_8011B790)();
+
+/* Scratch objects, indexed through D_800DE944. */
+extern u8 *D_800DE774;
+extern u8 *D_800DE778;
+extern u8 *D_800DE8EC;
+
+void func_800530AC();
+void func_80053710();
+void func_800541D4();
+void func_80055E88();
+void func_800583FC(s32 side, s16 event);
+void func_80059338(void);
+void func_8003E488(Object *object, s32 event);
 
 void func_800545F8(s32 value);
 void func_80054604(s32 amount);
