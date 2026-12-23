@@ -91,6 +91,9 @@ static void __attribute__((noreturn)) Finish(void)
     }
     if (g_checksCalls) {
         differs |= Calls_ShowResults(g_showsAll) != 0;
+        if (g_trialCount != 0) {
+            differs |= Vary_ShowResults() != 0;
+        }
     }
     if (g_coverageFile != NULL) {
         Interpreter_MergeCoverage(g_coverageFile);
@@ -304,10 +307,16 @@ static const char g_usage[] =
     "  --check-calls NAMES  instead, compare each call of these functions (a,b,c or all)\n"
     "  --from-tick N        begin with that at tick N\n"
     "  --max-checks N       all of the first N calls of a function, then fewer and fewer (100)\n"
+    "  --vary N             repeat each of those calls N times with altered arguments and memory\n"
+    "  --vary-at NAME       do that when the original calls NAME, for functions that it does not call\n"
+    "  --replay CHANGES     do one trial with these changes, as a report shows them;\n"
+    "                       with --vary, all trials begin with them\n"
+    "  --seed N             chooses what is altered\n"
     "  --show-all           list the functions without differences, too\n"
     "  --coverage NAMES     list the parts of these functions that the original did not run\n"
     "                       or, with all, the functions that it did not reach\n"
     "  --coverage-file FILE add what ran in the runs before, which FILE holds\n"
+    "  --movies             play the movies: 110 seconds before the title, unless a button skips them\n"
     "  --verbose            say which library functions are not done yet\n";
 
 int main(int argc, char **argv)
@@ -316,12 +325,17 @@ int main(int argc, char **argv)
     s32 *args = Reference_GetHostMemory();
     const char *calls = NULL;
     u32 maxChecks = 100;
+    u32 trials = 0;
+    s32 replays = 0;
+    u32 seed = 1;
+    const char *varyAt = NULL;
     s32 i;
 
     setvbuf(stdout, NULL, _IOLBF, 0);
     g_start = clock();
     g_options.headless = 1;
     g_options.fixedClock = 1;
+    g_options.noMovies = 1;
     g_isOriginal = 1;
     for (i = 1; i < argc; i++) {
         const char *option = argv[i];
@@ -341,12 +355,23 @@ int main(int argc, char **argv)
             g_fromTick = strtoul(argv[++i], NULL, 10);
         } else if (strcmp(option, "--max-checks") == 0 && hasValue) {
             maxChecks = strtoul(argv[++i], NULL, 10);
+        } else if (strcmp(option, "--vary") == 0 && hasValue) {
+            trials = strtoul(argv[++i], NULL, 10);
+        } else if (strcmp(option, "--vary-at") == 0 && hasValue) {
+            varyAt = argv[++i];
+        } else if (strcmp(option, "--seed") == 0 && hasValue) {
+            seed = strtoul(argv[++i], NULL, 10);
+        } else if (strcmp(option, "--replay") == 0 && hasValue) {
+            Vary_Replay(argv[++i]);
+            replays = 1;
         } else if (strcmp(option, "--show-all") == 0) {
             g_showsAll = 1;
         } else if (strcmp(option, "--coverage") == 0 && hasValue) {
             g_coverage = argv[++i];
         } else if (strcmp(option, "--coverage-file") == 0 && hasValue) {
             g_coverageFile = argv[++i];
+        } else if (strcmp(option, "--movies") == 0) {
+            g_options.noMovies = 0;
         } else if (strcmp(option, "--verbose") == 0) {
             g_options.verbose = 1;
         } else if (option[0] != '-' && g_options.disc == NULL) {
@@ -367,6 +392,12 @@ int main(int argc, char **argv)
     if (calls != NULL) {
         Calls_Select(calls);
         Calls_Start(maxChecks);
+        if (trials != 0 || replays) {
+            Vary_Start(trials, seed);
+            if (varyAt != NULL) {
+                Calls_VaryAt(varyAt);
+            }
+        }
     } else {
         StartPort();
     }

@@ -99,30 +99,18 @@ s32 StepAngle(s16 target, s16 current, s16 range)
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/fighters", TurnObjectTowards);
 #else
-/* What is left: register use and the order of the tests. TurnObjectTowards is probably StepAngle
- * inlined; no signature tried gives either. */
+/* What is left: register use and the order of the tests. The function inside it is probably
+ * StepAngle and not TurnTowards; no signature tried gives either. */
 void TurnObjectTowards(Object *object, s16 target, s32 step)
 {
     s16 heading = object->heading;
-    s32 limit;
-    s32 distance;
 
     object->targetHeading = target;
     if (heading != 0x1000) {
-        limit = (s16)step >> 1;
-        if (limit < 0x800) {
-            distance = (limit + (target - heading)) & 0xFFF;
-            if ((s16)(step * 2) < distance) {
-                if (((distance - limit) & 0xFFF) > 0x800) {
-                    object->heading = (heading - limit) & 0xFFF;
-                } else {
-                    object->heading = (heading + limit) & 0xFFF;
-                }
-                return;
-            }
-        }
+        object->heading = TurnTowards(heading, target, step * 2);
+    } else {
+        object->heading = target;
     }
-    object->heading = target;
 }
 #endif
 

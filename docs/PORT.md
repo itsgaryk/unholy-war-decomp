@@ -212,21 +212,13 @@ works in 32 bits like Windows, and threads use such a build every day.
 
 ## The 18 parked functions
 
-The original build uses assembly for these; the port must use the C drafts
-([UNMATCHED.md](UNMATCHED.md)). Each is checked like this:
+The original build uses assembly for these; the port uses the C drafts. Each was compared with the original
+from the same memory, in play and with altered inputs, by [tools/reference](../tools/reference/README.md).
+All behave the same, after one correction. [UNMATCHED.md](UNMATCHED.md#behaviour) lists what ran for each and
+the few branches that were read by hand.
 
-1. Compile the draft with the **original** compiler, and place it at a free address in the interpreter.
-   This leaves the modern compiler out of the question.
-2. Run original and draft from the same memory and arguments. Compare the result, all memory outside
-   the stack, and the coprocessor's registers.
-3. Take inputs from two places: random ones for functions that only calculate, and memory recorded at
-   the function's entry while the original plays, for those that need real objects.
-4. Record which branches of the original ran. A function passes when every branch was reached, or when
-   the ones that weren't are listed and read by hand.
-
-This works: `StepAngle` and `TurnObjectTowards`, two of the furthest from matching, gave the same
-results as the original on 3,000 random inputs each **(tested, branches not recorded yet)**. The
-others need the coprocessor or real objects first. The results go into `UNMATCHED.md`.
+After a change to one of them, check it again:
+`--check-calls NAME --max-checks 10 --vary 1000 --coverage NAME`.
 
 ## Building and testing
 
@@ -268,7 +260,7 @@ Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty
 | 4a | **Sound**: mixer, sequencer, XA music | `port/mixer.*`, `port/sequencer.c`, `port/xa.c` | done |
 | 4b | **Movies** | `port/movie.c`, `port/movie_decoder.*` | done |
 | 4c | **Memory card** | `port/card.c` | 1 |
-| 4d | **Parked functions** checked | drafts in `src/` | 2a, 2b |
+| 4d | **Parked functions** checked | drafts in `src/` | done |
 | 5 | **Playable**: a fight, then a strategy match, in lockstep with the original | fixes everywhere, one owner per area | all |
 | 6 | **Release**: settings, disc file chooser, error messages, instructions, zip file | `port/`, README | 5 |
 

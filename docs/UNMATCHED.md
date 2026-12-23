@@ -12,8 +12,8 @@ and what was tried, that note is above the draft.
 Two of them, marked *, can be made exact, but only with a trick the rules in
 [AGENTS.md](../AGENTS.md) forbid.
 
-A port cannot use the assembly, so each draft has to be checked for the same behaviour as the
-original before it is used there.
+The port cannot use the assembly, so it uses the drafts. All 18 behave like the original: see
+[Behaviour](#behaviour) below.
 
 ## System and menus
 
@@ -50,5 +50,36 @@ original before it is used there.
 | `AimWeapons` (0x80043ABC) | `weapons` | Aims weapons at a target | 19 of 495 * | Exact only with a jump into a `do { } while (0)` block. |
 | `CanUsePart` (0x8004E0F0) | `object_update` | Tests whether an object can use a part of another | Only a jump table differs | The code is exact, but four cases of the first table go to another case's `return`. About 200 forms. |
 | `StepAngle` (0x800524D0) | `fighters` | Turns a heading by a limited step | Not close | Registers and order of tests. It is probably inlined into `TurnObjectTowards`; no signature tried gives either. |
-| `TurnObjectTowards` (0x80052548) | `fighters` | The same, for a warrior | Not close | As above. |
+| `TurnObjectTowards` (0x80052548) | `fighters` | The same, for a warrior | Not close | As above. The draft uses the inline function `TurnTowards`. |
 | `FaceVelocity` (0x800525D4) | `fighters` | Turns a warrior the way it is moving | 48 of 71 | Registers around the calls. |
+
+## Behaviour
+
+Checked on 23 December 2026 with [tools/reference](../tools/reference/README.md), which runs the original's
+machine code and the port's version of a function from the same memory, and compares the result, all memory
+outside the stack and the coprocessor. This compares the drafts as the port compiles them, not as the original
+compiler does.
+
+- **In play:** demo fights, runs with random buttons, and four strategy matches against the computer of
+  160,000 ticks (21 minutes) each. No difference.
+- **With altered inputs:** about 750,000 calls with altered arguments and memory, for the branches that play
+  did not reach. About half of them count: in the others the original itself fails.
+
+One draft was wrong and is corrected: `TurnObjectTowards` turned by only half of what the
+original turns by. The game never calls that function.
+
+| Function | Instructions of the original that ran | Those that did not |
+|---|---|---|
+| `ShowMatchResults` | 880 of 888 | Four checks for a division by zero or overflow; one `if` for scenario 211, read by hand (0x8007AC24) |
+| `FindPlans` | 353 of 354 | A score below 0 becomes 0, read by hand (0x800AA6BC) |
+| `ReadyFighter` | 382 of 390 | Checks for a division by zero or overflow |
+| `AimWeapons` | 471 of 494 | Can't run: a matrix turned over in its own place, and an angle below 0 after `& 0xFFF` |
+| The other 14 | All | |
+
+`ShadeViewport` and `TurnObjectTowards` were only checked with altered inputs, since nothing calls them, and
+so was `ShowMatchResults`, as no run got to the end of a match.
+
+Differences are left only for inputs that the game can't give: a score above 300 or a side other than 0 and 1
+(`ShowMatchResults`), a material that neither moves, shines nor has coordinates at its corners
+(`SetMovingTextureUVs`), an empty weapon slot that still has a range (`AimWeapons`), a character number
+outside the table (`FindPlans`), and a camera that lies on the table of handlers (`StepCameraMove`).

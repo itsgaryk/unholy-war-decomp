@@ -17,6 +17,7 @@
 
 #define SLOTS 24 /* checks inside each other */
 #define TIME_LIMIT 60 /* seconds for one call in the port */
+#define TRIAL_TIME_LIMIT 500 /* milliseconds */
 #define SHOWN 6 /* differences for each function */
 
 typedef struct {
@@ -54,6 +55,8 @@ static Statistics *g_statistics; /* for each of g_functions */
 static u32 g_maxChecks;
 static u32 g_order;
 static u32 g_noSlot;
+static const Function *g_varyAt; /* instead of at the calls of the selected functions */
+static u32 g_varied; /* calls of it */
 
 void Calls_Select(const char *names)
 {
@@ -82,6 +85,14 @@ void Calls_Select(const char *names)
         g_statistics[function - g_functions].isSelected = 1;
     }
     free(copy);
+}
+
+void Calls_VaryAt(const char *name)
+{
+    g_varyAt = FindFunctionByName(name);
+    if (g_varyAt == NULL) {
+        Reference_Fail("there is no function %s", name);
+    }
 }
 
 void Calls_Start(u32 maxChecks)
@@ -119,6 +130,9 @@ static void __attribute__((noreturn)) RunPort(const Function *function, Result *
 
     prctl(PR_SET_PDEATHSIG, SIGKILL);
     alarm(TIME_LIMIT);
+    if (g_isTrial) {
+        Vary_LimitTime(TRIAL_TIME_LIMIT);
+    }
     g_isOriginal = 0;
     g_checksCalls = 0;
     g_options.verbose = 0;
@@ -145,6 +159,16 @@ s32 Calls_Enter(const Function *function)
     u32 number;
     s32 slot;
 
+    if (function == g_varyAt && !g_isTrial && g_varied < g_maxChecks) {
+        u32 i;
+
+        g_varied++;
+        for (i = 0; i < g_functionCount; i++) {
+            if (g_statistics[i].isSelected) {
+                Vary_Call(&g_functions[i]);
+            }
+        }
+    }
     if (!statistics->isSelected) {
         return -1;
     }
@@ -152,6 +176,9 @@ s32 Calls_Enter(const Function *function)
     number = statistics->calls++;
     if (number >= g_maxChecks && number % (number / g_maxChecks + 1) != 0) {
         return -1;
+    }
+    if (g_trialCount != 0 && g_varyAt == NULL && !g_isTrial) {
+        Vary_Call(function);
     }
     for (slot = 0; slot < SLOTS && g_checks[slot].process != 0; slot++) {
     }
@@ -292,6 +319,28 @@ void Calls_Drop(s32 slot)
     waitpid(check->process, NULL, 0);
     check->process = 0;
     g_statistics[check->function - g_functions].dropped++;
+}
+
+/* From now on, this process only checks one function, and starts to count at 0. It gets results of its
+ * own, because the port's side of an earlier trial that failed may still be writing to the others. */
+void Calls_StartTrial(const Function *function, s32 checksAll)
+{
+    Calls_Start(1);
+    memset(g_checks, 0, sizeof(g_checks));
+    memset(g_statistics, 0, g_functionCount * sizeof(Statistics));
+    if (checksAll) {
+        Calls_Select("all");
+    }
+    g_statistics[function - g_functions].isSelected = 1;
+}
+
+void Calls_GetTrialResult(const Function *function, TrialResult *result)
+{
+    const Statistics *statistics = &g_statistics[function - g_functions];
+
+    result->differs = statistics->differ != 0 || statistics->innerDiffer != 0;
+    result->resultDiffers = statistics->resultDiffers != 0;
+    result->coprocessorDiffers = statistics->coprocessorDiffers != 0;
 }
 
 s32 Calls_ShowResults(s32 all)

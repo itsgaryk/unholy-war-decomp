@@ -12,6 +12,7 @@
 #define SCRATCH_END 0x1F800400
 #define CODE_START 0x8001D054
 #define CODE_END 0x800C59A0
+#define CODE_WORDS ((CODE_END - CODE_START) / 4)
 
 /* Where the original's boot code puts the stack. */
 #define STACK_TOP 0x801FFFF0
@@ -58,6 +59,9 @@ void Interpreter_ShowCalls(void);
 void Interpreter_ShowCoverage(const char *name);
 void Interpreter_ShowTotalCoverage(void);
 void Interpreter_MergeCoverage(const char *path);
+const u8 *Interpreter_GetRan(void); /* for each instruction, if it ran */
+void Interpreter_ClearRan(void);
+void Interpreter_AddRan(const u8 *ran);
 void *Reference_GetHostMemory(void); /* a page outside the game's memory that both sides may use */
 
 /* coprocessor.c */
@@ -79,10 +83,31 @@ extern s32 g_checksCalls;
 
 void Calls_Select(const char *names); /* with commas between them, or "all" */
 void Calls_Start(u32 maxChecks);
+void Calls_VaryAt(const char *name);
 s32 Calls_Enter(const Function *function); /* returns the check's number, or -1 */
 void Calls_Leave(s32 check, u32 result);
 void Calls_Drop(s32 check); /* the call ended with a longjmp */
 s32 Calls_ShowResults(s32 all); /* returns how many functions differ */
+
+typedef struct {
+    s32 differs;
+    s32 resultDiffers; /* but nothing else */
+    s32 coprocessorDiffers; /* but nothing else */
+} TrialResult;
+
+void Calls_StartTrial(const Function *function, s32 checksAll); /* or only this one */
+void Calls_GetTrialResult(const Function *function, TrialResult *result);
+
+/* vary.c: single calls again, with altered values */
+extern s32 g_isTrial;
+extern u32 g_trialCount; /* for each call; 0 without --vary */
+
+void Vary_Start(u32 trials, u32 seed); /* 0: only one, with the changes of Vary_Replay */
+void Vary_Replay(const char *changes); /* all trials begin with these */
+void Vary_Call(const Function *function);
+void Vary_NoteRead(u32 address, s32 size, u32 pc);
+void Vary_LimitTime(s32 milliseconds); /* ends this process after so much computing */
+s32 Vary_ShowResults(void);
 
 /* host.c */
 void Script_Load(const char *path);
