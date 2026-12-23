@@ -29,11 +29,12 @@ s32 func_8002669C(PathSearch *search, s32 sector, s32 answer, s32 toSector, Vec3
 extern PathTracer *D_800DF7E0;
 extern PathTracer *D_800DF7E4;
 extern s32 D_800DF7E8;
-extern s32 D_800DF7EC;
+extern s32 D_800DF7EC[];
 
 void func_80022C9C(void);
 s32 func_80024D58(Vec3 *from, s32 fromSector, Vec3 *to, s32 toSector, s32 answer, s8 trace);
 void func_80028B50(Object *object, PathStep *steps, s32 sector, s32 a);
-s32 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec3 *to);
+s8 func_80025B78(PathSearch *search, s32 fromSector, s32 answer, s32 toSector, Vec3 *to,
+                 s32 targetAnswer);
 
 #endif
