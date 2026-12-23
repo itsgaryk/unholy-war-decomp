@@ -42,7 +42,7 @@ sorting and will shift as the code is understood.
 | M1 Foundation: disc unpacked, compiler identified, byte-exact rebuild, tools | ✅ Done |
 | M2 Byte-matching: every game function as readable C | ☑️ Closed at 778 of 796: [18 do not match](docs/UNMATCHED.md) |
 | M3 Asset formats: the data in `CERBERUS.PKG` and the streams documented | ⚪ Not started |
-| M4 Playable on Windows | 🚧 [Started](docs/PORT.md): runs the game's code, no picture yet |
+| M4 Playable on Windows | 🚧 [Started](docs/PORT.md): menus, fights and strategy map work, with sound; no movies or saving yet |
 | M5 Other platforms | ⚪ Later |
 
 Work is tracked in the Linear project

@@ -19,9 +19,21 @@ This makes `build/port/windows/unholy-war.exe`, with `SDL3.dll` next to it, and
 needed until it is started: `unholy-war <disc image>`. `--help` lists the options. GitHub builds both
 for each pull request and runs `--self-test`, which needs no disc, on Linux and two versions of Windows.
 
-**Where it stands (step 1 done):** the game loads its files from the disc image and runs its own code
-for the title screen, the menus and the demo fights, and draws them. 300,000 ticks (39 minutes) of demo
-fights ran without a stop. All of Sony's functions exist, and some do nothing yet. `--verbose` names each
+### Starting it on Windows
+
+1. Get `unholy-war.exe` and `SDL3.dll` from the build above, or, signed in to GitHub, from the newest
+   green run of [checks on main](https://github.com/itsgaryk/unholy-war-decomp/actions/workflows/checks.yml?query=branch%3Amain):
+   the artifact `port-windows`, at the bottom of the run's page. GitHub keeps it for 7 days. Unpack
+   both files into one folder.
+2. Drag the `.cue` file of your own disc image (American version, SLUS-00676) onto `unholy-war.exe`. The
+   `.bin` file has to be next to it.
+3. The program isn't signed, so Windows may show a blue warning: "More info", then "Run anyway". A
+   text window opens beside the game and shows messages.
+
+**Where it stands (steps 1 to 3 done):** the title screen, the menus, the options, the story pages, the
+strategy map and Mayhem fights work with the keyboard and draw properly under Wine, with music and
+sound effects. There is no movie yet (the game goes on as if each had ended) and no memory card (the game says that it finds none).
+300,000 ticks (39 minutes) of demo fights ran without a stop. All of Sony's functions exist, and some do nothing yet. `--verbose` names each
 empty function that the game calls.
 
 Things that every part has to know:
@@ -169,6 +181,7 @@ conflicts **(tested)**. These are the things to watch:
 | Stack in fast memory | 8 macros, 32 uses | `port/port_stack.h`: the stack stays where it is, as this was only a speed trick. Two places use the free memory below the stack pointer, so they get the address it had in the original |
 | Interrupt code | `g_movieFrameDone`, `ticks` | See Time |
 | Signed overflow, aliasing | Everywhere | Compile with `-fwrapv -fno-strict-aliasing -fcommon -std=gnu89` |
+| String constants | The game writes into them to show a name on two lines ("Cycle Levels"); Windows keeps them read-only | `Memory_Reserve` makes them writable |
 | `static` variables | 14 at file level | `FILE_STATIC`: not `static` under `PORT`, so that they get their original addresses |
 | `jmp_buf` | 48 bytes in the game, 64 on Windows | Own `setjmp` in `port/setjmp.c` |
 
@@ -243,7 +256,7 @@ Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty
 | 2c | **Source clean-up**: prototypes, unset values, missing returns | `src/`, `include/cerberus/` | 1 |
 | 2d | **Platform and disc**: window, controllers, time, file reading | `port/platform.c`, `port/host*`, `port/disc.*` | 1 |
 | 2e | **Drawing** | `port/draw_list.c`, `port/render*` | 1 |
-| 3 | **First picture**: title screen and menus, no sound | `port/main.c`, fixes | 2a, 2d, 2e |
+| 3 | **First picture**: title screen and menus, no sound | `port/main.c`, fixes | done |
 | 4a | **Sound**: mixer, sequencer, XA music | `port/mixer.*`, `port/sequencer.c`, `port/xa.c` | done |
 | 4b | **Movies** | `port/movie.c` | 2d, 2e |
 | 4c | **Memory card** | `port/card.c` | 1 |

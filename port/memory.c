@@ -3,11 +3,15 @@
  * hold addresses, and its code turns addresses into numbers and back, so all of it has to be at the
  * same place. This is the only file that knows where.
  */
+#ifndef _WIN32
+#define _GNU_SOURCE /* dl_iterate_phdr */
+#endif
 #include <string.h>
 
 #ifdef _WIN32
 #include <windows.h>
 #else
+#include <link.h>
 #include <sys/mman.h>
 #endif
 
@@ -44,6 +48,54 @@ static s32 ReserveAt(u8 *address, u32 size)
 #endif
 }
 
+/* The console can write to everything, and the game does: to show a name on two lines it puts a 0
+ * into the string constant for a moment. Here constants are read-only until this has run. */
+#ifdef _WIN32
+static s32 UnlockConstants(void)
+{
+    u8 *program = (u8 *)GetModuleHandle(NULL);
+    IMAGE_NT_HEADERS *headers =
+        (IMAGE_NT_HEADERS *)(program + ((IMAGE_DOS_HEADER *)program)->e_lfanew);
+    IMAGE_SECTION_HEADER *section = IMAGE_FIRST_SECTION(headers);
+    DWORD before;
+    s32 i;
+
+    for (i = 0; i < headers->FileHeader.NumberOfSections; i++, section++) {
+        if (memcmp(section->Name, ".rdata", 7) == 0) {
+            return VirtualProtect(program + section->VirtualAddress, section->Misc.VirtualSize,
+                                  PAGE_READWRITE, &before);
+        }
+    }
+    return 0;
+}
+#else
+static int UnlockSegments(struct dl_phdr_info *program, size_t size, void *result)
+{
+    s32 i;
+
+    for (i = 0; i < program->dlpi_phnum; i++) {
+        const ElfW(Phdr) *segment = &program->dlpi_phdr[i];
+        u32 start = program->dlpi_addr + segment->p_vaddr;
+        u32 page = start & ~0xFFF;
+
+        if (segment->p_type == PT_LOAD && segment->p_flags == PF_R &&
+            mprotect((void *)page, start + segment->p_memsz - page, PROT_READ | PROT_WRITE) != 0) {
+            return 1;
+        }
+    }
+    *(s32 *)result = 1;
+    return 1; /* the first one is the program itself, the others are its libraries */
+}
+
+static s32 UnlockConstants(void)
+{
+    s32 result = 0;
+
+    dl_iterate_phdr(UnlockSegments, &result);
+    return result;
+}
+#endif
+
 /* First thing in the program, before a library or a thread can take the place. */
 void Memory_Reserve(void)
 {
@@ -51,6 +103,9 @@ void Memory_Reserve(void)
         Port_Fail("Another program's code is where the game needs its memory (0x80000000).\n"
                   "This can come from an overlay, a recorder or an antivirus program. Close it and "
                   "try again.");
+    }
+    if (!UnlockConstants()) {
+        Port_Fail("The system does not let the game write to its own memory.");
     }
 }
 

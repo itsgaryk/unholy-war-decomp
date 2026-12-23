@@ -33,6 +33,7 @@ s32 RunSelfTest(void)
     u8 *heap = (u8 *)0x80130000;
     u8 *first;
     u8 *second;
+    char *volatile constant = "two lines";
     s32 result;
 
     /* The variables are at the original addresses, and in memory that can be used. */
@@ -40,6 +41,10 @@ s32 RunSelfTest(void)
     CHECK((u32)&g_flags == 0x1F8000B0);
     g_scratch.ticks = 5;
     CHECK(SCRATCHPAD->ticks == 5);
+
+    /* The game writes into its string constants. */
+    constant[3] = '\0';
+    CHECK(constant[3] == '\0');
 
     /* The heap gives out the end of the free block first. */
     InitHeap3(heap, 0x1000);
