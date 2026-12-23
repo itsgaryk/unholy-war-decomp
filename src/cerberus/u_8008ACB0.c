@@ -79,8 +79,8 @@ u32 func_8008B52C(u32 previous)
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008ACB0", func_8008B5E4);
 #else
-/* What is left: the tests of dx and dy are folded into set instructions where the
- * original branches; a few register choices follow. Tried nested ifs and gotos. */
+/* What is left: next is in v1, the original has it in a0 (4 words). Tried: other ways and orders to
+ * compute it, reusing dy, s8, nested ifs. */
 void func_8008B5E4(u8 *choice, s32 count)
 {
     s32 column = (s8)*choice / 2;

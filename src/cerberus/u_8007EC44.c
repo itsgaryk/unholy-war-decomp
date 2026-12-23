@@ -57,20 +57,13 @@ void func_8007EC44(s32 id)
     D_800DE648 = -1;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007ECE4);
-#else
-/* What is left: the original loads and stores g_flags by symbol; this puts its address
- * in a register. */
 void func_8007ECE4(void)
 {
     s32 sound;
-    s32 flags;
     s32 id;
 
     D_800DE634 = 0;
-    flags = g_flags;
-    g_flags = flags & ~0x10;
+    g_flags &= ~0x10;
     func_80034480();
     sound = 0;
     id = D_800DE648;
@@ -96,7 +89,6 @@ void func_8007ECE4(void)
     func_800401DC(D_8012487C, 6);
     D_800DE63C = 0;
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007EDC8);
 
