@@ -20,12 +20,18 @@ typedef struct {
     u16 flags;
     u8 unk02[4];
     s8 current;
-    u8 unk07[0x59];
+    u8 unk07[3];
+    u8 count;
+    s8 characters[0x55];
 } SelectState;
 
 /* Guess: something drawn on a menu screen. */
 typedef struct {
-    u8 unk00[0xC];
+    u8 unk00[4];
+    u8 red;
+    u8 green;
+    u8 blue;
+    u8 unk07[5];
     s32 value;
     u8 unk10[0x1C];
     s16 width;
