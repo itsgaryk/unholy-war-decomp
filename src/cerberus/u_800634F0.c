@@ -402,7 +402,7 @@ s32 ThinkDasher(Object *object, WarriorData *data)
     WarriorData *enemy;
     Object *target = NULL;
     s32 busy;
-    s32 ready;
+    s32 ready LEFTOVER(0);
     s32 way;
     s32 height;
     s16 heading;
@@ -755,7 +755,7 @@ s32 ThinkCharger(Object *object, WarriorData *data)
     s8 rush = 0;
     s32 way;
     s32 charge;
-    s32 range;
+    s32 range LEFTOVER(0);
     s16 heading;
     Vec3 delta;
 
@@ -1875,7 +1875,7 @@ s32 ThinkCarrier(Object *object, WarriorData *data)
     WarriorData *enemy;
     Object *target = NULL;
     s32 busy;
-    s32 ready;
+    s32 ready LEFTOVER(0);
     s32 way;
     s32 height;
     s32 distance;
