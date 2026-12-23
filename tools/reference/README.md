@@ -51,6 +51,30 @@ run and lists the instructions that the original never reached. `--coverage-file
 700 1 down cross
 ```
 
+`strategy_buttons.py <seed> 1500 > FILE` writes such a file for a strategy match against the computer, which
+random buttons alone never start. The movies are left out, unless `--movies` is given, so the title is there
+at once.
+
+## Altered calls
+
+A run only reaches what the game does in it. `--vary N` repeats each checked call N times, each time after
+altering some of the arguments and of the values in memory that the function reads:
+
+```
+build/reference/reference --check-calls GetSheetImage --max-checks 10 --vary 1000 --coverage GetSheetImage game.cue
+```
+
+Trials that reach a new part of the function become the start of later ones, so a few thousand usually reach
+nearly all of it. `--seed N` gives other ones. A trial in which the original fails or runs for too long doesn't
+count. For a function that the game never calls in the run, `--vary-at OTHER` does the trials when OTHER is called.
+
+- A report ends with the changes. `--replay "CHANGES"` makes only that trial again, checks the functions inside
+  the call too, and so names the innermost one that differs. It needs the same `--from-tick` and buttons.
+- `--replay` with `--vary` starts all trials from the changes, to steer them to a branch: `$a0.4=1` is an
+  argument, `800c91e4.2=64` two bytes of memory, all in hexadecimal.
+- The inputs are often impossible, so a difference is only a question. These are no mistakes: an index or a
+  score outside its table, a variable that the function never set, a function's address read as a number.
+
 ## What it can't see
 
 - Mistakes in the replacements of Sony's libraries (`port/`, without `gte.c`): both sides call the same C
@@ -68,8 +92,10 @@ Not compared: the original's stack, the computer player's jump buffer, and two s
 | `reference.c` | Options, the two processes, the comparison at each meeting |
 | `calls.c` | Checks of single calls |
 | `interpreter.c` | Runs the machine code; hands library calls to the port; coverage |
+| `vary.c` | Altered calls |
 | `coprocessor.c` | The coprocessor for the interpreter, written from its published description and not from `port/gte.c` |
 | `port_gte.c` | `port/gte.c` with access to its registers |
 | `compare.c` | Compares two memories, and names addresses |
 | `host.c` | Buttons, in the place of the window |
+| `strategy_buttons.py` | Writes the buttons of a strategy match |
 | `tables.py` | Makes the table of functions from the names in `config/` and the port's debugging information |

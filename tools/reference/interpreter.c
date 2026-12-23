@@ -21,7 +21,6 @@
 /* What is special about an instruction */
 enum { PLAIN, ENTRY, LIBRARY, WAIT_HOOK, UPDATE_HOOK };
 
-#define CODE_WORDS ((CODE_END - CODE_START) / 4)
 #define MAX_CALLS 512
 #define HOST_SIZE 0x4000 /* half of it is the stack for handlers that a library calls */
 
@@ -145,6 +144,25 @@ void Interpreter_MergeCoverage(const char *path)
     }
 }
 
+const u8 *Interpreter_GetRan(void)
+{
+    return g_ran;
+}
+
+void Interpreter_ClearRan(void)
+{
+    memset(g_ran, 0, sizeof(g_ran));
+}
+
+void Interpreter_AddRan(const u8 *ran)
+{
+    u32 i;
+
+    for (i = 0; i < CODE_WORDS; i++) {
+        g_ran[i] |= ran[i];
+    }
+}
+
 /* All of the game's own functions: how much ran, and the names of those that never did. */
 void Interpreter_ShowTotalCoverage(void)
 {
@@ -200,6 +218,9 @@ static u8 *Translate(u32 address, u32 pc)
         static s32 count;
         s32 i;
 
+        if (g_isTrial) {
+            Stop(pc, "address that would crash the port", address);
+        }
         for (i = 0; i < count && told[i] != pc; i++) {
         }
         if (i == count && count < 32) {
@@ -418,6 +439,11 @@ static void Run(u32 pc)
         Translate(target, pc);                          \
     })
 
+        if (g_isTrial && ((code >> 26 >= 32 && code >> 26 < 40) || code >> 26 == 50)) {
+            static const u8 sizes[] = {1, 2, 4, 4, 1, 2, 4, 4};
+
+            Vary_NoteRead(r[rs] + immediate, sizes[code >> 26 & 7], pc);
+        }
         switch (code >> 26) {
         case 0:
             switch (code & 63) {
