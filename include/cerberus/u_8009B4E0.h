@@ -17,7 +17,7 @@ typedef struct {
     u8 v1;
     u16 page; /* with flag 0x800, the index of the image that has it, and the coordinates */
     u16 clut; /* with flag 0x20000, the index of the image that has it */
-    s32 unk10;
+    u32 scroll; /* how far it has moved, u and v, and how fast each does. A byte for each */
     s32 unk14;
 } BankImage;
 
@@ -51,16 +51,33 @@ typedef struct {
     (HAS_FRAME(image) ? (image)->at.frame.v1 - (image)->at.frame.v0 + 1 : (image)->height)
 
 typedef struct {
-    u8 unk00[5];
+    s32 speed;
+    u8 unk04;
     u8 last;
 } BankFrames;
+
+/* Two of them follow each other: a color, and how long the fade from it takes. */
+typedef struct {
+    u8 red;
+    u8 green;
+    u8 blue;
+    u8 time;
+} FadeColor;
+
+/* BankPart.kind, how it is animated (func_80034B4C) */
+enum {
+    PART_PALETTE = 0, /* data is a ColorCycle or NULL, and the part is a Texture */
+    PART_SCROLL = 1,
+    PART_FADE = 2,   /* data is a FadeColor[2] */
+    PART_FRAMES = 3  /* data is a BankFrames */
+};
 
 typedef struct {
     BankImage *image;
     u8 kind;
     u8 flags;
     u8 unk06[2];
-    BankFrames *unk08;
+    void *data;
     BankFrame *frames;
 } BankPart;
 
