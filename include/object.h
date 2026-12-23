@@ -101,7 +101,8 @@ typedef struct {
     s16 maxTilt;
     s16 turn;
     s16 tilt;
-    u8 unk08[4];
+    s16 unk08; /* unk0A, slowed down with the object (func_8004F680) */
+    s16 unk0A;
     RotMatrix rotation;
     ObjectNode *node;
 } ObjectChannel;
@@ -319,7 +320,7 @@ typedef struct {
     s32 unk18;
     s32 unk1C;
     s32 unk20;
-    u8 unk24[4];
+    s32 unk24;
     s32 unk28;
     s32 unk2C;
     s32 unk30;
@@ -381,7 +382,8 @@ typedef struct {
     u8 sheet; /* index into D_8011D62C */
     u8 unk3D;
     s16 unk3E;
-    u8 unk40[4];
+    s16 unk40; /* how far the model may lean over when it turns, */
+    s16 unk42; /* and how much of that at a time (func_8004F680) */
     struct Anim *anims[16];
     Object *object;
     Object *objects[3]; /* the first is the fighter itself */
