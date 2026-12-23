@@ -27,7 +27,11 @@ typedef struct {
 
 /* Guess: something drawn on a menu screen. */
 typedef struct {
-    u8 unk00[0xC];
+    u8 unk00[4];
+    u8 red;
+    u8 green;
+    u8 blue;
+    u8 unk07[5];
     s32 value;
     u8 unk10[0x1C];
     s16 width;

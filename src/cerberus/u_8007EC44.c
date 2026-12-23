@@ -8,9 +8,15 @@ s32 D_800DE634;
 s32 D_800DE63C;
 s32 D_800DE640;
 s32 D_800DE648;
+s32 D_800DE654;
 s32 D_800DE680;
 Move *D_800DE690;
 s32 D_800DE694;
+PingPong D_800DE7EC;
+s32 D_800DE8C8;
+s32 D_800DE8FC;
+s32 D_800DE910;
+s32 D_800DE974;
 s32 D_800DE66C;
 s32 D_800DE670;
 s32 D_800DE674;
@@ -84,7 +90,40 @@ void func_8007ECE4(void)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007EDC8);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007F0B4);
+#else
+/* What is left: 3 words: the original loads D_800DE9A4 between the lui and ori of 0x26800. */
+void func_8007F0B4(s32 menu)
+{
+    s32 index;
+    s32 file;
+
+    func_8009CC78(menu + 0x1F, D_800DE9A4 + 0x26800, 0);
+    switch (menu) {
+    case 1:
+        D_8011CDD8[1] = D_8011CDF0;
+        index = 0x3F;
+        break;
+    case 2:
+        D_8011CDD8[2] = D_8011B454;
+        index = 0x52;
+        break;
+    case 3:
+        D_8011CDD8[3] = D_8011DFD4;
+        index = 0x1B;
+        break;
+    case 4:
+        D_8011CDD8[4] = D_8011C050;
+        index = 0x2B;
+        break;
+    }
+    file = D_800E0994[menu];
+    D_800DE920 = file;
+    func_800401E4(0, file);
+    func_80040028(D_8011CDD8[menu], index, 0);
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007F1E0);
 
@@ -229,7 +268,66 @@ void func_8008199C(void)
     }
 }
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_800819D0);
+#else
+/* What is left: the original tests the events one by one and takes the step multiply from
+ * mflo/mfhi; this folds the tests and orders the multiply differently. */
+s32 func_800819D0(s32 result, s32 event, s32 step, Widget *w)
+{
+    s32 value;
+    s32 shade;
+
+    if (event == 2 || event == 3 || event == 4) {
+        if (D_800DE974 == 0 || D_800DE654 != 0) {
+            return 0;
+        }
+        if (event == 2) {
+            value = D_800DE640 == 0;
+        } else if (event == 3) {
+            value = D_800DE640 == 1;
+        } else if (event == 4) {
+            value = D_800DE640 == 2;
+        } else {
+            return result;
+        }
+        if (value == 1) {
+            shade = func_8005EA70(&D_800DE7EC);
+        } else {
+            shade = 0x7F;
+        }
+        w->blue = shade;
+        w->green = shade;
+        w->red = shade;
+    } else if (event == 0x10) {
+        if (D_800DE8FC == 7 && D_800DE8C8 >= 0) {
+            D_800DE8C8++;
+            value = ((long long)D_800DE8C8 * step) >> 16;
+            if (value == 15) {
+                D_800DE8C8 = -1;
+            }
+        } else {
+            value = 0;
+        }
+    } else if (event == 0xF) {
+        if (D_800DE974 != 0) {
+            value = 14;
+        } else if (D_800DE910 >= 0) {
+            D_800DE910++;
+            value = ((long long)D_800DE910 * step) >> 16;
+            if (value == 14) {
+                D_800DE974 = 1;
+                D_800DE910 = D_800DE910 - 1;
+            }
+        } else {
+            value = 0;
+        }
+    } else {
+        return result;
+    }
+    return value;
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_80081B7C);
 

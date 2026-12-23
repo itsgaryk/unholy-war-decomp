@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "frontend_imports.h"
+#include "u_8005E2E4.h"
 
 /* Guess: one move of a character shown on the select screen. */
 typedef struct {
@@ -39,14 +40,28 @@ typedef struct {
 } SheetEntry;
 
 extern SheetEntry *D_8011CDD8[];
+extern SheetEntry D_8011B454[];
+extern SheetEntry D_8011C050[];
+extern SheetEntry D_8011CDF0[];
+extern SheetEntry D_8011DFD4[];
+extern PingPong D_800DE7EC;
 extern s32 D_800DE694;
+extern s32 D_800DE654;
+extern s32 D_800DE8C8;
+extern s32 D_800DE8FC;
+extern s32 D_800DE910;
+extern s32 D_800DE974;
 
 void func_8007EC44(s32 id);
 void func_8007ECE4(void);
 void func_8007F3E4(s32 to, s32 from);
+void func_8007F0B4(s32 menu);
+void func_8007F1E0(void);
 void func_8007F7B0(void);
+void func_8007F8A8(void);
 void func_8007F868(void);
 void func_8007FD24(s32 menu);
 void func_8008199C(void);
+s32 func_800819D0(s32 result, s32 event, s32 step, Widget *w);
 
 #endif
