@@ -71,6 +71,11 @@ void Coprocessor_Write(s32 index, u32 value);
 void Coprocessor_GiveToPort(void); /* sets the registers of port/gte.c to the same */
 void Coprocessor_TakeFromPort(u32 *to); /* reads those: 64 numbers, as from Coprocessor_Read */
 
+/* match.c */
+extern s32 g_computerPlays;
+void Match_Update(void);
+void Match_ShowEnd(void);
+
 /* compare.c: see also compare.h */
 const Function *FindFunction(u32 address); /* the one that starts there, or NULL */
 const Function *FindFunctionAround(u32 address);

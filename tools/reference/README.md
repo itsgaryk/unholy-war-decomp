@@ -14,7 +14,7 @@ report shows. The exit code is 0 if both sides are the same, 1 if they differ, 2
 ## Finding a difference
 
 **1. Lockstep.** The port and the original run in two processes, with the same clock and buttons, and meet
-each time that the game waits or asks a library function if something is done (about once a tick).
+each time that the game waits or asks a library function if something is done. The memory is compared once a tick.
 
 ```
 build/reference/reference --stop-after 40000 --random-buttons 7 game.cue
@@ -52,8 +52,26 @@ run and lists the instructions that the original never reached. `--coverage-file
 ```
 
 `strategy_buttons.py <seed> 1500 > FILE` writes such a file for a strategy match against the computer, which
-random buttons alone never start. The movies are left out, unless `--movies` is given, so the title is there
+random buttons alone never start. `--map` and `--opponent` choose another match, `--fight N` a fight of two
+teams. The movies are left out, unless `--movies` is given, so the title is there
 at once.
+
+## Whole matches
+
+Buttons by chance never bring a match to its end. With `--computer-plays`, the computer plays the other side,
+too, and the player's controller works again once somebody has won:
+
+```
+strategy_buttons.py 1 1800 --map 6 --opponent 5 --player wait > FILE
+build/reference/reference --stop-after 160000 --computer-plays --buttons FILE game.cue
+```
+
+A match takes 50,000 to 150,000 ticks. The report says when it begins and who has won. Then come the results,
+saving, and the same or the next map. Each run starts with an empty memory card.
+
+The option changes `g_flags` on both sides in the same way, so the code that runs is the game's own. The
+original's `PlanTurn` reads a cost that it never set. The interpreter puts the port's value there
+(`PLAN_TURN` in `interpreter.c`), as the original's own depends on the calls before.
 
 ## Altered calls
 
@@ -97,5 +115,6 @@ Not compared: the original's stack, the computer player's jump buffer, and two s
 | `port_gte.c` | `port/gte.c` with access to its registers |
 | `compare.c` | Compares two memories, and names addresses |
 | `host.c` | Buttons, in the place of the window |
+| `match.c` | Follows matches; `--computer-plays` |
 | `strategy_buttons.py` | Writes the buttons of a strategy match |
 | `tables.py` | Makes the table of functions from the names in `config/` and the port's debugging information |

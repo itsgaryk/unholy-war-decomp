@@ -15,6 +15,9 @@
 #define GP_VALUE 0x800DDCA8
 #define RETURN_ADDRESS 0xFFFF0000 /* leads back out of Interpreter_Call */
 #define INIT_GEOM 0x800BCEAC
+#define PLAN_TURN 0x800AA8FC
+#define PLAN_TURN_COST -0x50 /* its mover.cost, from the stack at its start */
+#define MATCH_SIDE 0x8011C1C9 /* g_match.state.side */
 #define LIBRARY_START 0x800AC154 /* Sony's code is behind the game's */
 #define TICKS 0x130 /* of Scratch */
 
@@ -379,6 +382,11 @@ static void Run(u32 pc)
             switch (g_kinds[word]) {
             case ENTRY:
                 EnterFunction(pc);
+                if (pc == PLAN_TURN) {
+                    /* It reads mover.cost unset. The port always has this value there, the original
+                     * most often. */
+                    *(u32 *)Translate(r[SP] + PLAN_TURN_COST, pc) = MATCH_SIDE;
+                }
                 break;
             case WAIT_HOOK:
                 Port_Wait();
