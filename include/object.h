@@ -192,15 +192,18 @@ typedef struct {
     u32 unk00_7 : 1;
     u32 unk00_8 : 1;
     u32 kind : 4;
-    u32 unk00_13 : 5;
+    u32 trail : 3; /* frames between two of its puffs of smoke, 0: one in each (func_80045B54) */
+    u32 unk00_16 : 2;
     u32 unk00_18 : 1; /* the model does not tilt */
     u32 unk00_19 : 1;
     u32 unk00_20 : 1;
     u32 unk00_21 : 1;
     u32 unk00_22 : 1;
-    u32 unk00_23 : 2;
+    u32 unk00_23 : 1;
+    u32 unk00_24 : 1;
     u32 unk00_25 : 1;
-    u32 unk00_26 : 2;
+    u32 unk00_26 : 1;
+    u32 unk00_27 : 1;
     u32 unk00_28 : 1;
     u32 unk00_29 : 1;
     u32 unk00_30 : 1;
@@ -221,9 +224,10 @@ typedef struct {
     s16 unk22;
     s32 gravity;
     s32 bounce; /* what is left of the speed upwards of a shot when it hits the ground */
-    u8 unk2C[2];
+    s16 delay; /* frames between two shots (func_800449C8) */
     s16 unk2E;
-    u8 unk30[2];
+    s8 shotCount;
+    s8 unk31; /* how many of the shots come with the model 0 of the weapon */
     u8 unk32;
     u8 unk33;
     s16 changeFrames; /* how long the MoverChange lasts that it makes, 0 for none, */
@@ -241,12 +245,12 @@ typedef struct {
     u16 unk02;
     s8 side; /* -1 for none */
     u8 unk05;
-    u8 unk06[2];
+    u16 unk06;
     s8 sheet; /* index into D_8011D62C */
     s8 unk09;
     s8 unk0A;
     s8 level; /* index into attacks */
-    s16 unk0C;
+    u16 unk0C;
     s16 unk0E;
     u16 unk10;
     u16 unk12;
@@ -258,7 +262,8 @@ typedef struct {
     s32 soundRange;
     s32 unk3C;
     s16 unk40;
-    u8 unk42[4];
+    s16 delay; /* frames before the first shot */
+    s16 unk44; /* for func_80032844 */
     s16 unk46;
     u8 chances[8]; /* of each attack, for a shot that is over: the first at least as high as a
                     * random number (func_80042B1C) */
@@ -289,11 +294,11 @@ typedef struct {
     Object *owner;
     WeaponSlot slot;
     u16 unk1C; /* the low four bits are the level of the weapon when it fired */
-    s16 unk1E;
+    u16 unk1E;
     u8 unk20;
     u8 unk21;
     u8 unk22;
-    u8 unk23;
+    s8 voice; /* of the sound that it makes, -1 for none */
     u32 unk24; /* the time when it was fired */
     ShotContact contacts[8];
     Object *hits[6];
@@ -303,8 +308,8 @@ typedef struct {
     u8 unkF5;
     s16 unkF6[3];
     s16 unkFC; /* unkF6 has been set */
-    u16 unkFE;
-    u16 unk100;
+    s16 unkFE;
+    s16 unk100;
 } ProjectileData;
 
 #define PROJECTILE_ATTACK(data) (&(data)->slot.weapon->attacks[(data)->unk1C & 0xF])

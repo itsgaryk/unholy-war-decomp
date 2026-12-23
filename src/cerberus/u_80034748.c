@@ -467,7 +467,8 @@ u32 func_80035368(u32 value)
 /* Finds the point of a face that is above or below a position. */
 void func_800353B4(Ground *ground, s32 index, Vec3 *position, Vec3 *to)
 {
-    s32 unused[4]; /* the original leaves room for these on its stack */
+    /* Needed for a match: the original leaves room on its stack for it. Its purpose is unknown. */
+    s32 unused[4];
     VECTOR normal;
     GroundFace *face;
     Vec3 *origin;

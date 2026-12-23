@@ -439,7 +439,7 @@ void func_8001E6B8(Object *parent)
             node->flags |= NODE_RELIGHT;
         } else if (kind == 8) {
             if ((g_flags & 0x10) && !(node->flags & 4) && anim != NULL) {
-                D_8011DFC0 = (s32)node;
+                D_8011DFC0.from = node;
             }
             if (anim != NULL) {
                 if ((index = (s8)node->unk52) >= 0) {
@@ -451,7 +451,7 @@ void func_8001E6B8(Object *parent)
             }
         } else if (kind == 9) {
             if ((g_flags & 0x10) && !(node->flags & 4) && anim != NULL) {
-                D_8011DFC4 = (s32)node;
+                D_8011DFC0.to = node;
             }
         }
         gte_SetRotMatrix(&parent->rotation);
@@ -907,7 +907,8 @@ void func_80020318(Object *object)
     s32 i;
     s32 color;
     s32 lit;
-    CVECTOR unused; /* the original keeps 8 bytes for a local that nothing touches */
+    /* Needed for a match: the original leaves room on its stack for it. Its purpose is unknown. */
+    CVECTOR unused;
 
     if ((object->flags & 4) || (object->nodeFlags & NODE_RELIGHT)) {
         object->lastPosition = object->position;

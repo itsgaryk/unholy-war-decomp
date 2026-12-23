@@ -1013,8 +1013,8 @@ void func_80081688(void)
     D_80124834 = func_8007FEC4;
     D_80124830 = func_80081B7C;
     func_80031210(0);
-    D_8011DFC0 = 0;
-    D_8011DFC4 = 0;
+    D_8011DFC0.from = NULL;
+    D_8011DFC0.to = NULL;
     g_flags = (g_flags | 0x10) & ~0x7000;
     func_8005E9FC(&D_800DE7EC, 7, 0x70000, 0x7F003F);
 }

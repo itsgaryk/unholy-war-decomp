@@ -101,4 +101,64 @@ static __inline__ void PlayWeaponSound(Object *object, Weapon *weapon, s32 index
     }
 }
 
+static __inline__ void PlayFirstWeaponSound(Object *object, Weapon *weapon)
+{
+    s32 level;
+    s32 pan;
+
+    if (object != NULL && weapon->sounds != NULL) {
+        func_8005C384(&object->lastPosition, weapon->soundRange, &level, &pan);
+        if (level < 0x555) {
+            if (level == 0) {
+                pan = 5;
+            }
+            level = 0x555;
+        }
+        level = (level * D_800C9FB0) >> 12;
+        if (level != 0) {
+            func_8005C068(FirstSample(weapon->sounds), NULL, 0, level, pan, 2);
+        }
+    }
+}
+
+/* Changes how a warrior moves for a while. Returns the frames that it takes: 0 if somebody holds
+ * the warrior, or if a change of the kind 5 or 7 ends one that was there. */
+static __inline__ s32 AddChange(Object *object, Object *source, s32 kind, s32 frames,
+                                Attack *attack)
+{
+    MoverData *data;
+    MoverChange *change;
+    s32 i;
+
+    if (kind == 7 || kind == 5) {
+        if (object->unk4C != NULL) {
+            return 0;
+        }
+        data = object->data;
+        for (i = 0, change = data->changes; i < 20; i++, change++) {
+            if (change->frames != 0 && change->kind == kind) {
+                change->frames = 0;
+                if (change->source != NULL) {
+                    change->source->timer = 0;
+                }
+                frames = 0;
+            }
+        }
+    }
+    data = object->data;
+    for (i = 0, change = data->changes; i < 20; i++, change++) {
+        if (change->frames == 0) {
+            change->kind = kind;
+            change->frames = frames;
+            change->amount = attack->changeAmount;
+            change->source = source;
+            if (source != NULL && frames == 0) {
+                source->timer = 0;
+            }
+            break;
+        }
+    }
+    return frames;
+}
+
 #endif

@@ -181,7 +181,6 @@ void func_80059F00(void)
 {
     PickupSlot *slot;
     s32 i;
-    s32 timer;
 
     if (D_800DE904 != NULL) {
         slot = &D_800DE904->pickups[1];

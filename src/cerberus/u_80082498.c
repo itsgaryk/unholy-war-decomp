@@ -364,8 +364,8 @@ void func_8008310C(void)
         D_80124834 = func_80083788;
         D_80124830 = func_80082A88;
         func_80031210(0);
-        D_8011DFC0 = 0;
-        D_8011DFC4 = 0;
+        D_8011DFC0.from = NULL;
+        D_8011DFC0.to = NULL;
         g_flags = (g_flags | 0x10) & ~0x17040;
         func_8005AFEC(0);
         D_800C9F84.time = 0;

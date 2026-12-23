@@ -9,7 +9,7 @@
 #include "u_800821EC.h"
 #include "u_8009CC78.h"
 #include "u_800539F8.h"
-#include "u_80032844.h"
+#include "u_8002F7F4.h"
 #include "u_8008824C.h"
 #include "u_80079138.h"
 #include "u_8005C068.h"
@@ -265,15 +265,11 @@ void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80064680);
-#else
-/* What is left: the order of two instructions before the call at the end (2 words), and a local
- * that is not used. */
 void func_80064680(SelectPanel *panel)
 {
     SelectState *state = &D_800E06FC[panel->side];
-    MapPos unused;
+    /* Needed for a match: the original leaves room on its stack for it. Its purpose is unknown. */
+    s32 unused[2];
 
     if (state->unk02 == 0) {
         if (g_flags & 0xC00) {
@@ -285,8 +281,11 @@ void func_80064680(SelectPanel *panel)
             state->unk05 = 0;
         }
         if (panel->visible > 0 || state->unk07 != 0) {
-            panel->picture = D_800E0600[panel->portrait + 4].id;
-            panel->value = state->values[state->current];
+            /* One step in the original, probably a macro: nothing is moved across it. */
+            do {
+                panel->picture = D_800E0600[panel->portrait + 4].id;
+                panel->value = state->values[state->current];
+            } while (0);
             func_8006409C(panel, state->unk07, 0, 0);
             if (panel->visible <= 0) {
                 state->unk07--;
@@ -296,7 +295,6 @@ void func_80064680(SelectPanel *panel)
         }
     }
 }
-#endif
 
 __inline__ void func_800647E4(void)
 {

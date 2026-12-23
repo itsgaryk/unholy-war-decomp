@@ -130,7 +130,7 @@ void func_8005CCEC(void);
 void func_8005CD84(SfxBank *bank, s32 program, u32 voice, s32 ratio);
 s32 func_8005CF68(SfxBank *bank, s32 program, s32 volume, s32 frequency);
 void func_8005D0C8(SfxBank *bank, s32 program, u32 voice);
-s8 func_8005D2F0(Object *object);
+s8 func_8005D2F0(Object *object, s32 arg1);
 void func_8005D34C();
 void func_8005D5C8();
 void func_8005D8BC(void);
