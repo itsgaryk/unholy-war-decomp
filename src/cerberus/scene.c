@@ -81,7 +81,7 @@ void EndScene(void)
     }
     if (!(g_flags2 & 0x4000000)) {
         StopMusic();
-        CloseMusic(&D_8011B7A4);
+        CloseMusic(&g_sceneMusic);
     }
     StopBankSfx(g_levelSounds);
     g_levelSounds = NULL;
@@ -131,6 +131,6 @@ void StartScene(void)
         }
         g_sceneHasStarted = 1;
         g_flags &= ~0x100080;
-        StartMusic(&D_8011B7A4);
+        StartMusic(&g_sceneMusic);
     }
 }

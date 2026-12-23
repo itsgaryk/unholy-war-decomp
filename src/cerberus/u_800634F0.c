@@ -2129,9 +2129,9 @@ void DrawUnitPanels(void)
                     slot->last = slot->wanted;
                     if ((slot->wanted & 3) == side && ((slot->wanted >> 8) & 7) == 1) {
                         if (side == g_match.state.side) {
-                            QueueBankSfx(D_800DE9B0, 4);
+                            QueueBankSfx(g_strategySounds, 4);
                         } else {
-                            QueueBankSfx(D_800DE9B0, 5);
+                            QueueBankSfx(g_strategySounds, 5);
                         }
                     }
                 }
@@ -2264,7 +2264,7 @@ void ShowAttackMarks(void)
             }
         }
     }
-    g_markSound = StartBankSfx(D_800DE9B0, 15, -1, -1);
+    g_markSound = StartBankSfx(g_strategySounds, 15, -1, -1);
 }
 
 s32 FindAttackCells(MapPos *from)

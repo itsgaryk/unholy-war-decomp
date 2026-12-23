@@ -179,7 +179,7 @@ TeamUnit *ResolveFight(void)
     unit = NULL;
     GetRememberedChoice(&winnerSide, &winner);
     for (side = 0; side < 2; side++) {
-        for (entry = D_8011DCF4[side], i = 0; entry->unit != -1; entry++, i++) {
+        for (entry = g_sidePieces[side], i = 0; entry->unit != -1; entry++, i++) {
             if (IsCharacterOut(side, i)) {
                 g_match.teams[1 - side].totals[TOTAL_KILLS]++;
                 g_match.teams[side].units[entry->unit].health = 0;
@@ -188,7 +188,7 @@ TeamUnit *ResolveFight(void)
                     SET_CELL_OWNER(&pos, -1, -1);
                 }
             } else if (side == winnerSide && i == winner) {
-                s32 index = D_8011DCF4[side][i].unit;
+                s32 index = g_sidePieces[side][i].unit;
 
                 unit = &g_match.teams[side].units[index];
                 g_match.teams[side].current = index;
@@ -214,7 +214,7 @@ TeamUnit *ResolveFight(void)
         GetCellCentre(&g_battleCell, &g_cameras[0].view.to);
         OrbitView(&g_cameras[0].view, view->distance, 0x1000, 0x1000);
     }
-    QueueBankSfx(D_800DE9B0, 11);
+    QueueBankSfx(g_strategySounds, 11);
     g_cameras[0].flags |= 1;
     return unit;
 }
@@ -842,7 +842,7 @@ void MoveCursor(void)
     }
     if (found && IsCellOnMap(&pos)) {
         if (pos.x != g_cursorCell.x || pos.y != g_cursorCell.y) {
-            QueueBankSfx(D_800DE9B0, 3);
+            QueueBankSfx(g_strategySounds, 3);
         }
         g_cursorCell = pos;
         UnmarkCell();
@@ -1132,7 +1132,7 @@ void KillUnit(TeamUnit *unit, s32 side, s32 index, s8 taken)
         if (object != NULL) {
             object->flags |= 0x800000;
         }
-        QueueBankSfx(D_800DE9B0, 20);
+        QueueBankSfx(g_strategySounds, 20);
         MoveCameraTo(0, 30);
         g_match.teams[1 - side].totals[TOTAL_KILLS]++;
     }
