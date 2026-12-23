@@ -30,5 +30,5 @@ void func_8009D770(void)
 {
     D_800DE96C = 0;
     D_800DE95C = 0;
-    SCRATCH->timerDeadline = D_800DE908;
+    SCRATCH->nextPrim = (u8 *)D_800DE908;
 }
