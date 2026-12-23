@@ -18,7 +18,7 @@ s16 func_8002BB58(Vec3 *direction, s32 *buttons);
 typedef struct {
     Vec3 position;
     u8 flags;
-    u8 unk0D;
+    u8 sector;
     u16 count; /* of the first one: how many there are */
 } PathStep;
 
@@ -46,7 +46,7 @@ typedef struct {
 
 /* Some of the points and faces of a Mesh. */
 typedef struct {
-    u8 unk00[4];
+    s32 place; /* as in Object.unkA4; the lower four bits are the number of its trail, or 0 */
     s16 firstVertex;
     s16 vertexCount;
     s16 firstFace;

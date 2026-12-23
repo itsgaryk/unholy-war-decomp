@@ -1769,18 +1769,6 @@ void func_80093278(ObjectNode *node)
         SV_ADD(point, &(vertex)->position, &place);                                                \
     }
 
-/* Moves a point by a vector. The sums are made first. */
-#define MOVE_POINT(point, by)                                                                      \
-    do {                                                                                           \
-        s32 x_ = (point)->x + (by)->x;                                                             \
-        s32 y_ = (point)->y + (by)->y;                                                             \
-        s32 z_ = (point)->z + (by)->z;                                                             \
-                                                                                                   \
-        (point)->x = x_;                                                                           \
-        (point)->y = y_;                                                                           \
-        (point)->z = z_;                                                                           \
-    } while (0)
-
 /* The edge of a trail at a step: from its start to a part of the way to its end. `view_` is the
  * position of the matrix first, then the matrix: registers show that one pointer was used. */
 #define PROJECT_STEP(step)                                                                         \

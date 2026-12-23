@@ -26,9 +26,11 @@ typedef struct {
     Vec3 to;
 } View;
 
-/* The names of the planes are a guess. */
+/* Camera.planes. The names are a guess. */
+enum { PLANE_FRONT, PLANE_LEFT, PLANE_TOP, PLANE_RIGHT, PLANE_BOTTOM, PLANE_COUNT };
+
 typedef struct {
-    u8 flags; /* 2: the thing tested last is in view */
+    u8 flags; /* 1: normals is set, 2: the thing tested last is in view */
     u8 unk01;
     s16 unk02;
     View view;
@@ -36,12 +38,8 @@ typedef struct {
     s16 y;
     u16 width;
     s16 height;
-    SVECTOR normals[5]; /* of the planes in view space, in the same order */
-    Plane front;
-    Plane left;
-    Plane top;
-    Plane right;
-    Plane bottom;
+    SVECTOR normals[PLANE_COUNT]; /* of the planes in view space, in the same order */
+    Plane planes[PLANE_COUNT];
     MATRIX toView; /* from the world */
     u32 range; /* how far it sees from the front plane */
     s32 unkB8;
