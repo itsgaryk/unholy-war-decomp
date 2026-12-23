@@ -1,6 +1,6 @@
 #include "common.h"
 #include "frontend_imports.h"
-#include "system_scratch.h"
+#include "scratch.h"
 #include "u_80098270.h"
 #include "u_80099C40.h"
 #include "u_8009CC78.h"
@@ -75,7 +75,7 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037644);
  * the loop; this hoists one of them. */
 void func_80037644(s32 a, s32 b)
 {
-    u32 now = SCRATCH->timerTicks;
+    u32 now = SCRATCHPAD->ticks;
     s32 remaining = 15;
     s32 i = 14;
     s32 grey = 0xEEE;
@@ -99,7 +99,7 @@ void func_80037644(s32 a, s32 b)
 
 void func_80037710(s32 colour)
 {
-    u32 now = SCRATCH->timerTicks;
+    u32 now = SCRATCHPAD->ticks;
     s32 remaining = 15;
     s32 i = 15;
     s32 grey = 0x111;

@@ -38,6 +38,5 @@ s32 func_8009A9C4(void);
 void func_8009ADD4(s32 stereo);
 void func_8009AE1C(u8 voices);
 void func_8009AE70(void);
-void SsQuit(void); /* to move to sdk.h */
 
 #endif

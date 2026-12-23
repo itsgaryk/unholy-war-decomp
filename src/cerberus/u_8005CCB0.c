@@ -1,6 +1,6 @@
 #include "common.h"
 #include "u_8005CCB0.h"
-#include "system_scratch.h"
+#include "scratch.h"
 #include "u_80098270.h"
 #include "u_80099C40.h"
 #include "u_8009CC78.h"
@@ -125,14 +125,14 @@ void func_8005D1B4(void)
     D_800DDD10[1] = func_80099E18(1);
     D_800DDD08[0] = D_800DDD00[0];
     D_800DDD08[1] = D_800DDD00[1];
-    flags = SCRATCH->cdStatus & 0xC;
+    flags = g_scratch.flags & 0xC;
     if (flags == 0) {
         D_800DDD00[1] = D_800DDD10[1];
         D_800DDD00[0] = D_800DDD10[0];
     } else if (flags == 0xC) {
         D_800DDD00[0] = func_8002CF00(0);
         D_800DDD00[1] = func_8002CF00(1);
-    } else if (SCRATCH->cdStatus & 4) {
+    } else if (g_scratch.flags & 4) {
         D_800DDD00[0] = func_8002CF00(0);
         D_800DDD00[1] = D_800DDD10[0];
     } else {

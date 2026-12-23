@@ -1,6 +1,6 @@
 #include "common.h"
 #include "u_800991D4.h"
-#include "system_scratch.h"
+#include "scratch.h"
 #include "u_8009A3DC.h"
 
 u8 D_800DE84C; /* the buffer being drawn into */
@@ -86,14 +86,14 @@ void func_80099994(s32 position, s32 size, s32 color)
 {
     u32 *packet;
 
-    packet = (u32 *)SCRATCH->nextPrim;
+    packet = (u32 *)g_scratch.nextPrim;
     packet[0] = 0x03000000;
     packet[1] = (color & 0xFFFFFF) | 0x60000000;
     packet[2] = position;
     packet[3] = size;
     D_800DE864 = packet;
     D_800DE860 = packet;
-    SCRATCH->nextPrim = (u8 *)(packet + 4);
+    g_scratch.nextPrim = (u8 *)(packet + 4);
 }
 #endif
 

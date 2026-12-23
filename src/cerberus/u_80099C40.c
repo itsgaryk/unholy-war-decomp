@@ -1,6 +1,6 @@
 #include "common.h"
 #include "u_80099C40.h"
-#include "system_scratch.h"
+#include "scratch.h"
 #include "sdk.h"
 #include "u_8009D6A8.h"
 
@@ -85,8 +85,8 @@ u32 func_80099E38(u32 now, s32 *remaining)
         *remaining += 0x1E;
     }
     step += now;
-    while (SCRATCH->timerTicks < step) {
+    while (g_scratch.ticks < step) {
     }
-    return SCRATCH->timerTicks;
+    return g_scratch.ticks;
 }
 #endif
