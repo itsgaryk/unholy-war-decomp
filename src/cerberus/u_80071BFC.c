@@ -41,9 +41,7 @@ s32 func_800728D4(Object *object, s32 event, void *arg)
             LinkedNode *node = arg;
 
             if (node->unk5D == 0) {
-                node->next = own->nodes;
-                own->nodes = node;
-                own->nodeCount++;
+                AddNode(&own->nodes, node);
             }
         }
         break;
@@ -118,18 +116,14 @@ s32 func_80077BC0(Object *object, s32 event, void *arg)
         if (arg == NULL) {
             func_800539F8(object, 0, 0);
             func_80098F48((u8 *)own, 0, 0x2C);
-            func_80098F48((u8 *)&own->otherCount, 0, 8);
+            func_80098F48((u8 *)&own->others, 0, sizeof(own->others));
         } else {
             LinkedNode *node = arg;
 
             if (node->unk5D == 0) {
-                node->next = own->nodes;
-                own->nodes = node;
-                own->nodeCount++;
+                AddNode(&own->nodes, node);
             } else {
-                node->next = own->others;
-                own->others = node;
-                own->otherCount++;
+                AddNode(&own->others, node);
             }
         }
         break;

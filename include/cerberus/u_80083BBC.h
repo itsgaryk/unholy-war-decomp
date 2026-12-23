@@ -11,8 +11,7 @@
 typedef struct {
     u8 flags;
     u8 unk01[0x23];
-    s32 nodeCount;
-    LinkedNode *nodes;
+    NodeList nodes;
     u8 timer; /* frames left of fading out or in */
     u8 hidden;
     u8 unk2E[2];
@@ -29,20 +28,16 @@ typedef struct {
 typedef struct {
     u8 flags;
     u8 unk01[0x23];
-    s32 nodeCount;
-    LinkedNode *nodes;
-    s32 otherCount;
-    LinkedNode *others;
+    NodeList nodes;
+    NodeList others;
 } NodeLists;
 
 /* WarriorData.unk4C0 of the character that swallows others (func_800847C8)? */
 typedef struct {
     u8 flags;
     u8 unk01[0x23];
-    s32 nodeCount;
-    LinkedNode *nodes;
-    s32 otherCount;
-    LinkedNode *others;
+    NodeList nodes;
+    NodeList others;
     u8 state;
     u8 unk35[7];
     struct {

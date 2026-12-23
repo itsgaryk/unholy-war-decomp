@@ -9,6 +9,14 @@
 #include "u_800821EC.h"
 #include "u_8009CC78.h"
 #include "u_800539F8.h"
+#include "u_80032844.h"
+#include "u_8008824C.h"
+#include "u_80079138.h"
+#include "u_8005C068.h"
+#include "u_80037384.h"
+#include "u_80071BFC.h"
+#include "u_80040340.h"
+#include "u_8004D55C.h"
 #include "u_800634F0.h"
 
 /* Tells the player of one side which button picks a piece? */
@@ -23,7 +31,106 @@ static __inline__ void DrawHint(s32 side, s32 picture)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_800634F0);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_8006409C);
+/* How to draw something that fades in from the start'th step on: -1 not yet, 2 half transparent.
+ * The original's arms lie far from their tests, so this and DRAW_VALUE were loops that run once. */
+#define FADE_IN(mode, step, start, length)                                    \
+    do {                                                                      \
+        s32 time_ = (step) - (start);                                         \
+        if ((step) < 20 && time_ < (length)) {                                \
+            if (time_ < 0) {                                                  \
+                (mode) = -1;                                                  \
+            } else {                                                          \
+                time_ = (time_ + 1) * 127 / ((length) + 1);                   \
+                D_800DE994 = GREY(time_);                                     \
+                (mode) = 2;                                                   \
+            }                                                                 \
+        } else {                                                              \
+            (mode) = 0;                                                       \
+            D_800DE994 = 0;                                                   \
+        }                                                                     \
+    } while (0)
+
+#define DRAW_VALUE(panel, x, y)                                               \
+    do {                                                                      \
+        if ((panel)->side == 0) {                                             \
+            func_800986F0(POSITION((x) + 82, (y) + 16), (panel)->value, 9, (s32)D_8011BF38); \
+        } else {                                                              \
+            func_800986F0(POSITION(238 - (x), (y) + 16), (panel)->value, 9, (s32)D_8011BF38); \
+        }                                                                     \
+    } while (0)
+
+void func_8006409C(SelectPanel *panel, s32 step, s32 x, s32 y)
+{
+    Picture *picture;
+    s32 mode;
+    s32 position;
+    s32 second;
+    s32 flip;
+    s32 i;
+
+    if (panel->side == 0) {
+        position = POSITION(x + 16, y + 16);
+        flip = 0;
+        second = POSITION(x + 48, y + 16);
+        panel->sheets = D_800E07EC;
+        func_8004045C((u8 *)panel->sheets, 0, &picture);
+    } else {
+        position = POSITION(272 - x, y + 16);
+        panel->sheets = D_800E086C;
+        func_8004045C((u8 *)panel->sheets, 0, &picture);
+        flip = 8;
+        second = position - PICTURE_WIDTH(picture);
+    }
+    if (panel->picture != 0) {
+        FADE_IN(mode, step, 0, 4);
+        func_80098270(position, 0, panel->picture, mode | flip);
+    }
+    if (panel->flags & 1) {
+        FADE_IN(mode, step, 4, 6);
+        if (mode != -1) {
+            func_80098270(second, 0, (s32)picture, 3);
+        }
+    }
+    func_800634F0(panel, step, x + 47, y + 26, 1);
+    if (panel->unk0A != 0) {
+        func_800634F0(panel, step, x + 38, y + 37, 6);
+    }
+    FADE_IN(mode, step, 10, 4);
+    if (mode != -1 && (!(panel->flags & 2) || (g_time & 3) >= 2)) {
+        DRAW_VALUE(panel, x, y);
+    }
+    D_800DE994 = 0;
+    if (step >= 20) {
+        for (i = 0; i < 3; i++) {
+            s32 value = panel->unk0C[i];
+
+            if (value != -1) {
+                func_8004045C((u8 *)&panel->sheets[i + 11], 0, &picture);
+                position = value / 20 + x + 53;
+                if (panel->side == 1) {
+                    position = 320 - position - PICTURE_WIDTH(picture);
+                }
+                mode = panel->unk08 < value ? 4 : 0;
+                func_80098270(POSITION(position, y + 37), 0, (s32)picture, mode);
+            }
+        }
+        y += 60;
+        if ((g_time & 3) >= 2) {
+            for (i = 0; i < 4; i++) {
+                if (panel->flags & (8 << i)) {
+                    func_8004045C((u8 *)&D_800E0600[3], i, &picture);
+                    if (panel->side == 0) {
+                        position = POSITION(x + 16, y);
+                    } else {
+                        position = POSITION(304 - x - PICTURE_WIDTH(picture), y);
+                    }
+                    func_80098270(position, 0, (s32)picture, 2);
+                    y += PICTURE_HEIGHT(picture) + 4;
+                }
+            }
+        }
+    }
+}
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80064680);
@@ -102,6 +209,22 @@ s32 func_80064A28(void)
     return D_800E0600[2].id;
 }
 
+/* Stops a warrior and makes it move sixteen times as fast, until StopRush. */
+static __inline__ void StartRush(Object *object, WarriorData *data)
+{
+    object->velocity.x = object->velocity.y = object->velocity.z = 0;
+    data->mover.unk04 = -1;
+    data->mover.unk10 = ~data->mover.unk10;
+    if (data->mover.unk48 >= 0) {
+        data->mover.unk48 = 0;
+    }
+    data->mover.move = data->side->move;
+    SET_MOVER_STEP(&data->mover);
+    data->flags |= 0x100;
+    data->mover.move.unk08 <<= 4;
+    data->mover.move.unk10 <<= 4;
+}
+
 void func_80064A38(Object *object)
 {
     WarriorData *data = object->data;
@@ -114,17 +237,7 @@ void func_80064A38(Object *object)
             if (data->unk474[2] != NULL) {
                 own->object = data->unk474[2];
                 own->state = 1;
-                object->velocity.x = object->velocity.y = object->velocity.z = 0;
-                data->mover.unk04 = -1;
-                data->mover.unk10 = ~data->mover.unk10;
-                if (data->mover.unk48 >= 0) {
-                    data->mover.unk48 = 0;
-                }
-                data->mover.move = data->side->move;
-                SET_MOVER_STEP(&data->mover);
-                data->flags |= 0x100;
-                data->mover.move.unk08 <<= 4;
-                data->mover.move.unk10 <<= 4;
+                StartRush(object, data);
             }
         } else if (own->state == 1) {
             data->unk3D6 = 2;
@@ -145,7 +258,159 @@ void func_80064A38(Object *object)
     func_80056C10(object, data);
 }
 
+/* Goes to another state for a number of frames. */
+#define SET_CHASE_STATE(chase, newState, frames)                              \
+    do {                                                                      \
+        (chase)->unk08 = g_time + (frames);                                   \
+        (chase)->target = NULL;                                               \
+        (chase)->unk01 = (newState);                                          \
+        (chase)->unk02 = 0;                                                   \
+    } while (0)
+
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80064C80);
+#else
+/* What is left: about 40 instructions. ready and busy are in each other's registers, the heading of
+ * the object is worked out after the call of func_8002BB58, the enemy is read before the call of
+ * func_8002B57C, and func_80043618 returns s8 here. */
+s32 func_80064C80(Object *object, WarriorData *data)
+{
+    s32 buttons = 0;
+    Chase *chase = data->unk4C0;
+    WarriorData *enemy;
+    Object *target = NULL;
+    s32 ready;
+    s32 busy;
+    s32 way;
+    s32 height;
+    Vec3 delta;
+
+    busy = func_8002C9FC(data, &enemy);
+    if (chase->unk01 != 3) {
+        if (D_800C9FA4.unk00 != 0 &&
+            (data->mover.unk10 != 0 ||
+             (data->unk400 != NULL && enemy->unk3D6 > 0 && enemy->mover.unk10 == 0))) {
+            SET_CHASE_STATE(chase, 3, 150 + func_8005BAE0() % 150);
+        } else {
+            ready = 0;
+            if (data->weapons[0].target != NULL &&
+                (data->weapons[0].target == data->unk400 ||
+                 data->weapons[0].target->unk92 != OBJECT_PROJECTILE ||
+                 func_8004386C(data->weapons[0].target) >= 0 ||
+                 (data->weapons[0].target->unk4C == NULL &&
+                  VEC_DOT(&data->weapons[0].target->velocity, &data->weapons[0].target->velocity) <=
+                      0x3011)) &&
+                data->energy >= func_80043548(data->weapons[0].weapon) &&
+                (u32)data->weapons[0].unk10 < func_8004370C(data->weapons[0].weapon)) {
+                ready = 1;
+            }
+            if (ready && func_8002A2D0(object, data->weapons[0].target)) {
+                buttons |= D_800DE6BC[0];
+            }
+        }
+    }
+    if (data->weapons[1].target != NULL &&
+        (data->weapons[1].target == data->unk400 ||
+         data->weapons[1].target->unk92 != OBJECT_PROJECTILE ||
+         func_8004386C(data->weapons[1].target) >= 0 ||
+         (data->weapons[1].target->unk4C == NULL &&
+          VEC_DOT(&data->weapons[1].target->velocity, &data->weapons[1].target->velocity) <=
+              0x3011)) &&
+        data->energy >= func_80043548(data->weapons[1].weapon) &&
+        (u32)data->weapons[1].unk10 <= 0x7FFF) {
+        buttons = D_800DE6BC[1];
+    }
+    if (chase->unk01 == 2) {
+        target = func_8002C4BC(object, data, chase);
+    } else if (data->unk410 != NULL && func_8004386C(data->unk410) == 6 &&
+               func_8004F378(object, data->unk410, 0) > 0xC00 && (buttons |= D_800DE6BC[3]) != 0) {
+        SET_CHASE_STATE(chase, 0, 0);
+        target = data->unk400;
+    } else {
+        switch (chase->unk01) {
+        case 0:
+            if (data->unk400 != NULL && busy == 0 && enemy->mover.unk10 == 0 &&
+                D_800C9FA4.unk00 != 0 && !(func_8005BAE0() & 1)) {
+                buttons &= ~D_800DE6BC[0];
+                SET_CHASE_STATE(chase, 3, 150 + func_8005BAE0() % 150);
+                break;
+            }
+            SET_CHASE_STATE(chase, 1, 60 + func_8005BAE0() % 90);
+            /* fall through */
+        case 1:
+            target = func_8002C628(object, data, chase, func_8004370C(data->weapons[0].weapon));
+            if (g_time >= chase->unk08) {
+                SET_CHASE_STATE(chase, 0, 0);
+            }
+            break;
+        case 3:
+            target = data->unk400;
+            if (target == NULL || busy != 0 || enemy->mover.unk10 != 0 || chase->unk08 < g_time) {
+                SET_CHASE_STATE(chase, 0, 0);
+            } else if (data->unk3FC <= 0x9FFF &&
+                       target->position.y - target->unkC8->position.y <= 0x9FFF &&
+                       func_80043618(object, data->weapons[2].weapon) &&
+                       data->energy >= func_80043548(data->weapons[2].weapon)) {
+                buttons = D_800DE6BC[2];
+                SET_CHASE_STATE(chase, 0, 0);
+            }
+            break;
+        }
+    }
+    if (target != NULL) {
+        goto follow;
+    }
+search:
+    if (data->unk400 != NULL) {
+        delta.x = data->unk400->position.x - object->position.x;
+        delta.y = data->unk400->position.y - object->position.y;
+        delta.z = data->unk400->position.z - object->position.z;
+        if ((((object->targetHeading - D_8012476A + 0x900) & 0xFFF) >> 9) ==
+            (((func_8002BB58(&delta, &buttons) - D_8012476A + 0x100) & 0xFFF) >> 9)) {
+            buttons &= 0xFFFF0FFF;
+            if (target == NULL && chase->unk01 < 2 && object->heading == object->targetHeading &&
+                !(D_800DDD08[data->side->side] & 0xF000) &&
+                (!(func_8005BAE0() & 3) ||
+                 (!(buttons & D_800DE6BC[0]) &&
+                  (ready || !func_8002A2D0(object, data->unk400) ||
+                   (data->weapons[0].unk10 != -1 && data->weapons[0].unk06 == 0))))) {
+                target = data->unk400;
+                if (chase->unk01 == 1) {
+                    chase->unk02 = 1;
+                    chase->until = g_time + 15;
+                    chase->target = target;
+                }
+                goto follow;
+            }
+        }
+        if (chase->unk01 < 3 &&
+            ((object->flags & 0x20) || !(D_800DDD08[data->side->side] & D_800DE6BC[3])) &&
+            object->position.y - object->unkC8->position.y <= 0x31FFF) {
+            buttons |= D_800DE6BC[3];
+        }
+    }
+    if (target != NULL && target == data->unk408) {
+        buttons &= ~D_800DE6BC[3];
+    }
+    return buttons;
+follow:
+    way = func_8002B57C(object, target, &delta);
+    height = target->position.y - object->position.y;
+    if (target == data->unk400) {
+        height += 0x14000;
+    }
+    if (chase->unk01 == 3 || ((way & 0xA0) == 0x20 && delta.y + 0x14000 > 0) || height > 0) {
+        if ((object->flags & 0x20) || !(D_800DDD08[data->side->side] & D_800DE6BC[3])) {
+            buttons |= D_800DE6BC[3];
+        }
+    }
+    if ((way & 0x80) && FixedMul(delta.x, delta.x, 12) + FixedMul(delta.z, delta.z, 12) <= 0x8FFF) {
+        goto search;
+    }
+    buttons |= func_8002BC74(&object->position, data->unk400, way);
+    return buttons;
+}
+#endif
 
 s32 func_80065754(Object *object, s32 event, void *arg)
 {
@@ -166,9 +431,7 @@ s32 func_80065754(Object *object, s32 event, void *arg)
             LinkedNode *node = arg;
 
             if (node->unk5D == 0) {
-                node->next = own->nodes;
-                own->nodes = node;
-                own->nodeCount++;
+                AddNode(&own->nodes, node);
             }
         }
         break;
@@ -215,13 +478,295 @@ s32 func_80065754(Object *object, s32 event, void *arg)
     return -1;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_800659C0);
+/* A random distance along one axis, up to four units to each side. */
+static __inline__ s32 RandomOffset(void)
+{
+    return ((func_8005BAE0() & 7) << 12) - 0x4000;
+}
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80065D70);
+/* Ends the charge. With ready set the next one can start at once. */
+static __inline__ void StopCharge(Object *object, WarriorData *data, Charger *own, s8 ready)
+{
+    object->unk84 = 0x80;
+    if (own->flags & CHARGE_STARTED) {
+        func_8005D0C8(data->side->sounds, 5, own->sound);
+    } else if (own->flags & CHARGE_FULL) {
+        func_8005D0C8(data->side->sounds, 6, own->sound);
+    }
+    own->sound = -1;
+    data->flags &= ~0x40000;
+    own->time = 0;
+    own->used = 0;
+    if (ready) {
+        own->flags = CHARGE_READY;
+    } else {
+        own->flags = 0;
+    }
+}
+
+void func_800659C0(Object *object)
+{
+    if (object->unkC2 != 0) {
+        /* one of the sparks */
+        if (--object->timer == 0) {
+            object->unk91 = 0;
+            object->nodeFlags &= 0xFA;
+            object->flags |= 4;
+        }
+    } else {
+        WarriorData *data = object->data;
+        Charger *own;
+
+        func_80056108(object, data);
+        func_80056DDC(object, data);
+        own = data->unk4C0;
+        if (object->unk91 == 3 || data->unk3F8 != 0) {
+            if (!(data->flags & 0x40000)) {
+                StopCharge(object, data, own, 1);
+            }
+            func_80056C10(object, data);
+        } else if (own->flags & CHARGE_FULL) {
+            data->mover.input |= 0xF000;
+            func_80056C10(object, data);
+            if (!(g_time & 3)) {
+                Object *trail = func_80035204(own->models[1]);
+
+                if (trail != NULL) {
+                    *(MATRIX *)&trail->rotation = *(MATRIX *)&object->rotation;
+                    trail->lastPosition = trail->position;
+                    trail->unk74 = trail->unk76 = trail->unk78 = trail->unk7A = 0x180;
+                }
+            }
+        } else {
+            func_80056C10(object, data);
+            if (own->flags & CHARGE_STARTED) {
+                s32 i = 1 << ((object->unk84 >> 7) - 1);
+
+                while (i--) {
+                    if (!((own->used >> i) & 1)) {
+                        Object *spark = func_80035204(own->models[0]);
+
+                        if (spark != NULL) {
+                            spark->timer = func_8005BAE0() % 15 + 1;
+                            spark->nodeFlags |= NODE_VISIBLE;
+                            spark->unk91 = data->side->side + 1;
+                            spark->unkC2 = 1;
+                            spark->position.x = object->position.x - RandomOffset();
+                            spark->position.y = object->position.y + ((func_8005BAE0() & 3) << 12);
+                            spark->position.z = object->position.z - RandomOffset();
+                            spark->lastPosition = spark->position;
+                            spark->unk74 = spark->unk76 = spark->unk78 = spark->unk7A = 0x180;
+                            own->used |= 1 << i;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+void func_80065D70(Object *object)
+{
+    WarriorData *data = object->data;
+
+    func_80055474(object, data);
+    if (data->unk3F8 == 0) {
+        Charger *own = data->unk4C0;
+
+        func_80055C3C(object, data);
+        if ((data->flags & 4) && (own->flags & CHARGE_READY)) {
+            if (!(own->flags & CHARGE_FULL)) {
+                s32 level;
+
+                if (!(own->flags & CHARGE_STARTED)) {
+                    own->sound = func_8005CF68(data->side->sounds, 5, -1, -1);
+                    own->flags |= CHARGE_STARTED;
+                }
+                own->time++;
+                if (own->time > 10) {
+                    level = 3;
+                } else if (own->time > 6) {
+                    level = 2;
+                } else {
+                    level = own->time > 2;
+                }
+                if ((object->unk84 >> 7) - 1 != level) {
+                    func_8005CD84(data->side->sounds, 5, level * 0x553 + 0x1000, own->sound);
+                    object->unk84 = (level + 1) << 7;
+                }
+                if (data->mover.input & 0xF000) {
+                    Vec3 direction;
+
+                    func_80054F5C(&direction, data->mover.input);
+                    func_800525D4(object, &direction, data->mover.unk12);
+                }
+                data->mover.input &= ~(D_800DE6BC[3] | 0xF000);
+                if (own->time >= 15) {
+                    func_8005D0C8(data->side->sounds, 5, own->sound);
+                    own->sound = func_8005CF68(data->side->sounds, 6, -1, -1);
+                    object->unk84 = 0x80;
+                    own->used = 0;
+                    own->flags = (own->flags | CHARGE_FULL) & ~CHARGE_STARTED;
+                }
+            }
+            if (own->flags & CHARGE_FULL) {
+                if (data->energy >= 15) {
+                    data->energy -= 15;
+                    if (data->mover.input & 0xF000) {
+                        func_80054F5C(&object->velocity, data->mover.input);
+                    }
+                    func_800525D4(object, &object->velocity, data->mover.unk12);
+                    object->velocity.x = -FixedMul(data->mover.move.unk14 * 3,
+                                                   func_8005BC24(object->heading) >> 2, 12);
+                    object->velocity.z = -FixedMul(data->mover.move.unk14 * 3,
+                                                   func_8005BC24(0x400 - object->heading) >> 2, 12);
+                    data->mover.input |= 0xF000;
+                    data->mover.input &= ~D_800DE6BC[3];
+                    func_800552C4(object, data);
+                    data->flags |= 0x40000;
+                } else {
+                    StopCharge(object, data, own, 0);
+                    data->mover.input = 0;
+                    func_800552C4(object, data);
+                    data->flags |= 0x80;
+                }
+            } else {
+                data->mover.input = ~D_800DE6BC[3];
+                func_800552C4(object, data);
+            }
+            data->flags &= ~0xE;
+            return;
+        }
+        StopCharge(object, data, own, !(data->flags & 4));
+    }
+    func_800552C4(object, data);
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80066214);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80067438);
+s32 func_80067438(Object *object, s32 event, void *arg)
+{
+    WarriorData *data;
+    Charger *own;
+
+    if (object != NULL) {
+        data = object->data;
+        own = data->unk4C0;
+    }
+    switch (event) {
+    case 0:
+        if (arg == NULL) {
+            D_8011DCB4[data->side->side] = func_80065D70;
+            D_801246DC[data->side->side] = func_800659C0;
+            own->flags = CHARGE_READY;
+            own->time = 0;
+            own->used = 0;
+            object->unkC2 = 0;
+            func_80098F48((u8 *)own, 0, 0x2C);
+        } else {
+            LinkedNode *node = arg;
+
+            if (node->unk5D == 0) {
+                AddNode(&own->nodes, node);
+            }
+        }
+        break;
+    case 1:
+        data->side->unkC2 = 15;
+        func_8003517C(own->models, 2, object->flags & 0x8000);
+        if (own->models[1] != NULL) {
+            own->models[1]->flags |= 0x02000000;
+        }
+        break;
+    case 2:
+        if (own->models[0] != NULL) {
+            func_800351FC(own->models, 2);
+        }
+        break;
+    case 3:
+    case 4:
+    case 5:
+    case 9:
+        func_800539F8(object, event, arg);
+        StopCharge(object, data, own, 1);
+        break;
+    case 8: {
+        s32 *values = arg;
+
+        func_8005CBDC(data->side->sounds, 7);
+        func_80032844(0x5000);
+        values[0] = 250;
+        values[1] = 0x3000;
+        values[2] = 0x1000;
+        break;
+    }
+    case 6:
+        if (own->flags & CHARGE_STARTED) {
+            return 0xFFFF0006;
+        }
+        if (own->flags & CHARGE_FULL) {
+            return 0xFFFF000C;
+        }
+        break;
+    case 11: {
+        s32 buttons = func_800539F8(object, event, arg);
+
+        if (own->flags & CHARGE_FULL) {
+            buttons &= ~D_800DE6BC[3];
+        }
+        return buttons;
+    }
+    case 16:
+        if (((s16 *)arg)[2] == 0 && !(object->flags & 0x20)) {
+            own->unk00 |= 2;
+        }
+        break;
+    case 18: {
+        s32 value;
+
+        if (arg == NULL) {
+            return func_80066214(object, data);
+        }
+        value = 0;
+        if (!(own->flags & 0x10)) {
+            value = (own->unk01 != 3) * 2;
+        }
+        *(s32 *)arg = value;
+        break;
+    }
+    case 19: {
+        Mover *mover = arg;
+
+        if ((mover->flags & 2) && mover->distance == 0 &&
+            (mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost)) != 0) {
+            MapPos pos;
+            MapPos *home;
+
+            if ((mover->flags & 0x88) ||
+                (home = &pos, func_80079224(home, 1 - mover->side) &&
+                                  func_8003D9F4(home, (MapPos *)mover->to) == 1) ||
+                (home = NULL, D_800DE914 != 0)) {
+                s32 score;
+
+                if ((mover->flags & 0x88) || home != NULL) {
+                    if (!(mover->flags & 0x88) && mover->side == D_8011C1C8.state.side &&
+                        D_8011C1C8.state.highlight == 1) {
+                        break;
+                    }
+                    score = 0x32000;
+                } else {
+                    score = -mover->unk18;
+                }
+                func_800A7284(mover, (MapPos *)mover->to, mover->distance, 2, score);
+            }
+        }
+        break;
+    }
+    default:
+        return func_800539F8(object, event, arg);
+    }
+    return -1;
+}
 
 void func_800678AC(WarriorData *data)
 {
@@ -269,7 +814,122 @@ void func_800678AC(WarriorData *data)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80067AC8);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_80068A44);
+s32 func_80068A44(Object *object, s32 event, void *arg)
+{
+    WarriorData *data;
+    Shrinker *own;
+
+    if (object != NULL) {
+        data = object->data;
+        own = data->unk4C0;
+    }
+    switch (event) {
+    case 1:
+        func_80040028(own->log.sheets, 5, data->side->unkB8);
+        break;
+    case 2:
+        func_800401DC(own->log.sheets, 5);
+        if (own->model != NULL) {
+            func_800351FC(&own->model, 1);
+        }
+        break;
+    case 0:
+        if (arg == NULL) {
+            func_800539F8(object, event, 0);
+            D_801246DC[data->side->side] = func_80068F38;
+            own->log.unk02 = data->side->side != 1 ? 2 : 0;
+            own->log.unk03 = 2;
+            func_80098F48((u8 *)own, 0, 0x2C);
+            func_80098F48((u8 *)&own->others, 0, sizeof(own->others));
+        } else {
+            LinkedNode *node = arg;
+
+            if (node->unk5D == 0) {
+                AddNode(&own->nodes, node);
+            } else {
+                AddNode(&own->others, node);
+            }
+        }
+        break;
+    case 16:
+        func_800678AC(data);
+        if (((s16 *)arg)[2] == 0 && !(object->flags & 0x20)) {
+            own->flags |= 2;
+        }
+        break;
+    case 17:
+        if (arg == NULL) {
+            return 1;
+        }
+        own->target = arg;
+        if (func_80082624(own->timers, 1 - data->side->side)) {
+            s32 amount = func_8005BAE0() % 3 * 8 + 8;
+
+            func_800829D8(&own->log, 0, (own->target->timer + 7) / 8);
+            if ((own->target->timer -= amount) <= 0) {
+                own->target->timer = 0;
+                return 1;
+            }
+        }
+        return 0;
+    case 15:
+        if (own->target != NULL) {
+            func_80082724(&own->log, own->target->timer, 8);
+            own->target = NULL;
+        } else {
+            own->log.next = 0;
+            own->log.used = 0;
+        }
+        break;
+    case 18:
+        if (arg != NULL) {
+            *(s32 *)arg = data->mover.unk0C != 0 ? 6 : 4;
+        } else {
+            return func_80067AC8(object, data);
+        }
+        break;
+    case 19: {
+        Mover *mover = arg;
+
+        if (mover->flags & 2) {
+            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            if (mover->unk2C != 0) {
+                s32 side;
+                s32 unit;
+                TeamUnit *piece;
+                TeamUnit *self;
+                s32 taken;
+                s32 value;
+
+                GET_CELL_OWNER(mover->to, &side, &unit);
+                piece = &D_8011C1C8.teams[side].units[unit];
+                taken = (u32)mover->unk2C >> 16;
+                if (taken > piece->health) {
+                    taken = piece->health;
+                }
+                value = ((piece->maxHealth - (piece->health - taken)) << 12) / piece->maxHealth *
+                            ((Side *)D_800DE8EC)[piece->character].unk3E * 3 >>
+                        1;
+                self = mover->unit;
+                taken += self->health;
+                if (taken > self->maxHealth) {
+                    taken = self->maxHealth;
+                }
+                taken -= self->health;
+                if (taken != 0) {
+                    value += (taken << 12) / self->maxHealth *
+                             ((Side *)D_800DE8EC)[self->character].unk3E;
+                }
+                func_800A7FF4(mover, value);
+            }
+        }
+        break;
+    }
+    default:
+        return func_800539F8(object, event, arg);
+    }
+    return -1;
+}
 
 void func_80068F38(Object *object)
 {
@@ -323,17 +983,7 @@ void func_8006A98C(Object *object)
             if (data->unk474[1] != NULL) {
                 own->object = data->unk474[1];
                 own->state = 1;
-                object->velocity.x = object->velocity.y = object->velocity.z = 0;
-                data->mover.unk04 = -1;
-                data->mover.unk10 = ~data->mover.unk10;
-                if (data->mover.unk48 >= 0) {
-                    data->mover.unk48 = 0;
-                }
-                data->mover.move = data->side->move;
-                SET_MOVER_STEP(&data->mover);
-                data->flags |= 0x100;
-                data->mover.move.unk08 <<= 4;
-                data->mover.move.unk10 <<= 4;
+                StartRush(object, data);
             }
         } else if (own->state == 1) {
             data->unk3D6 = 2;
@@ -357,9 +1007,238 @@ void func_8006A98C(Object *object)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_8006ABDC);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_8006B7DC);
+s32 func_8006B7DC(Object *object, s32 event, void *arg)
+{
+    WarriorData *data;
+    Carrier *own;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800634F0", func_8006BC14);
+    if (object != NULL) {
+        data = object->data;
+        own = data->unk4C0;
+    }
+    switch (event) {
+    case 0:
+        if (arg == NULL) {
+            func_800539F8(object, event, 0);
+            D_801246DC[data->side->side] = func_8006A98C;
+            func_80098F48((u8 *)own, 0, 0x2C);
+            func_80098F48((u8 *)&own->others, 0, sizeof(own->others));
+        } else {
+            LinkedNode *node = arg;
+
+            if (node->unk5D == 0) {
+                AddNode(&own->nodes, node);
+            } else {
+                AddNode(&own->others, node);
+            }
+        }
+        break;
+    case 3:
+    case 5:
+        func_800539F8(object, event, arg);
+        if (own->state == 1) {
+            data->unk3D6 = 0;
+            data->flags &= ~0x100;
+            data->mover.move.unk08 >>= 4;
+            data->mover.move.unk10 >>= 4;
+            data->mover.unk10 = ~data->mover.unk10;
+            own->object->timer = 1;
+            own->object = NULL;
+        }
+        own->state = 0;
+        break;
+    case 6:
+        if (own->state == 1) {
+            return 0xFFFF0006;
+        }
+        if (own->state == 2) {
+            return 0xFFFF000E;
+        }
+        return func_800539F8(object, event, arg);
+    case 18:
+        if (arg != NULL) {
+            s32 sector;
+
+            *(s32 *)arg =
+                own->state == 2 || (!(object->flags & 0x20) && object->ground != NULL &&
+                                    (sector = OBJECT_SECTOR(object)) >= 0 &&
+                                    (D_800DE988->level->sectors + sector)->flags << 24 < 0)
+                    ? 0
+                    : 6;
+        } else {
+            return func_8006ABDC(object, data);
+        }
+        break;
+    case 19: { /* the same as in func_800879C0; as an inline function it doesn't match */
+        Mover *mover = arg;
+
+        if ((mover->flags & 2) && mover->distance == 0 && mover->unk18 < 0) {
+            MapPos home;
+
+            if (func_80079224(&home, mover->side)) {
+                s32 i;
+
+                for (i = 0; i < 6; i++) {
+                    MapPos pos;
+
+                    pos.x = mover->from->x + D_800C5F64[i].x;
+                    pos.y = mover->from->y + D_800C5F64[i].y;
+                    if (func_8003D2F4(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
+                                                func_800A5CB4(mover->side, &pos) == 0x40)) {
+                        mover->unk2C = func_8007E144(&pos, &mover->cost);
+                        if (mover->unk2C != 0 && func_800A5ED4(&pos, mover) < mover->unk18) {
+                            func_800A7284(mover, &pos, 0, 2, -mover->unk18);
+                        }
+                    }
+                }
+            }
+        }
+        break;
+    }
+    default:
+        return func_800539F8(object, event, arg);
+    }
+    return -1;
+}
+
+/* The colour of something that fades in from the start'th step on. level is < 0 before it. */
+#define SET_FADE_LEVEL(level, step, start)                                    \
+    {                                                                         \
+        if ((step) < 20) {                                                    \
+            (level) = (step) - (start);                                       \
+            if ((level) < 4) {                                                \
+                if ((level) >= 0) {                                           \
+                    (level) = ((level) + 1) * 127 / 5;                        \
+                    D_800DE994 = GREY(level);                                 \
+                }                                                             \
+            }                                                                 \
+        } else {                                                              \
+            (level) = 0;                                                      \
+        }                                                                     \
+    }
+
+void func_8006BC14(void)
+{
+    s32 side;
+    s32 i;
+
+    for (side = 0; side < 2; side++) {
+        for (i = 0; i < 2; i++) {
+            PanelSlot *slot = &D_8011BDFC[side][i];
+
+            if (slot->wanted != slot->shown) {
+                if (slot->wanted != slot->last) {
+                    slot->last = slot->wanted;
+                    if ((slot->wanted & 3) == side && ((slot->wanted >> 8) & 7) == 1) {
+                        if (side == D_8011C1C8.state.side) {
+                            func_8005CBDC(D_800DE9B0, 4);
+                        } else {
+                            func_8005CBDC(D_800DE9B0, 5);
+                        }
+                    }
+                }
+                if ((slot->shown & 3) != 2) {
+                    slot->direction = -1;
+                }
+            }
+            if (slot->direction != 0) {
+                slot->time += slot->direction;
+                if (slot->direction < 0) {
+                    if (slot->time <= 0) {
+                        slot->time = 0;
+                        slot->shown = slot->wanted;
+                        if ((slot->shown & 3) == side) {
+                            slot->direction = 1;
+                        }
+                    } else if ((slot->wanted & 3) == side && slot->wanted == slot->shown) {
+                        slot->direction = 1;
+                    }
+                } else if (slot->time > 20) {
+                    slot->time = 20;
+                }
+            }
+            if (slot->time > 0) {
+                SelectPanel panel;
+                Picture *picture;
+                TeamUnit *unit = &D_8011C5B4[side].units[(slot->shown >> 2) & 0x3F];
+                s32 x;
+                s32 step;
+                s32 start;
+                s32 level;
+                s32 turns;
+                s32 marks;
+
+                panel.side = side;
+                panel.portrait = unit->character;
+                panel.visible = unit->health;
+                panel.unk06 = unit->maxHealth;
+                panel.unk0A = 0;
+                panel.flags = 1;
+                panel.picture = D_8011CC6C[unit->character + 26].id;
+                panel.value = D_800C91F0[unit->character][unit->number];
+                func_80098F48((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
+                func_8006409C(&panel, slot->time, 0, i * 60);
+                turns = unit->unk02;
+                marks = unit->unk01;
+                if (turns > 0 || marks > 0) {
+                    x = 50;
+                    if (side == 0) {
+                        step = 11;
+                    } else {
+                        step = -11;
+                        x = 259;
+                    }
+                    start = 6;
+                    if (turns > 0) {
+                        if (turns > 3) {
+                            turns = 3;
+                        }
+                        func_8004045C((u8 *)&D_8011CC6C[24], 0, &picture);
+                        do {
+                            SET_FADE_LEVEL(level, slot->time, start);
+                            if (level >= 0) {
+                                func_80098270(POSITION(x, i * 60 + 36), 0, (s32)picture, 2);
+                            }
+                            D_800DE994 = 0;
+                            start++;
+                            x += step;
+                        } while (--turns);
+                    }
+                    if (marks > 0) {
+                        func_8004045C((u8 *)&D_8011CC6C[25], 0, &picture);
+                        do {
+                            SET_FADE_LEVEL(level, slot->time, start);
+                            if (level >= 0) {
+                                func_80098270(POSITION(x, i * 60 + 36), 0, (s32)picture, 2);
+                            }
+                            D_800DE994 = 0;
+                            start++;
+                            x += step;
+                        } while (--marks);
+                    }
+                }
+                if (side != D_8011C1C8.state.side) {
+                    SET_FADE_LEVEL(level, slot->time, 10);
+                    if (level >= 0) {
+                        char text[20];
+                        s32 kind;
+
+                        if (side == 0) {
+                            x = 16;
+                            kind = 8;
+                        } else {
+                            x = 304;
+                            kind = 10;
+                        }
+                        sprintf(text, D_800DDDC0, D_8011C5B4[side].unk04);
+                        func_80037384(POSITION(x, 50), (s32)text, kind, (s32)D_8011BF38);
+                        D_800DE994 = 0;
+                    }
+                }
+            }
+        }
+    }
+}
 
 void func_8006C1E8(void)
 {

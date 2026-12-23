@@ -22,10 +22,13 @@ typedef struct {
     u32 flags;
     u8 unk04[4];
     u8 left;
-    u8 unk09;
+    u8 top;
     u8 right;
-    u8 unk0B[7];
+    u8 bottom;
+    u8 unk0C[6];
     u16 width;
+    u8 unk14[2];
+    u16 height;
 } Picture;
 
 extern u8 D_8011D64C[];

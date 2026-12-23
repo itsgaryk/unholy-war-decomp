@@ -40,7 +40,11 @@ typedef struct {
 #define GREY(level) (((level) & 0xFF) << 16 | ((level) & 0xFF) << 8 | (level) | 0x80000000)
 #define PICTURE_WIDTH(picture) \
     (((picture)->flags & 0x1F400) ? (picture)->right - (picture)->left + 1 : (picture)->width)
+#define PICTURE_HEIGHT(picture) \
+    (((picture)->flags & 0x1F400) ? (picture)->bottom - (picture)->top + 1 : (picture)->height)
 #define XY(x, y) (((y) << 16) | (x))
+/* The same where x can be negative. */
+#define POSITION(x, y) (((x) & 0xFFFF) | ((y) << 16))
 #define RGB(red, green, blue) (((red) & 0xFF) << 16 | ((green) & 0xFF) << 8 | (blue) | 0x80000000)
 
 extern char *D_800C9DF0[];
@@ -54,7 +58,7 @@ void func_80082510(s32 index, s32 kind, s8 *answer);
 s32 func_80082598(void);
 char *func_800825CC(s32 index);
 void func_800825E8(void);
-s32 func_80082624(s8 *timers, s32 side);
+s8 func_80082624(s8 *timers, s32 side);
 void func_80082724(HitLog *log, s32 value, s32 step);
 void func_800829D8(HitLog *log, s32 side, s32 x);
 void func_80082A88(Widget *unused);

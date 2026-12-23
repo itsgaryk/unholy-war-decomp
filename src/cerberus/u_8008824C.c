@@ -64,9 +64,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
             LinkedNode *node = arg;
 
             if (node->unk5D == 0) {
-                node->next = own->nodes;
-                own->nodes = node;
-                own->nodeCount++;
+                AddNode(&own->nodes, node);
             }
         }
         break;
@@ -218,9 +216,7 @@ s32 func_8008A8B0(Object *object, s32 event, void *arg)
         } else {
             LinkedNode *node = arg;
 
-            node->next = burrow->nodes;
-            burrow->nodes = node;
-            burrow->nodeCount++;
+            AddNode(&burrow->nodes, node);
         }
         break;
     case 18:
