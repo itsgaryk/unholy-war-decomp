@@ -8,6 +8,10 @@
 #include "u_8005C068.h"
 #include "u_8005CCB0.h"
 #include "u_8003A648.h"
+#include "u_80038CA0.h"
+#include "u_80040340.h"
+#include "gte.h"
+#include "strategy.h"
 
 /* Moves a track on by step, and goes to end if it was at its end. */
 #define ADVANCE_TRACK(track, step, end)                                       \
@@ -78,9 +82,156 @@ end:
     return distance != whole;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_8002FBD4);
+#define IS_OUTSIDE(angle, range) ((((s16)(angle) + ((range) >> 1)) & 0xFFF) > (range))
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_800303A8);
+/* Turns an angle to -0x7FF to 0x800, and keeps it within half of the range to either side. */
+#define LIMIT_TURN(angle, range)                                              \
+    {                                                                         \
+        if ((s16)(angle) > 0x800) {                                           \
+            (angle) -= 0x1000;                                                \
+        }                                                                     \
+        if (IS_OUTSIDE(angle, range)) {                                       \
+            if ((s16)(angle) < 0) {                                           \
+                (angle) = -((range) >> 1);                                    \
+            } else {                                                          \
+                (angle) = (range) >> 1;                                       \
+            }                                                                 \
+        }                                                                     \
+    }
+
+/* Turns the part of a channel towards the target, or back without one. */
+void func_8002FBD4(ObjectChannel *channel, Object *target, s32 always)
+{
+    RotMatrix rotation;
+    RotMatrix inverse;
+    Vec3 delta;
+    Vec3 local;
+    RotMatrix saved;
+    s32 tilt;
+    s32 turn;
+
+    gte_MulMatrix0(&channel->node->rotation, &channel->rotation, &rotation);
+    TRANSPOSE_MATRIX(&rotation, &inverse);
+    if (target == NULL) {
+        tilt = 0;
+        turn = 0;
+    } else {
+        VEC_SUB(&delta, &target->lastPosition, &channel->node->position);
+        ROTATE_VECTOR(&inverse, &delta, &local, &saved);
+        tilt = func_8005BE40(-local.y, VEC_LENGTH_LONG(&local));
+        turn = func_8005BD64(local.z, local.x);
+        if (always == 0 &&
+            (IS_OUTSIDE(turn, channel->maxTurn) || IS_OUTSIDE(tilt, channel->maxTilt))) {
+            tilt = 0;
+            turn = 0;
+        }
+    }
+    tilt = func_800524D0((s16)tilt, channel->tilt, channel->unk08);
+    LIMIT_TURN(tilt, channel->maxTilt);
+    turn = func_800524D0((s16)turn, channel->turn, channel->unk08);
+    LIMIT_TURN(turn, channel->maxTurn);
+    channel->tilt = tilt;
+    channel->turn = turn;
+    if ((s16)turn != 0 || (s16)tilt != 0) {
+        gte_MulMatrix0(&inverse, &channel->node->rotation, &inverse);
+        func_8009E7BC(&saved, &rotation, tilt, turn);
+        gte_MulMatrix0(&saved, &inverse, &channel->node->rotation);
+    }
+}
+
+/* Finds where the animation of an object has put one of its parts, and places the part. */
+void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node)
+{
+    Anim *anim;
+    KeyTrack *track;
+    MeshPart *part;
+    s32 i; /* the track of the part, then the channel, then whether there is a target */
+    s32 kind = node->kind;
+
+    if (kind != 2) {
+        if (object != NULL && (anim = object->unk7C) != NULL) {
+            Vec3 value;
+
+            i = node->anim.indices[0];
+            if (i >= 0) {
+                track = &anim->tracks[0][i];
+                if (track->flags & 8) {
+                    track->flags &= ~8;
+                    func_8002D78C(track->time, track, &node->offset);
+                }
+            }
+            i = node->anim.indices[1];
+            if (i >= 0) {
+                track = &anim->tracks[1][i];
+                if (track->flags & 8) {
+                    track->flags &= ~8;
+                    func_8002E170(track->time, track, (Quaternion *)&node->turn);
+                }
+            }
+            i = node->anim.indices[3];
+            if (i >= 0) {
+                track = &anim->tracks[3][i];
+                if (track->flags & 8) {
+                    track->flags &= ~8;
+                    func_8002D78C(track->time, track, &value);
+                    if (kind == 3) {
+                        VectorNode *v = (VectorNode *)node;
+
+                        v->x = value.x >> 5;
+                        v->y = value.y >> 5;
+                        v->z = value.z >> 5;
+                        v->length = VEC_DOT(&value, &value) < 0
+                                        ? SquareRoot12((u32)VEC_DOT(&value, &value) >> 2) >> 4
+                                        : SquareRoot12(VEC_DOT(&value, &value)) >> 5;
+                    } else if (kind == 4) {
+                        func_8003A218((Light *)node, &value);
+                    } else if (kind == 7) {
+                        node->unk5C = value.x >> 5;
+                        node->unk5E = value.y >> 5;
+                    }
+                }
+            }
+            if (!(object->flags & 1)) {
+                if (kind == 1) {
+                    i = ((MeshNode *)node)->shapeTrack;
+                    part = &((MeshNode *)node)->part;
+                } else {
+                    i = -1;
+                    if (kind == 5) {
+                        i = (s8)node->unk53;
+                        part = (MeshPart *)&node->unk54;
+                    }
+                }
+                if (i >= 0) {
+                    track = &anim->tracks[4][i];
+                    if (track->flags & 8) {
+                        track->flags &= ~8;
+                        func_8002ECE0(track->time, track, (Mesh *)object, part);
+                    }
+                }
+            }
+        }
+        gte_SetRotMatrix(&parent->rotation);
+        ApplyRotMatrixLV((VECTOR *)&node->offset, (VECTOR *)&node->position);
+        VEC_ADD(&node->position, &node->position, &parent->position);
+        func_8009E338((MATRIX *)&node->rotation, &node->turn);
+        if (kind == 5) {
+            i = node->unk52;
+            if (i != 0) {
+                ObjectChannel *channel = &object->channels[i - 1];
+                Object *target;
+
+                if (object->unk91 != 6) {
+                    i = 0;
+                    target = NULL;
+                } else {
+                    i = func_80044278(*(WeaponSlot **)&object->heading, 1, i, &target);
+                }
+                func_8002FBD4(channel, target, i);
+            }
+        }
+    }
+}
 
 /* Moves the animations of an object on by direction frames, or for 0 to where it says it starts. */
 void func_8003083C(Object *object, s32 direction)
@@ -227,7 +378,7 @@ __inline__ void func_80030C04(View *view, s32 distance, s32 flat, s32 rise)
     view->from.z = view->to.z - side;
 }
 
-s32 func_80030D60(View *view)
+__inline__ s32 func_80030D60(View *view)
 {
     Vec3 delta;
     s32 length;
@@ -343,15 +494,100 @@ s32 func_800311E8(void)
     if (g_flags & 0x10) {
         return 1;
     }
-    return D_800DFE58;
+    return D_800DFE58[0];
 }
 
 void func_80031210(s16 value)
 {
-    D_800DFE58 = value;
+    D_800DFE58[0] = value;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80031220);
+#define SET_ANGLE_CHANGE(change, from, to)                                    \
+    {                                                                         \
+        change = (to) - (from);                                               \
+        if (change < -0x800) {                                                \
+            change += 0x1000;                                                 \
+        } else if (change > 0x800) {                                          \
+            change -= 0x1000;                                                 \
+        }                                                                     \
+    }
+
+/* Lets a move take no fewer frames than this. */
+static __inline__ void AtLeast(s32 frames)
+{
+    if (D_800DFE58[0] < frames) {
+        D_800DFE58[0] = frames;
+    }
+}
+/* Starts to move the camera to a view, in `time` frames or, for 0 or less, in as many as fit the
+ * way but at least -time. Without a view, func_800311E8 gives `time` from now on. */
+void func_80031220(View *view, s32 time)
+{
+    Vec3 delta;
+    s32 distance;
+
+    if (view == NULL) {
+        D_800DFE58[0] = time;
+        D_800DFE5C.done = 0x1000;
+        D_800DFE5C.step = 0;
+        return;
+    }
+    if (view->unk00 < 0) {
+        distance = func_80030D60(view);
+    } else {
+        distance = view->from.x;
+        func_80030C04(view, distance, 0x1000, 0x1000);
+    }
+    if (view->screen == 0) {
+        view->screen = func_8005F124((Widget *)D_80124764);
+    }
+    D_800DFE5C.start = D_80124764[0].view;
+    SET_ANGLE_CHANGE(D_800DFE5C.change.unk00, D_800DFE5C.start.unk00, view->unk00);
+    SET_ANGLE_CHANGE(D_800DFE5C.change.heading, D_800DFE5C.start.heading, view->heading);
+    SET_ANGLE_CHANGE(D_800DFE5C.change.unk04, D_800DFE5C.start.unk04, view->unk04);
+    D_800DFE5C.change.screen = view->screen - D_800DFE5C.start.screen;
+    D_800DFE5C.change.to.x = view->to.x - D_800DFE5C.start.to.x;
+    D_800DFE5C.change.to.y = view->to.y - D_800DFE5C.start.to.y;
+    D_800DFE5C.change.to.z = view->to.z - D_800DFE5C.start.to.z;
+
+    if (time > 0) {
+        D_800DFE58[0] = time;
+    } else {
+        delta.x = view->from.x - D_800DFE5C.start.from.x;
+        delta.y = view->from.y - D_800DFE5C.start.from.y;
+        delta.z = view->from.z - D_800DFE5C.start.from.z;
+
+        delta.x = VEC_LENGTH_LONG(&delta);
+        if (delta.x <= 20 << 12) {
+            D_800DFE58[0] = time != 0 ? -time : 10;
+        } else {
+            if (delta.x > 0x63FFF) {
+                D_800DFE58[0] = 45;
+            } else {
+                s32 way = delta.x - (20 << 12);
+
+                D_800DFE58[0] = (FixedMul(way, 0xCCC, 18) * 35 >> 12) + 10;
+            }
+            if (time != 0 && D_800DFE58[0] < -time) {
+                D_800DFE58[0] = -time;
+            }
+        }
+        delta.x = D_800DFE5C.change.heading;
+        if (delta.x < 0) {
+            delta.x = -delta.x;
+        }
+        delta.x >>= 6;
+        AtLeast(delta.x);
+    }
+    delta.x = D_800DFE5C.start.to.x - D_800DFE5C.start.from.x;
+    delta.y = D_800DFE5C.start.to.y - D_800DFE5C.start.from.y;
+    delta.z = D_800DFE5C.start.to.z - D_800DFE5C.start.from.z;
+    D_800DFE5C.start.from.x = VEC_LENGTH_LONG(&delta);
+    D_800DFE5C.step = 0x1000000 / (D_800DFE58[0] << 12);
+    D_800DFE5C.done = 0;
+    D_800DFE5C.change.from.x = distance - D_800DFE5C.start.from.x;
+}
+
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80031B8C);
@@ -417,4 +653,59 @@ void func_80031B8C(View *view)
 }
 #endif
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80031F98);
+/* The short way round for the difference of two angles. */
+#define SHORT_TURN(turn, difference)                                          \
+    {                                                                         \
+        s16 difference_ = difference;                                         \
+                                                                              \
+        turn = difference_;                                                   \
+        if (difference_ > 0x800) {                                            \
+            /* BUG: should be difference_ - 0x1000. */                        \
+            turn = 0x800 - difference_;                                       \
+        } else if (difference_ < -0x800) {                                    \
+            turn = difference_ + 0x1000;                                      \
+        }                                                                     \
+    }
+
+/* Turns the camera around what it looks at, by part of the way to the direction and the distance
+ * that `to` has from `from`. */
+void func_80031F98(Vec3 *from, Vec3 *to, s32 part)
+{
+    Vec3 delta;
+    s32 distance;
+    s32 goal;
+    s32 flat;
+    s32 heading;
+    s32 pitch;
+    s16 turn;
+
+    delta.x = D_80124764[0].view.to.x - D_80124764[0].view.from.x;
+    delta.y = D_80124764[0].view.to.y - D_80124764[0].view.from.y;
+    delta.z = D_80124764[0].view.to.z - D_80124764[0].view.from.z;
+
+    distance = VEC_LENGTH_LONG(&delta);
+    heading = func_8005BD64(delta.z, delta.x);
+    pitch = -func_8005BE40(delta.y, distance) & 0xFFF;
+    delta.y = 0;
+    flat = VEC_LENGTH_LONG(&delta);
+    delta.x = to->x - from->x;
+    delta.y = to->y - from->y;
+    delta.z = to->z - from->z;
+
+    goal = VEC_LENGTH_LONG(&delta);
+    SHORT_TURN(turn, func_8005BD64(delta.z, delta.x) - heading);
+    heading = (heading + FixedMul(turn, part, 12)) & 0xFFF;
+    SHORT_TURN(turn, (-func_8005BE40(delta.y, goal) & 0xFFF) - pitch);
+    pitch += FixedMul(turn, part, 12);
+    delta.y = 0;
+    flat += FixedMul(VEC_LENGTH_LONG(&delta) - flat, part, 12);
+    delta.x = FixedMul(func_8005BC24(heading) >> 2, flat, 12);
+    delta.z = FixedMul(func_8005BC24(0x400 - heading) >> 2, flat, 12);
+    distance += FixedMul(goal - distance, part, 12);
+    delta.y = -FixedMul(func_8005BC24(pitch) >> 2, distance, 12);
+    D_80124764[0].view.from.x = D_80124764[0].view.to.x - delta.x;
+    D_80124764[0].view.from.y = D_80124764[0].view.to.y - delta.y;
+    D_80124764[0].view.from.z = D_80124764[0].view.to.z - delta.z;
+
+    D_80124764[0].flags &= ~1;
+}

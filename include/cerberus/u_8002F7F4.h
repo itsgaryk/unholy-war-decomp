@@ -4,15 +4,36 @@
 #include "scratch.h"
 #include "object.h"
 #include "u_8001D088.h"
+#include "u_8002B57C.h"
+
+/* A part of kind 3. It starts like an ObjectNode. */
+typedef struct {
+    u8 unk00[0x54];
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 length;
+} VectorNode;
+
+/* A part of kind 1. It starts like an ObjectNode. */
+typedef struct {
+    u8 unk00[0x93];
+    s8 shapeTrack; /* -1 for none */
+    MeshPart part;
+} MeshNode;
 
 void func_8002D78C(s32 time, KeyTrack *track, Vec3 *value);
 void func_8002E79C(s32 time, KeyTrack *track, s16 *value);
-s32 func_80031220(View *view, s32 time);
+void func_80031220(View *view, s32 time);
 
-extern s16 D_800DFE58;
+extern s16 D_800DFE58[]; /* frames that a move takes. The match needs an array */
 
 void func_80031210(s16 value);
 s32 func_800311E8(void);
+void func_8002E170(s32 time, KeyTrack *track, Quaternion *turn);
+void func_8002ECE0(s32 time, KeyTrack *track, Mesh *mesh, MeshPart *part);
+void func_8002FBD4(ObjectChannel *channel, Object *target, s32 always);
+void func_800303A8(Object *object, ObjectNode *parent, ObjectNode *node);
 s8 func_8002F7F4(KeyTrack *track, Vec3 *place, s32 step, s32 distance);
 
 /* The view on its way from one place to another. */
