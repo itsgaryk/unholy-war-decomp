@@ -412,9 +412,9 @@ void ReturnToMenu(s32 screen)
         }                                                                     \
         if (step != 0) {                                                      \
             if (g_menuChoice[0] == 0) {                                         \
-                QueueBankSfx(D_800DE8E0, 5);                                 \
+                QueueBankSfx(g_menuScreenSounds, 5);                                 \
             } else {                                                          \
-                QueueBankSfx(D_800DE8E0, 2);                                 \
+                QueueBankSfx(g_menuScreenSounds, 2);                                 \
             }                                                                 \
             *choice += step;                                                  \
             if (*choice < 0) {                                                \
@@ -655,7 +655,7 @@ void UpdateMenus(void)
                 return;
             }
             g_mainMenuLine = g_menuChoice[1];
-            QueueBankSfx(D_800DE8E0, 6);
+            QueueBankSfx(g_menuScreenSounds, 6);
             g_selectAnimTime = -2;
             g_nextMenuScreen = g_menuChoice[1] + 1;
             if (g_nextMenuScreen == 1) {
@@ -876,7 +876,7 @@ void UpdateMenus(void)
                 if (g_allMapsCheat == 0 && g_activeLine == 3 &&
                     g_settings.levels[g_settings.unk03] + 1 < g_warLevel) {
                     g_lockedNoticeShown = 1;
-                    QueueBankSfx(D_800DE8E0, 1);
+                    QueueBankSfx(g_menuScreenSounds, 1);
                     return;
                 }
                 StartChange();

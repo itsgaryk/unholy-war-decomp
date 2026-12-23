@@ -133,9 +133,9 @@ s8 UpdateLevelLoad(void)
 
                 header = g_loadBuffer + GetFileOffset(4);
                 OpenMusic((s32)header, (s32)(g_loadBuffer + GetFileOffset(5)), g_musicHeaderChannel,
-                              &D_8011B7A4);
+                              &g_sceneMusic);
             } else {
-                OpenMusic(0, g_sceneData->musicFile, g_sceneData->musicChannel, &D_8011B7A4);
+                OpenMusic(0, g_sceneData->musicFile, g_sceneData->musicChannel, &g_sceneMusic);
             }
             g_loadStep = 0;
             g_loadSubStep = 0;

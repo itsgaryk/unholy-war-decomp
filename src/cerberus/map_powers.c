@@ -140,7 +140,7 @@ static __inline__ void LoseHome(s32 side)
         if (object != NULL) {
             object->flags |= 0x800000;
         }
-        QueueBankSfx(D_800DE9B0, 21);
+        QueueBankSfx(g_strategySounds, 21);
         home->pos.x = -1;
         ShowMessage(0x80000032);
         if (home->object != NULL) {
@@ -273,7 +273,7 @@ void SetBattleEntries(s32 side, MapPos *center)
 
     for (n = 0; n < 2; n++) {
         Team *team = &g_match.teams[side];
-        PieceEntry *entry = D_8011DCF4[side];
+        PieceEntry *entry = g_sidePieces[side];
         s8 *name = names;
         s32 *value = values;
         s32 i;
@@ -285,8 +285,8 @@ void SetBattleEntries(s32 side, MapPos *center)
                              [(team->units + team->current)->number];
         entry++;
         for (i = 0; i < 6; i++) {
-            other.x = center->x + D_800C5F64[i].x;
-            other.y = center->y + D_800C5F64[i].y;
+            other.x = center->x + g_neighbourSteps[i].x;
+            other.y = center->y + g_neighbourSteps[i].y;
             if (IsCellOnMap(&other) && AreCellsAdjacent(center, (CellRef *)&other)) {
                 s32 unit = GetCellUnit(side, &other);
 
@@ -301,7 +301,7 @@ void SetBattleEntries(s32 side, MapPos *center)
         }
         *name = -1;
         entry->unit = -1;
-        if (center == &D_800DE924) {
+        if (center == &g_fightCell) {
             SetSelectableCharacters(side, names, values);
         }
         side = 1 - side;
@@ -626,7 +626,7 @@ s32 ShowMatchResults(s32 side)
     }
     if (time > 186) {
         if (IsMusicStopped()) {
-            StartMusic(&D_8011B7A4);
+            StartMusic(&g_sceneMusic);
             D_800E08F8.type = -1;
         }
         g_results.time = 187;
@@ -634,7 +634,7 @@ s32 ShowMatchResults(s32 side)
         if ((NEWLY_HELD(0) & 0x40) || (NEWLY_HELD(1) & 0x40)) {
             if (D_800E08F8.type != -1 && !IsMusicStopped()) {
                 StopMusic();
-                StartMusic(&D_8011B7A4);
+                StartMusic(&g_sceneMusic);
             }
             g_results.time = 0;
             if (g_flags & (4 << (1 - side))) {
@@ -823,8 +823,8 @@ s8 FindSummonCells(s32 side)
         for (i = 0; i < 6; i++) {
             MapPos pos;
 
-            pos.x = home->x + D_800C5F64[i].x;
-            pos.y = home->y + D_800C5F64[i].y;
+            pos.x = home->x + g_neighbourSteps[i].x;
+            pos.y = home->y + g_neighbourSteps[i].y;
             if (IsCellOnMap(&pos) && GetCellUnit(side, &pos) == NO_UNIT &&
                 GetCellUnit(1 - side, &pos) == NO_UNIT) {
                 g_targetCells[g_targetCellCount++] = pos;
@@ -852,8 +852,8 @@ void ChangeCellHealth(MapPos *pos, s32 amount, s32 around)
             MapPos other;
             MapPos home;
 
-            other.x = pos->x + D_800C5F64[i].x;
-            other.y = pos->y + D_800C5F64[i].y;
+            other.x = pos->x + g_neighbourSteps[i].x;
+            other.y = pos->y + g_neighbourSteps[i].y;
             if (IsCellOnMap(&other)) {
                 GET_CELL_OWNER(&other, &side, &unit);
                 if (side != -1 && (around >= 0 || !GetBaseCell(&home, side) ||
@@ -982,8 +982,8 @@ s32 DestructPower(s32 event, MapPos *pos)
             for (i = 0; i < 6; i++) {
                 MapPos other;
 
-                other.x = pos->x + D_800C5F64[i].x;
-                other.y = pos->y + D_800C5F64[i].y;
+                other.x = pos->x + g_neighbourSteps[i].x;
+                other.y = pos->y + g_neighbourSteps[i].y;
                 if (IsCellOnMap(&other) && (home.x != other.x || home.y != other.y) &&
                     GetRelation(&other) != 0) {
                     g_targetCells[g_targetCellCount++] = other;
@@ -1148,8 +1148,8 @@ s32 SpawnPower(s32 event, MapPos *pos)
             for (i = 0; i < 6; i++) {
                 MapPos other;
 
-                other.x = g_powerUse.pos.x + D_800C5F64[i].x;
-                other.y = g_powerUse.pos.y + D_800C5F64[i].y;
+                other.x = g_powerUse.pos.x + g_neighbourSteps[i].x;
+                other.y = g_powerUse.pos.y + g_neighbourSteps[i].y;
                 if (IsCellOnMap(&other) &&
                     GetCellRefusal((CellRef *)&other, g_powerUse.info, -1) <= 0) {
                     g_targetCells[g_targetCellCount++] = other;
@@ -1232,8 +1232,8 @@ s32 PushPower(s32 event, MapPos *pos)
                 home.x = g_map->width + 1;
             }
             for (i = 0; i < 6; i++) {
-                other.x = pos->x + D_800C5F64[i].x;
-                other.y = pos->y + D_800C5F64[i].y;
+                other.x = pos->x + g_neighbourSteps[i].x;
+                other.y = pos->y + g_neighbourSteps[i].y;
                 if (IsCellOnMap(&other) && (home.x != other.x || home.y != other.y) &&
                     GetRelation(&other) < 0) {
                     MapPos next;
@@ -1273,8 +1273,8 @@ s32 PushPower(s32 event, MapPos *pos)
                 home.x = g_map->width + 1;
             }
             for (i = 0; i < 6; i++) {
-                other.x = g_powerUse.pos.x + D_800C5F64[i].x;
-                other.y = g_powerUse.pos.y + D_800C5F64[i].y;
+                other.x = g_powerUse.pos.x + g_neighbourSteps[i].x;
+                other.y = g_powerUse.pos.y + g_neighbourSteps[i].y;
                 if (IsCellOnMap(&other) && (home.x != other.x || home.y != other.y)) {
                     s32 moved = GetCellUnit(1 - g_match.state.side, &other);
 
@@ -1586,7 +1586,7 @@ s32 StepPowerUse(s32 step)
             ShowMessage(0x80000006);
             goto show;
         }
-        QueueBankSfx(D_800DE9B0, 8);
+        QueueBankSfx(g_strategySounds, 8);
     }
     g_powerUse.index++;
     g_powerUse.power++;
@@ -1594,7 +1594,7 @@ s32 StepPowerUse(s32 step)
         team->aur -= cost;
         g_powerPrompt.cost = 0;
         g_powerPrompt.text = 0;
-        QueueBankSfx(D_800DE9B0, 8);
+        QueueBankSfx(g_strategySounds, 8);
         if (pos == NULL) {
             pos = &g_powerUse.pos;
         }

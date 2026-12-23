@@ -555,7 +555,7 @@ GroundFace *FindLongEdgeNeighbour(Ground *ground, s32 index, GroundFace **faces)
 /* Name guessed. */
 void GetUnitFightHealth(s32 side, s32 entry, FightHealth *health)
 {
-    TeamUnit *unit = &g_teams[side].units[D_8011DCF4[side][entry].unit];
+    TeamUnit *unit = &g_teams[side].units[g_sidePieces[side][entry].unit];
 
     health->health = unit->health;
     health->maxHealth = unit->maxHealth;
@@ -566,7 +566,7 @@ void GetUnitFightHealth(s32 side, s32 entry, FightHealth *health)
 static inline TeamUnit *GetFighter(s32 side)
 {
     if (!(g_flags & 2)) {
-        return &g_teams[side].units[D_8011DCF4[side][GetCurrentChoice(side)].unit];
+        return &g_teams[side].units[g_sidePieces[side][GetCurrentChoice(side)].unit];
     }
     return &g_teams[side].units[g_teams[side].current];
 }

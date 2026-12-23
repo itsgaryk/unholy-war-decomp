@@ -42,7 +42,7 @@ typedef struct {
 } Swallower;
 
 extern void (*D_801246DC[])(); /* what moves the warrior of each side, and then the default */
-extern MapPos D_800C5F64[6]; /* the steps to the cells around one */
+extern MapPos g_neighbourSteps[6]; /* the steps to the cells around one */
 
 void UpdateSwallower(Object *object);
 void MoveSwallower(Object *object);

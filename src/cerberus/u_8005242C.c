@@ -22,7 +22,7 @@
 #include "scene.h"
 #include "u_8002F398.h"
 
-s32 D_800DE93C;
+s32 g_flashLevel;
 u8 *D_800DE774;
 u8 *D_800DE778;
 Side *g_characters;
@@ -407,7 +407,7 @@ s32 func_800530AC(Object *object, Object *other, s32 distance)
                 distance = -(TestShotOnTarget(source, object) != 0);
             }
         }
-        D_800C9170[data->side->character](object, 0xC, (s32)source);
+        g_characterHandlers[data->side->character](object, 0xC, (s32)source);
         return distance;
     }
     if (object->flags & 0x4000000) {
@@ -624,7 +624,7 @@ s32 HandleDefaultEvent(Object *object, s32 event, s32 arg)
     case 0:
         if (arg == 0) {
             D_8011DCB4[data->side->side] = SteerWarrior;
-            D_801246D8[data->side->side + 1] = StepWarrior;
+            g_objectSteps[data->side->side + 1] = StepWarrior;
         }
         break;
     case 7:
@@ -764,7 +764,7 @@ void UpdateDyingWarrior(Object *object)
 
     if (!(object->nodeFlags & NODE_HIDDEN) && data->unk3F8 == 1 && (object->flags & 0x4020) &&
         data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
-        D_801246D8[object->unk91]();
+        g_objectSteps[object->unk91]();
         return;
     }
     object->unk90 = 0;
@@ -782,7 +782,7 @@ void UpdateDyingWarrior(Object *object)
             } else {
                 data->unk3FA = 60;
             }
-            D_800C9170[data->side->character](object, 4, 0);
+            g_characterHandlers[data->side->character](object, 4, 0);
             QueueBankSfx(data->side->sounds, 3);
             func_8002F238(object, -0x180, 1);
             object->flags |= 0x400000;
@@ -802,7 +802,7 @@ void UpdateDyingWarrior(Object *object)
     if (data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
         return;
     }
-    D_80123E3B = 0;
+    g_sceneReady = 0;
     g_flags |= 0x80;
     if (enemy != NULL && enemy->unk3F8 == 0) {
         SetBattleHealth(enemy->side->side, enemy->health);
@@ -839,17 +839,17 @@ void UpdateDyingWarrior(Object *object)
 
 void func_800545F8(s32 value)
 {
-    D_800DE93C = value;
+    g_flashLevel = value;
 }
 
-/* Lowers D_800DE93C by the given amount and keeps it between 0 and 0x1000 (1.0). */
+/* Lowers g_flashLevel by the given amount and keeps it between 0 and 0x1000 (1.0). */
 void func_80054604(s32 amount)
 {
-    D_800DE93C -= amount;
-    if (D_800DE93C <= 0) {
-        D_800DE93C = 0;
-    } else if (D_800DE93C > 0x1000) {
-        D_800DE93C = 0x1000;
+    g_flashLevel -= amount;
+    if (g_flashLevel <= 0) {
+        g_flashLevel = 0;
+    } else if (g_flashLevel > 0x1000) {
+        g_flashLevel = 0x1000;
     }
 }
 
@@ -938,8 +938,8 @@ s8 AimVictoryCamera(Object *object)
         eye->flags &= ~4;
         target->flags &= ~4;
         if (data->unk3F8 == 5) {
-            D_8011DFC0.from = NULL;
-            D_8011DFC0.to = NULL;
+            g_shownView.from = NULL;
+            g_shownView.to = NULL;
             g_flags |= 0x10;
             return 1;
         }
@@ -1003,7 +1003,7 @@ void UpdateVictory(Object *object, WarriorData *data)
         if (!AimVictoryCamera(object)) {
             func_80031220(NULL, 60);
         }
-        D_800C9170[data->side->character](object, 5, 0);
+        g_characterHandlers[data->side->character](object, 5, 0);
         data->unk3F8 = 6;
         data->unk3FA = 0;
         object->flags |= 0x8000;
@@ -1175,11 +1175,11 @@ static __inline__ void AnswerChange(Object *object, WarriorData *data, s32 kind)
         Object *target = object;
         WarriorData *targetData = data;
 
-        if (D_800C9170[enemyData->side->character](enemy, 17, 0)) {
+        if (g_characterHandlers[enemyData->side->character](enemy, 17, 0)) {
             target = enemy;
             targetData = enemyData;
         }
-        if (D_800C9170[targetData->side->character](target, 17, data->mover.totals[kind])) {
+        if (g_characterHandlers[targetData->side->character](target, 17, data->mover.totals[kind])) {
             data->mover.totals[kind] = 0;
         }
     }
@@ -1219,7 +1219,7 @@ void UpdateWarriorInput(Object *object, WarriorData *data)
         data->unk3D6++;
     }
     attacking = data->flags & 1;
-    data->mover.input = D_800C9170[data->side->character](object, 11, 0);
+    data->mover.input = g_characterHandlers[data->side->character](object, 11, 0);
     func_8004E7C8(object, data);
     if (g_flags & 0x400002) {
         if (data->side->flags & 1) {
@@ -1415,7 +1415,7 @@ void SteerEnteringWarrior(Object *object)
                             &object->position);
         }
     }
-    D_800C9170[data->side->character](object, 16, (s32)entry);
+    g_characterHandlers[data->side->character](object, 16, (s32)entry);
 }
 
 /* What a fighter does at each frame, before its animation is chosen. */
@@ -1462,7 +1462,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
             /* The match needs this loop: perhaps a macro. */
             do {
                 if (mover->unk10 == 0 && mover->totals[10] == 0) {
-                    D_800C9170[enemyData->side->character](enemy, 8, (s32)&shield);
+                    g_characterHandlers[enemyData->side->character](enemy, 8, (s32)&shield);
                     change -= shield;
                 }
             } while (0);
@@ -1505,7 +1505,7 @@ void UpdateWarriorState(Object *object, WarriorData *data)
             object->nodeFlags &= ~5;
             data->unk3F8 = 1;
             data->unk3FA = 300;
-            D_800C9170[data->side->character](object, 3, 0);
+            g_characterHandlers[data->side->character](object, 3, 0);
         }
         return;
     }
@@ -1580,7 +1580,7 @@ void ChooseWarriorAnim(Object *object, WarriorData *data)
     if (data->flags & 0x200000) {
         anim = 11;
     } else {
-        s32 answer = D_800C9170[data->side->character](object, 6, 0);
+        s32 answer = g_characterHandlers[data->side->character](object, 6, 0);
 
         if (answer != -1) {
             anim = (s16)answer;
@@ -1995,7 +1995,7 @@ void SetUpFighter(s32 side, s32 character)
             fighter->shotCosts[i] = -1;
         }
     }
-    D_800C9170[character](object, 1, 0);
+    g_characterHandlers[character](object, 1, 0);
     g_loadingSide[0] = -1;
 }
 
@@ -2217,7 +2217,7 @@ s32 func_800582E4(Object **fighters, s32 arg)
     }
     for (i = 0; i < 2; i++) {
         if (fighters[i] == NULL
-            || D_800C9170[((WarriorData *)fighters[i]->data)->side->character](fighters[i], 14,
+            || g_characterHandlers[((WarriorData *)fighters[i]->data)->side->character](fighters[i], 14,
                                                                              arg) == 0) {
             return 1;
         }
@@ -2381,7 +2381,7 @@ void ReadyFighter(s32 side, s32 kind)
         if (g_flags & 2) {
             do {
                 D_8011DCB4[fighter->side] = SteerWarrior;
-                D_801246D8[fighter->side + 1] = StepWarrior;
+                g_objectSteps[fighter->side + 1] = StepWarrior;
             } while (0);
             data->mover.move = *(MoveParams *)D_800DE778;
             RESET_TURN_RATE(&data->mover);
@@ -2409,7 +2409,7 @@ void ReadyFighter(s32 side, s32 kind)
             if (FaceEnemy(object, enemy)) {
                 MakeRotationY(&object->rotation, object->heading + 0x800);
             }
-            D_800C9170[g_sideCharacters[side]](object, 0, 0);
+            g_characterHandlers[g_sideCharacters[side]](object, 0, 0);
             if (g_flags & (4 << side)) {
                 s32 character = g_sideCharacters[side];
                 ScenePlace *place;
@@ -2421,7 +2421,7 @@ void ReadyFighter(s32 side, s32 kind)
                 }
                 for (place = g_world->places[6]; place != NULL; place = place->next) {
                     if ((u8)place->unk5C == character) {
-                        D_800C9170[g_sideCharacters[side]](object, 0, (s32)place);
+                        g_characterHandlers[g_sideCharacters[side]](object, 0, (s32)place);
                     }
                 }
             }

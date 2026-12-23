@@ -60,7 +60,7 @@ void UpdateFightFrame(void)
             for (side = 0; side < D_800DDD30; side++) {
                 object = GetSideObject(side);
                 if (object != NULL) {
-                    D_800C9170[((WarriorData *)object->data)->side->character](object, 15, 0);
+                    g_characterHandlers[((WarriorData *)object->data)->side->character](object, 15, 0);
                 }
             }
         }

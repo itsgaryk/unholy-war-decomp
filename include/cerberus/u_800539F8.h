@@ -5,7 +5,7 @@
 #include "u_8001D088.h"
 #include "u_8002B57C.h"
 
-extern s32 D_800DE93C;
+extern s32 g_flashLevel; /* Name guessed. */
 extern Side g_sides[2];
 
 /* State of a fight, straight after the two sides. */
@@ -72,7 +72,7 @@ void SteerWarrior(Object *object);
 void ApplyInput(Object *object, WarriorData *data);
 void UpdateWarriorInput(Object *object, WarriorData *data);
 /* The handler of each character, called with an event number. */
-extern s32 (*D_800C9170[])(Object *object, s32 event, s32 arg);
+extern s32 (*g_characterHandlers[])(Object *object, s32 event, s32 arg);
 void SetIntroCamera(Object *object, s32 event);
 
 void func_800545F8(s32 value);

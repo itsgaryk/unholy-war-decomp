@@ -21,7 +21,7 @@
 #include "gte.h"
 
 MapPos g_cursorCell;
-MapPos D_800DE924;
+MapPos g_fightCell;
 s32 D_800DE750;
 s32 g_searchState;
 s32 g_searchFlags;
@@ -81,7 +81,7 @@ void StartFight(s32 level)
     g_flags = flags;
     if (level != 0) {
         g_unkBA = level;
-        g_levelId = MAP_CELL(&D_800DE924)->terrain - 1;
+        g_levelId = MAP_CELL(&g_fightCell)->terrain - 1;
         ResetSceneLoad();
         g_flags |= 0x50000;
     } else {
@@ -178,23 +178,23 @@ TeamUnit *ResolveFight(void)
     unit = NULL;
     GetRememberedChoice(&winnerSide, &winner);
     for (side = 0; side < 2; side++) {
-        for (entry = D_8011DCF4[side], i = 0; entry->unit != -1; entry++, i++) {
+        for (entry = g_sidePieces[side], i = 0; entry->unit != -1; entry++, i++) {
             if (IsCharacterOut(side, i)) {
                 g_match.teams[1 - side].totals[TOTAL_KILLS]++;
                 g_match.teams[side].units[entry->unit].health = 0;
                 PositionToCell(&g_match.teams[side].units[entry->unit].position, &pos);
-                if (pos.x != D_800DE924.x || pos.y != D_800DE924.y) {
+                if (pos.x != g_fightCell.x || pos.y != g_fightCell.y) {
                     SET_CELL_OWNER(&pos, -1, -1);
                 }
             } else if (side == winnerSide && i == winner) {
-                s32 index = D_8011DCF4[side][i].unit;
+                s32 index = g_sidePieces[side][i].unit;
 
                 unit = &g_match.teams[side].units[index];
                 g_match.teams[side].current = index;
                 PositionToCell(&unit->position, &pos);
                 SET_CELL_OWNER(&pos, -1, -1);
-                SET_CELL_OWNER(&D_800DE924, side, index);
-                GetCellCentre(&D_800DE924, &unit->position);
+                SET_CELL_OWNER(&g_fightCell, side, index);
+                GetCellCentre(&g_fightCell, &unit->position);
                 BeginFightIntro(side, index, 30);
                 func_800583FC(side, unit->heading);
                 g_flags |= 0x800000;
@@ -202,7 +202,7 @@ TeamUnit *ResolveFight(void)
         }
     }
     if (unit == NULL) {
-        SET_CELL_OWNER(&D_800DE924, -1, -1);
+        SET_CELL_OWNER(&g_fightCell, -1, -1);
     }
     g_fadeState = 0;
     view = (MapView *)func_8003C714(g_match.state.side);
@@ -210,10 +210,10 @@ TeamUnit *ResolveFight(void)
     if (!(g_flags & 0x800000)) {
         g_cameras[0].view.unk00 = view->height & 0xFFF;
         g_cameras[0].view.heading = view->pitch & 0xFFF;
-        GetCellCentre(&D_800DE924, &g_cameras[0].view.to);
+        GetCellCentre(&g_fightCell, &g_cameras[0].view.to);
         func_80030C04(&g_cameras[0].view, view->distance, 0x1000, 0x1000);
     }
-    QueueBankSfx(D_800DE9B0, 11);
+    QueueBankSfx(g_strategySounds, 11);
     g_cameras[0].flags |= 1;
     return unit;
 }
@@ -336,7 +336,7 @@ void SetUpMap(void)
             g_barrierObjects[i] = NULL;
             g_match.state.effects[i].turns = 0;
         }
-        D_800DE924.x = g_map->width + 1;
+        g_fightCell.x = g_map->width + 1;
         g_turn.state = TURN_START;
         for (i = 0; i < 2; i++) {
             Team *team = &g_teams[i];
@@ -394,7 +394,7 @@ void SetUpMap(void)
 
             SpawnTeamObjects();
             g_flags &= ~0x4000000;
-            D_800DE924.x = g_map->width + 1;
+            g_fightCell.x = g_map->width + 1;
             g_turn.state = TURN_START;
             D_800DE94C = g_match.state.side;
             view = (MapView *)func_8003C714(g_match.state.side);
@@ -418,12 +418,12 @@ void SetUpMap(void)
             g_flags &= ~0x1000;
             StartScreenFade(0);
         } else {
-            if (IsCellOnMap(&D_800DE924)) {
+            if (IsCellOnMap(&g_fightCell)) {
                 winner = ResolveFight();
                 if (winner == NULL) {
                     g_turn.state = TURN_START;
                 }
-                D_800DE924.x = g_map->width + 1;
+                g_fightCell.x = g_map->width + 1;
             } else {
                 winner = NULL;
             }
@@ -601,8 +601,8 @@ void TrimMovePath(Vec3 *position)
     for (;;) {
         count++;
         for (i = 0; i < 6; i++) {
-            next.x = cell.x + D_800C5F64[i].x;
-            next.y = cell.y + D_800C5F64[i].y;
+            next.x = cell.x + g_neighbourSteps[i].x;
+            next.y = cell.y + g_neighbourSteps[i].y;
             if (IsCellOnMap(&next) && AreCellsAdjacent(&next, (CellRef *)&cell)) {
                 if (next.x == g_movePath->x && next.y == g_movePath->y) {
                     do {
@@ -707,8 +707,8 @@ s8 PositionToCell(Vec3 *position, MapPos *cell)
             }
         }
         for (i = 0; i < 6; i++) {
-            next.x = cell->x + D_800C5F64[i].x;
-            next.y = cell->y + D_800C5F64[i].y;
+            next.x = cell->x + g_neighbourSteps[i].x;
+            next.y = cell->y + g_neighbourSteps[i].y;
             if (IsCellOnMap(&next)) {
                 GET_CELL_FACES(next.x, next.y, faces);
                 for (j = 0; j < 2; j++) {
@@ -841,7 +841,7 @@ void MoveCursor(void)
     }
     if (found && IsCellOnMap(&pos)) {
         if (pos.x != g_cursorCell.x || pos.y != g_cursorCell.y) {
-            QueueBankSfx(D_800DE9B0, 3);
+            QueueBankSfx(g_strategySounds, 3);
         }
         g_cursorCell = pos;
         UnmarkCell();
@@ -1078,9 +1078,9 @@ void MarkCell(MapPos *pos)
         object->nodeFlags &= ~NODE_HIDDEN;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = size;
         if (g_match.state.side == 0) {
-            D_800DE8D0 = 0xFF3F3F;
+            g_markedCellColor = 0xFF3F3F;
         } else {
-            D_800DE8D0 = 0x3F3FFF;
+            g_markedCellColor = 0x3F3FFF;
         }
         GET_CELL_FACES(pos->x, pos->y, faces);
         for (i = 0; i < 2; i++) {
@@ -1131,7 +1131,7 @@ void KillUnit(TeamUnit *unit, s32 side, s32 index, s8 taken)
         if (object != NULL) {
             object->flags |= 0x800000;
         }
-        QueueBankSfx(D_800DE9B0, 20);
+        QueueBankSfx(g_strategySounds, 20);
         func_80031220(0, 30);
         g_match.teams[1 - side].totals[TOTAL_KILLS]++;
     }
@@ -1270,8 +1270,8 @@ void StartBattleAt(MapPos *pos, s32 side, s32 index)
     g_fightIntro.unk04 = 1;
     FadeOutMusic();
     LoadBorrowedCharacter(side, 0);
-    D_800DE924 = *pos;
-    SetBattleEntries(side, &D_800DE924);
+    g_fightCell = *pos;
+    SetBattleEntries(side, &g_fightCell);
     g_fightIntro.time = 150;
 }
 
@@ -1591,8 +1591,8 @@ void SpreadCellDistances(MapPos *from, u32 (*cost)(), s32 arg)
                     pos.y = i - column * MAP_SIZE - (pos.x >> 1) - (pos.x & 1);
                     for (i = 0; i < 6; i++) {
                         if ((cell->unk04 >> i) & 1) {
-                            next.x = pos.x + D_800C5F64[i].x;
-                            next.y = pos.y + D_800C5F64[i].y;
+                            next.x = pos.x + g_neighbourSteps[i].x;
+                            next.y = pos.y + g_neighbourSteps[i].y;
                             if (IsCellOnMap(&next)) {
                                 MapCell *other = MAP_CELL(&next);
                                 s32 back;

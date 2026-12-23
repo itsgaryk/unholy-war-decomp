@@ -828,8 +828,8 @@ s32 HandleLeaperEvent(Object *object, s32 event, void *arg)
             for (i = 0; i < 6; i++) {
                 MapPos pos;
 
-                pos.x = mover->to->x + D_800C5F64[i].x;
-                pos.y = mover->to->y + D_800C5F64[i].y;
+                pos.x = mover->to->x + g_neighbourSteps[i].x;
+                pos.y = mover->to->y + g_neighbourSteps[i].y;
                 if (IsCellOnMap(&pos) &&
                     (mover->unk2C = TryPowerOnCell(&pos, &mover->cost)) != 0) {
                     s32 damage = (u32)mover->unk2C >> 16;
@@ -1637,7 +1637,7 @@ void UnloadMapAssets(void)
     }
     FreePanelSheets();
     func_800401DC(g_hudSheets, 42);
-    FREE_SOUNDS(D_800DE9B0);
+    FREE_SOUNDS(g_strategySounds);
     func_800351FC(g_mapObjectModels, 12);
     for (i = 12; i < 28; i++) {
         func_800582C0(g_unitModels, i - 12);
@@ -1657,7 +1657,7 @@ void LoadMapAssets(void)
     g_pieceInfo = (PieceInfo *)(g_fileData + GetFileOffset(g_nextFile++));
     g_mapCells = (MapColumn *)(g_fileData + GetFileOffset(g_nextFile++));
     g_map = (Map *)&g_mapCells[MAP_SIZE];
-    D_800DE9B0 = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
+    g_strategySounds = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile++)));
     LoadObjects(g_mapObjectModels, 12, 0x2000000);
     for (i = 12; i < 28; i++) {
         LoadFighterModel(g_unitModels, i - 12);

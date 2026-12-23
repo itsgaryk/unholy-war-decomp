@@ -165,7 +165,7 @@ placed:
     if (object->unk93 > 0) {
         D_8011B774[object->unk93](object);
     } else if (object->unk91 != 0) {
-        D_801246D8[object->unk91](object);
+        g_objectSteps[object->unk91](object);
     }
     object->unk40.x = object->position.x - old.x;
     object->unk40.y = object->position.y - old.y;
@@ -722,7 +722,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
             }
         }
         if (!(object->flags & 0x10) ||
-            D_800C9170[((WarriorData *)object->data)->side->character](object, 10, (s32)step) < 0) {
+            g_characterHandlers[((WarriorData *)object->data)->side->character](object, 10, (s32)step) < 0) {
             FaceVelocity(object, step, data->unk12);
         }
         data->unk12 = length;
@@ -1079,7 +1079,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
             } else if (other->flags & 0x10) {
                 Vec3 shield;
 
-                D_800C9170[((WarriorData *)other->data)->side->character](other, 8, (s32)&shield);
+                g_characterHandlers[((WarriorData *)other->data)->side->character](other, 8, (s32)&shield);
                 event = 9;
                 damage += shield.x;
                 push = shield.y;
@@ -1101,7 +1101,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
         }
         if (damage != 0) {
             if ((object->flags & 0x10) && object->unk93 == 0) {
-                D_800C9170[((WarriorData *)object->data)->side->character](object, event, 0);
+                g_characterHandlers[((WarriorData *)object->data)->side->character](object, event, 0);
             }
             if (data->unk08 == 0) {
                 result = 0;

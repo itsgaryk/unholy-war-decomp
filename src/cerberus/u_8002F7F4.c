@@ -483,10 +483,10 @@ void func_80030EF0(s32 side, MapView *view)
     }
     if (g_flags & 2) {
         if (pressed & 4) {
-            QueueBankSfx(D_800DE9B0, 1);
+            QueueBankSfx(g_strategySounds, 1);
         }
         if (pressed & 0xB) {
-            QueueBankSfx(D_800DE9B0, 0);
+            QueueBankSfx(g_strategySounds, 0);
         }
     }
 }
@@ -952,21 +952,21 @@ follow:
     }
     if (g_flags & 0x10) {
         g_flags |= 0x4000;
-        if (D_8011DFC0.from == NULL || D_8011DFC0.to == NULL) {
+        if (g_shownView.from == NULL || g_shownView.to == NULL) {
             g_cameras[0].flags |= 1;
             if (!(g_flags & 0x8000) && !(g_flags2 & 0x20000)) {
                 g_flags &= ~0x10;
             }
         } else {
             g_cameras[0].flags &= ~1;
-            view->to = D_8011DFC0.to->position;
-            view->from = D_8011DFC0.from->position;
-            view->unk04 = D_8011DFC0.from->unk54.half[0];
+            view->to = g_shownView.to->position;
+            view->from = g_shownView.from->position;
+            view->unk04 = g_shownView.from->unk54.half[0];
             SetCameraScreenDistance(
-                g_cameras, GetScreenDistanceForAngle(g_cameras, D_8011DFC0.from->unk54.half[1]));
+                g_cameras, GetScreenDistanceForAngle(g_cameras, g_shownView.from->unk54.half[1]));
         }
-        D_8011DFC0.from = NULL;
-        D_8011DFC0.to = NULL;
+        g_shownView.from = NULL;
+        g_shownView.to = NULL;
         return;
     }
     g_flags &= ~0x4000;

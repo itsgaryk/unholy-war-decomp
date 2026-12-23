@@ -616,8 +616,8 @@ s32 HandleBurrowerEvent(Object *object, s32 event, void *arg)
                 for (i = 0; i < 6; i++) {
                     MapPos pos;
 
-                    pos.x = mover->to->x + D_800C5F64[i].x;
-                    pos.y = mover->to->y + D_800C5F64[i].y;
+                    pos.x = mover->to->x + g_neighbourSteps[i].x;
+                    pos.y = mover->to->y + g_neighbourSteps[i].y;
                     if (IsCellOnMap(&pos) && AreCellsAdjacent(&pos, mover->to)) {
                         mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                         if (mover->unk2C != 0) {

@@ -27,7 +27,7 @@ typedef struct {
     MapPos pos;
 } PieceEntry;
 
-extern PieceEntry D_8011DCF4[2][12];
+extern PieceEntry g_sidePieces[2][12];
 extern u8 g_planOrder[TEAM_SLOTS];    /* the units to find a plan for */
 extern Plan *g_chosenPlans[TEAM_SLOTS]; /* the plan that is tried for each of them, or NULL */
 extern s32 g_computerButtons[2]; /* the buttons that the computer player presses for each side */

@@ -580,8 +580,8 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
                     pos = *other.from;
                     other.index = mover->index;
                 } else {
-                    pos.x = other.from->x + D_800C5F64[i].x;
-                    pos.y = other.from->y + D_800C5F64[i].y;
+                    pos.x = other.from->x + g_neighbourSteps[i].x;
+                    pos.y = other.from->y + g_neighbourSteps[i].y;
                     if (!IsCellOnMap(&pos)) {
                         continue;
                     }

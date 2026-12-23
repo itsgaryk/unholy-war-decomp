@@ -37,7 +37,7 @@ void TestHits(void)
             s32 size = object->unk7A;
             Object *other = object->next;
             s32 (*hits)() = D_8011D658[object->kind];
-            s32 (*moves)() = D_8011B78C[object->kind];
+            s32 (*moves)() = g_kindHandlers[object->kind];
 
             for (; other != NULL; other = other->next) {
                 s32 (*otherHits)();
@@ -84,7 +84,7 @@ void TestHits(void)
                         first = 0;
                     }
                     if (distance < second) {
-                        second = D_8011B78C[other->kind](other, object, distance);
+                        second = g_kindHandlers[other->kind](other, object, distance);
                     } else if (second > 0) {
                         second = 0;
                     }

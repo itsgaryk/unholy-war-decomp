@@ -112,7 +112,7 @@ typedef struct {
 } ModelVertex;
 
 extern Camera g_cameras[1];
-extern ShownView D_8011DFC0;
+extern ShownView g_shownView;
 extern Camera *g_drawCamera; /* the one that is drawn for */
 
 s32 IsInView(Vec3 *position, s32 reach);

@@ -163,7 +163,7 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
 ## Names and layout
 
 Name a thing for what the code does with it: a string, a library call or what it plainly computes is
-evidence. Where you can't tell, keep the address name (`IsInView`, `D_800DE93C`, `unk1C` for a
+evidence. Where you can't tell, keep the address name (`IsInView`, `g_flashLevel`, `unk1C` for a
 struct member at offset 0x1C): no name is better than a wrong one. A name that is likely but not
 certain gets `/* Name guessed. */` at its definition or declaration.
 

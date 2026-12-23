@@ -33,7 +33,7 @@ s8 g_retireAnswer;
 /* Uses up one of the actions of a turn. */
 static __inline__ void UseAction(void)
 {
-    QueueBankSfx(D_800DE9B0, 12);
+    QueueBankSfx(g_strategySounds, 12);
     g_hudFlashFrames = 7;
     g_match.state.actionsLeft--;
 }
@@ -60,7 +60,7 @@ static __inline__ void RemoveMarks(void)
             }
         }
         if (g_turn.markSound != -1) {
-            StopSfx(D_800DE9B0, 15, g_turn.markSound);
+            StopSfx(g_strategySounds, 15, g_turn.markSound);
             g_turn.markSound = -1;
         }
     }
@@ -214,7 +214,7 @@ void UpdateTurn(void)
             }
         }
         if (g_turn.phase == -4) {
-            QueueBankSfx(D_800DE9B0, 2);
+            QueueBankSfx(g_strategySounds, 2);
             if (g_match.state.turn == 1) {
                 g_turn.phase = -5;
             } else {
@@ -280,7 +280,7 @@ void UpdateTurn(void)
             }
             /* The match needs this copy of the end of RemoveMarks written out. */
             if (g_turn.markSound != -1) {
-                StopSfx(D_800DE9B0, 15, g_turn.markSound);
+                StopSfx(g_strategySounds, 15, g_turn.markSound);
                 g_turn.markSound = -1;
             }
             StartPictureChoice(side, character | 0x80000000);
@@ -359,7 +359,7 @@ void UpdateTurn(void)
                             ClearCursorTargets();
                             StartBattleAt(&g_targetCells[g_turn.action], side, value);
                             UnmarkCell();
-                            QueueBankSfx(D_800DE9B0, 10);
+                            QueueBankSfx(g_strategySounds, 10);
                             g_flags |= 0x400000;
                             return;
                         }
@@ -420,7 +420,7 @@ void UpdateTurn(void)
                                             && GetCellUnit(side, &pos) == NO_UNIT);
 
                     if (next != NO_UNIT && next != team->current) {
-                        QueueBankSfx(D_800DE9B0, 6);
+                        QueueBankSfx(g_strategySounds, 6);
                         if (next == -1) {
                             g_turn.goal.to = GetBasePosition(side);
                         } else {
@@ -434,7 +434,7 @@ void UpdateTurn(void)
                     }
                 }
             } else if (IS_PUSHED(side, 0x100)) {
-                QueueBankSfx(D_800DE9B0, 9);
+                QueueBankSfx(g_strategySounds, 9);
                 ClearUnitHighlight();
                 ForgetCharacter();
                 g_turn.state = TURN_ASK_END;
@@ -511,7 +511,7 @@ void UpdateTurn(void)
                     ClearUnitHighlight();
                     if (g_turn.action == 2) {
                         if (IS_PUSHED(side, PAD_CROSS)) {
-                            QueueBankSfx(D_800DE9B0, 16);
+                            QueueBankSfx(g_strategySounds, 16);
                             ClearCursorTargets();
                             g_turn.state = TURN_PICK_NEW;
                         } else if (IS_PUSHED(side, PAD_SQUARE)) {
@@ -587,7 +587,7 @@ void UpdateTurn(void)
                             DestroyInvadedBase(1 - g_match.state.side);
                             g_turn.state = TURN_ATTACK;
                         } else {
-                            QueueBankSfx(D_800DE9B0, 14);
+                            QueueBankSfx(g_strategySounds, 14);
                             if (!SAME_CELL(g_movePath, &pos)) {
                                 UseAction();
                                 g_match.state.movedUnits |= 1 << team->current;
@@ -639,7 +639,7 @@ void UpdateTurn(void)
                                 if (unit < 0) {
                                     value = 0x13;
                                 } else {
-                                    QueueBankSfx(D_800DE9B0, 14);
+                                    QueueBankSfx(g_strategySounds, 14);
                                     team->aur -=
                                         g_characters[g_summonPick[side + 1]].unk3E;
                                     g_match.teams[g_match.state.side]

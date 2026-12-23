@@ -500,7 +500,7 @@ void ConsiderCell(Mover *mover, MapPos *to, s32 flags)
     mover->distance = cell->distance;
     mover->to = (CellRef *)to;
     mover->unk16 = flags;
-    D_800C9170[mover->unit->character](NULL, 19, mover);
+    g_characterHandlers[mover->unit->character](NULL, 19, mover);
     flags &= ~0x80;
     if (first) {
         flags &= ~4;
@@ -778,7 +778,7 @@ void UpdateComputer(s32 player, s32 *flags)
             ClearGroundCellMarks();
             ResetCursor();
             ClearCursorTargets();
-            QueueBankSfx(D_800DE9B0, 17);
+            QueueBankSfx(g_strategySounds, 17);
             g_planUnit->object->nodeFlags &= ~NODE_HIDDEN;
             if (g_planUnit->object->unkC8 != NULL) {
                 g_planUnit->object->unkC8->flags &= ~1;
@@ -894,7 +894,7 @@ void UpdateComputer(s32 player, s32 *flags)
 void SetBattleHealth(s32 side, s32 health)
 {
     if (g_flags & 0x40000) {
-        g_match.teams[side].units[D_8011DCF4[side][GetCurrentChoice(side)].unit].health = health;
+        g_match.teams[side].units[g_sidePieces[side][GetCurrentChoice(side)].unit].health = health;
     }
 }
 

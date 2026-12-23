@@ -549,7 +549,7 @@ void DrawChildParts(Object *parent)
             node->flags |= NODE_RELIGHT;
         } else if (kind == 8) {
             if ((g_flags & 0x10) && !(node->flags & 4) && anim != NULL) {
-                D_8011DFC0.from = node;
+                g_shownView.from = node;
             }
             if (anim != NULL) {
                 if ((index = (s8)node->unk52) >= 0) {
@@ -561,7 +561,7 @@ void DrawChildParts(Object *parent)
             }
         } else if (kind == 9) {
             if ((g_flags & 0x10) && !(node->flags & 4) && anim != NULL) {
-                D_8011DFC0.to = node;
+                g_shownView.to = node;
             }
         }
         gte_SetRotMatrix(&parent->rotation);
@@ -610,7 +610,7 @@ void DrawChildParts(Object *parent)
                     index = 0;
                     found[0] = NULL;
                 } else {
-                    index = D_8011B78C[g_drawnObject->kind](g_drawnObject, found, -index);
+                    index = g_kindHandlers[g_drawnObject->kind](g_drawnObject, found, -index);
                 }
                 func_8002FBD4(channel, found[0], index);
             }
@@ -700,14 +700,14 @@ void PrepareObjectDraw(Object *object)
                 SCRATCHPAD->unkA4 = lit | effect;
             } else {
                 if (object->flags & 0x1000) {
-                    s32 level = (D_800DE93C >> 5) + 0x7F;
+                    s32 level = (g_flashLevel >> 5) + 0x7F;
 
                     shade = &color;
                     if ((u32)level > 0xFF) {
                         level = 0xFF;
                     }
                     *(s32 *)&color = ((level & 0xFF) << 16) | ((level & 0xFF) << 8) | level;
-                    brightness = 0x1000 - D_800DE93C;
+                    brightness = 0x1000 - g_flashLevel;
                     ambient = 0x1000;
                 } else {
                     shade = NULL;
@@ -1335,7 +1335,7 @@ void DrawAttachments(ObjectNode *parent, Object *object, s32 flags)
             if (!(node->flags & 0x81)) {
                 node->flags &= ~4;
             }
-            D_801246D8[owner->unk91](owner);
+            g_objectSteps[owner->unk91](owner);
             if (owner->flags & 0x400) {
                 state |= 0x80;
             } else if ((node->flags & 1) != bits) {

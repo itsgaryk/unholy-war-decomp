@@ -14,7 +14,7 @@
 /* What the character functions answer to event 0x12, 0 for anything without them. */
 #define GET_ANSWER(object, answer)                                                       \
     if ((object)->flags & 0x10) {                                                        \
-        D_800C9170[((WarriorData *)(object)->data)->side->character](object, 0x12,       \
+        g_characterHandlers[((WarriorData *)(object)->data)->side->character](object, 0x12,       \
                                                                      (s32)&(answer));    \
     } else {                                                                             \
         (answer) = 0;                                                                    \
@@ -489,7 +489,7 @@ s32 func_8002C9FC(WarriorData *data, WarriorData **opponent)
                     result = 1;
                 }
             } else {
-                D_800C9170[(*opponent)->side->character](data->opponent, 0x12, (s32)&distance);
+                g_characterHandlers[(*opponent)->side->character](data->opponent, 0x12, (s32)&distance);
                 if (distance >= 6 && (data->opponent->flags & 0x20)
                     && data->opponent->position.y - data->opponent->unkC8->position.y > 10 << 12) {
                     result = -1;
@@ -609,7 +609,7 @@ s32 func_8002CF00(s32 side)
                         } else {
                             u32 held = buttons;
 
-                            buttons = D_800C9170[data->side->character](object, 0x12, 0);
+                            buttons = g_characterHandlers[data->side->character](object, 0x12, 0);
                             if (buttons & 0xF000) {
                                 ComputerData *own;
                                 s32 turn = IsTurn(held, buttons);

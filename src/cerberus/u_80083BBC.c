@@ -656,8 +656,8 @@ s32 func_8008675C(Object *object, s32 event, void *arg)
                 s32 side;
                 s32 unit;
 
-                pos.x = mover->from->x + D_800C5F64[i].x;
-                pos.y = mover->from->y + D_800C5F64[i].y;
+                pos.x = mover->from->x + g_neighbourSteps[i].x;
+                pos.y = mover->from->y + g_neighbourSteps[i].y;
                 if (IsCellOnMap(&pos)) {
                     mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
                     if (mover->unk2C != 0) {
@@ -879,8 +879,8 @@ s32 func_800879C0(Object *object, s32 event, void *arg)
                 for (i = 0; i < 6; i++) {
                     MapPos pos;
 
-                    pos.x = mover->from->x + D_800C5F64[i].x;
-                    pos.y = mover->from->y + D_800C5F64[i].y;
+                    pos.x = mover->from->x + g_neighbourSteps[i].x;
+                    pos.y = mover->from->y + g_neighbourSteps[i].y;
                     if (IsCellOnMap(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
                                                 GetCellStanding(mover->side, &pos) == 0x40)) {
                         mover->unk2C = TryPowerOnCell(&pos, &mover->cost);

@@ -321,7 +321,7 @@ s32 InstallObjectHandlers(void)
     D_8011D658[0] = ReturnZeroHandler;
     D_8011DCB0 = DoNothingHandler;
     D_8011B774[0] = DoNothingHandler;
-    D_801246D8[0] = DoNothingHandler;
+    g_objectSteps[0] = DoNothingHandler;
     D_80124704 = FadeOutObject;
     D_801246E8 = func_8005DC6C;
     D_801246EC = UpdateEventObject;

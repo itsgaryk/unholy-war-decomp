@@ -40,10 +40,10 @@ extern s8 g_lastPadUnplugged[2]; /* and in the last frame */
 extern void (*D_8011B774[])(); /* the same, by Object.unk93 */
 /* By Object.kind: does an object touch another, and how far along its way does it get to one? */
 extern s32 (*D_8011D658[])();
-extern s32 (*D_8011B78C[])();
+extern s32 (*g_kindHandlers[])(); /* Name guessed. */
 extern s32 (*D_8011D668)();
 extern void (*D_8011DCB0)();
-extern void (*D_801246D8[])(); /* what moves an object, by Object.unk91 */
+extern void (*g_objectSteps[])(); /* Name guessed. What moves an object, by Object.unk91 */
 extern void (*D_8011DCB4[])(); /* another handler for the warrior of each side */
 extern void (*D_801246E8)();
 extern void (*D_801246EC)();

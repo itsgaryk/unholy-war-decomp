@@ -1650,7 +1650,7 @@ s32 HandleHopperEvent(Object *object, s32 event, void *arg)
         if (object->flags & 0x20) {
             Object *found[2];
 
-            D_8011B78C[object->kind](object, found, 0);
+            g_kindHandlers[object->kind](object, found, 0);
             if (found[0] != NULL) {
                 Vec3 delta;
 
@@ -2079,8 +2079,8 @@ s32 HandleCarrierEvent(Object *object, s32 event, void *arg)
                 for (i = 0; i < 6; i++) {
                     MapPos pos;
 
-                    pos.x = mover->from->x + D_800C5F64[i].x;
-                    pos.y = mover->from->y + D_800C5F64[i].y;
+                    pos.x = mover->from->x + g_neighbourSteps[i].x;
+                    pos.y = mover->from->y + g_neighbourSteps[i].y;
                     if (IsCellOnMap(&pos) && ((MAP_CELL(&pos)->unk04 & 0x40) ||
                                                 GetCellStanding(mover->side, &pos) == 0x40)) {
                         mover->unk2C = TryPowerOnCell(&pos, &mover->cost);
@@ -2129,9 +2129,9 @@ void DrawUnitPanels(void)
                     slot->last = slot->wanted;
                     if ((slot->wanted & 3) == side && ((slot->wanted >> 8) & 7) == 1) {
                         if (side == g_match.state.side) {
-                            QueueBankSfx(D_800DE9B0, 4);
+                            QueueBankSfx(g_strategySounds, 4);
                         } else {
-                            QueueBankSfx(D_800DE9B0, 5);
+                            QueueBankSfx(g_strategySounds, 5);
                         }
                     }
                 }
@@ -2264,7 +2264,7 @@ void ShowAttackMarks(void)
             }
         }
     }
-    g_markSound = StartBankSfx(D_800DE9B0, 15, -1, -1);
+    g_markSound = StartBankSfx(g_strategySounds, 15, -1, -1);
 }
 
 s32 FindAttackCells(MapPos *from)
@@ -2276,8 +2276,8 @@ s32 FindAttackCells(MapPos *from)
     for (i = 0; i < 6; i++) {
         MapPos to;
 
-        to.x = from->x + D_800C5F64[i].x;
-        to.y = from->y + D_800C5F64[i].y;
+        to.x = from->x + g_neighbourSteps[i].x;
+        to.y = from->y + g_neighbourSteps[i].y;
         if (IsCellOnMap(&to) && AreCellsAdjacent(from, (CellRef *)&to) &&
             GetCellUnit(1 - g_match.state.side, &to) != NO_UNIT &&
             func_8003A648(g_match.state.side, D_8011BF0C[0]->character, (CellRef *)&to) == 0) {
