@@ -628,4 +628,95 @@ void func_800A7FF4(Mover *mover, s32 score)
     func_800A7284(mover, at, distance, flags | (mover->unk16 & 0x14), score);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009D838", func_800A81B0);
+/* Rates the use of a cell's effect by a piece that goes there. Mover.unk16 says what for (see
+ * func_800A5CB4) and loses the bits that turn out not to matter. Returns NO_SCORE if it is of no use. */
+s32 func_800A81B0(Mover *mover)
+{
+    Object *object;
+    s32 risk;
+    s32 gain;
+    s32 bonus;
+
+    if (mover->unk16 == 0) {
+        return NO_SCORE;
+    }
+    object = mover->unit->object;
+    mover->unit->object = NULL;
+    risk = func_800A5ED4((MapPos *)mover->to, mover);
+    if (risk == NO_SCORE) {
+        mover->unit->object = object;
+        return NO_SCORE;
+    }
+    mover->unit->object = (Object *)-1;
+    gain = func_800A5ED4((MapPos *)mover->to, mover);
+    mover->unit->object = object;
+    bonus = 0;
+    if ((mover->unk16 & 0x68) == 0x40) {
+        if (!(mover->unk16 & 0x14)) {
+            bonus = (400 - D_8011C1C8.teams[mover->side].unk04) << 12 >> 3;
+            if (bonus <= 0) {
+                return NO_SCORE;
+            }
+            if (mover->unit->character == 3 || mover->unit->character == 10) {
+                bonus *= 2;
+            }
+            if (gain > 0) {
+                gain = 0;
+            }
+            return bonus + gain;
+        }
+        if (mover->distance == 0) {
+            return 0;
+        }
+        mover->unk16 &= ~0x40;
+    }
+    if (mover->unk16 & 0x10) {
+        s32 owner;
+        s32 unit;
+
+        if (mover->unit->unk01 != 0) {
+            bonus = 200 << 12;
+        }
+        GET_CELL_OWNER(mover->to, &owner, &unit);
+        unit = (&D_8011C1C8.teams[owner].units[unit])->unk02;
+        if (unit > 0) {
+            bonus = bonus >= 0 ? bonus >> unit : bonus << unit;
+        }
+    } else if (mover->unk16 & 0xC) {
+        s32 owner;
+        s32 unit;
+
+        GET_CELL_OWNER(mover->to, &owner, &unit);
+        if (mover->unit->health == mover->unit->maxHealth || mover->unk16 == 8 ||
+            (D_8011C1C8.teams[owner].units[unit].character != 6 &&
+             D_8011C1C8.teams[owner].units[unit].character != 13 &&
+             (!(mover->unk16 & 8) ||
+              !(D_8011C1C8.teams[mover->side].characters & (1 << 6 | 1 << 13))))) {
+            if (mover->unk16 & 4) {
+                if (risk > 0 || (mover->unit->object != NULL && !(mover->unk16 & 8) &&
+                                 gain > 20 << 12)) {
+                    if (mover->unk18 >= 0 || (mover->flags & 8) || mover->distance == 0) {
+                        return NO_SCORE;
+                    }
+                    gain = -mover->unk18 >> 1;
+                    mover->unk16 &= ~8;
+                }
+                mover->unk16 &= ~0x40;
+            }
+            if (mover->unk16 & 8) {
+                bonus = 500 << 12;
+            }
+        } else {
+            bonus = ((mover->unit->maxHealth - mover->unit->health * 2) << 12) /
+                    mover->unit->maxHealth * D_800DE8EC[mover->unit->character].unk3E >> 1;
+            if (bonus < 0 || mover->distance == 0) {
+                return NO_SCORE;
+            }
+            mover->unk16 &= ~0x48;
+            if (gain > 0) {
+                gain = 0;
+            }
+        }
+    }
+    return bonus + gain;
+}
