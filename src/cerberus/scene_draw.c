@@ -41,7 +41,7 @@ Object *g_shadowedObjectsTail;
                     draw(object);                                             \
                 } else {                                                      \
                     SET_NEXT(list, previous, next);                           \
-                    func_80051C98(object);                                    \
+                    FreeObject(object);                                    \
                 }                                                             \
                 object = next;                                                \
             }                                                                 \

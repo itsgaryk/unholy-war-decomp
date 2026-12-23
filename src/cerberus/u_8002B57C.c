@@ -263,7 +263,7 @@ __inline__ s8 func_8002BF20(Object *from, Object *to, s32 scale)
     step.x *= scale;
     step.y *= scale;
     step.z *= scale;
-    return func_80048E4C(from, &to->lastPosition, &step, to->unk7A);
+    return IsWithinSweep(from, &to->lastPosition, &step, to->unk7A);
 }
 
 s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
@@ -288,7 +288,7 @@ s32 func_8002BFA4(Object *object, WarriorData *data, s32 frames, s8 sometimes)
                 step.x *= frames;
                 step.y *= frames;
                 step.z *= frames;
-                if (func_80048E4C(object, &projectile->lastPosition, &step, projectile->unk7A)
+                if (IsWithinSweep(object, &projectile->lastPosition, &step, projectile->unk7A)
                     && ((object->flags & 0x500) || IsShotClear(data->threat, object))) {
                     return 2;
                 }

@@ -334,7 +334,7 @@ s32 PlaceAttachedObject(ObjectNode *parent, Object *object)
         ApplyTurn((MATRIX *)&object->rotation, &object->turn);
     }
     if ((object->nodeFlags & NODE_DELETE) || (part->kind == 0 && (part->nodeFlags & NODE_DELETE))) {
-        func_800521F4(object);
+        DetachObject(object);
         object->nodeFlags |= NODE_DELETE;
         return 0;
     }
@@ -903,11 +903,11 @@ draw:
                 if (object->flags & 0x10) {
                     object->flags &= ~0x10;
                 } else {
-                    func_80051C98(object);
+                    FreeObject(object);
                 }
             }
         } else {
-            func_8004D55C(object);
+            MoveObject(object);
             if (object->unk4C != NULL && object->unk4C->unk50 == 0
                 && (object->unk4C->flags & 0x2000)) {
                 LINK_AFTER(last, next);
@@ -1251,7 +1251,7 @@ void ResetScenePart(ObjectNode *node, ObjectNode *parent)
     if (node->kind == 1) {
         Object *object = (Object *)node;
 
-        func_80051614(object);
+        RestartModelAnim(object);
         object->flags &= ~0x7E5E04;
         if (object->flags & 0x8000) {
             object->nodeFlags |= NODE_HIDDEN;

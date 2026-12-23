@@ -352,8 +352,8 @@ void func_8005D8DC(void)
     func_8004020C();
     D_800DE8BC = RelocateSfxBank((SfxBank *)(g_fileData + GetFileOffset(g_nextFile)));
     func_80059338();
-    func_80048250();
-    func_80046A1C();
+    InitSummonHandlers();
+    InitShotHandlers();
 }
 
 /* Name guessed. */

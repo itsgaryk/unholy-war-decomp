@@ -22,7 +22,7 @@ typedef struct {
     } what;
 } SummonPlace;
 
-void func_800471A0(SummonPlace *place);
+void UpdateSummonPlace(SummonPlace *place);
 
 /* Guess: handlers that other code calls through these. */
 extern void (*D_8011D660)();
@@ -38,32 +38,32 @@ extern void (*D_80124700)();
 s32 ShotReactToNearby(Object *projectile, Object *target, s32 when);
 void UpdateShot();
 
-void func_80045B54();
-s32 func_80046B54();
-s32 func_80046CF0();
-void func_80046F0C(Object *object);
-void func_8004F680(Object *object, Vec3 *step, s32 arg2);
-void func_8004E7C8(Object *object, MoverData *data);
-void func_800473A4();
-void func_80046A1C(void);
-Object *func_80046A7C(Object *object);
-void func_80046AF8(Object *object);
-Object *func_80048040(Object *source, Summon *summon);
-void func_80048250(void);
-void func_8004C7E8(Object *object, Vec3 *step);
-void func_8004CAE8(Object *object);
+void StepShot();
+s32 CollideSummon();
+s32 SummonReactToNearby();
+void SteerSummon(Object *object);
+void UpdateVelocity(Object *object, Vec3 *step, s32 arg2);
+void BounceOffPushPart(Object *object, MoverData *data);
+void StepSummon();
+void InitShotHandlers(void);
+Object *GetSummonOwner(Object *object);
+void StopSummonSound(Object *object);
+Object *CreateSummon(Object *source, Summon *summon);
+void InitSummonHandlers(void);
+void MoveSpheres(Object *object, Vec3 *step);
+void PrepareObjectHits(Object *object);
 
-s32 func_80046A54(Object *object);
+s32 GetSummonDamage(Object *object);
 s32 func_80046A70();
-s32 func_80046ABC(Summon *summon);
+s32 IsSummonAtLimit(Summon *summon);
 s32 func_80046AE4(Object *object);
-void func_80047E24(Object *object, Object *source);
-Summon *func_80048090(s32 side, s32 kind);
-void func_8004822C(Summon *summon);
+void InitSummon(Object *object, Object *source);
+Summon *LoadSummon(s32 side, s32 kind);
+void FreeSummon(Summon *summon);
 void func_80048330(Object *object);
 /* StopBankSfx is in sound_memory.h. */
 
-void func_8004C084(Object *object);
-extern u8 D_800C5F7C[6][4]; /* the corners of each side of a box (func_80049C44) */
-s8 func_80049C44(Object *object, Ground *ground, GroundFace *faces, s32 count);
+void CollideWithScenery(Object *object);
+extern u8 D_800C5F7C[6][4]; /* the corners of each side of a box (CollideWithGround) */
+s8 CollideWithGround(Object *object, Ground *ground, GroundFace *faces, s32 count);
 #endif

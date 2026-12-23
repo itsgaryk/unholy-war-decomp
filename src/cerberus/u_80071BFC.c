@@ -361,14 +361,14 @@ void UpdateLeaper(Object *object)
     } else if (own->state == LEAP_TOP) {
         if (--own->time == 0) {
             if (other != NULL) {
-                own->mark = func_800518CC(own->models[1]);
+                own->mark = CloneObject(own->models[1]);
                 if (own->mark != NULL) {
-                    func_80051EFC(own->mark, other, other, 0);
+                    AttachObject(own->mark, other, other, 0);
                 }
             } else {
                 own->mark = NULL;
             }
-            own->ownMark = func_800518CC(own->models[1]);
+            own->ownMark = CloneObject(own->models[1]);
             if (own->ownMark != NULL) {
                 own->ownMark->position = object->unkC8->position;
                 own->ownMark->flags &= ~0x20;
@@ -1455,12 +1455,12 @@ void AttachStatusMarks(Object *object, s32 side, s32 index)
     Object *other = g_madnessMarks[side][index];
 
     if (other != NULL) {
-        func_80051EFC(other, object, object, 0);
+        AttachObject(other, object, object, 0);
     }
     other = g_overloadMarks[side][index];
 
     if (other != NULL) {
-        func_80051EFC(other, object, object, 0);
+        AttachObject(other, object, object, 0);
     }
 }
 
@@ -1469,7 +1469,7 @@ void PlaceStatusMarks(TeamUnit *unit, s32 side, s32 index)
     Object *object = g_madnessMarks[side][index];
 
     if (object != NULL) {
-        func_800521F4(object);
+        DetachObject(object);
         object->position = unit->position;
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x500;
@@ -1477,7 +1477,7 @@ void PlaceStatusMarks(TeamUnit *unit, s32 side, s32 index)
     }
     object = g_overloadMarks[side][index];
     if (object != NULL) {
-        func_800521F4(object);
+        DetachObject(object);
         object->position = unit->position;
         object->lastPosition = object->position;
         object->unk74 = object->unk76 = object->unk78 = object->unk7A = 0x500;

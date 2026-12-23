@@ -324,7 +324,7 @@ void func_800351FC(void)
 /* Clones an object that is only shown. */
 Object *CloneDisplayObject(Object *source)
 {
-    Object *object = func_800518CC(source);
+    Object *object = CloneObject(source);
 
     if (object == NULL) {
         return NULL;

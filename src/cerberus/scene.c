@@ -24,7 +24,7 @@ void ResetWorld(void)
     if (object != NULL) {                                                     \
         do {                                                                  \
             next = object->next;                                              \
-            func_80051C98(object);                                            \
+            FreeObject(object);                                            \
         } while ((object = next) != NULL);                                    \
         list = NULL;                                                          \
     }
@@ -36,7 +36,7 @@ void ResetWorld(void)
         do {                                                                  \
             next = object->next;                                              \
             MoveObjectToList(object, &list, NULL);                               \
-            func_80051C98(object);                                            \
+            FreeObject(object);                                            \
         } while ((object = next) != NULL);                                    \
         list = NULL;                                                          \
     }
@@ -52,7 +52,7 @@ void FreeSceneObjects(void)
         if (!(object->flags & 0x10)) {
             func_80045930(object);
             UnlinkObject(object);
-            func_80051C98(object);
+            FreeObject(object);
         }
     }
     UNLINK_AND_FREE_OBJECTS(g_shadowedObjects, object, next)
@@ -62,7 +62,7 @@ void FreeSceneObjects(void)
         do {
             next = object->next;
             if (!(object->flags & 0x10)) {
-                func_80051C98(object);
+                FreeObject(object);
             }
         } while ((object = next) != NULL);
         g_world->objects = NULL;

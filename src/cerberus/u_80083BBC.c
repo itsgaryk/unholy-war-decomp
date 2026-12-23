@@ -28,7 +28,7 @@ static __inline__ void LeaveHolder(Object *object, WarriorData *data)
         Ground *ground;
         Vec3 floor;
 
-        func_800521F4(object);
+        DetachObject(object);
         object->velocity.x = object->velocity.y = object->velocity.z = 0;
         object->flags |= 0x20;
         data->mover.unk05 = 0;
@@ -88,7 +88,7 @@ void UpdateSwallower(Object *object)
                 clone = CloneDisplayObject(own->unkB8[0]);
                 if (clone != NULL) {
                     *(MATRIX *)&clone->rotation = *(MATRIX *)&object->rotation;
-                    func_80051EFC(clone, object, NULL, 1);
+                    AttachObject(clone, object, NULL, 1);
                     clone->lastPosition = clone->position;
                     clone->unk74 = clone->unk76 = clone->unk78 = clone->unk7A = 0x180;
                 }
@@ -151,7 +151,7 @@ swallow:
                         QueueBankSfx(data->side->sounds, 6);
                         position = object->position;
                         object->position = ((Object *)data->weapons[0].unk08)->position;
-                        part = func_80051EFC(object, other, NULL, 1);
+                        part = AttachObject(object, other, NULL, 1);
                         object->position = position;
                         object->unkC2 = 1000;
                         own->unk38 = 0;
@@ -427,7 +427,7 @@ s32 HandleSwallowerEvent(Object *object, s32 event, void *arg)
             own->times[data->side->side][8] = 0;
             own->log.place = 1;
             own->log.yOffset = 0;
-            func_800521F4(object);
+            DetachObject(object);
             FillData((u8 *)own, 0, sizeof(Chase));
             FillData((u8 *)&own->others, 0, sizeof(own->others));
         } else {

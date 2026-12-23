@@ -15,7 +15,7 @@
 #include "u_80040340.h"
 
 /* Moves an object, puts it on the ground below it and tells its handler. */
-void func_8004D55C(Object *object)
+void MoveObject(Object *object)
 {
     Vec3 step; /* also holds heights while the object is put on the ground */
     Vec3 old;
@@ -28,7 +28,7 @@ void func_8004D55C(Object *object)
     s32 reach;
 
     if (!(object->flags & 0x2000)) {
-        func_8004CAE8(object);
+        PrepareObjectHits(object);
         if (!(object->flags & 0x2000)) {
             return;
         }
@@ -174,7 +174,7 @@ placed:
     step.y = object->unk40.y - step.y;
     step.z = object->unk40.z - step.z;
     if (step.x != 0 || step.y != 0 || step.z != 0) {
-        func_8004C7E8(object, &step);
+        MoveSpheres(object, &step);
     }
     object->flags &= ~0x2000;
     if ((object->flags & 0x4000004) != 0x4000000) {
@@ -182,7 +182,7 @@ placed:
     }
 }
 
-__inline__ s32 func_8004DEB4(Contact *contacts, Object *object, s32 arg2)
+__inline__ s32 CanAddContact(Contact *contacts, Object *object, s32 arg2)
 {
     s32 i = 0;
     u32 time = g_time;
@@ -202,12 +202,12 @@ s8 func_8004DF28(Contact *contacts, Object *object, s32 arg2, u32 arg3)
 {
     s32 i;
 
-    if (!func_8004DEB4(contacts, object, arg2)) {
+    if (!CanAddContact(contacts, object, arg2)) {
         return 0;
     }
     for (i = 0; i < 15; i++, contacts++) {
         if (contacts->unk24 < g_time) {
-            func_800490B0(object, arg3 >> 16, &contacts->unk04, &contacts->unk10);
+            GetContactPush(object, arg3 >> 16, &contacts->unk04, &contacts->unk10);
             contacts->object = object;
             contacts->unk1C = arg2;
             contacts->unk20 = g_time;
@@ -233,13 +233,13 @@ __inline__ s8 func_8004E054(Object *object, ObjectNode *part)
 }
 
 #ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_8004E0F0);
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", CanUsePart);
 #else
 /* What is left: the code is exact, but the first jump table sends cases 2, 5, 8 and 9 to the
  * `return -1` of case 1. The original sends them to their own. About 200 forms
  * of the two cases were tried. */
 /* Whether an object can use a part of another one now: 0 for no, -1 for yes. */
-s32 func_8004E0F0(Object *object, Object *other)
+s32 CanUsePart(Object *object, Object *other)
 {
     WarriorData *data = object->data;
     s8 slot = other->unk53 - 13;
@@ -313,7 +313,7 @@ s32 func_8004E0F0(Object *object, Object *other)
 }
 #endif
 
-s32 func_8004E540(Object *object, SoundEmitter *emitter, s32 time)
+s32 UsePart(Object *object, SoundEmitter *emitter, s32 time)
 {
     s16 kind = time & 7;
     WarriorData *data = object->data;
@@ -358,7 +358,7 @@ s32 func_8004E540(Object *object, SoundEmitter *emitter, s32 time)
     return 0;
 }
 
-void func_8004E66C(MoverData *data, s8 active)
+void SumStatChanges(MoverData *data, s8 active)
 {
     s32 *totals = data->totals;
     MoverChange *change;
@@ -403,7 +403,7 @@ void func_8004E66C(MoverData *data, s8 active)
 }
 
 /* Throws an object off the part that it has touched. The part says along which of its axes. */
-void func_8004E7C8(Object *object, MoverData *data)
+void BounceOffPushPart(Object *object, MoverData *data)
 {
     PushPart *part = data->effects[5].unk00;
     Vec3 axis;
@@ -476,7 +476,7 @@ static __inline__ void AddLift(Object *object, MoverData *data, s32 lift)
 }
 
 /* Adds the push of a part to the step of an object. */
-void func_8004ECD0(Object *object, MoverData *data, PushPart *part, Vec3 *step, s32 limit)
+void ApplyPushPart(Object *object, MoverData *data, PushPart *part, Vec3 *step, s32 limit)
 {
     Vec3 push;
     s32 distance; /* then the strength there, or the greatest speed */
@@ -579,7 +579,7 @@ static __inline__ s32 Falloff(s32 distance, s32 range)
     return 0x1000 - FixedMul(distance, 0x40000000 / range, 18);
 }
 
-__inline__ s32 func_8004F378(Object *from, Object *to, Vec3 *delta)
+__inline__ s32 GetPullStrength(Object *from, Object *to, Vec3 *delta)
 {
     Vec3 local;
     s32 distance;
@@ -616,7 +616,7 @@ static __inline__ s32 Pull(Object *object, Object *source, Vec3 *delta)
     return 0;
 }
 
-void func_8004F45C(Object *object, MoverData *data, Vec3 *step)
+void ApplyPulls(Object *object, MoverData *data, Vec3 *step)
 {
     Vec3 delta;
     MoverChange *change;
@@ -647,7 +647,7 @@ void func_8004F45C(Object *object, MoverData *data, Vec3 *step)
     ((((part)->unk52 >> 2) & 0xF) != 1 || ((object)->flags & 0x60) != 0x20)
 
 /* Works out the speed of an object from the step that it wants to take, and its speed so far. */
-void func_8004F680(Object *object, Vec3 *step, s32 buttons)
+void UpdateVelocity(Object *object, Vec3 *step, s32 buttons)
 {
     MoverData *data = object->data;
     Vec3 *velocity = &object->velocity;
@@ -668,7 +668,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
                 Vec3 push;
 
                 push = *step;
-                func_8004ECD0(object, data, part, &push, data->move.unk18);
+                ApplyPushPart(object, data, part, &push, data->move.unk18);
             }
         }
     } else {
@@ -823,13 +823,13 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
         }
         part = data->effects[0].unk00;
         if (part != NULL && IS_PART_ACTIVE(object, part)) {
-            func_8004ECD0(object, data, part, step, maxSpeed);
+            ApplyPushPart(object, data, part, step, maxSpeed);
         }
         if (!((object->flags & 0x10) && (((WarriorData *)object->data)->flags & 0x20000) &&
               (object->velocity.x != 0 || object->velocity.z != 0) && object->unk40.x == 0 &&
               object->unk40.z == 0) &&
             data->totals[6] != 0) {
-            func_8004F45C(object, data, step);
+            ApplyPulls(object, data, step);
         }
         object->velocity = *step;
     }
@@ -904,7 +904,7 @@ void func_8004F680(Object *object, Vec3 *step, s32 buttons)
 }
 
 /* Throws sparks from where an object was hit, more of them for more damage. */
-void func_80050B24(Object *object, Contact *contact, s32 damage, s32 speed)
+void ThrowSparks(Object *object, Contact *contact, s32 damage, s32 speed)
 {
     Vec3 from;
     s32 count;
@@ -945,7 +945,7 @@ void func_80050B24(Object *object, Contact *contact, s32 damage, s32 speed)
 /* Counts down the timers of something that moves, and adds up what has hit it in this frame.
  * Returns 1 when it can move again after a hit, -1 when it has fallen out of the level, or
  * else 0. */
-s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
+s32 UpdateMover(Object *object, MoverData *data, s32 *change)
 {
     s32 result = 0;
     s32 i;
@@ -1026,7 +1026,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
             damage = hit & 0xFFFF;
             slowed = 0x199;
             if (object->flags & 0x10) {
-                func_80050B24(object, NULL, damage, 0);
+                ThrowSparks(object, NULL, damage, 0);
             }
         }
         for (i = 0, contact = data->contacts; i < 15; i++, contact++) {
@@ -1072,7 +1072,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
                 if (immune) {
                     continue;
                 }
-                damage += func_80046A54(other);
+                damage += GetSummonDamage(other);
                 push = func_80046A70(other);
                 slowed += push >> 16;
                 push = (s16)push;
@@ -1096,7 +1096,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
                 VEC_ADD(&data->unk50, &data->unk50, &delta);
             }
             if (!immune && (object->flags & 0x10)) {
-                func_80050B24(object, contact, damage, push);
+                ThrowSparks(object, contact, damage, push);
             }
         }
         if (damage != 0) {
@@ -1120,7 +1120,7 @@ s32 func_80050DAC(Object *object, MoverData *data, s32 *change)
     return result;
 }
 
-__inline__ void func_80051598(Object *object)
+__inline__ void ResetTracks(Object *object)
 {
     s32 i = object->trackCount;
     ObjectTrack *track;
@@ -1137,7 +1137,7 @@ __inline__ void func_80051598(Object *object)
     }
 }
 
-__inline__ void func_800515DC(Object *object)
+__inline__ void ResetChannels(Object *object)
 {
     s32 i = object->channelCount;
     ObjectChannel *channel;
@@ -1152,22 +1152,22 @@ __inline__ void func_800515DC(Object *object)
     }
 }
 
-__inline__ void func_80051614(Object *object)
+__inline__ void RestartModelAnim(Object *object)
 {
     object->flags &= ~8;
     StartModelAnimation(object->unk60, 0);
-    func_80051598(object);
-    func_800515DC(object);
+    ResetTracks(object);
+    ResetChannels(object);
 }
 
-void func_800516C0(Object *object)
+void ResetObject(Object *object)
 {
     object->heading = 0x1000;
     object->unk84 = 0x80;
     object->nodeFlags = 0;
-    func_80051614(object);
+    RestartModelAnim(object);
     object->flags &= 0x12000012;
-    func_800521F4(object);
+    DetachObject(object);
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
     object->unk40.x = object->unk40.y = object->unk40.z = 0;
     SetAnimFrame(object, 0, 0);
@@ -1175,7 +1175,7 @@ void func_800516C0(Object *object)
     object->flags |= 4;
 }
 
-void func_800517D4(ObjectNode *node, u8 *block, u8 *old)
+void CopyNodeTree(ObjectNode *node, u8 *block, u8 *old)
 {
     ObjectNode **link = &node->child;
 
@@ -1185,7 +1185,7 @@ void func_800517D4(ObjectNode *node, u8 *block, u8 *old)
 
             *link = copy;
             link = &copy->next;
-            func_800517D4(copy, block, old);
+            CopyNodeTree(copy, block, old);
             if (copy->kind == 4) {
                 copy->unk70 = 0;
             } else if (copy->kind == 7) {
@@ -1216,7 +1216,7 @@ static __inline__ Object *PushObject(Object **list, Object *object)
 #define MOVED(type, pointer) ((type)((u8 *)object + ((u8 *)(pointer) - (u8 *)old)))
 
 /* Clones an object, with everything it owns, or takes a free one back into use. */
-Object *func_800518CC(Object *object)
+Object *CloneObject(Object *object)
 {
     Object *old = object;
 
@@ -1277,7 +1277,7 @@ Object *func_800518CC(Object *object)
 
                 *link = copy;
                 link = &copy->next;
-                func_800517D4(copy, (u8 *)object, (u8 *)old);
+                CopyNodeTree(copy, (u8 *)object, (u8 *)old);
                 if (copy->kind == 4) {
                     copy->unk70 = 0;
                 } else if (copy->kind == 7) {
@@ -1325,7 +1325,7 @@ Object *func_800518CC(Object *object)
         }
     }
     object->flags &= 0x12000012;
-    func_800521F4(object);
+    DetachObject(object);
     object->velocity.x = object->velocity.y = object->velocity.z = 0;
     object->unk40.x = object->unk40.y = object->unk40.z = 0;
     SetAnimFrame(object, 0, 0);
@@ -1342,7 +1342,7 @@ Object *func_800518CC(Object *object)
     return object;
 }
 
-void func_80051C98(Object *object)
+void FreeObject(Object *object)
 {
     if (object->flags & 2) {
         object->nodeFlags |= NODE_FREE;
@@ -1351,7 +1351,7 @@ void func_80051C98(Object *object)
     }
 }
 
-void func_80051CE0(ObjectNode *parent, Object *object)
+void AttachNodeObjects(ObjectNode *parent, Object *object)
 {
     ObjectNode *node;
 
@@ -1373,14 +1373,14 @@ void func_80051CE0(ObjectNode *parent, Object *object)
                     object->unk4C = (Object *)node;
                 }
             }
-            func_80051CE0(node, object);
+            AttachNodeObjects(node, object);
         }
     }
 }
 
 /* Hangs an object on another one: below part, or below the part of its own choice. Returns that
  * part. */
-Object *func_80051EFC(Object *object, Object *to, Object *part, s32 arg3)
+Object *AttachObject(Object *object, Object *to, Object *part, s32 arg3)
 {
     object->unk98.pad = arg3;
     if (part == NULL) {
@@ -1408,7 +1408,7 @@ Object *func_80051EFC(Object *object, Object *to, Object *part, s32 arg3)
                             object->unk4C = (Object *)node;
                         }
                     }
-                    func_80051CE0(node, object);
+                    AttachNodeObjects(node, object);
                 }
             }
             LEAVE_SCRATCH_STACK(stack);
@@ -1437,12 +1437,12 @@ Object *func_80051EFC(Object *object, Object *to, Object *part, s32 arg3)
     return part;
 }
 
-void func_800521F4(Object *object)
+void DetachObject(Object *object)
 {
     object->unk4C = NULL;
 }
 
-__inline__ void func_800521FC(Object *object, s32 frames, s32 fadeIn)
+__inline__ void SetObjectFade(Object *object, s32 frames, s32 fadeIn)
 {
     s32 light;
 
@@ -1468,7 +1468,7 @@ s32 func_800522EC(Object *object, u16 time)
 {
     if (object->flags & 0x01000000) {
         object->timer--;
-        func_800521FC(object, object->timer, 0);
+        SetObjectFade(object, object->timer, 0);
         if (object->timer == 0) {
             if (object->unk4C != NULL) {
                 object->unk4C->nodeFlags |= 0x40;

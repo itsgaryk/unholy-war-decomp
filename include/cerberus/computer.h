@@ -49,7 +49,7 @@ static __inline__ void AddNode(NodeList *list, LinkedNode *node)
     ((data)->opponent != NULL && (enemy)->unk3D6 > 0 && (enemy)->mover.unk10 == 0)
 #define IS_CREATURE_NEAR(object, data, distance)                                                   \
     ((data)->threat != NULL && func_8004386C((data)->threat) == 6 &&                               \
-     func_8004F378(object, (data)->threat, 0) > (distance))
+     GetPullStrength(object, (data)->threat, 0) > (distance))
 
 /* Goes to another state for a number of frames. Not do { } while (0), which doesn't match. */
 #define SET_CHASE(chase, newState, step, newTarget, frames)                   \
