@@ -1,8 +1,32 @@
 #include "common.h"
 #include "u_8009A3DC.h"
 #include "sdk.h"
+#include "u_8009CC78.h"
+#include "u_8009D0BC.h"
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A3DC);
+/* Readies a piece of music: with no sound bank header it is channel `channel` of XA file number
+ * `data`, otherwise `data` is the address of a sequence. */
+void func_8009A3DC(s32 header, s32 data, s32 channel, MusicHandle *music)
+{
+    CdlFILE file;
+    char name[24];
+    s32 sector;
+
+    if (header == 0) {
+        sprintf(name, "\\TRACK%02d.XA;1", data);
+        if ((s8)func_8009CEE8(&file, name)) {
+            *(u8 *)&music->seq = channel;
+            sector = CdPosToInt(&file.pos);
+            music->start = sector;
+            music->end = sector + D_800CA0E8[data * 4 + channel];
+            music->type = 0;
+        }
+    } else {
+        music->vab = SsVabFakeBody(SsVabFakeHead((u8 *)header, -1, D_800DE92C + channel));
+        music->seq = SsSeqOpen((u32 *)data, music->vab);
+        music->type = 1;
+    }
+}
 
 void func_8009A4CC(void)
 {

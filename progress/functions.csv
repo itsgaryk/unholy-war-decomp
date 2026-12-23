@@ -693,7 +693,7 @@ cerberus,80099E38,112,func_80099E38,u_80099C40,system,draft
 cerberus,80099EA8,456,func_80099EA8,u_80099EA8,system,draft
 cerberus,8009A070,348,func_8009A070,u_80099EA8,system,draft
 cerberus,8009A1CC,528,main,u_80099EA8,system,draft
-cerberus,8009A3DC,240,func_8009A3DC,u_8009A3DC,system,todo
+cerberus,8009A3DC,240,func_8009A3DC,u_8009A3DC,system,matched
 cerberus,8009A4CC,48,func_8009A4CC,u_8009A3DC,system,matched
 cerberus,8009A4FC,144,func_8009A4FC,u_8009A3DC,system,matched
 cerberus,8009A58C,44,func_8009A58C,u_8009A3DC,system,matched
