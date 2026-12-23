@@ -33,11 +33,11 @@ s32 func_8001D090(Vec3 *position, s32 reach)
     visible = 0;
     for (i = 0, camera = D_80124764; i < 1; i++, camera++) {
         camera->unkB8 = 0;
-        if ((u32)((PLANE_SIDE(camera->front, point) - reach) >> 4) < camera->range &&
-            reach < PLANE_SIDE(camera->left, point) &&
-            reach < PLANE_SIDE(camera->right, point) &&
-            reach < PLANE_SIDE(camera->top, point) &&
-            reach < PLANE_SIDE(camera->bottom, point)) {
+        if ((u32)((PLANE_SIDE(camera->planes[PLANE_FRONT], point) - reach) >> 4) < camera->range &&
+            reach < PLANE_SIDE(camera->planes[PLANE_LEFT], point) &&
+            reach < PLANE_SIDE(camera->planes[PLANE_RIGHT], point) &&
+            reach < PLANE_SIDE(camera->planes[PLANE_TOP], point) &&
+            reach < PLANE_SIDE(camera->planes[PLANE_BOTTOM], point)) {
             visible = 1;
             camera->flags |= 2;
         } else {

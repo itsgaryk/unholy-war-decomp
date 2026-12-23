@@ -527,8 +527,8 @@
     } while (0)
 
 /* The inverse of a rotation, which is the matrix with rows and columns exchanged. */
-#define TRANSPOSE_MATRIX(from, to)                                                             \
-    do {                                                                                       \
+#define TRANSPOSE(from, to)                                                                    \
+    {                                                                                          \
         s32 swap;                                                                              \
                                                                                                \
         if (from == to) {                                                                      \
@@ -554,6 +554,11 @@
             ((s32 *)(to))[3] = d;                                                              \
             (to)->m[2][2] = e;                                                                 \
         }                                                                                      \
+    }
+
+#define TRANSPOSE_MATRIX(from, to)                                                             \
+    do {                                                                                       \
+        TRANSPOSE(from, to);                                                                   \
     } while (0)
 
 /* Rotates a vector and puts back the matrix that was in use, which saved holds meanwhile. */

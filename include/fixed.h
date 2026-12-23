@@ -97,6 +97,25 @@ typedef struct {
         dot_;                                                                 \
     })
 
+/* The dot product of a Vec3 and an SVECTOR. */
+#define VEC_DOT_SV(a, b)                                                      \
+    ({                                                                        \
+        s32 dot_;                                                             \
+        __asm__ volatile(                                                     \
+            "lw $12,0(%1)\n\tlh $13,0(%2)\n\tnop\n\tmult $12,$13\n\t"           \
+            "lw $12,4(%1)\n\tlh $13,2(%2)\n\t"                                 \
+            "mflo $8\n\tsrl $8,$8,12\n\tmfhi $9\n\tsll $9,$9,20\n\t"           \
+            "mult $12,$13\n\tlw $12,8(%1)\n\tlh $13,4(%2)\n\t"                 \
+            "mflo $10\n\tsrl $10,$10,12\n\tmfhi $11\n\tsll $11,$11,20\n\t"     \
+            "mult $12,$13\n\taddu $8,$8,$10\n\taddu $9,$9,$11\n\t"             \
+            "mflo $10\n\tsrl $10,$10,12\n\tmfhi $11\n\tsll $11,$11,20\n\t"     \
+            "addu $8,$8,$10\n\taddu $9,$9,$11\n\taddu %0,$8,$9"                 \
+            : "=r"(dot_)                                                      \
+            : "r"(a), "r"(b)                                                  \
+            : "$8", "$9", "$10", "$11", "$12", "$13");                        \
+        dot_;                                                                 \
+    })
+
 /* The squares of three numbers from -0x6882 to 0x6881 still fit in 32 bits when added. */
 #define VEC_SMALL 0x6882
 #define IS_SMALL(value) ((u32)((value) + VEC_SMALL) <= 2 * VEC_SMALL - 1)

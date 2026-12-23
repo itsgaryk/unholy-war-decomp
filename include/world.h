@@ -161,7 +161,8 @@ typedef struct {
     Object *unk84;
     u8 unk88[8];
     Light *lights; /* the ones with unk53 == 2 come first (func_80039448) */
-    u8 unk94[8];
+    s32 unk94;
+    u8 *unk98; /* the light on each face, for func_8001D494? */
     Object *objects;
     SVECTOR unkA0; /* copied to rotationX's place in the scratchpad (func_80038E54) */
     CVECTOR unkA8;
