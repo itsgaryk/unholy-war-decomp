@@ -746,8 +746,8 @@ cerberus,8009D724,76,func_8009D724,u_8009D6A8,system,todo
 cerberus,8009D770,40,func_8009D770,u_8009D6A8,system,todo
 cerberus,8009D798,80,func_8009D798,u_8009D798,system,todo
 cerberus,8009D7E8,80,func_8009D7E8,u_8009D798,system,todo
-cerberus,8009D838,236,func_8009D838,u_8009D838,rendering,todo
-cerberus,8009D924,180,func_8009D924,u_8009D838,rendering,todo
+cerberus,8009D838,236,func_8009D838,u_8009D838,rendering,matched
+cerberus,8009D924,180,func_8009D924,u_8009D838,rendering,draft
 cerberus,8009D9D8,176,func_8009D9D8,u_8009D838,rendering,todo
 cerberus,8009DA88,176,func_8009DA88,u_8009D838,rendering,todo
 cerberus,8009DB38,332,func_8009DB38,u_8009D838,rendering,todo
