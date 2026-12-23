@@ -7,7 +7,6 @@
 /* A rotation without the translation of Sony's MATRIX. The first 20 bytes of the two are the same. */
 typedef struct {
     s16 m[3][3];
-    s16 pad;
 } RotMatrix;
 
 /* The game's globals in the 1 KB of fast memory at 0x1F800000. */
@@ -16,10 +15,9 @@ typedef struct {
     void *unk04[4]; /* the lights in use, ended by NULL */
     s32 unk14;
     RotMatrix unk18; /* the direction of each light, with its strength */
-    u8 unk2C[0x28];
+    u8 unk2A[0x2A];
     SVECTOR unk54;
-    RotMatrix rotationX; /* only the sines and cosines are written each time */
-    RotMatrix rotationY;
+    u8 unk5C[0x28]; /* g_rotationX and g_rotationY */
     u8 unk84[0x2C];
     u8 unkB0[8]; /* g_flags and g_flags2 */
     u8 unkB8;
