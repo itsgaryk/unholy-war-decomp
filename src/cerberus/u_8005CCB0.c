@@ -321,7 +321,7 @@ s32 func_8005D800(void)
     D_8011D658 = func_8005DC64;
     D_8011DCB0 = func_8005DB8C;
     D_8011B774 = func_8005DB8C;
-    D_801246D8 = func_8005DB8C;
+    D_801246D8[0] = func_8005DB8C;
     D_80124704 = func_8005DB94;
     D_801246E8 = func_8005DC6C;
     D_801246EC = func_8005D34C;

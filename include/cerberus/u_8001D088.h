@@ -83,6 +83,8 @@ typedef struct {
 } TrailEnds;
 
 extern Camera D_80124764[1];
+extern s32 D_8011DFC0;
+extern s32 D_8011DFC4;
 extern Camera *D_800DDD58; /* the one that is drawn for */
 
 s32 func_8001D090(Vec3 *position, s32 reach);

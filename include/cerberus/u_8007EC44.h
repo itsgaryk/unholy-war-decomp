@@ -57,8 +57,6 @@ extern s32 D_800DE974;
 
 #define SCREEN_WIDGET ((Widget *)D_80124764)
 extern s32 D_80124818;
-extern s32 D_8011DFC0;
-extern s32 D_8011DFC4;
 extern void (*D_80124830)();
 extern void (*D_80124834)();
 

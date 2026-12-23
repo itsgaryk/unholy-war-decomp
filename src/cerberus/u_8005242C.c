@@ -18,6 +18,8 @@
 #include "u_80038CA0.h"
 #include "u_8009A3DC.h"
 #include "u_8003A648.h"
+#include "u_8003427C.h"
+#include "u_8002F398.h"
 
 s32 D_800DE93C;
 u8 *D_800DE774;
@@ -574,7 +576,88 @@ ignore:
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800539F8);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_800541D4);
+/* Steers a warrior that is dying, and ends the fight when it has faded out. */
+void func_800541D4(Object *object)
+{
+    WarriorData *data = object->data;
+    WarriorData *enemy;
+    Object *other;
+    s32 frames;
+
+    if (!(object->nodeFlags & NODE_VISIBLE) && data->unk3F8 == 1 && (object->flags & 0x4020) &&
+        data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
+        D_801246D8[object->unk91]();
+        return;
+    }
+    object->unk90 = 0;
+    object->flags |= 0x100;
+    if (data->unk3F8 == 1) {
+        data->unk3F8 = 2;
+        g_flags |= 0x100000;
+        if (object->nodeFlags & NODE_VISIBLE) {
+            data->unk3FA = 60;
+        } else {
+            Anim *anim = ((Anim **)object->unk7C)[1];
+
+            if (anim != NULL && (frames = anim->frameCount) > 60) {
+                data->unk3FA = frames;
+            } else {
+                data->unk3FA = 60;
+            }
+            D_800C9170[data->side->character](object, 4, 0);
+            func_8005CBDC(data->side->sounds, 3);
+            func_8002F238(object, -0x180, 1);
+            object->flags |= 0x400000;
+        }
+    }
+    object->velocity.x = object->velocity.y = object->velocity.z = 0;
+    object->targetHeading = object->heading;
+    enemy = NULL;
+    other = func_800572CC(1 - data->side->side);
+    if (other != NULL) {
+        enemy = other->data;
+    }
+    func_80050DAC(object, data, &frames);
+    if (data->unk3D2 != 0) {
+        data->unk3D2--;
+    }
+    if (data->unk3FA != 0 && (u16)--data->unk3FA != 0) {
+        return;
+    }
+    D_80123E3B = 0;
+    g_flags |= 0x80;
+    if (enemy != NULL && enemy->unk3F8 == 0) {
+        func_800ABDCC(enemy->side->side, enemy->health);
+        enemy->unk3F8 = 4;
+    }
+    if (data->unk3F8 != 3) {
+        data->unk3F8 = 3;
+        func_800607D8(data->side->side);
+        object->timer = 15;
+        return;
+    }
+    if (object->timer > 0) {
+        object->timer--;
+        func_800521FC(object, object->timer, 0);
+        return;
+    }
+    if (enemy == NULL || enemy->unk3F8 == data->unk3F8 || enemy->unk3F8 == 8) {
+        if (func_80060784(data->side->side)) {
+            g_flags |= 0x200;
+        } else if (!func_80060784(1 - data->side->side)) {
+            func_8009A58C();
+            if (func_80038850()) {
+                g_flags |= 0x200 | (0x400 << data->side->side);
+                if (enemy->unk3F8 == 3) {
+                    g_flags |= 0x400 << (1 - data->side->side);
+                }
+                return;
+            }
+            g_flags |= 0x400 << data->side->side;
+        }
+        object->nodeFlags |= NODE_DELETE;
+    }
+}
 
 void func_800545F8(s32 value)
 {
@@ -592,7 +675,115 @@ void func_80054604(s32 amount)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005463C);
+/* Turns a short vector by the rotation that the GTE holds. */
+#define ROTATE_SVECTOR(from, to) \
+    do {                         \
+        gte_ldv0(from);          \
+        gte_rtv0();              \
+        gte_stsv(to);            \
+    } while (0)
+
+/* Puts a part at its place in the animation, as a point of the map. */
+#define PLACE_CAMERA_NODE(object, anim_, node)                                            \
+    do {                                                                                  \
+        if ((node)->anim.indices[0] >= 0) {                                               \
+            func_8002D78C(0, &(anim_)->tracks[0][(node)->anim.indices[0]], &(node)->offset); \
+        }                                                                                 \
+        ApplyRotMatrixLV((VECTOR *)&(node)->offset, (VECTOR *)&(node)->position);         \
+        VEC_ADD(&(node)->position, &(node)->position, &(object)->position);               \
+    } while (0)
+
+#define READ_CAMERA_TRACK(anim, track, value)                                                      \
+    do {                                                                                           \
+        if ((s8)(track) >= 0) {                                                                    \
+            func_8002E79C(0, &(anim)->tracks[5][(s8)(track)], &(value));                           \
+        }                                                                                          \
+    } while (0)
+
+/* Points the camera at a warrior that has won: along the camera of its animation if it has one. */
+s8 func_8005463C(Object *object)
+{
+    WarriorData *data = object->data;
+    ObjectNode *eye = data->unk4B0;
+    Anim *anim;
+    View view;
+    s32 frames;
+
+    if (eye != NULL && (anim = ((Anim **)object->unk7C)[9]) != NULL &&
+        anim->tracks[2][eye->anim.indices[2]].length != 0) {
+        ObjectNode *target;
+        RotMatrix rotation;
+
+        object->targetHeading = object->heading;
+        if (data->unk3F8 != 5) {
+            SVECTOR direction;
+
+            direction = object->unk98;
+            frames = 0;
+            if (direction.vx == 0 && direction.vz == 0) {
+                RotMatrix saved;
+                Ground *ground = object->ground;
+                GroundFace *face = &ground->faces[object->groundIndex];
+
+                /* The blocks keep the compiler from moving code across these steps. */
+                do {
+                    gte_ReadRotMatrix(&saved);
+                } while (0);
+                do {
+                    gte_SetRotMatrix(&ground->rotation);
+                } while (0);
+                ROTATE_SVECTOR(&face->normalX, &direction);
+                gte_SetRotMatrix(&saved);
+                if (direction.vy < 0 || direction.vy > 0xEC8) {
+                    direction.vx = direction.vy = direction.vz = 0;
+                }
+            }
+            object->targetHeading = func_8005BD64(-direction.vz, -direction.vx);
+            if (object->targetHeading == 0x1000) {
+                object->targetHeading = object->heading;
+            } else {
+                frames = (object->targetHeading - object->heading) & 0xFFF;
+                if (frames > 0x800) {
+                    frames = 0x1000 - frames;
+                }
+                frames = frames / data->mover.unk12 + 6;
+            }
+        }
+        func_8009EB70(&rotation, object->targetHeading + 0x800);
+        gte_SetRotMatrix(&rotation);
+        PLACE_CAMERA_NODE(object, anim, eye);
+        target = data->unk4B4;
+        PLACE_CAMERA_NODE(object, anim, target);
+        READ_CAMERA_TRACK(anim, eye->unk53, eye->unk54.half[1]);
+        READ_CAMERA_TRACK(anim, eye->unk52, eye->unk54.half[0]);
+        eye->flags &= ~4;
+        target->flags &= ~4;
+        if (data->unk3F8 == 5) {
+            D_8011DFC0 = 0;
+            D_8011DFC4 = 0;
+            g_flags |= 0x10;
+            return 1;
+        }
+        view.unk00 = view.heading = -1;
+        view.unk04 = eye->unk54.half[0];
+        view.screen = func_8005F054((Widget *)D_80124764, eye->unk54.half[1]);
+        view.from = eye->position;
+        view.to = target->position;
+        func_80031220(&view, -frames);
+        return 1;
+    }
+    if (data->unk3F8 == 4) {
+        view.unk04 = 0;
+        view.screen = 0;
+        view.to = object->position;
+        view.unk00 = 0x155;
+        view.to.y += 0x4000;
+        view.heading = object->heading;
+        view.from.x = 0x14000;
+        func_80031220(&view, 0);
+    }
+    return 0;
+}
 
 __inline__ void func_80054B58(Object *object)
 {
@@ -884,7 +1075,123 @@ void func_80055E88(Object *object)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80056108);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80056734);
+/* How fast a mover turns when it is not in an attack. */
+#define RESET_TURN_RATE(mover)                               \
+    do {                                                     \
+        if ((mover)->move.unk30 > 0) {                       \
+            (mover)->unk12 = 0x800 / (mover)->move.unk30;    \
+        } else {                                             \
+            (mover)->unk12 = 0x1000;                         \
+        }                                                    \
+    } while (0)
+
+/* Numbers of animations. */
+#define IS_JUMP(anim) ((anim) >= 3 && (anim) <= 4)
+#define IS_ATTACK(anim) ((anim) >= 5 && (anim) <= 7)
+
+/* Which animation a warrior should show now. */
+void func_80056734(Object *object, WarriorData *data)
+{
+    s32 anim;
+    s32 last;
+    s32 attack;
+    s32 i;
+
+    anim = func_8002F134(object);
+    last = anim;
+    if (object->flags & 4) {
+        last = -1;
+    } else if (object->flags & 0x4000000) {
+        return;
+    }
+    if (IS_JUMP(last) || last == 9 || IS_ATTACK(last)) {
+        attack = func_8002F164(object);
+        if (attack >= 0x1000) {
+            if (IS_ATTACK(last)) {
+                RESET_TURN_RATE(&data->mover);
+            }
+            last = -1;
+        }
+    }
+    if ((anim == 9 && attack < 0x1000) || anim == 1) {
+        return;
+    }
+    attack = -1;
+    if (data->flags & 0x200000) {
+        anim = 11;
+    } else {
+        s32 answer = D_800C9170[data->side->character](object, 6, 0);
+
+        if (answer != -1) {
+            anim = (s16)answer;
+            attack = answer >> 16;
+        } else if ((object->flags & 0x4020) == 0x20) {
+            if (data->mover.unk04 > 0 && data->mover.unk05 < 2) {
+                goto jump;
+            }
+            if (!IS_JUMP(last) && !IS_ATTACK(last)) {
+                anim = 8;
+            }
+        } else if (data->unk3C8 != 0) {
+            if (last != 3) {
+jump:
+                anim = 3;
+                last = -1;
+            }
+        } else if ((data->mover.input & 0xF000) && data->unk3D6 == 0 &&
+                   (!(data->flags & 0x10) || !func_800436B0(data->side->weapons[0])) &&
+                   (!(data->flags & 0x20) || !func_800436B0(data->side->weapons[1])) &&
+                   (!(data->flags & 0x40) || !func_800436B0(data->side->weapons[2])) &&
+                   !(g_flags & 0x21004C80) &&
+                   (!(object->flags & 0x20) || object->velocity.y >= 0)) {
+            anim = 2;
+        } else if (last != 4 && !IS_ATTACK(last) && last != 9) {
+            if (object->velocity.x != 0 || object->velocity.z != 0 || (object->flags & 0x20)) {
+                anim = 10;
+            } else {
+                anim = 0;
+            }
+        }
+    }
+    if (data->flags & 0xE) {
+        s32 found = -1;
+
+        for (i = 0; i < 3; i++) {
+            if ((data->flags & (2 << i)) && data->side->weapons[i] != NULL) {
+                found = i + 5;
+            }
+        }
+        if (found != -1 && ((Anim **)object->unk7C)[found] == NULL) {
+            found = 5;
+        }
+        attack = found;
+        data->flags &= ~0xE;
+    }
+    if (data->unk3D2 != 0) {
+        anim = 15;
+    } else if (data->mover.unk08 != 0) {
+        anim = 4;
+    }
+    if (attack != -1) {
+        Anim *shown = ((Anim **)object->unk7C)[attack];
+
+        if (shown->flags & 4) {
+            anim = attack;
+        } else if (!(anim >= 2 && anim <= 3) || (shown->flags & 1)) {
+            func_8002F398(attack);
+        }
+    }
+    if (anim != last) {
+        Anim *shown = ((Anim **)object->unk7C)[anim];
+
+        if (shown != NULL) {
+            if (shown->flags & 4) {
+                data->unk3D6 = -shown->frameCount;
+            }
+            func_8002F398(anim);
+        }
+    }
+}
 
 static __inline__ s16 Regain(WarriorData *data, s32 energy)
 {
@@ -1115,8 +1422,6 @@ void func_80057334(void *data, ObjectNode *root, ObjectNode *parent, s32 mode)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_8005754C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80057A3C);
-
 /* A file of a character. */
 static __inline__ s32 CharacterFile(s32 character, s32 index)
 {
@@ -1128,6 +1433,104 @@ static __inline__ u8 *FighterMemory(s32 side)
 {
     return D_800DE9A4 + (side * 0x26800 + 0x42000);
 }
+
+#ifndef NON_MATCHING
+INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005242C", func_80057A3C);
+#else
+/* What is left: in cases 1 and 2 the branch after the test of D_800E03EF has `move v0,zero` in
+ * its delay slot, where the original has the next instruction. Labels inside the ifs, breaks for
+ * returns and copies of the shared steps were tried. */
+/* Loads the files of a character for a side, one step at each call. */
+s8 func_80057A3C(s32 side, s32 character)
+{
+    RECT part;
+
+    if (D_800E03E5[0] != -1 && D_800E03E5[0] != side) {
+        return 0;
+    }
+    switch ((s8)(D_800E03E7[side] - 1)) {
+    case 0:
+        if (D_800E03EF[side] == 0) {
+            D_800E03E5[0] = side;
+            func_8009CC78(D_800DE91C = CharacterFile(character, 0),
+                          D_800DE944 = FighterMemory(side), 0);
+            D_800E03E7[side] = 2;
+            D_800E03E6[0] = 0;
+            return 0;
+        }
+        break;
+    case 1:
+        if (!func_8009CDA0()) {
+            return 0;
+        }
+        if (D_800E03EF[side] != 0) {
+            break;
+        }
+        D_800E03E7[side] = 5;
+        /* fall through */
+    case 4: {
+        RECT *place = &D_800C90F4[side];
+        s32 file;
+        u16 *data;
+        s32 size;
+
+        part.y = place->y + D_800E03E6[0] * 16;
+        if (part.y >= place->y + place->h) {
+            D_800E03E6[0] = 0;
+            file = D_800DE91C + 1;
+            if ((g_flags & 0x400002) == 2) {
+                file = D_800DE91C + 2;
+            }
+            func_8009CC78(file, D_800DE944, 0);
+            D_800E03E7[side] = 3;
+            return 0;
+        }
+        part.x = place->x;
+        part.w = place->w;
+        part.h = 16;
+        if (part.y + 16 > place->y + place->h) {
+            part.h = place->y + place->h - part.y;
+        }
+        data = (u16 *)(D_800DE944 + func_8009CED0(0));
+        size = part.w * 16;
+        LoadImage(&part, (u32 *)(data + D_800E03E6[0] * size));
+        D_800E03E6[0]++;
+        break;
+    }
+    case 2:
+        if (!func_8009CDA0()) {
+            return 0;
+        }
+        if (D_800E03EF[side] != 0) {
+            break;
+        }
+        func_8009D0BC((g_flags & 0x400002) == 2 ? side + 3 : side + 5);
+        func_8009D5CC(D_800DE944 + func_8009CED0(0), func_8009CEB8(0));
+        D_800E03E7[side] = 6;
+        /* fall through */
+    case 5:
+        if (!func_8009D5EC()) {
+            return 0;
+        }
+        if (D_800E03EF[side] == 0) {
+            func_8009CC78(D_800DE91C + 3, D_800DE944 = FighterMemory(side), 0);
+            D_800E03E7[side] = 4;
+            return 0;
+        }
+        break;
+    case 3:
+        if (!func_8009CDA0()) {
+            return 0;
+        }
+        if (D_800E03EF[side] == 0) {
+            D_800E03E7[side] = 7;
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
+#endif
 
 s32 func_80057E64(s32 side, s32 second)
 {

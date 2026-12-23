@@ -12,7 +12,8 @@ extern Side D_800E0224[2];
 extern s8 D_800E03E4;
 extern s8 D_800E03E5[]; /* [0]: the side whose turn it is? -1 for neither */
 extern s8 D_800E03E6[];  /* step of func_80057E64, which also names it D_800E03E5[1] */
-extern s8 D_800E03E7[2];
+extern s8 D_800E03E7[2]; /* step of func_80057A3C for each side, 0 when there is nothing to load */
+extern RECT D_800C90F4[2]; /* where the picture of a fighter goes in video memory */
 extern s8 D_800E03E9[2];
 extern s8 D_800E03EB[2];
 extern s8 D_800E03ED[2];

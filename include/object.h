@@ -432,7 +432,7 @@ struct WarriorData {
     s16 unk3D6;
     Entry entry;
     s16 unk3F8;
-    s16 unk3FA;
+    u16 unk3FA;
     s32 unk3FC; /* how far unk400 is, */
     Object *unk400; /* an opponent (func_8002BFA4) */
     s32 unk404;     /* how far unk408 is, */
