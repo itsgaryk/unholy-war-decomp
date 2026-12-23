@@ -16,12 +16,17 @@ typedef struct {
 
 extern FrameBuffer D_800E0B28[2];
 extern s16 D_800DE95C;
+extern s32 D_800DE854[];
+extern u32 *D_800DE934;
+extern u32 *D_800DE964;
 extern s32 D_800DE908;
 extern s32 D_800DE96C;
 extern u32 *D_800DE860;
 extern u32 *D_800DE864;
 
-void func_80099664(s32 arg0);
+void func_800992E4(void);
+void func_80099664(u32 *list);
+void func_80099B34(void);
 void func_8009978C(u32 *pixels);
 void func_800992B8(void);
 void func_80099994(s32 position, s32 size, s32 color);

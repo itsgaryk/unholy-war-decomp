@@ -150,7 +150,7 @@ s8 func_8005D2F0(Object *object)
             object->nodeFlags &= ~NODE_VISIBLE;
         }
     }
-    return func_8005A444((u8 *)object + 0xB0);
+    return func_8005A444(&object->velocity.z);
 }
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D34C);
