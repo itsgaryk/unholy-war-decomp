@@ -18,6 +18,10 @@ mkdir -p "$(dirname "$out")"
 ".tools/gcc-$GCC/cc1" -quiet -mcpu=8000 -mgas -fgnu-linker -msoft-float -O2 -G8 -w \
     -o "$out.s" "$out.i"
 .tools/venv/bin/python .tools/maspsx/maspsx.py --aspsx-version=$ASPSX --expand-div \
-    --use-comm-section --use-comm-for-lcomm --macro-inc -G8 < "$out.s" > "$out.m"
+    --use-comm-section --use-comm-for-lcomm --macro-inc -G8 < "$out.s" > "$out.a"
+# Sony's assembler loads the two halves of an unaligned word at a fixed address through the target
+# register itself, not through $at. maspsx leaves such a load to GNU as, which uses $at.
+sed -E 's/^[[:space:]]*lw([lr])\t(\$[0-9a-z]+),([A-Za-z_][A-Za-z0-9_+]*)$/\tlui\t\2,%hi(\3)\n\tlw\1\t\2,%lo(\3)(\2)/' \
+    "$out.a" > "$out.m"
 mipsel-linux-gnu-as -EL -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 \
     -I. "-Ibuild/$target/include" -o "$out" "$out.m"
