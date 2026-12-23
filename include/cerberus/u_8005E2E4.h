@@ -51,6 +51,54 @@ s32 func_80060784(s32 index);
 s32 func_800607A8(s32 index, s32 bit);
 void func_800607D8(s32 index);
 void func_8005EAF8(void *out, s16 *width, s32 value);
+/* The size the 3D view is set to, with the data func_8005EAF8 works out from it. */
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 width;
+    s16 height;
+    u8 unk08[1]; /* size not known */
+} ViewSetup;
+
+extern ViewSetup D_8012478C;
+extern s32 D_80124770;
+extern u8 D_8011DF84[];
+
+/* Guess: what a piece on the strategy map can do on one kind of ground. */
+typedef struct {
+    s16 effect;
+    s16 unk02;
+} TerrainRule;
+
+typedef struct {
+    s16 power;
+    u8 unk02[0x20];
+    TerrainRule terrain[1]; /* count not known */
+} PieceInfo;
+
+typedef struct {
+    u8 unk00[0x28];
+    u32 range;
+} PieceStats;
+
+/* Guess: a piece moving on the strategy map. */
+typedef struct {
+    u8 unk00[8];
+    PieceStats *stats;
+    u8 unk0C[4];
+    PieceInfo *info;
+    u8 unk14[0xC];
+    void *paths;
+} Mover;
+
+struct CellRef;
+
+u32 func_8003D9F4(void *paths, struct CellRef *to);
+s32 func_8007B93C(struct CellRef *to, PieceInfo *info, s32 a);
+s32 func_80078604(struct CellRef *to, s32 a);
+s32 func_800A8698(struct CellRef *from, struct CellRef *to, Mover *mover);
+s32 func_800601F0(struct CellRef *from, struct CellRef *to, Mover *mover);
+
 void func_8005F01C(Widget *w, s32 value);
 s32 func_8005F054(Widget *w, s16 step);
 s32 func_8005F124(Widget *w);

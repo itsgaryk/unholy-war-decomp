@@ -11,7 +11,9 @@ typedef struct {
 } MapPiece;
 
 typedef struct {
-    u8 unk00[0xC];
+    u8 unk00[5];
+    s8 terrain;
+    u8 unk06[6];
     MapPiece *pieces[2];
     u8 unk14[0x14];
 } MapCell;
@@ -23,7 +25,7 @@ typedef struct {
 } Map;
 
 /* A position on the map, with what stands there. */
-typedef struct {
+typedef struct CellRef {
     s16 x;
     s16 y;
     s32 unk04;

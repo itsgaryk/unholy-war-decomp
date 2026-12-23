@@ -1,4 +1,5 @@
 #include "common.h"
+#include "fixed.h"
 #include "frontend_imports.h"
 #include "u_8009CC78.h"
 #include "u_8007EC44.h"
@@ -182,7 +183,42 @@ void func_8007F3E4(s32 to, s32 from)
 }
 #endif
 
+/* Where something moving from `from` to `to` (tenths) is at time t of 0..0x1000: it speeds up over
+ * the first third, moves evenly, and slows down over the last third. */
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007F500);
+#else
+/* What is left: the original loads the constants 0x555 and 0x1000 again for each FixedMul (here they are kept in saved temporaries), so most registers differ. The control flow and arithmetic agree. */
+s32 func_8007F500(s32 t, s32 from, s32 to)
+{
+    s32 start;
+    s32 end;
+    s32 rampUp;
+    s32 rampDown;
+    s32 startEven;
+    s32 endEven;
+    s32 speed;
+    s32 left;
+
+    start = (from << 12) / 10;
+    end = (to << 12) / 10;
+    rampUp = FixedMul(0x1000, 0x555, 12);
+    rampDown = 0x1000 - FixedMul(0x1000, 0x555, 12);
+    startEven = start + FixedMul(end - start, 0x555, 12);
+    endEven = end - FixedMul(end - start, 0x555, 12);
+    if (t <= rampUp) {
+        speed = FixedMul(startEven - start, 0x40000000 / FixedMul(rampUp, rampUp, 12), 18);
+        return FixedMul(FixedMul(speed, t, 12), t, 12) + start;
+    }
+    if (t >= rampDown) {
+        speed = FixedMul(startEven - start, 0x40000000 / FixedMul(rampUp, rampUp, 12), 18);
+        left = 0x1000 - t;
+        return end - FixedMul(speed, FixedMul(left, left, 12), 12);
+    }
+    speed = FixedMul(endEven - startEven, 0x40000000 / (rampDown - rampUp), 18);
+    return startEven - FixedMul(speed, rampUp, 12) + FixedMul(speed, t, 12);
+}
+#endif
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007EC44", func_8007F7B0);
