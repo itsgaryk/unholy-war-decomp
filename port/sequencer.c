@@ -1,4 +1,4 @@
-/* libsnd: music in Sony's SEQ format, played through the voices of mixer.c. DECOMP-305. */
+/* libsnd: music in Sony's SEQ format, played through the voices of mixer.c. DECOMP-304. */
 #include "port.h"
 #include "sdk.h"
 

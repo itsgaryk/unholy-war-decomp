@@ -1,6 +1,6 @@
 /*
  * Music from the disc (TRACK*.XA): compressed sound in raw sectors, several pieces side by side that a
- * file and a channel number tell apart. DECOMP-305.
+ * file and a channel number tell apart. DECOMP-304.
  */
 #include "port.h"
 #include "disc.h"

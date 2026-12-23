@@ -1,5 +1,5 @@
 /*
- * Movies (*.STR). DECOMP-306. This takes the place of PlayMovie in src/cerberus/movie.c, which waits
+ * Movies (*.STR). DECOMP-305. This takes the place of PlayMovie in src/cerberus/movie.c, which waits
  * for the console's movie decoder.
  */
 #include "port.h"

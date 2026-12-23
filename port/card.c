@@ -1,5 +1,5 @@
 /*
- * The memory card library. DECOMP-307. Sony's names for these functions are not known, so they keep
+ * The memory card library. DECOMP-306. Sony's names for these functions are not known, so they keep
  * their addresses. For now there is never a card.
  */
 #include "port.h"

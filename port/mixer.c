@@ -1,5 +1,5 @@
 /*
- * libspu: the 24 voices of the sound chip. DECOMP-305 owns this file with sequencer.c and xa.c.
+ * libspu: the 24 voices of the sound chip. DECOMP-304 owns this file with sequencer.c and xa.c.
  *
  * Everything runs in the main thread. Mixer_Update makes sound until enough of it waits in the host's
  * queue (Host_QueueSound), or with --headless as much as time has passed. For each 1/60 second of
