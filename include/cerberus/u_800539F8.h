@@ -33,7 +33,7 @@ extern s32 (*D_8011B790)();
 /* Scratch objects, indexed through D_800DE944. */
 extern u8 *D_800DE774;
 extern u8 *D_800DE778;
-extern u8 *D_800DE8EC;
+extern Side *D_800DE8EC;
 
 /* What is shown of one fighter. */
 typedef struct {

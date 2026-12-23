@@ -351,7 +351,7 @@ s32 func_800893DC(Object *object, s32 event, void *arg)
                         value -= piece->health >> 1;
                     }
                     value = ((piece->maxHealth - value) << 12) / piece->maxHealth *
-                                ((Side *)D_800DE8EC)[piece->character].unk3E >>
+                                D_800DE8EC[piece->character].unk3E >>
                             1;
                     if (mover->unk16 & 8) {
                         value *= 2;

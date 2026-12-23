@@ -9,6 +9,7 @@
 #include "u_800991D4.h"
 #include "u_8009D6A8.h"
 #include "u_8009D798.h"
+#include "u_80099C40.h"
 
 s8 func_80087CCC(char *question, s32 player)
 {
@@ -32,8 +33,9 @@ s8 func_80087CCC(char *question, s32 player)
         func_8009D770();
     }
     func_80037384(XY(160, 120), (s32)question, 9, (s32)D_8011BF38);
-    if (D_800C9FB4.player == -1 ? ((PRESSED(0) & 0xA000) || (PRESSED(1) & 0xA000))
-                                : (PRESSED(D_800C9FB4.player) & 0xA000)) {
+    if (D_800C9FB4.player == -1 ? ((PRESSED(0) & (PAD_LEFT | PAD_RIGHT)) ||
+                                   (PRESSED(1) & (PAD_LEFT | PAD_RIGHT)))
+                                : (PRESSED(D_800C9FB4.player) & (PAD_LEFT | PAD_RIGHT))) {
         func_8005CBDC(D_800DE8E4, 0);
         D_800C9FB4.answer = 1 - D_800C9FB4.answer;
     }
@@ -57,8 +59,8 @@ s8 func_80087CCC(char *question, s32 player)
     } else {
         func_8009D798();
     }
-    if (D_800C9FB4.player == -1 ? ((PRESSED(0) & 0x40) || (PRESSED(1) & 0x40))
-                                : (PRESSED(D_800C9FB4.player) & 0x40)) {
+    if (D_800C9FB4.player == -1 ? ((PRESSED(0) & PAD_CROSS) || (PRESSED(1) & PAD_CROSS))
+                                : (PRESSED(D_800C9FB4.player) & PAD_CROSS)) {
         func_8005CBDC(D_800DE8E4, 2);
         value = 1;
     } else {
@@ -97,8 +99,8 @@ void func_80088104(void)
             if (g_flags & 2) {
                 g_flags |= 0x200000;
             } else {
-                func_800632F4(0, (s8 *)3, NULL);
-                func_800632F4(1, (s8 *)3, NULL);
+                func_800632F4(0, SELECT_ALL, NULL);
+                func_800632F4(1, SELECT_ALL, NULL);
                 g_flags |= 0xC00;
                 if (func_80038850()) {
                     func_800386AC(0);
