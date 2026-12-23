@@ -42,11 +42,20 @@ sorting and will shift as the code is understood.
 | M1 Foundation: disc unpacked, compiler identified, byte-exact rebuild, tools | ✅ Done |
 | M2 Byte-matching: every game function as readable C | ☑️ Closed at 778 of 796: [18 do not match](docs/UNMATCHED.md) |
 | M3 Asset formats: the data in `CERBERUS.PKG` and the streams documented | ⚪ Not started |
-| M4 Playable on Windows | 🚧 [Started](docs/PORT.md): menus, fights and strategy map work, with sound; no movies or saving yet |
+| M4 Playable on Windows | 🚧 [Playable](docs/PORT.md), with sound, movies and saving; being compared with the original. No release yet |
 | M5 Other platforms | ⚪ Later |
 
 Work is tracked in the Linear project
 [The Unholy War Decomp](https://linear.app/itsgaryk/project/the-unholy-war-decomp-5b75f08ef804).
+
+## Playing on Windows
+
+There is no release yet. A test build can be made with `tools/port/package.sh` (on Linux or WSL), or
+taken from the [checks on main](https://github.com/itsgaryk/unholy-war-decomp/actions/workflows/checks.yml?query=branch%3Amain)
+(artifact `port-windows`, needs a GitHub account).
+
+Unpack it, start `unholy-war.exe` and choose the `.cue` file of your own disc image (US version,
+SLUS-00676). Controls, settings and help are in [its README](port/release/README.txt).
 
 ## Building
 

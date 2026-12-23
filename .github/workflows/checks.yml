@@ -32,12 +32,12 @@ jobs:
         run: tools/port/build.sh
       - name: Self-test on Linux
         run: build/port/linux/unholy-war --self-test
+      - name: Put the Windows build together
+        run: tools/port/package.sh
       - uses: actions/upload-artifact@v4
         with:
           name: port-windows
-          path: |
-            build/port/windows/unholy-war.exe
-            build/port/windows/SDL3.dll
+          path: build/port/release/unholy-war-windows/
           if-no-files-found: error
           retention-days: 7
   port-windows:
