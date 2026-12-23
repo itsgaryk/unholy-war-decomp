@@ -6,6 +6,9 @@
 #include "u_8006082C.h"
 #include "settings.h"
 #include "u_8005BAE0.h"
+#include "u_800539F8.h"
+#include "computer.h"
+#include "u_8005CCB0.h"
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002B57C);
 
@@ -129,7 +132,7 @@ s32 func_8002BC74(Vec3 *position)
     return 0;
 }
 
-s8 func_8002BF20(Object *from, Object *to, s32 scale)
+__inline__ s8 func_8002BF20(Object *from, Object *to, s32 scale)
 {
     Vec3 step;
 
@@ -313,7 +316,97 @@ void func_8002CCB4(Object *object, Object *enemy)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002B57C", func_8002CF00);
+/* What the first members of WarriorData.unk4C0 are when the computer plays. */
+typedef struct {
+    u8 unk00[0x10];
+    u32 turnTime; /* until then it goes on the way it went */
+} ComputerData;
+
+/* Whether the way to go is the opposite of the one before, or at least another one. */
+static __inline__ s32 IsTurn(u32 held, u32 buttons)
+{
+    switch (buttons) {
+    case 0x8000:
+        return (held & 0x2000) != 0;
+    case 0x2000:
+        return (held & 0x8000) != 0;
+    case 0x1000:
+        return (held & 0x4000) != 0;
+    case 0x4000:
+        return (held & 0x1000) != 0;
+    default:
+        return held != 0 && !(held & buttons);
+    }
+}
+
+/* The buttons that the computer holds down for a side in this frame. */
+s32 func_8002CF00(s32 side)
+{
+    u32 buttons = 0;
+
+    if (g_flags & 2) {
+        buttons = func_800AC118(side);
+    } else if (g_flags & 0xC00) {
+        return 0;
+    } else {
+        Object *object = func_800572CC(side);
+
+        if (object != NULL) {
+            Object *other = func_800572CC(1 - side);
+
+            func_8002CCB4(object, other);
+            if (g_time >= 15 && !(g_flags & 0x11C073E0) && other != NULL && object->unk91 != 3) {
+                WarriorData *data = object->data;
+
+                if (data->unk3F8 == 0) {
+                    buttons = HELD_BUTTONS(data);
+                    if ((g_time & 1) == data->side->side) {
+                        if (other->unk4C == object || data->mover.totals[7] != 0 ||
+                            data->mover.totals[5] != 0) {
+                            buttons ^= USED_BUTTONS;
+                        } else {
+                            u32 held = buttons;
+
+                            buttons = D_800C9170[data->side->character](object, 0x12, 0);
+                            if (buttons & 0xF000) {
+                                ComputerData *own;
+                                s32 turn = IsTurn(held, buttons);
+
+                                own = data->unk4C0;
+                                if (turn) {
+                                    if (own->turnTime > g_time) {
+                                        buttons = (buttons & ~0xF000) | (held & 0xF000);
+                                    } else {
+                                        own->turnTime = g_time + 7;
+                                    }
+                                }
+                                if (!(buttons & D_800DE6BC[3]) && !(held & D_800DE6BC[3]) &&
+                                    !(object->flags & 0x20) && D_800C9FA4.unk00 != 0 &&
+                                    (D_800C9FA4.unk00 != 1 || (func_8005BAE0() & 0xF) == 0)) {
+                                    s32 kind;
+
+                                    if ((data->unk410 != NULL && data->unk40C < 20 << 12 &&
+                                         (kind = func_8004386C(data->unk410)) == 7 &&
+                                         func_8002BF20(object, data->unk410, kind)) ||
+                                        (data->unk400 != NULL &&
+                                         (((WarriorData *)other->data)->flags & 0x40000) &&
+                                         !(data->flags & 0x40000) &&
+                                         data->side->character !=
+                                             ((WarriorData *)other->data)->side->character &&
+                                         data->unk3FC < 35 << 12 &&
+                                         func_8002BF20(object, data->unk400, 30))) {
+                                        buttons |= D_800DE6BC[3];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return buttons;
+}
 
 /* From a time to the part of the way covered then, for something that starts or stops slowly. */
 #define EASE(at, rate, amount, inverse)                                                     \

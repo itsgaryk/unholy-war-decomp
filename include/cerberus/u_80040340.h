@@ -25,10 +25,12 @@ void func_80043ABC(WeaponSlot *slots, s32 count, Object *object, Object *target)
 void func_800442D8(Object *object, Weapon *weapon);
 void func_800443A4(Object *object, Weapon *weapon);
 s32 func_800407A4(Object *owner, Attack *attack, Object *target);
+s8 func_800423F4(Object *projectile);
+void func_8004130C(Object *projectile, s8 bounce);
 s32 func_80040A04(Object *projectile, Object *target);
 s32 func_80040A50(Object *projectile, Object *target);
 Object *func_80044830(Weapon *weapon, Object *from, Object *owner, s32 index);
-s32 func_80040AC4(Object *projectile, Object *target);
+s32 func_80040AC4(Object *projectile, Object *target, s32 when);
 void func_800419E4(Weapon *weapon, s8 level);
 void func_800419EC(Weapon *weapon, s16 damage);
 void func_80041A0C(Weapon *weapon, s16 cost);

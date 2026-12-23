@@ -2,6 +2,7 @@
 #include "u_8004D55C.h"
 #include "world.h"
 #include "u_80098270.h"
+#include "u_8003427C.h"
 #include "frontend_imports.h"
 #include "u_8009D838.h"
 
@@ -376,7 +377,146 @@ void func_800517D4(ObjectNode *node, u8 *block, u8 *old)
     *link = NULL;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800518CC);
+/* Puts an object at the head of a list. */
+static __inline__ Object *PushObject(Object **list, Object *object)
+{
+    Object *first = *list;
+
+    *list = object;
+    object->unk91 = 0;
+    object->next = first;
+    return object;
+}
+
+/* Where something in the block of old is in its copy. */
+#define MOVED(type, pointer) ((type)((u8 *)object + ((u8 *)(pointer) - (u8 *)old)))
+
+/* Clones an object, with everything it owns, or takes a free one back into use. */
+Object *func_800518CC(Object *object)
+{
+    Object *old = object;
+
+    if (object == NULL) {
+        return NULL;
+    }
+    if (!(object->nodeFlags & NODE_FREE)) {
+        ObjectNode *node;
+        ObjectNode **link;
+
+        object = malloc3(object->size);
+        if (object == NULL) {
+            return NULL;
+        }
+        func_80098FE8((u8 *)object, (u8 *)old, old->size);
+        object->flags &= ~2;
+        if (object->unk60 != NULL) {
+            object->unk60 = MOVED(void *, old->unk60);
+        }
+        if (object->unkA4.value != 0 && !(object->unkA4.value & 1)) {
+            object->unkA4.array = MOVED(s32 *, old->unkA4.array);
+        }
+        if (object->data != NULL) {
+            object->data = MOVED(void *, old->data);
+        }
+        if (object->unkC8 != NULL) {
+            object->unkC8 = MOVED(ObjectNode *, object->unkC8);
+        }
+        if (object->tracks != NULL) {
+            s32 count = object->trackCount;
+            ObjectTrack *track;
+
+            object->tracks = track = MOVED(ObjectTrack *, object->tracks);
+            do {
+                if (track->unk10 != NULL) {
+                    track->unk10 = MOVED(void *, track->unk10);
+                }
+                track->unk18 = MOVED(void *, track->unk18);
+                track++;
+            } while (--count != 0);
+        }
+        if (object->channels != NULL) {
+            s32 count = object->channelCount;
+            ObjectChannel *channel;
+
+            object->channels = channel = MOVED(ObjectChannel *, object->channels);
+            do {
+                if (channel->unk20 != NULL) {
+                    channel->unk20 = MOVED(void *, channel->unk20);
+                }
+                channel++;
+            } while (--count != 0);
+        }
+        link = &object->children;
+        for (node = object->children; node != NULL; node = node->next) {
+            if (node->kind != 0) {
+                ObjectNode *copy = MOVED(ObjectNode *, node);
+
+                *link = copy;
+                link = &copy->next;
+                func_800517D4(copy, (u8 *)object, (u8 *)old);
+                if (copy->kind == 4) {
+                    copy->unk70 = 0;
+                } else if (copy->kind == 7) {
+                    if (copy->unk58 != NULL) {
+                        copy->unk58 = MOVED(void *, copy->unk58);
+                    }
+                }
+                if (!(copy->flags & 0x10) && copy->child == NULL) {
+                    copy->flags |= 8;
+                }
+            }
+        }
+        *link = NULL;
+    }
+    object->heading = 0x1000;
+    object->unk84 = 0x80;
+    object->unk04 = NULL;
+    object->nodeFlags = 0;
+    object->flags &= ~8;
+    func_800350C4(object->unk60, 0);
+    {
+        s32 count = object->trackCount;
+
+        if (count != 0) {
+            ObjectTrack *track = object->tracks;
+
+            do {
+                track->unk09 = 0;
+                track->unk0A = 0;
+                track->unk14 = -track->unk08;
+                track++;
+            } while (--count != 0);
+        }
+    }
+    {
+        s32 count = object->channelCount;
+
+        if (count != 0) {
+            ObjectChannel *channel = object->channels;
+
+            do {
+                channel->unk04 = channel->unk06 = 0;
+                channel++;
+            } while (--count != 0);
+        }
+    }
+    object->flags &= 0x12000012;
+    func_800521F4(object);
+    object->velocity.x = object->velocity.y = object->velocity.z = 0;
+    object->unk40.x = object->unk40.y = object->unk40.z = 0;
+    func_8002F238(object, 0, 0);
+    object->spheres = NULL;
+    object->flags |= 4;
+    if (object->flags & 0x10000000) {
+        return PushObject(&D_800DE9CC, object);
+    }
+    if (object->flags & 0x2000000) {
+        return PushObject(&D_800DE9C8, object);
+    }
+    object->next = D_800DE988->objects;
+    D_800DE988->objects = object;
+    return object;
+}
 
 void func_80051C98(Object *object)
 {

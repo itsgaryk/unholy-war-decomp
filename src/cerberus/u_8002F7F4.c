@@ -9,7 +9,74 @@
 #include "u_8005CCB0.h"
 #include "u_8003A648.h"
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_8002F7F4);
+/* Moves a track on by step, and goes to end if it was at its end. */
+#define ADVANCE_TRACK(track, step, end)                                       \
+{                                                                             \
+    u32 time = track->time + step;                                            \
+    u32 length = KEY_TIME(track->length);                                     \
+                                                                              \
+    track->time = time;                                                       \
+    if (time >= length) {                                                     \
+        if (!(track->flags & 2)) {                                            \
+            if (time > length) {                                              \
+                track->time -= step;                                          \
+                if (step < 0) {                                               \
+                    if (track->time == 0) {                                   \
+                        goto end;                                             \
+                    }                                                         \
+                    track->time = 0;                                          \
+                } else {                                                      \
+                    if (track->time == length) {                              \
+                        goto end;                                             \
+                    }                                                         \
+                    track->time = length;                                     \
+                }                                                             \
+            }                                                                 \
+        } else if ((s32)track->time < 0) {                                    \
+            track->time += length;                                            \
+        } else {                                                              \
+            track->time = 0;                                                  \
+        }                                                                     \
+    }                                                                         \
+}
+
+/* Moves something along the places of a track, but no further than distance. Returns whether it
+ * moved. */
+s8 func_8002F7F4(KeyTrack *track, Vec3 *place, s32 step, s32 distance)
+{
+    s32 whole = distance; /* distance is what is left of it */
+
+    do {
+        u32 old = track->time;
+
+        ADVANCE_TRACK(track, step, end);
+        if (track->time != old + step && (track->flags & 3) != 3) {
+            func_8002D78C(track->time, track, place);
+        } else {
+            Vec3 delta;
+            Vec3 next;
+            s32 length;
+
+            func_8002D78C(track->time, track, &next);
+            VEC_SUB(&delta, &next, place);
+            length = VEC_LENGTH(&delta);
+            if (length < distance) {
+                distance -= length;
+                *place = next;
+            } else {
+                length = FixedMul(distance, 0x40000000 / length, 18);
+                distance = 0;
+                VEC_SCALE(&delta, &delta, length, 12);
+                VEC_ADD(place, place, &delta);
+                step = FixedMul(step, length, 12);
+                track->time = old;
+                ADVANCE_TRACK(track, step, end);
+            }
+        }
+    } while (distance != 0);
+end:
+    return distance != whole;
+}
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_8002FBD4);
 
@@ -52,7 +119,7 @@ void func_8003083C(Object *object, s32 direction)
                 if (track->flags & 4) {
                     if (i == 0) {
                         if (direction != 0) {
-                            if (func_8002F7F4(track, object->unk0C, direction,
+                            if (func_8002F7F4(track, (Vec3 *)object->unk0C, direction,
                                               object->unk84 << 5)) {
                                 changed = 1;
                             }
@@ -90,32 +157,7 @@ void func_8003083C(Object *object, s32 direction)
                                 track->time = length;
                             }
                         } else {
-                            u32 time = track->time + direction;
-                            u32 length = KEY_TIME(track->length);
-
-                            track->time = time;
-                            if (time >= length) {
-                                if (!(track->flags & 2)) {
-                                    if (time > length) {
-                                        track->time -= direction;
-                                        if (direction < 0) {
-                                            if (track->time == 0) {
-                                                goto next;
-                                            }
-                                            track->time = 0;
-                                        } else {
-                                            if (track->time == length) {
-                                                goto next;
-                                            }
-                                            track->time = length;
-                                        }
-                                    }
-                                } else if ((s32)track->time < 0) {
-                                    track->time += length;
-                                } else {
-                                    track->time = 0;
-                                }
-                            }
+                            ADVANCE_TRACK(track, direction, next);
                             changed = 1;
                         }
                         track->flags |= 8;
@@ -166,42 +208,42 @@ void func_80030B44(ObjectNode *node)
     }
 }
 
-void func_80030C04(Orbit *orbit, s32 distance, s32 flat, s32 rise)
+__inline__ void func_80030C04(View *view, s32 distance, s32 flat, s32 rise)
 {
     s32 side;
 
     if (flat == 0x1000) {
-        flat = func_8005BC24(0x400 - orbit->pitch) >> 2;
+        flat = func_8005BC24(0x400 - view->unk00) >> 2;
     }
     if (rise == 0x1000) {
-        rise = func_8005BC24(orbit->pitch) >> 2;
+        rise = func_8005BC24(view->unk00) >> 2;
     }
-    side = FixedMul(func_8005BC24(orbit->yaw) >> 2, distance, 12);
+    side = FixedMul(func_8005BC24(view->heading) >> 2, distance, 12);
     side = FixedMul(side, flat, 12);
-    orbit->eye.x = orbit->target.x - side;
-    orbit->eye.y = orbit->target.y + FixedMul(rise, distance, 12);
-    side = FixedMul(func_8005BC24(0x400 - orbit->yaw) >> 2, distance, 12);
+    view->from.x = view->to.x - side;
+    view->from.y = view->to.y + FixedMul(rise, distance, 12);
+    side = FixedMul(func_8005BC24(0x400 - view->heading) >> 2, distance, 12);
     side = FixedMul(side, flat, 12);
-    orbit->eye.z = orbit->target.z - side;
+    view->from.z = view->to.z - side;
 }
 
-s32 func_80030D60(Orbit *orbit)
+s32 func_80030D60(View *view)
 {
     Vec3 delta;
     s32 length;
     s32 angle;
 
-    delta.x = orbit->target.x - orbit->eye.x;
-    delta.y = orbit->target.y - orbit->eye.y;
-    delta.z = orbit->target.z - orbit->eye.z;
+    delta.x = view->to.x - view->from.x;
+    delta.y = view->to.y - view->from.y;
+    delta.z = view->to.z - view->from.z;
     length = VEC_LENGTH(&delta);
     angle = func_8005BD64(delta.z, delta.x);
     if ((s16)angle != 0x1000) {
-        orbit->yaw = angle;
+        view->heading = angle;
     }
     angle = func_8005BE40(delta.y, length);
     if ((s16)angle != 0x1000) {
-        orbit->pitch = -angle & 0xFFF;
+        view->unk00 = -angle & 0xFFF;
     }
     return length;
 }
@@ -311,6 +353,68 @@ void func_80031210(s16 value)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80031220);
 
+#ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80031B8C);
+#else
+/* What is left: the eased part is in $v1, not $s0, just before it is taken from 0x1000 (4
+ * words). The loops around slope are a trick, which gives it the right register. */
+/* Moves the view on by one frame, slowly at the start and at the end. */
+void func_80031B8C(View *view)
+{
+    Vec3 step;
+    s32 done;
+
+    if (D_800DFE5C.done < 0x1000) {
+        D_800DFE5C.done += D_800DFE5C.step;
+        if (D_800DFE5C.done >= 0x1000) {
+            D_800DFE5C.step = 0;
+            D_800DFE5C.done = 0x1000;
+        }
+        done = D_800DFE5C.done;
+        if (done < 0x800) {
+            s32 slope;
+            s32 square;
+
+            do {
+                slope = 0x40000000 / 0x800;
+            } while (0);
+            square = FixedMul(done, done, 12);
+            done = FixedMul(square, slope, 18);
+        } else {
+            s32 slope;
+            s32 square;
+
+            done = 0x1000 - done;
+            do {
+                slope = 0x40000000 / 0x800;
+            } while (0);
+            square = FixedMul(done, done, 12);
+            done = FixedMul(square, slope, 18);
+            done = 0x1000 - done;
+        }
+        view->unk00 =
+            (D_800DFE5C.start.unk00 + FixedMul(D_800DFE5C.change.unk00, done, 12)) & 0xFFF;
+        view->heading =
+            (D_800DFE5C.start.heading + FixedMul(D_800DFE5C.change.heading, done, 12)) & 0xFFF;
+        view->unk04 =
+            (D_800DFE5C.start.unk04 + FixedMul(D_800DFE5C.change.unk04, done, 12)) & 0xFFF;
+        {
+            s32 screen = D_800DFE5C.start.screen + FixedMul(D_800DFE5C.change.screen, done, 12);
+
+            if (view == &D_80124764[0].view) {
+                func_8005F01C((Widget *)((u8 *)view - 4), screen);
+            } else {
+                view->screen = screen;
+            }
+        }
+        VEC_SCALE(&step, &D_800DFE5C.change.to, done, 12);
+        VEC_ADD(&view->to, &D_800DFE5C.start.to, &step);
+        /* The distance. */
+        step.x = D_800DFE5C.start.from.x + FixedMul(D_800DFE5C.change.from.x, done, 12);
+        func_80030C04(view, step.x, 0x1000, 0x1000);
+        D_80124764[0].flags |= 1;
+    }
+}
+#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8002F7F4", func_80031F98);

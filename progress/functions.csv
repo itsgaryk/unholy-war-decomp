@@ -40,7 +40,7 @@ cerberus,8002C4BC,364,func_8002C4BC,u_8002B57C,arena,draft
 cerberus,8002C628,980,func_8002C628,u_8002B57C,arena,todo
 cerberus,8002C9FC,696,func_8002C9FC,u_8002B57C,arena,matched
 cerberus,8002CCB4,588,func_8002CCB4,u_8002B57C,arena,matched
-cerberus,8002CF00,1208,func_8002CF00,u_8002B57C,arena,todo
+cerberus,8002CF00,1208,func_8002CF00,u_8002B57C,arena,matched
 cerberus,8002D3B8,980,func_8002D3B8,u_8002B57C,arena,matched
 cerberus,8002D78C,1620,func_8002D78C,u_8002B57C,arena,matched
 cerberus,8002DDE0,912,func_8002DDE0,u_8002B57C,arena,matched
@@ -54,7 +54,7 @@ cerberus,8002F164,212,func_8002F164,u_8002B57C,arena,draft
 cerberus,8002F238,352,func_8002F238,u_8002B57C,arena,matched
 cerberus,8002F398,44,func_8002F398,u_8002F398,arena,matched
 cerberus,8002F3C4,1072,func_8002F3C4,u_8002F398,arena,todo
-cerberus,8002F7F4,992,func_8002F7F4,u_8002F7F4,arena,todo
+cerberus,8002F7F4,992,func_8002F7F4,u_8002F7F4,arena,matched
 cerberus,8002FBD4,2004,func_8002FBD4,u_8002F7F4,arena,todo
 cerberus,800303A8,1172,func_800303A8,u_8002F7F4,arena,todo
 cerberus,8003083C,776,func_8003083C,u_8002F7F4,arena,matched
@@ -65,7 +65,7 @@ cerberus,80030EF0,760,func_80030EF0,u_8002F7F4,arena,matched
 cerberus,800311E8,40,func_800311E8,u_8002F7F4,arena,matched
 cerberus,80031210,16,func_80031210,u_8002F7F4,arena,matched
 cerberus,80031220,2412,func_80031220,u_8002F7F4,arena,todo
-cerberus,80031B8C,1036,func_80031B8C,u_8002F7F4,arena,todo
+cerberus,80031B8C,1036,func_80031B8C,u_8002F7F4,arena,draft
 cerberus,80031F98,2220,func_80031F98,u_8002F7F4,arena,todo
 cerberus,80032844,20,func_80032844,u_80032844,arena,matched
 cerberus,80032858,4080,func_80032858,u_80032844,arena,todo
@@ -164,7 +164,7 @@ cerberus,8003CD50,332,func_8003CD50,u_8003A648,arena,matched
 cerberus,8003CE9C,1112,func_8003CE9C,u_8003A648,arena,todo
 cerberus,8003D2F4,212,func_8003D2F4,u_8003A648,arena,matched
 cerberus,8003D3C8,112,func_8003D3C8,u_8003A648,arena,matched
-cerberus,8003D438,1008,func_8003D438,u_8003A648,arena,todo
+cerberus,8003D438,1008,func_8003D438,u_8003A648,arena,matched
 cerberus,8003D828,460,func_8003D828,u_8003A648,arena,matched
 cerberus,8003D9F4,108,func_8003D9F4,u_8003A648,arena,matched
 cerberus,8003DA60,396,func_8003DA60,u_8003A648,arena,draft
@@ -203,17 +203,17 @@ cerberus,800407A4,608,func_800407A4,u_80040340,arena,matched
 cerberus,80040A04,76,func_80040A04,u_80040340,arena,matched
 cerberus,80040A50,116,func_80040A50,u_80040340,arena,matched
 cerberus,80040AC4,408,func_80040AC4,u_80040340,arena,matched
-cerberus,80040C5C,1500,func_80040C5C,u_80040340,arena,todo
+cerberus,80040C5C,1500,func_80040C5C,u_80040340,arena,draft
 cerberus,80041238,212,func_80041238,u_80040340,arena,matched
-cerberus,8004130C,1752,func_8004130C,u_80040340,arena,todo
+cerberus,8004130C,1752,func_8004130C,u_80040340,arena,matched
 cerberus,800419E4,8,func_800419E4,u_80040340,arena,matched
 cerberus,800419EC,32,func_800419EC,u_80040340,arena,matched
 cerberus,80041A0C,32,func_80041A0C,u_80040340,arena,matched
 cerberus,80041A2C,724,func_80041A2C,u_80040340,arena,matched
 cerberus,80041D00,500,func_80041D00,u_80040340,arena,matched
-cerberus,80041EF4,1280,func_80041EF4,u_80040340,arena,todo
-cerberus,800423F4,1832,func_800423F4,u_80040340,arena,todo
-cerberus,80042B1C,1496,func_80042B1C,u_80040340,arena,todo
+cerberus,80041EF4,1280,func_80041EF4,u_80040340,arena,matched
+cerberus,800423F4,1832,func_800423F4,u_80040340,arena,matched
+cerberus,80042B1C,1496,func_80042B1C,u_80040340,arena,matched
 cerberus,800430F4,536,func_800430F4,u_80040340,arena,matched
 cerberus,8004330C,160,func_8004330C,u_80040340,arena,matched
 cerberus,800433AC,136,func_800433AC,u_80040340,arena,matched
@@ -242,7 +242,7 @@ cerberus,80043ABC,1980,func_80043ABC,u_80040340,arena,todo
 cerberus,80044278,96,func_80044278,u_80040340,arena,matched
 cerberus,800442D8,204,func_800442D8,u_80040340,arena,matched
 cerberus,800443A4,252,func_800443A4,u_80040340,arena,matched
-cerberus,800444A0,912,func_800444A0,u_80040340,arena,todo
+cerberus,800444A0,912,func_800444A0,u_80040340,arena,matched
 cerberus,80044830,408,func_80044830,u_80040340,arena,matched
 cerberus,800449C8,2092,func_800449C8,u_800449C8,arena,todo
 cerberus,800451F4,528,func_800451F4,u_800451F4,arena,matched
@@ -304,7 +304,7 @@ cerberus,800515DC,56,func_800515DC,u_8004D55C,arena,matched
 cerberus,80051614,172,func_80051614,u_8004D55C,arena,matched
 cerberus,800516C0,276,func_800516C0,u_8004D55C,arena,matched
 cerberus,800517D4,248,func_800517D4,u_8004D55C,arena,matched
-cerberus,800518CC,972,func_800518CC,u_8004D55C,arena,todo
+cerberus,800518CC,972,func_800518CC,u_8004D55C,arena,matched
 cerberus,80051C98,72,func_80051C98,u_8004D55C,arena,matched
 cerberus,80051CE0,540,func_80051CE0,u_8004D55C,arena,matched
 cerberus,80051EFC,760,func_80051EFC,u_8004D55C,arena,matched
