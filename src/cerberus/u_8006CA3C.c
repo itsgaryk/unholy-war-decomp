@@ -27,7 +27,7 @@ void func_8006CA3C(s32 side, Team *team)
     panel.visible = panel.unk06 = stats->maxHealth;
     panel.unk0A = 0;
     panel.flags = 0;
-    panel.picture = D_8011CC6C[panel.portrait + 26].id;
+    panel.picture = g_hudSheets[panel.portrait + 26].id;
     panel.value = (s32)stats->name;
     FillData((u8 *)panel.unk0C, 0xFF, sizeof(panel.unk0C));
     if (D_8011BEE4[0] < 20) {
@@ -373,9 +373,9 @@ void func_8006D6F8(void)
                 name = 0;
             }
             if (name != 0) {
-                func_8004045C((u8 *)&D_8011CC6C[23], 0, &picture);
+                func_8004045C((u8 *)&g_hudSheets[23], 0, &picture);
                 DrawImage(XY(10, 168), 0, (s32)picture, 0);
-                func_8004045C((u8 *)&D_8011CC6C[terrain + 8], 0, &picture);
+                func_8004045C((u8 *)&g_hudSheets[terrain + 8], 0, &picture);
                 DrawImage(XY(16, 175), 0, (s32)picture, 0);
                 DrawShadowedText(XY(16, 201), name, 8, (s32)g_fontSheets);
             }

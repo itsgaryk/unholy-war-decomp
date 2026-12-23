@@ -140,9 +140,9 @@ enum {
 extern char D_800DDDB4[]; /* a number of three digits */
 extern char D_800DDDC0[]; /* a number and AUR */
 extern PanelSlot D_8011BDFC[2][2];
-extern SheetRef D_800E0600[20];
+extern SheetRef g_portraitSheets[20];
 extern Object *D_800E06A0[];
-extern SheetRef D_800E06BC[8];
+extern SheetRef g_selectSheets[8];
 extern SheetRef D_800E07EC[16];
 extern SheetRef D_800E086C[16];
 extern SfxBank *D_800DE950;

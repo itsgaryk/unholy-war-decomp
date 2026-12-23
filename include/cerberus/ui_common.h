@@ -22,7 +22,7 @@ typedef struct {
 extern CharRange g_fontCodeRanges[];
 extern u16 g_punctuationCodes[]; /* codes of the punctuation, one by one */
 extern SheetRef g_exitButton; /* more pictures of buttons */
-extern SheetRef D_8011BF70;
+extern SheetRef g_selectButton;
 extern SheetRef D_8011BF78;
 extern char g_exitText[]; /* "Exit" */
 extern char g_selectText[]; /* "Select" */

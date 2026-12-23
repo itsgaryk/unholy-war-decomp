@@ -1632,11 +1632,11 @@ void func_80078AB0(void)
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        func_80034AA4(&D_8011CC6C[i * 4]);
-        func_80034AA4(&D_8011CC6C[i * 4 + 1]);
+        func_80034AA4(&g_hudSheets[i * 4]);
+        func_80034AA4(&g_hudSheets[i * 4 + 1]);
     }
     func_800647E4();
-    func_800401DC(D_8011CC6C, 42);
+    func_800401DC(g_hudSheets, 42);
     FREE_SOUNDS(D_800DE9B0);
     func_800351FC(D_8011B6F8, 12);
     for (i = 12; i < 28; i++) {
@@ -1648,11 +1648,11 @@ void func_80078B78(void)
 {
     s32 i;
 
-    BuildSheets(D_8011CC6C, 42, (s32)g_sceneData->unkA4);
+    BuildSheets(g_hudSheets, 42, (s32)g_sceneData->unkA4);
     func_8006481C();
     for (i = 0; i < 2; i++) {
-        func_80034A40(&D_8011CC6C[i * 4]);
-        func_80034A40(&D_8011CC6C[i * 4 + 1]);
+        func_80034A40(&g_hudSheets[i * 4]);
+        func_80034A40(&g_hudSheets[i * 4 + 1]);
     }
     D_800DE980 = (PieceInfo *)(g_fileData + GetFileOffset(g_nextFile++));
     D_800DE97C = (MapColumn *)(g_fileData + GetFileOffset(g_nextFile++));

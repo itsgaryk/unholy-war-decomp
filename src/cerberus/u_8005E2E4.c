@@ -156,9 +156,9 @@ s32 UpdatePauseMenu(void)
 }
 
 /* Names of the players, which the tables of texts in the data point to. */
-const char D_80018B54[] = "Normal AI";
-const char D_80018B60[] = "Player 2";
-const char D_80018B6C[] = "Player 1";
+const char g_normalAiName[] = "Normal AI";
+const char g_player2Name[] = "Player 2";
+const char g_player1Name[] = "Player 1";
 
 void InitPingPong(PingPong *p, s32 speed, u32 delays, u32 limits)
 {
@@ -307,7 +307,7 @@ void SetViewRect(s32 x, s32 y, s32 width, s32 height)
     SetCameraScreenDistance(g_cameras, GetDefaultScreenDistance(g_cameras));
     size.width = width;
     size.height = height - 52;
-    BuildViewPlanes(D_8011DF84, &size, g_cameras[0].view.screen);
+    BuildViewPlanes(g_lowerViewNormals, &size, g_cameras[0].view.screen);
     gte_SetGeomScreen(g_cameras[0].view.screen >> 12);
 }
 
@@ -609,18 +609,18 @@ s32 HandleComputerEvent(Object *object, s32 event, void *arg)
 
 s32 HasNoneLeft(s32 index)
 {
-    return D_800E06FC[index].flags == 0;
+    return g_selectStates[index].flags == 0;
 }
 
 s32 IsCharacterOut(s32 index, s32 bit)
 {
-    return ((D_800E06FC[index].flags >> bit) ^ 1) & 1;
+    return ((g_selectStates[index].flags >> bit) ^ 1) & 1;
 }
 
 void RemoveChosenCharacter(s32 index)
 {
-    s32 current = D_800E06FC[index].current;
-    u16 flags = D_800E06FC[index].flags;
+    s32 current = g_selectStates[index].current;
+    u16 flags = g_selectStates[index].flags;
 
-    D_800E06FC[index].flags = flags & ~(1 << current);
+    g_selectStates[index].flags = flags & ~(1 << current);
 }

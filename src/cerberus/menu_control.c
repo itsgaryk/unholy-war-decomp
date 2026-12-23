@@ -349,9 +349,9 @@ void ReturnToMenu(s32 screen)
     g_menuTransition = 2;
     LoadMenuFiles();
     SetUpMenuScene();
-    g_menuChoice = &g_menuChoices[0].unk00;
+    g_menuChoice = &g_menuChoices[0].mainMenu;
     *g_menuChoice = 0;
-    g_menuChoices[0].unk01 = screen - 1;
+    g_menuChoices[0].mainLine = screen - 1;
     g_currentAnim = (screen - 1) * 2 + 1;
     g_nextAnim = -1;
     g_appearAnimTime = -1;
@@ -359,7 +359,7 @@ void ReturnToMenu(s32 screen)
     g_mainMenuLine = screen - 1;
     g_menuScreen = screen;
     g_nextMenuScreen = screen;
-    g_menuChoice = &g_menuChoices[0].unk03;
+    g_menuChoice = &g_menuChoices[0].subMenu;
     *g_menuChoice = screen;
     FillData(g_menuChoices[0].unk04, 0xFF, 2);
     g_menuLine = 0;
@@ -559,7 +559,7 @@ void UpdateMenus(void)
                 LoadMenuFiles();
                 SwitchMusicSequence(g_menuSequences[0]);
                 SetUpMenuScene();
-                g_menuChoice = &g_menuChoices[0].unk00;
+                g_menuChoice = &g_menuChoices[0].mainMenu;
                 *g_menuChoice = 0;
                 FillData((u8 *)g_menuChoice + 1, 0xFF, 2);
                 g_nextAnim = -1;
@@ -574,7 +574,7 @@ void UpdateMenus(void)
             }
             return;
         }
-        g_menuChoice = &g_menuChoices[0].unk03;
+        g_menuChoice = &g_menuChoices[0].subMenu;
     } else if (g_menuState == 0) {
         g_menuState = 1;
         return;

@@ -825,7 +825,7 @@ void func_80032858(Object **fighters, View *view, s8 start)
     TRANSPOSE_MATRIX(&rotation, &rotation);
     gte_SetRotMatrix(&rotation);
     for (i = 0; i < PLANE_COUNT; i++) {
-        gte_ldv0(&D_8011DF84[i]);
+        gte_ldv0(&g_lowerViewNormals[i]);
         gte_rtv0();
         gte_stsv(&normals[i]);
     }

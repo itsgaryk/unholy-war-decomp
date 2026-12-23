@@ -7,10 +7,10 @@
 
 /* What is chosen in the menus while a game is set up. */
 typedef struct {
-    s8 unk00;
-    s8 unk01; /* 0 or 1: which of the two kinds of game (g_menuScreen - 1) */
+    s8 mainMenu;
+    s8 mainLine; /* 0 or 1: which of the two kinds of game (g_menuScreen - 1) */
     s8 unk02;
-    s8 unk03;
+    s8 subMenu;
     u8 unk04[2]; /* the characters? 0xFF for none */
 } MenuChoices;
 

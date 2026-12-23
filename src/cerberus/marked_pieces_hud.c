@@ -42,7 +42,7 @@ void DrawMarkedPiecesHud(s8 shown)
         }
         mode = 0;
     }
-    sheets = &D_8011CC6C[D_8011C1C8.state.side * 4];
+    sheets = &g_hudSheets[D_8011C1C8.state.side * 4];
     func_8004045C(&sheets[0], 0, &picture);
     x = 160;
     y = 146;

@@ -312,7 +312,7 @@ extern s32 D_800DE9C4;     /* how many of D_8011CFEC are used */
 extern MapPos D_8011CFEC[];
 extern Match D_8011C1C8;
 extern Team D_8011C5B4[2]; /* D_8011C1C8.teams: some functions name it by itself */
-extern SelectState D_800E06FC[];
+extern SelectState g_selectStates[];
 
 /* Objects shown on the map, 0 if there is none. */
 extern Object *D_8011BDAC[2][TEAM_UNITS];
