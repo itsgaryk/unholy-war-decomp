@@ -3,6 +3,7 @@
 
 #include "object.h"
 #include "u_80078CD4.h"
+#include "u_8005E2E4.h"
 
 #define TEAM_UNITS 10
 
@@ -67,6 +68,27 @@ void func_800781D4(Object *object, s32 side, s32 index, TeamUnit *unit);
 void func_800AAC54(s32 mode, s32 *flags);
 
 void func_8003ACA0(TeamUnit *unit);
+void func_8003B33C(Team *team);
+s32 *func_8003C714(s32 side);
+s8 func_8003CBEC(s32 side, CellRef *cell);
+s8 func_8003D2F4(CellRef *cell);
+void func_8003F3FC(void);
+s32 func_8003C788(Vec3 *position);
+
+/* D_8011C1C8 and what follows it, seen as one. */
+typedef struct {
+    s8 highlight; /* highlight the units with a bit in both masks */
+    s8 side;
+    u8 unk02[6];
+    u16 first;  /* a bit for each unit */
+    u16 second; /* a bit for each unit */
+} Turn;
+
+extern Turn D_8011C1C8;
+/* For each cell of the map, the side and unit standing there. */
+extern s8 D_8011C1D4[][20][2];
+extern TeamUnit *D_8011BF0C;
+extern Vec3 D_80124780;
 void func_8003B1B4(void);
 s32 func_8003BD04(s32 side, Vec3 *position, u16 *heading);
 void func_8003BF1C(void);
