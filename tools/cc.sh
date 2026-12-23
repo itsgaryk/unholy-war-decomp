@@ -9,7 +9,7 @@ out=$3
 shift 3
 cd "$(dirname "$0")/.."
 
-GCC=${GCC:-2.7.2}
+GCC=${GCC:-2.7.2-load4}
 ASPSX=2.21
 
 mkdir -p "$(dirname "$out")"
