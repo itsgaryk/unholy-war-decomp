@@ -96,10 +96,6 @@ __inline__ void func_80051614(Object *object)
     func_800515DC(object);
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800516C0);
-#else
-/* What is left: 2 words: the mask constant is loaded one instruction early. */
 void func_800516C0(Object *object)
 {
     object->heading = 0x1000;
@@ -114,7 +110,6 @@ void func_800516C0(Object *object)
     object->unk94 = 0;
     object->flags |= 4;
 }
-#endif
 
 #ifndef NON_MATCHING
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8004D55C", func_800517D4);

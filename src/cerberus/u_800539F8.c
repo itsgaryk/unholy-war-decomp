@@ -58,10 +58,6 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_800552C4);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055474);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055C3C);
-#else
-/* What is left: 7 words: the original loads g_scratch.flags before setting up the stack frame. */
 __inline__ void func_80055C3C(Object *object, WarriorData *data)
 {
     Object *other;
@@ -85,19 +81,13 @@ __inline__ void func_80055C3C(Object *object, WarriorData *data)
         }
     }
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055D54);
-#else
-/* What is left: 3 words, from the inlined func_80055C3C: g_scratch.flags is loaded one instruction later. */
 void func_80055D54(Object *object)
 {
     func_80055474(object, object->data);
     func_80055C3C(object, object->data);
     func_800552C4(object, object->data);
 }
-#endif
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800539F8", func_80055E88);
 
