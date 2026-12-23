@@ -75,6 +75,7 @@ enum {
 #define NODE_VISIBLE 0x01
 #define NODE_FREE 0x08 /* the block may be cloned into again */
 #define NODE_DELETE 0x20
+#define NODE_RELIGHT 0x40 /* the light on it has changed (func_80038864), or a light itself has */
 
 typedef struct {
     s32 unk00;

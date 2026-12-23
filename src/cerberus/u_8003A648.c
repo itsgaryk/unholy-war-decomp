@@ -1,4 +1,6 @@
 #include "common.h"
+#include "u_80034748.h"
+#include "u_80038CA0.h"
 #include "u_8003A648.h"
 #include "u_8004D55C.h"
 #include "u_8005242C.h"

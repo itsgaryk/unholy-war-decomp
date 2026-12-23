@@ -271,7 +271,7 @@ void func_8005B874(void)
     Camera *window;
 
     for (i = 0, window = D_80124764; i < 1; i++, window++) {
-        D_800DDD58 = (TextWindow *)window;
+        D_800DDD58 = window;
         if (D_800DE9BC == 3) {
             func_80099834(D_800DE9BE);
         } else if (window->unkD0 != NULL) {
@@ -313,7 +313,7 @@ void func_8005BA58(void)
 {
     s32 first;
 
-    func_800394C8(0, 0, -1, -1, 0);
+    func_800394C8(NULL, 0, -1, -1, NULL);
     first = func_80038CA0(&D_800DE988->unkA8);
     func_80098E50(first, func_80038CA0(&D_800DE988->unkB0));
 }

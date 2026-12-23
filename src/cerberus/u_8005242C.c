@@ -15,6 +15,7 @@
 #include "u_8009CAB8.h"
 #include "u_8009CC78.h"
 #include "u_800386AC.h"
+#include "u_80038CA0.h"
 #include "u_8009A3DC.h"
 #include "u_8003A648.h"
 
@@ -915,7 +916,7 @@ void func_80057010(s32 side, FighterInfo *info)
 
         state = data->side;
         info->character = state->character;
-        if (!(g_flags & 0x40002) || !func_8003A414(side, &info->health)) {
+        if (!(g_flags & 0x40002) || !func_8003A414(side, (FightHealth *)&info->health)) {
             info->maxHealth = state->maxHealth;
             info->maxEnergy = state->maxEnergy;
         }
@@ -946,7 +947,7 @@ void func_80057010(s32 side, FighterInfo *info)
 
         info->character = character;
         state = sides + character;
-        if (!(g_flags & 0x40002) || !func_8003A414(side, &info->health)) {
+        if (!(g_flags & 0x40002) || !func_8003A414(side, (FightHealth *)&info->health)) {
             info->health = info->maxHealth = state->maxHealth;
             info->energy = info->maxEnergy = state->maxEnergy;
         }
@@ -1343,7 +1344,7 @@ void func_80059208(void)
             WarriorData *data = object->data;
 
             if (g_flags & 0x40000) {
-                func_8003A538(side, &data->health);
+                func_8003A538(side, (FightHealth *)&data->health);
             }
             data->mover.unk10 = 0;
             if (func_80038850() && data->health > 0) {

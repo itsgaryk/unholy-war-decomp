@@ -15,8 +15,6 @@ extern s32 D_800DE9C0; /* colour faded to, 0 for none */
 extern s32 D_800E03F4[];
 
 /* Functions of other areas that no header declares yet. */
-s32 func_80038CA0(void *text);
-void func_800394C8(s32 a, s32 b, s32 c, s32 d, s32 e);
 void func_8005DFAC(void);
 
 void func_8005A21C(Object *object);
