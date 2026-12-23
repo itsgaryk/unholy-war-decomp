@@ -3,6 +3,8 @@
 
 #include "strategy.h"
 #include "u_800539F8.h"
+#include "u_8005E2E4.h"
+#include "u_8009A3DC.h"
 
 extern Vec3 D_800E08EC;
 
@@ -63,6 +65,46 @@ typedef struct {
     Vec3 position;
 } PowerClock;
 
+/* Where the view of the map goes when a turn starts. */
+typedef struct {
+    Vec3 *to;
+    s16 pitch;
+    s16 height;
+    s32 distance;
+} ViewGoal;
+
+/* The results at the end of a match. They come in one after another. */
+typedef struct {
+    char *titles[3];
+    s16 starts[3]; /* when each one comes in, in frames */
+    s16 largest[3];
+    s32 totals[2][3];
+    u16 step; /* added to time each frame: a button makes it faster */
+    u16 time;
+    s16 score; /* 300 at most */
+    PingPong pulse; /* the colour of the last line */
+} Results;
+
+/* What the map file says about each side? */
+typedef struct {
+    u8 unk00[0x8C];
+    struct {
+        MapPos home; /* x is -1 when the side has none */
+        u8 unk04[0x44];
+    } sides[2];
+} MapSetup;
+
+extern Results D_800C91B0;
+extern MapSetup *D_800DE990;
+extern MusicHandle D_800E08F8;
+extern char D_800DDE58[]; /* "%d/%d" */
+extern char D_800DDE60[]; /* "%d" */
+extern char D_800DDE64[]; /* "PYRRHIC" */
+extern char D_800DDE6C[]; /* "SHODDY" */
+extern char D_800DDE74[]; /* "MEAGER" */
+extern char D_800DDE7C[]; /* "AUGUST" */
+extern char D_800DDE84[]; /* "SUPERB" */
+extern char D_800DDE8C[]; /* "EXALTED" */
 extern Power D_800C96F0[][3]; /* by character */
 extern PowerUse D_800E090C;
 extern PowerClock D_8011DFB0;
@@ -76,6 +118,8 @@ s32 func_80079318(MapPos *pos, s32 side, s32 character);
 s32 func_8007992C(s32 side);
 void func_80079D40(SavedMatch *slots, s32 index);
 void func_80079E78(SaveLabel *labels, SavedMatch *slots);
+s32 func_80079F08(s32 side);
+void func_8007ACEC(ViewGoal *goal);
 s8 func_8007B420(s32 side);
 void func_8007B608(MapPos *pos, s32 amount, s32 around);
 s32 func_8007B8B0(MapPos *pos);

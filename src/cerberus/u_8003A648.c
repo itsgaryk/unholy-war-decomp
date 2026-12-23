@@ -818,7 +818,7 @@ void func_8003DF18(TeamUnit *unit, s32 side, s32 index, s8 taken)
         }
         func_8005CBDC(D_800DE9B0, 20);
         func_80031220(0, 30);
-        D_8011C1C8.teams[1 - side].unk10++;
+        D_8011C1C8.teams[1 - side].totals[TOTAL_KILLS]++;
     }
 }
 

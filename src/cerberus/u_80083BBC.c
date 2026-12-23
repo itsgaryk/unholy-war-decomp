@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gte.h"
 #include "u_8003A648.h"
 #include "u_8004D55C.h"
 #include "u_8005242C.h"
@@ -7,6 +8,7 @@
 #include "u_8005CCB0.h"
 #include "u_80079138.h"
 #include "u_80083BBC.h"
+#include "u_8009D838.h"
 #include "u_80098270.h"
 
 static __inline__ s32 NotNegative(s32 value)
@@ -17,7 +19,157 @@ static __inline__ s32 NotNegative(s32 value)
     return value;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80083BBC", func_80083BBC);
+/* Puts a warrior down where the one stands that holds it, facing the other way. */
+static __inline__ void LeaveHolder(Object *object, WarriorData *data)
+{
+    Object *holder = object->unk4C;
+
+    if (holder != NULL) {
+        Ground *ground;
+        Vec3 floor;
+
+        func_800521F4(object);
+        object->velocity.x = object->velocity.y = object->velocity.z = 0;
+        object->flags |= 0x20;
+        data->mover.unk05 = 0;
+        data->mover.unk48 = 0;
+        data->mover.unk04 = -1;
+        func_8009EB70(&object->rotation, object->heading + 0x800);
+        object->ground = holder->ground;
+        if (object->ground != NULL) {
+            object->position.x = holder->position.x;
+            object->position.z = holder->position.z;
+            object->groundIndex = holder->groundIndex;
+            object->ground = func_8003642C(object, &object->groundIndex);
+            if (object->ground == NULL) {
+                object->position.y += 0x4000;
+                func_8003697C(object);
+                object->position.y = holder->position.y;
+            }
+            ground = object->ground;
+            if (ground != NULL) {
+                func_800353B4(ground, object->groundIndex, &object->position, &floor);
+                if (floor.y > object->position.y) {
+                    object->position.y = floor.y + 0x800;
+                }
+            }
+        }
+    }
+}
+
+/* Moves the warrior that swallows its opponent. The one inside and the one outside press buttons
+ * against each other: the first pulls Object.unkC2 down to 0 and gets out. */
+void func_80083BBC(Object *object)
+{
+    WarriorData *data = object->data;
+    Swallower *own = data->unk4C0;
+    s8 pressed;
+
+    func_80056108(object, data);
+    if (object->unk4C != NULL || own->times[data->side->side][8] != 0) {
+        data->flags &= ~0xA;
+    }
+    func_80056DDC(object, data);
+    pressed = (u32)data->flags >> 2 & 1;
+    if (object->unk91 != 3 && data->unk3F8 == 0) {
+        Object *other = func_800572CC(1 - data->side->side);
+
+        if (object->unk4C != NULL) {
+            WarriorData *enemy;
+
+            if (own->state != 0 && --own->state == 0) {
+                own->state = 15;
+            }
+            if (own->unk36 != 0 && --own->unk36 == 0) {
+                Object *clone;
+
+                own->unk36 = func_8005BAE0() % 13 + 3;
+                func_8005CBDC(data->side->sounds, func_8005BAE0() % 3 + 7);
+                clone = func_80035204(own->unkB8[0]);
+                if (clone != NULL) {
+                    *(MATRIX *)&clone->rotation = *(MATRIX *)&object->rotation;
+                    func_80051EFC(clone, object, NULL, 1);
+                    clone->lastPosition = clone->position;
+                    clone->unk74 = clone->unk76 = clone->unk78 = clone->unk7A = 0x180;
+                }
+            }
+            object->unkC2 -= own->unk38 >> 12;
+            if (own->unk38 < 0x65000) {
+                own->unk38 += 0x562;
+                if (own->unk38 > 0x65000) {
+                    own->unk38 = 0x65000;
+                }
+            }
+            enemy = other->data;
+            if (enemy->unk3F8 == 2 || enemy->unk3F8 == 3) {
+                object->unkC2 = 0;
+            } else {
+                s32 hits = func_80082624(own->times[data->side->side], data->side->side) != 0;
+
+                if (func_80082624(own->times[enemy->side->side], enemy->side->side)) {
+                    hits |= 2;
+                }
+                if (hits) {
+                    s32 x = (object->unkC2 + 99) / 100;
+
+                    if (hits & 1) {
+                        object->unkC2 += 100;
+                        func_800829D8(&own->log, 0, x);
+                    }
+                    if (hits & 2) {
+                        object->unkC2 -= 100;
+                        func_800829D8(&own->log, 1, x);
+                    }
+                }
+            }
+            if (object->unkC2 <= 0) {
+                own->times[data->side->side][8] = data->side->character == 8 ? -4 : -10;
+                LeaveHolder(object, data);
+            } else if (object->unkC2 > 2000) {
+                object->unkC2 = 2000;
+            }
+        } else if (other != NULL && other->unk4C == NULL) {
+            if ((own->unk35 == 0 || --own->unk35 == 0) && pressed &&
+                !func_80057278(1 - data->side->side)) {
+                if (data->energy < 250) {
+                    data->flags |= 0x80;
+                } else {
+                    data->energy -= 250;
+                    own->unk35 = 30;
+                    func_8005CBDC(data->side->sounds, 5);
+                    if (data->flags & 0x20000) {
+                        Vec3 position;
+                        RotMatrix inverse;
+                        Object *part;
+
+swallow:
+                        own->unk36 = 1;
+                        own->state = 15;
+                        own->log.next = 0;
+                        own->log.used = 0;
+                        own->unk35 += 30;
+                        func_8005CBDC(data->side->sounds, 6);
+                        position = object->position;
+                        object->position = ((Object *)data->weapons[0].unk08)->position;
+                        part = func_80051EFC(object, other, NULL, 1);
+                        object->position = position;
+                        object->unkC2 = 1000;
+                        own->unk38 = 0;
+                        TRANSPOSE_MATRIX(&part->rotation, &inverse);
+                        gte_MulMatrix0(&inverse, &object->rotation, &inverse);
+                        func_8009F520(&inverse, &object->turn);
+                        own->times[data->side->side][8] = 0;
+                    } else {
+                        own->times[data->side->side][8] = data->side->character == 8 ? 4 : 10;
+                    }
+                }
+            } else if (own->times[data->side->side][8] > 0 && (data->flags & 0x20000)) {
+                goto swallow;
+            }
+        }
+    }
+    func_80056C10(object, data);
+}
 
 void func_80084418(Object *object)
 {
@@ -312,44 +464,10 @@ s32 func_800856C8(Object *object, s32 event, void *arg)
             return 0xFFFF0006;
         }
         break;
-    case 3: {
-        Object *holder;
-        Ground *ground;
-
+    case 3:
         func_800539F8(object, event, arg);
-        holder = object->unk4C;
-        if (holder != NULL) {
-            func_800521F4(object);
-            object->velocity.x = object->velocity.y = object->velocity.z = 0;
-            object->flags |= 0x20;
-            data->mover.unk05 = 0;
-            data->mover.unk48 = 0;
-            data->mover.unk04 = -1;
-            func_8009EB70(&object->rotation, object->heading + 0x800);
-            object->ground = holder->ground;
-            if (object->ground != NULL) {
-                object->position.x = holder->position.x;
-                object->position.z = holder->position.z;
-                object->groundIndex = holder->groundIndex;
-                object->ground = func_8003642C(object, &object->groundIndex);
-                if (object->ground == NULL) {
-                    object->position.y += 0x4000;
-                    func_8003697C(object);
-                    object->position.y = holder->position.y;
-                }
-                ground = object->ground;
-                if (ground != NULL) {
-                    Vec3 floor;
-
-                    func_800353B4(ground, object->groundIndex, &object->position, &floor);
-                    if (floor.y > object->position.y) {
-                        object->position.y = floor.y + 0x800;
-                    }
-                }
-            }
-        }
+        LeaveHolder(object, data);
         break;
-    }
     case 8:
         if (own->state == 15) {
             *(s32 *)arg = data->side->character == 8 ? 40 : 60;

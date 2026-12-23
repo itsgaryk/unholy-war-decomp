@@ -462,6 +462,6 @@ void func_8006F2AC(s32 side, s32 index)
     func_8005CBDC(D_800DE9B0, 18);
     value = ((Side *)D_800DE8EC)[D_8011C1C8.teams[side].units[index].character].unk3E >> 1;
     D_8011C1C8.teams[side].unk04 += value;
-    D_8011C1C8.teams[side].unk0C += value;
+    D_8011C1C8.teams[side].totals[TOTAL_AUR] += value;
     func_8003DF18(&D_8011C1C8.teams[side].units[index], side, index, 0);
 }

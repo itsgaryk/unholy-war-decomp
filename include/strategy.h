@@ -143,6 +143,12 @@ typedef struct {
     Object *object;
 } Home;
 
+enum {
+    TOTAL_WARRIORS, /* that the side has had */
+    TOTAL_AUR,      /* that it has earned */
+    TOTAL_KILLS
+};
+
 /* All pieces of a side, to copy them at once. */
 typedef struct {
     TeamUnit units[TEAM_UNITS];
@@ -152,10 +158,8 @@ typedef struct {
     u8 current; /* index into units */
     u8 unk01;
     u16 characters; /* a bit for each one that the side can still place */
-    s32 unk04; /* both grow by the income of the turn (func_8007845C) */
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10; /* pieces of the other side taken? (func_8003DF18) */
+    s32 unk04; /* AUR, what there is to spend. It grows by the income of the turn (func_8007845C) */
+    s32 totals[3]; /* for the results: TOTAL_ */
     Home home;
 } TeamHeader;
 
@@ -165,9 +169,7 @@ typedef struct {
     u8 unk01;
     u16 characters; /* a bit for each one that the side can still place */
     s32 unk04;
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10; /* pieces of the other side taken? (func_8003DF18) */
+    s32 totals[3]; /* for the results: TOTAL_ */
     Home home;
     TeamUnit units[TEAM_SLOTS]; /* from TEAM_UNITS on: cleared when a match is loaded */
 } Team;
