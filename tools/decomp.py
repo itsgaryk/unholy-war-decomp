@@ -337,27 +337,33 @@ def cmd_layout(args):
             for member in re.findall(r"\b(unk[0-9A-F]+)\b(?=\s*[;\[])", body):
                 checks.append((header, name, member, int(member[3:], 16)))
     os.makedirs("build/cerberus/match", exist_ok=True)
-    source = "build/cerberus/match/layout.c"
-    with open(source, "w") as out:
-        for header in sorted({c[0] for c in checks}):
-            print(f'#include "{header}"', file=out)
-        print("int g_layout[] = {", file=out)
-        for _, name, member, _ in checks:
-            print(f"    (int)&(({name} *)0)->{member},", file=out)
-        print("};", file=out)
-    p = subprocess.run(["tools/cc.sh", "cerberus", source, source[:-1] + "o"],
-                       capture_output=True, text=True)
-    if p.returncode:
-        sys.exit(p.stdout + p.stderr)
-    offsets = [int(w) for w in re.findall(r"^\s*\.word\s+(\d+)$", open(source[:-1] + "o.s").read(),
-                                          re.M)]
+
+    def offsets(header):
+        """Compile one header alone: unit headers may declare the same function differently."""
+        source = f"build/cerberus/match/layout_{os.path.basename(header)[:-2]}.c"
+        with open(source, "w") as out:
+            print(f'#include "common.h"\n#include "{header}"\nint g_layout[] = {{', file=out)
+            for owner, name, member, _ in checks:
+                if owner == header:
+                    print(f"    (int)&(({name} *)0)->{member},", file=out)
+            print("};", file=out)
+        p = subprocess.run(["tools/cc.sh", "cerberus", source, source[:-1] + "o"],
+                           capture_output=True, text=True)
+        if p.returncode:
+            sys.exit(p.stdout + p.stderr)
+        words = re.findall(r"^\s*\.word\s+(\d+)$", open(source[:-1] + "o.s").read(), re.M)
+        return [int(w) for w in words]
+
+    headers = list(dict.fromkeys(c[0] for c in checks))
+    with ThreadPoolExecutor() as pool:
+        found = [offset for part in pool.map(offsets, headers) for offset in part]
+    if len(found) != len(checks):
+        sys.exit(f"layout: read {len(found)} offsets for {len(checks)} members")
     bad = 0
-    for (header, name, member, want), got in zip(checks, offsets):
+    for (header, name, member, want), got in zip(checks, found):
         if want != got:
             print(f"{header}: {name}.{member} is at 0x{got:X}")
             bad += 1
-    if len(offsets) != len(checks):
-        sys.exit(f"layout: read {len(offsets)} offsets for {len(checks)} members")
     print("layout: " + (f"{bad} wrong" if bad else f"{len(checks)} members right"))
     sys.exit(bool(bad))
 
