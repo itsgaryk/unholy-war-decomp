@@ -8,6 +8,7 @@
   decomp.py list [unit]                 functions that are not C yet, smallest first
   decomp.py xref <name|address>         functions that use a function or variable
   decomp.py rules [unit ...]            check the source rules
+  decomp.py layout                      check that every unkXX member is at offset 0xXX
 """
 import glob
 import os
@@ -319,6 +320,45 @@ def cmd_rules(args):
                     print(f"{path}:{i}: {why}")
                     bad += 1
     print("rules: " + (f"{bad} findings" if bad else "clean"))
+    sys.exit(bool(bad))
+
+
+def cmd_layout(args):
+    """Members named unkXX must be at offset 0xXX of their struct."""
+    checks = []
+    for path in sorted(glob.glob("include/*.h") + glob.glob("include/cerberus/*.h")):
+        text = re.sub(r"/\*.*?\*/", "", open(path).read(), flags=re.S)
+        structs = re.findall(r"^typedef struct \{\n(.*?)^\} (\w+);", text, re.S | re.M)
+        structs += [(b, f"struct {n}") for n, b in
+                    re.findall(r"^struct (\w+) \{\n(.*?)^\};", text, re.S | re.M)]
+        header = os.path.relpath(path, "include")
+        for body, name in structs:
+            body = re.sub(r"\{[^{}]*\}", "", body)
+            for member in re.findall(r"\b(unk[0-9A-F]+)\b(?=\s*[;\[])", body):
+                checks.append((header, name, member, int(member[3:], 16)))
+    os.makedirs("build/cerberus/match", exist_ok=True)
+    source = "build/cerberus/match/layout.c"
+    with open(source, "w") as out:
+        for header in sorted({c[0] for c in checks}):
+            print(f'#include "{header}"', file=out)
+        print("int g_layout[] = {", file=out)
+        for _, name, member, _ in checks:
+            print(f"    (int)&(({name} *)0)->{member},", file=out)
+        print("};", file=out)
+    p = subprocess.run(["tools/cc.sh", "cerberus", source, source[:-1] + "o"],
+                       capture_output=True, text=True)
+    if p.returncode:
+        sys.exit(p.stdout + p.stderr)
+    offsets = [int(w) for w in re.findall(r"^\s*\.word\s+(\d+)$", open(source[:-1] + "o.s").read(),
+                                          re.M)]
+    bad = 0
+    for (header, name, member, want), got in zip(checks, offsets):
+        if want != got:
+            print(f"{header}: {name}.{member} is at 0x{got:X}")
+            bad += 1
+    if len(offsets) != len(checks):
+        sys.exit(f"layout: read {len(offsets)} offsets for {len(checks)} members")
+    print("layout: " + (f"{bad} wrong" if bad else f"{len(checks)} members right"))
     sys.exit(bool(bad))
 
 
