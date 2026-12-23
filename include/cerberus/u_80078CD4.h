@@ -4,8 +4,39 @@
 #include "types.h"
 #include "u_8005E2E4.h"
 
+/* Guess: one cell of the strategy map. */
+typedef struct {
+    u8 unk00[0x16];
+    s16 flags;
+} MapPiece;
+
+typedef struct {
+    u8 unk00[0xC];
+    MapPiece *pieces[2];
+    u8 unk14[0x14];
+} MapCell;
+
+typedef struct {
+    u8 unk00[0x1C];
+    s32 width;
+    s32 height;
+} Map;
+
+/* A position on the map, with what stands there. */
+typedef struct {
+    s16 x;
+    s16 y;
+    s32 unk04;
+    MapPiece *pieces[2];
+} CellRef;
+
+typedef MapCell MapColumn[20];
+
+extern Map *D_800DE958;
+extern MapColumn *D_800DE97C;
 extern PingPong D_800DE7BC;
 
+void func_80078F34(void);
 void func_800790B0(void);
 
 #endif

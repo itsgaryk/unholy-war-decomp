@@ -19,8 +19,8 @@ void func_8008ACB0(s32 a)
     s32 i;
 
     func_8009D0BC(8);
-    header = D_800DE944 + func_8009CED0(D_800DE91C++);
-    func_8009A3DC(header, D_800DE944 + func_8009CED0(D_800DE91C++), a, &D_800E0AD4);
+    header = (s32)D_800DE944 + func_8009CED0(D_800DE91C++);
+    func_8009A3DC(header, (s32)D_800DE944 + func_8009CED0(D_800DE91C++), a, &D_800E0AD4);
     D_800DE800[0] = D_800E0AD4.seq;
     for (i = 1; i < 4; i++) {
         D_800DE800[i] = SsSeqOpen((u32 *)(D_800DE944 + func_8009CED0(D_800DE91C++)),
@@ -90,13 +90,13 @@ void func_8008B5E4(u8 *choice, s32 count)
     s32 dy = 0;
     s32 next;
 
-    if ((D_800DDD10 & 0x1000) && !(D_800DDD18 & 0x1000)) {
+    if ((D_800DDD10[0] & 0x1000) && !(D_800DDD18[0] & 0x1000)) {
         dy = -1;
-    } else if ((D_800DDD10 & 0x4000) && !(D_800DDD18 & 0x4000)) {
+    } else if ((D_800DDD10[0] & 0x4000) && !(D_800DDD18[0] & 0x4000)) {
         dy = 1;
-    } else if ((D_800DDD10 & 0x8000) && !(D_800DDD18 & 0x8000)) {
+    } else if ((D_800DDD10[0] & 0x8000) && !(D_800DDD18[0] & 0x8000)) {
         dx = -1;
-    } else if ((D_800DDD10 & 0x2000) && !(D_800DDD18 & 0x2000)) {
+    } else if ((D_800DDD10[0] & 0x2000) && !(D_800DDD18[0] & 0x2000)) {
         dx = 1;
     }
     if (row == 0) {

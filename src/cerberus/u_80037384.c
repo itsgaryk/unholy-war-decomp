@@ -139,7 +139,50 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_80037EBC);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_8003814C);
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80037384", func_800383C4);
+/* Turns ASCII into the two-byte codes of the console's font, high byte first. */
+void func_800383C4(u8 *in, u16 *out, s32 length)
+{
+    s32 code;
+    s32 c;
+    s32 base;
+    s32 range;
+
+    while ((code = *in++) != 0) {
+        length--;
+        c = code;
+        if ((u32)(code - 0x20) >= 0x5F) {
+            code = 0;
+        } else {
+            base = 0;
+            if (code < 0x30) {
+                base = 1;
+            } else if (code < 0x3A) {
+                range = 0;
+            } else if (code < 0x41) {
+                base = 0xB;
+            } else if (code < 0x5B) {
+                range = 1;
+            } else if (code < 0x61) {
+                base = 0x25;
+            } else if (code < 0x7B) {
+                range = 2;
+            } else if (code < 0x7F) {
+                base = 0x3F;
+            }
+            if (base != 0) {
+                s32 first = base + 0x1F;
+
+                code = D_800C5DD0[c - first];
+            } else {
+                code = D_800C5DC4[range].code + c - D_800C5DC4[range].first;
+            }
+        }
+        *out++ = ((u32)(code & 0xFF00) >> 8) | ((code & 0xFF) << 8);
+    }
+    while (length-- != 0) {
+        *out++ = 0;
+    }
+}
 
 s32 func_80038504(s32 key)
 {
