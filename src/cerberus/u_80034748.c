@@ -107,11 +107,6 @@ void func_80034758(Texture *texture, ColorCycle *cycles, s32 time)
     }
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", func_80034A40);
-#else
-/* What is left: the loop: the original tests the first entry apart from the others. Tried
- * while (*list != NULL) and while (left--). */
 /* Adds the parts of a sheet to the ones with animated textures. */
 void func_80034A40(SheetRef *sheet)
 {
@@ -121,39 +116,40 @@ void func_80034A40(SheetRef *sheet)
     if (sheet->parts != NULL) {
         list = D_800E017C;
         left = 10;
-        while (left-- != 0) {
+        for (;;) {
             if (*list == NULL) {
                 *list = sheet->parts;
-                return;
+                break;
+            }
+            if (--left == 0) {
+                break;
             }
             list++;
         }
     }
 }
-#endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", func_80034AA4);
-#else
-/* What is left: the loop is entered at its test in the original. */
 void func_80034AA4(SheetRef *sheet)
 {
     s32 **list;
     s32 left;
+    s32 *parts = sheet->parts;
 
-    if (sheet->parts != NULL) {
+    if (parts != NULL) {
         list = D_800E017C;
         left = 10;
-        while (*list != sheet->parts) {
+        for (;;) {
+            if (*list == parts) {
+                *list = NULL;
+                break;
+            }
             if (--left == 0) {
-                return;
+                break;
             }
             list++;
         }
-        *list = NULL;
     }
 }
-#endif
 
 void func_80034AF0(void)
 {
@@ -325,25 +321,19 @@ void func_800351FC(void)
 {
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", func_80035204);
-#else
-/* What is left: the order of the two arms; the original has the NULL arm last. */
 /* Clones an object that is only shown. */
 Object *func_80035204(Object *source)
 {
     Object *object = func_800518CC(source);
 
-    if (object != NULL) {
-        object->flags |= 0x800520;
-        object->unk91 = 0;
-        object->unk92 = 0;
-        return object;
-    } else {
+    if (object == NULL) {
         return NULL;
     }
+    object->flags |= 0x800520;
+    object->unk91 = 0;
+    object->unk92 = 0;
+    return object;
 }
-#endif
 
 /* About the length of a vector. */
 s32 func_8003524C(s32 x, s32 y, s32 z)
@@ -562,7 +552,8 @@ void func_800353B4(Ground *ground, s32 index, Vec3 *position, Vec3 *to)
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", func_80035C98);
 #else
 /* What is left: only registers: fromX should be in a1, face in a0, lastX in s0. The unused array
- * gives the right stack use. */
+ * gives the right stack use. The original copies ground and face to other registers first, as for an
+ * inline function, but a plain wrapper around one changes nothing. */
 /* The edge of a face over which a path leaves it, or -1. */
 s32 func_80035C98(Ground *ground, GroundFace *face, SVECTOR *from, SVECTOR *to)
 {
@@ -695,43 +686,48 @@ s8 func_80035F58(Ground *ground, GroundFace *face, Vec3 *position)
 }
 #endif
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80034748", func_800362A8);
-#else
-/* What is left: the inline helper has the right stack use; the link index is still
- * computed in another order and as signed. */
-/* Goes from a face over one of its edges to the neighbour, and gives the edge of that one. */
-static inline s32 StepOverEdge(Ground *ground, GroundFace **face, s32 *edge)
-{
-    FaceLink *links = GROUND_LINKS(ground);
-    s32 link = links[*face - ground->faces].neighbours[*edge];
+/* The link of a face over one of its edges, 0 if there is no neighbour. */
+#define GET_LINK(link, ground, face, edge)                                                         \
+    do {                                                                                           \
+        FaceLink *links_ = GROUND_LINKS(ground) + ((face) - (ground)->faces);                      \
+                                                                                                   \
+        link = links_->neighbours[edge];                                                           \
+    } while (0)
 
+/* The face that a link leads to, and the edge of that one. */
+#define FOLLOW_LINK(link, ground, face, edge)                                                      \
+    do {                                                                                           \
+        face = &(ground)->faces[((link) >> 3) - 1];                                                \
+        edge = (link) & 3;                                                                         \
+    } while (0)
+
+/* Goes from a face over one of its edges to the neighbour, and gives the edge of that one. Returns
+ * NULL if there is none, or if it is too steep to be walked on. */
+static __inline__ GroundFace *StepOverEdge(Ground *ground, GroundFace **face, s32 *edge)
+{
+    u32 link;
+
+    GET_LINK(link, ground, *face, *edge);
     if (link != 0) {
-        *face = &ground->faces[(link >> 3) - 1];
-        *edge = link & 3;
-        return 1;
+        FOLLOW_LINK(link, ground, *face, *edge);
+        return !((*face)->flags & FACE_ALWAYS_WALKABLE) &&
+                       FixedMul((*face)->normalX, ground->rotation.m[1][0], 12) +
+                               FixedMul((*face)->normalY, ground->rotation.m[1][1], 12) +
+                               FixedMul((*face)->normalZ, ground->rotation.m[1][2], 12) <
+                           0xB51
+                   ? NULL
+                   : *face;
     } else {
         *edge = -1;
-        return 0;
+        return NULL;
     }
 }
 
-/* The same, but only to a face that can be walked on. */
+/* The same as a function. */
 GroundFace *func_800362A8(Ground *ground, GroundFace *face, s32 *edge)
 {
-    if (StepOverEdge(ground, &face, edge)) {
-        if (!(face->flags & FACE_ALWAYS_WALKABLE) &&
-            FixedMul(face->normalX, ground->rotation.m[1][0], 12) +
-                    FixedMul(face->normalY, ground->rotation.m[1][1], 12) +
-                    FixedMul(face->normalZ, ground->rotation.m[1][2], 12) <
-                0xB51) {
-            return NULL;
-        }
-        return face;
-    }
-    return NULL;
+    return StepOverEdge(ground, &face, edge);
 }
-#endif
 
 s32 func_800363F8(Ground *ground, s32 index)
 {

@@ -30,7 +30,9 @@ INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008E61C", func_8008E61C);
 #else
 /* What is left: only the size of the stack frame: the original keeps 16 bytes free above the two
  * spilled variables (at 40(sp)), which no declared variable gives, since those come before the
- * spilled ones. All instructions are the same otherwise. */
+ * spilled ones. All instructions are the same otherwise. 16 bytes are two values that got a place
+ * there and are not used in the end. Other forms of the flips, the scrolling, the corner words and the
+ * stores (about 150) don't change the size. */
 /* Works out the corners of a texture that moves or that is laid out by the vertices, as words for a
  * packet: step words apart, the first one with the palette and the second one with the page. */
 void func_8008E61C(Material *material, ModelVertex **corners, u32 *uvs, s32 step)
