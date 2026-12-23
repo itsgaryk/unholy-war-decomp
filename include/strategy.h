@@ -248,9 +248,39 @@ typedef struct {
     s32 valueStore[0x10];
 } SelectState;
 
+/* Where the view of the map goes: func_8006F3AC sets it each frame, without a place when it stays. */
+typedef struct {
+    Vec3 *to;
+    s16 pitch;
+    s16 height;
+    s32 distance;
+} ViewGoal;
+
+/* The cells that the current piece can go to next, and the marks shown there. */
+typedef struct {
+    Vec3 from;
+    Vec3 unk0C;
+    Object *objects[6];
+} MoveMarks;
+
+/* What a turn waits for: TurnState.state. The names are guesses from func_8006F3AC. */
+enum {
+    TURN_CHOOSE = 1, /* the player points at a piece or the home */
+    TURN_PICK_NEW,   /* a character for a new piece (func_8006CC2C) */
+    TURN_MOVE,       /* the piece walks to a cell */
+    TURN_START = 5,  /* the turn of a side begins */
+    TURN_POWER,      /* the special power of the piece */
+    TURN_WAIT,       /* the warrior is being loaded */
+    TURN_ATTACK,     /* one of the marked cells to attack */
+    TURN_ASK_END,    /* end the turn, or one of two other choices */
+    TURN_RECALL,     /* a piece to give up */
+    TURN_PLACE,      /* the cell for the new piece */
+    TURN_ASK_RECALL  /* whether to give that piece up */
+};
+
 /* What the player whose turn it is does at the moment. */
 typedef struct {
-    s8 state; /* func_8006F3AC has a case for each */
+    s8 state; /* TURN_ */
     s8 unk01;
     s8 unk02;
     s8 unk03;
@@ -263,10 +293,12 @@ typedef struct {
     s8 unk0A;
     s8 unk0B;
     s32 unk0C;
-    Vec3 *unk10;
-    u8 unk14[8];
-    s32 unk1C;
-    u8 unk20[0x90]; /* D_8011BE7C to D_8011BEEC: not known yet whether they are members too */
+    ViewGoal goal;
+    s32 viewTime; /* how long the view takes to get there (func_80031220) */
+    u8 unk20[0x34]; /* D_8011BE7C and D_8011BE90 */
+    s8 markSound;    /* also D_8011BEB0: the sound that plays with the marks, -1 for none */
+    MoveMarks marks; /* also D_8011BEB4 */
+    u8 unk88[0x28];  /* D_8011BEE4 to D_8011BEEC */
     TeamUnit *unit; /* also D_8011BF0C, which most functions name by itself */
 } TurnState;
 

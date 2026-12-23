@@ -37,11 +37,43 @@ extern char D_800DDE34[];
 extern char D_800DDE3C[];
 extern char D_800DDE44[];
 
+/* The next piece after current that can still do something: NO_UNIT if there is none, -1 if it is a
+ * new piece's turn. */
+static __inline__ s32 FindNextUnit(Team *team, s32 current, s32 done, s8 canPlace)
+{
+    s32 i;
+    s32 count;
+    TeamUnit *unit;
+
+    if (current == NO_UNIT) {
+        i = 0;
+    } else {
+        i = current + 1;
+    }
+    for (count = 0, unit = &team->units[i]; count < TEAM_UNITS; count++, i++, unit++) {
+        if (i == NO_UNIT) {
+            if (canPlace) {
+                return -1;
+            }
+            i = 0;
+            unit = team->units;
+        }
+        if (unit->health > 0) {
+            s32 bit = 1 << i;
+
+            if (!(done & bit)) {
+                return i;
+            }
+        }
+    }
+    return NO_UNIT;
+}
+
 void func_8006CA3C(s32 side, Team *team);
 void func_8006CC2C(s32 side, Team *team);
 void func_8006D530(void);
 void func_8006E454(void);
-s32 func_8006EBF4(Team *team, PieceInfo **info);
+s8 func_8006EBF4(Team *team, PieceInfo **info);
 void func_8006F2AC(s32 side, s32 index);
 
 /* Functions of other areas that no header declares yet. */

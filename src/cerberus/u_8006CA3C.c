@@ -119,7 +119,7 @@ void func_8006CC2C(s32 side, Team *team)
             if (func_8007B420(side)) {
                 func_8005CBDC(D_800DE9B0, 17);
                 current = -1;
-                D_8011BE5C.state = 11;
+                D_8011BE5C.state = TURN_PLACE;
                 func_80078F34();
                 func_80079224(&D_8011CFEC[D_800DE9C4++], D_8011C1C8.state.side);
                 for (i = 0; i < 6; i++) {
@@ -283,39 +283,7 @@ void func_8006D530(void)
 
 /* Whether nothing is in the way of the texts over the map. */
 #define IS_MAP_FREE()                                                         \
-    (D_8011BE5C.state != 2 && !(g_flags & 0xC00000) && D_8011BE5C.unk03 != -4)
-
-/* The next piece after current that can still do something: NO_UNIT if there is none, -1 if it is a
- * new piece's turn. */
-static __inline__ s32 FindNextUnit(Team *team, s32 current, s32 done, s8 canPlace)
-{
-    s32 i;
-    s32 count;
-    TeamUnit *unit;
-
-    if (current == NO_UNIT) {
-        i = 0;
-    } else {
-        i = current + 1;
-    }
-    for (count = 0, unit = &team->units[i]; count < TEAM_UNITS; count++, i++, unit++) {
-        if (i == NO_UNIT) {
-            if (canPlace) {
-                return -1;
-            }
-            i = 0;
-            unit = team->units;
-        }
-        if (unit->health > 0) {
-            s32 bit = 1 << i;
-
-            if (!(done & bit)) {
-                return i;
-            }
-        }
-    }
-    return NO_UNIT;
-}
+    (D_8011BE5C.state != TURN_PICK_NEW && !(g_flags & 0xC00000) && D_8011BE5C.unk03 != -4)
 
 /* Draws what is over the map: whose turn it is, the ground under the cursor and what the buttons
  * do. */
@@ -331,7 +299,7 @@ void func_8006D6F8(void)
     s32 x;
 
     if (D_8011BE5C.unk03 < 0) {
-        if (D_8011BE5C.state == 3 && D_8011BE5C.unk03 == -5) {
+        if (D_8011BE5C.state == TURN_MOVE && D_8011BE5C.unk03 == -5) {
             s32 names[2];
             TextSize size;
 
@@ -389,7 +357,7 @@ void func_8006D6F8(void)
             s32 terrain;
             s32 name;
 
-            if (D_8011BE5C.state == 3) {
+            if (D_8011BE5C.state == TURN_MOVE) {
                 func_8003C8F4(&func_800572CC(D_8011C1C8.state.side)->position, &pos);
                 terrain = MAP_CELL(&pos)->terrain - 1;
             } else if (func_8003D2F4(&D_800DE8CC)) {
@@ -523,7 +491,7 @@ void func_8006D6F8(void)
         hint->icon = END_OF_HINTS;
         hint = hints;
         x = 16;
-        if (D_8011BE5C.state == 2) {
+        if (D_8011BE5C.state == TURN_PICK_NEW) {
             x = 96;
         }
         do {
@@ -542,7 +510,7 @@ void func_8006D6F8(void)
                               (s32)D_8011BF38);
             }
         } while (0);
-        if (!(g_flags & 0x6000) && !func_800311E8() && D_8011BE5C.state != 9) {
+        if (!(g_flags & 0x6000) && !func_800311E8() && D_8011BE5C.state != TURN_ASK_END) {
             DRAW_BUTTON(260, 4, icon);
             func_80037384(POSITION(260 + PICTURE_WIDTH(icon) + 2, 215), (s32)D_800DDE44, 8,
                           (s32)D_8011BF38);
@@ -579,7 +547,7 @@ void func_8006E454(void)
         object->flags |= 0x8000;
         func_8003C8F4(&object->position, D_8011D670);
         if (D_8011BE5C.unk01 == 0) {
-            D_8011BE5C.state = 3;
+            D_8011BE5C.state = TURN_MOVE;
             if (D_8011BE5C.unk03 != -2) {
                 object->flags &= ~0x400;
                 if (D_8011BE5C.unk07 == 0) {
@@ -589,7 +557,7 @@ void func_8006E454(void)
             }
         } else if (D_8011BE5C.unk01 == 2) {
             func_8003BF1C();
-            D_8011BE5C.state = 6;
+            D_8011BE5C.state = TURN_POWER;
             D_8011BE5C.unk01 = -1;
             if (D_8011BE5C.unk07 == 0) {
                 func_8005CBDC(D_800DE9B0, 7);
@@ -634,9 +602,9 @@ void func_8006E6A0(void)
     object->position = D_8011BE5C.unit->object->position;
     index = D_8011C1C8.teams[D_8011C1C8.state.side].current;
     SET_CELL_OWNER(&to, D_8011C1C8.state.side, index);
-    if (D_8011BE5C.unk03 != -2 && D_8011BE5C.state != 8 && func_8006C3CC(&to)) {
+    if (D_8011BE5C.unk03 != -2 && D_8011BE5C.state != TURN_ATTACK && func_8006C3CC(&to)) {
         func_8005CBDC(D_800DE9B0, 14);
-        D_8011BE5C.state = 8;
+        D_8011BE5C.state = TURN_ATTACK;
         return;
     }
     func_8003F524(D_8011C1C8.state.side, !SAME_CELL(&from, &to));
@@ -668,7 +636,7 @@ static __inline__ void BringWarrior(void)
 
 /* Goes on with the first piece of a side that has a turn to lose (TeamUnit.unk02): the computer
  * moves it to one of the nearest cells. Returns 0 when there is none left. */
-s32 func_8006EBF4(Team *team, PieceInfo **info)
+s8 func_8006EBF4(Team *team, PieceInfo **info)
 {
     s32 side;
     MapPos pos;
@@ -681,7 +649,7 @@ s32 func_8006EBF4(Team *team, PieceInfo **info)
         }
     }
     side = D_8011C1C8.state.side;
-    if (D_8011BE5C.state == 1) {
+    if (D_8011BE5C.state == TURN_CHOOSE) {
         s32 i;
         TeamUnit *unit;
 
@@ -697,13 +665,13 @@ s32 func_8006EBF4(Team *team, PieceInfo **info)
                         func_8003F760();
                         D_8011D670[0] = pos;
                     }
-                    D_8011BE5C.state = 7;
+                    D_8011BE5C.state = TURN_WAIT;
                     BringWarrior();
                     func_80058DD8(side, 1);
                     func_8006E454();
                     func_80082498(0x80000035);
-                    D_8011BE5C.unk10 = &unit->position;
-                    D_8011BE5C.unk1C = 7;
+                    D_8011BE5C.goal.to = &unit->position;
+                    D_8011BE5C.viewTime = 7;
                 }
                 *info = &D_800DE980[unit->character];
                 return 1;
@@ -711,7 +679,7 @@ s32 func_8006EBF4(Team *team, PieceInfo **info)
         }
         return 0;
     }
-    if (D_8011BE5C.state == 3 && !(g_flags & 0x6000) && !func_800311E8()) {
+    if (D_8011BE5C.state == TURN_MOVE && !(g_flags & 0x6000) && !func_800311E8()) {
         if (D_8011BE5C.unk01 == -1) {
             if ((D_800DDD00[side] & 0x40) && !(D_800DDD08[side] & 0x40)) {
                 func_8006E6A0();

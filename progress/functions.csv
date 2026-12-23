@@ -497,7 +497,7 @@ cerberus,8006E454,588,func_8006E454,u_8006CA3C,strategy,matched
 cerberus,8006E6A0,1364,func_8006E6A0,u_8006CA3C,strategy,matched
 cerberus,8006EBF4,1720,func_8006EBF4,u_8006CA3C,strategy,matched
 cerberus,8006F2AC,256,func_8006F2AC,u_8006CA3C,strategy,matched
-cerberus,8006F3AC,10320,func_8006F3AC,u_8006F3AC,strategy,todo
+cerberus,8006F3AC,10320,func_8006F3AC,u_8006F3AC,strategy,matched
 cerberus,80071BFC,76,func_80071BFC,u_80071BFC,strategy,matched
 cerberus,80071C48,3212,func_80071C48,u_80071BFC,strategy,matched
 cerberus,800728D4,640,func_800728D4,u_80071BFC,strategy,matched
