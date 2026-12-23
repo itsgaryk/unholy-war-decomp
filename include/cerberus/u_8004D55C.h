@@ -39,7 +39,7 @@ Object *func_80051EFC(Object *object, Object *to, Object *part, s32 arg3);
 void func_800490B0(Object *object, s32 when, Vec3 *push, Vec3 *place);
 
 /* In u_8005A098. */
-void func_8005A74C(SoundEmitter *emitter, s32 time);
+void TriggerEmitter(SoundEmitter *emitter, s32 time);
 s32 func_800522EC(Object *object, u16 time);
 void func_80051C98(Object *object);
 void func_800521F4(Object *object);

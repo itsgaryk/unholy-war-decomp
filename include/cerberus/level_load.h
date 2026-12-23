@@ -16,7 +16,7 @@ extern SfxBank *g_levelSounds; /* the sound samples of the level, NULL if it has
 /* Functions of other areas that no header declares yet. */
 void func_800433AC(void);
 void func_800482A8(void);
-void func_80059488(void);
+void LoadPickups(void);
 
 s32 IsLevelLoaded(void);
 s8 UpdateLevelLoad(void);

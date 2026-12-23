@@ -35,13 +35,13 @@ void func_800451F4(Object *object, Weapon *weapon, s32 part)
         slot.target = NULL;
         if (weapon->side != -1 && WEAPON_ATTACK(slot.weapon)->unk0C == 0 && !WEAPON_ATTACK(slot.weapon)->unk00_3) {
             if (WEAPON_ATTACK(slot.weapon)->unk06 & 1) {
-                slot.target = func_800572CC(weapon->side);
+                slot.target = GetSideObject(weapon->side);
             } else {
-                slot.target = func_800572CC(1 - weapon->side);
+                slot.target = GetSideObject(1 - weapon->side);
             }
         }
         slot.unk10 = slot.unk14 = 0;
-        func_800449C8(object, ((ProjectileData *)object->data)->owner, &slot);
+        FireWeaponShots(object, ((ProjectileData *)object->data)->owner, &slot);
     }
 }
 
@@ -221,13 +221,13 @@ void func_80045B54(Object *object)
                 slot->unk06 = 0;
                 func_800438DC(slot, 1, -1);
                 for (i = 0; i < 2; i++) {
-                    Object *target = func_800572CC(i);
+                    Object *target = GetSideObject(i);
 
                     if (target != NULL && !(target->nodeFlags & (NODE_HIDDEN | NODE_DELETE))) {
                         func_80043ABC(slot, 1, object, target);
                     }
                 }
-                func_800449C8(object, object, slot);
+                FireWeaponShots(object, object, slot);
             }
         }
         return;
@@ -324,7 +324,7 @@ void func_80045B54(Object *object)
                     case 5:
                         damage = 0;
                         if (hit->unk4C == NULL && hit->timer != 0) {
-                            func_8005A098(hit, 0x1E, object);
+                            CollectPickup(hit, 0x1E, object);
                             if (IS_WARRIOR(data->owner)) {
                                 D_800C9170[((WarriorData *)data->owner->data)->side->character](
                                     data->owner, 12, (s32)hit);
@@ -393,7 +393,7 @@ void func_80045B54(Object *object)
             object->nodeFlags |= NODE_DELETE;
             weapon->unk09--;
             StopShotSound(object);
-            if (other == NULL && func_80057278(weapon->side) == 0) {
+            if (other == NULL && IsSideDefeated(weapon->side) == 0) {
                 func_800451F4(object, weapon, 0);
             }
         } else {
@@ -426,7 +426,7 @@ void func_80045B54(Object *object)
     } else if (kind == 1) {
         if (object->unk4C != NULL && !(object->flags & 0x800000) &&
             (object->timer == 0 || --object->timer == 0)) {
-            if (func_80057278(weapon->side) == 0 && weapon->unk40 == 0) {
+            if (IsSideDefeated(weapon->side) == 0 && weapon->unk40 == 0) {
                 func_800451F4(object, weapon, 0);
             }
             object->nodeFlags |= NODE_DELETE;
@@ -473,7 +473,7 @@ Object *func_80046A7C(Object *object)
     s32 side = data->kind->side;
 
     if (side != -1) {
-        return func_800572CC(side);
+        return GetSideObject(side);
     }
     return NULL;
 }
@@ -512,7 +512,7 @@ s32 func_80046B54(Object *object, Object *other, s32 amount)
 
         amount >>= 5;
         if (type == OBJECT_WARRIOR) {
-            if (kind->side != -1 && (other == func_800572CC(kind->side) || func_80057278(1 - kind->side))) {
+            if (kind->side != -1 && (other == GetSideObject(kind->side) || IsSideDefeated(1 - kind->side))) {
                 return 0;
             }
             if (target->unk93 != 0) {
@@ -554,7 +554,7 @@ static __inline__ Object *SummonOwner(Summon *summon)
     if (summon->side == -1) {
         return NULL;
     }
-    return func_800572CC(summon->side);
+    return GetSideObject(summon->side);
 }
 
 s32 func_80046CF0(Object *object, Object *other, s32 distance)
@@ -687,7 +687,7 @@ void func_800471A0(SummonPlace *place)
 {
     Summon *summon;
 
-    if ((s8)func_8005A444(&place->event, 1)) {
+    if ((s8)MatchEvents(&place->event, 1)) {
         switch (((place->event >> 12) & 0xF) - 1) {
         case 2:
             place->nodeFlags |= NODE_HIDDEN;
@@ -757,7 +757,7 @@ static __inline__ void PlaySummonSound(Object *object, SfxSample *wanted, s32 ar
 static __inline__ void EndSummon(SummonData *data, Summon *kind)
 {
     if (data->unk3D0 != 0) {
-        D_8011DCC4[D_800DE8C4++] = (data->unk3D0 & 0xFFF) | 0x4000;
+        g_pendingEvents[g_pendingEventCount++] = (data->unk3D0 & 0xFFF) | 0x4000;
     }
     kind->count--;
 }
@@ -783,7 +783,7 @@ void func_800473A4(Object *object)
     }
     data = object->data;
     kind = data->kind;
-    if ((g_flags & 0x80) && (func_80057278(kind->side) || HasStageList())) {
+    if ((g_flags & 0x80) && (IsSideDefeated(kind->side) || HasStageList())) {
         func_80046AF8(object);
         func_800522EC(object, 10);
         return;
@@ -832,7 +832,7 @@ void func_800473A4(Object *object)
 
                 PlaySummonSound(object, sample, 0);
             }
-            func_8002F398(2);
+            QueueAnimEvent(2);
             object->unk90 = 0;
             object->unk91 = 0;
             object->kind = 0;
@@ -857,7 +857,7 @@ void func_800473A4(Object *object)
         track = 1;
     }
     if (track != last) {
-        func_8002F398(track);
+        QueueAnimEvent(track);
     }
     if (kind->sound != NULL) {
         SfxSample *sample = NULL;

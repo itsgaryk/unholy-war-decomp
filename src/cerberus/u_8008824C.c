@@ -83,16 +83,16 @@ void UpdateSwapper(Object *object)
     Object *effect;
     s8 pressed;
 
-    func_80056108(object, data);
+    UpdateWarriorState(object, data);
     weapon = data->weapons[2].weapon;
     data->weapons[2].weapon = NULL;
-    func_80056DDC(object, data);
+    UpdateWarriorWeapons(object, data);
     data->weapons[2].weapon = weapon;
     if ((own->swapped & 1) && data->unk474[1] != NULL) {
         SwapWeapons(data);
     }
     pressed = (data->flags & 8) != 0;
-    func_80056C10(object, data);
+    UpdateWarriorEnergy(object, data);
     if (own->timer != 0 && --own->timer == 0) {
         effect = own->effect = CloneDisplayObject(own->unk34[0]);
         if (effect != NULL) {
@@ -109,21 +109,21 @@ void UpdateSwapper(Object *object)
         if (data->energy < func_80043548(weapon)) {
             data->flags |= 0x80;
         } else {
-            other = func_800572CC(1 - data->side->side);
+            other = GetSideObject(1 - data->side->side);
             if (other != NULL && !(other->nodeFlags & NODE_HIDDEN) && other->unk4C == NULL) {
                 WarriorData *otherData = other->data;
 
                 if (otherData->unk3F8 == 0 && otherData->mover.unk10 == 0 &&
                     otherData->mover.totals[10] == 0) {
                     ExchangeMotion(object, other, otherData);
-                    func_80052E60(object, &other->position, 10);
-                    func_80052E60(other, &object->position, 10);
+                    WarpWarrior(object, &other->position, 10);
+                    WarpWarrior(other, &object->position, 10);
                     data->energy -= func_80043548(weapon);
                     data->weapons[2].target = other;
-                    effect = func_800449C8(object, object, &data->weapons[2]);
+                    effect = FireWeaponShots(object, object, &data->weapons[2]);
                     SEND_TO(effect, other);
                     data->weapons[2].target = object;
-                    effect = func_800449C8(other, object, &data->weapons[2]);
+                    effect = FireWeaponShots(other, object, &data->weapons[2]);
                     SEND_TO(effect, object);
                 }
             }
@@ -161,7 +161,7 @@ s32 ThinkSwapper(Object *object, WarriorData *data)
         if (!use) {
             s32 chance;
 
-            switch (func_80059EF4(data->other)) {
+            switch (GetPickupSlot(data->other)) {
             case 1:
                 use = data->health == data->maxHealth;
                 break;
@@ -273,7 +273,7 @@ s32 HandleSwapperEvent(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, 0);
+            HandleDefaultEvent(object, event, 0);
             D_801246DC[data->side->side] = UpdateSwapper;
             if ((own->swapped & 1) && HasStageList()) {
                 Weapon *weapon = data->unk45C.weapon;
@@ -351,7 +351,7 @@ s32 HandleSwapperEvent(Object *object, s32 event, void *arg)
                         value -= piece->health >> 1;
                     }
                     value = ((piece->maxHealth - value) << 12) / piece->maxHealth *
-                                D_800DE8EC[piece->character].unk3E >>
+                                g_characters[piece->character].unk3E >>
                             1;
                     if (mover->unk16 & 8) {
                         value *= 2;
@@ -363,7 +363,7 @@ s32 HandleSwapperEvent(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -373,8 +373,8 @@ void UpdateBurrower(Object *object)
     WarriorData *data = object->data;
     s8 fire;
 
-    func_80056108(object, data);
-    func_80056DDC(object, data);
+    UpdateWarriorState(object, data);
+    UpdateWarriorWeapons(object, data);
     fire = ((u32)data->flags >> 2) & 1;
     if ((object->velocity.x != 0 || object->velocity.y != 0 || object->velocity.z != 0) &&
         object->unkA2 != 0 && data->unk3D0 == 0) {
@@ -384,10 +384,10 @@ void UpdateBurrower(Object *object)
         if (data->mover.unk0A != 0) {
             data->side->unk9C += unk9C;
         }
-        func_80056C10(object, data);
+        UpdateWarriorEnergy(object, data);
         data->side->unk9C = unk9C;
     } else {
-        func_80056C10(object, data);
+        UpdateWarriorEnergy(object, data);
     }
     if (object->unk91 != 3 && data->unk3F8 == 0) {
         Burrow *burrow = data->unk4C0;
@@ -409,7 +409,7 @@ void UpdateBurrower(Object *object)
                     PlaceOnGround(&burrow->target, &object->position, CanBurrowStep);
                     object->velocity.x = object->velocity.y = object->velocity.z = 0;
                     object->flags &= ~0x20;
-                    func_80052E60(object, &burrow->unk64, 10);
+                    WarpWarrior(object, &burrow->unk64, 10);
                     object->unk91 = data->side->side + 1;
                     D_801246DC[data->side->side] = UpdateBurrowedShot;
                 }
@@ -574,7 +574,7 @@ s32 HandleBurrowerEvent(Object *object, s32 event, void *arg)
     switch (event) {
     case 0:
         if (arg == NULL) {
-            func_800539F8(object, event, 0);
+            HandleDefaultEvent(object, event, 0);
             D_801246DC[data->side->side] = UpdateBurrower;
             burrow->timer = burrow->hidden = 0;
             burrow->unkC2 = 1;
@@ -630,7 +630,7 @@ s32 HandleBurrowerEvent(Object *object, s32 event, void *arg)
         break;
     }
     default:
-        return func_800539F8(object, event, arg);
+        return HandleDefaultEvent(object, event, arg);
     }
     return -1;
 }
@@ -643,7 +643,7 @@ void UpdateBurrowedShot(Object *object)
 
         object->kind = 4;
         if (data->weapons[1].weapon != NULL) {
-            func_800449C8(object, object, &data->weapons[1]);
+            FireWeaponShots(object, object, &data->weapons[1]);
         }
         D_801246DC[data->side->side] = UpdateBurrower;
     }

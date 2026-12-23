@@ -180,7 +180,7 @@ s8 func_8005D2F0(Object *object, s32 arg1)
             object->nodeFlags &= ~NODE_HIDDEN;
         }
     }
-    return func_8005A444(&object->velocity.z);
+    return MatchEvents(&object->velocity.z);
 }
 
 #define EVENTS(object) ((EventTrigger *)&(object)->velocity.z)
@@ -196,7 +196,7 @@ void UpdateEventObject(Object *object)
         object->flags |= 0x1000;
         object->nodeFlags &= ~NODE_HIDDEN;
     }
-    if (func_8005A444(&object->velocity.z, 3)) {
+    if (MatchEvents(&object->velocity.z, 3)) {
         for (i = 0; i < 3; i++) {
             if (EVENTS(object)[i].condition) {
                 switch (EVENTS(object)[i].action) {
@@ -291,7 +291,7 @@ void UpdateCounterObject(Object *object)
             object->flags |= 0x1000;
             object->nodeFlags &= ~NODE_HIDDEN;
         }
-        if (func_8005A444(&object->velocity.z, 1)) {
+        if (MatchEvents(&object->velocity.z, 1)) {
             if (COUNTER(object)->change == 0) {
                 count = COUNTER(object)->value;
             } else {
@@ -377,7 +377,7 @@ void LoadCommonFiles(void)
 
 void func_8005DB14(void)
 {
-    func_8005944C();
+    UnloadFighters();
     FREE_SOUNDS(D_800DE8BC);
     func_8004029C();
 }
