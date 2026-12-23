@@ -63,10 +63,6 @@ void func_8009A58C(void)
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A5B8);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8009A3DC", func_8009A814);
-#else
-/* What is left: the original loads fadeVolume before moving the stack pointer. */
 void func_8009A814(s32 seq)
 {
     SsSeqSetVol(seq, D_80117C44.fadeVolume, D_80117C44.fadeVolume);
@@ -74,7 +70,6 @@ void func_8009A814(s32 seq)
     D_80117C44.seq = seq;
     SsSeqPlay(seq, 1, 0);
 }
-#endif
 
 void func_8009A884(void)
 {
