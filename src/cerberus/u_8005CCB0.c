@@ -1,5 +1,6 @@
 #include "common.h"
 #include "u_8005CCB0.h"
+#include "u_8005C068.h"
 #include "u_8004D55C.h"
 #include "scratch.h"
 #include "u_80098270.h"
@@ -94,7 +95,36 @@ void func_8005CE74(SfxBank *bank, s32 program, u32 voice, s32 volume)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005CF68);
+/* Starts a sound of a bank on any voice and returns the voice, or -1 if there is none. */
+s32 func_8005CF68(SfxBank *bank, s32 program, s32 volume, s32 frequency)
+{
+    SfxSample *sample;
+    s32 voice;
+
+    if (bank != NULL) {
+        if (program < bank->count) {
+            sample = &bank->samples[program];
+        } else {
+            sample = &bank->samples[0];
+        }
+    } else {
+        sample = NULL;
+    }
+    voice = func_8005C174(-1, sample, 3);
+    if (voice != -1) {
+        if (volume == -1) {
+            volume = D_800C9FB0;
+        }
+        if (frequency == -1) {
+            frequency = sample->frequency;
+        }
+        PlaySample(sample, voice, 0, sample->unk6, frequency, volume, 0);
+        D_800E0494[voice].frequency = frequency;
+        D_800E0494[voice].level = volume >> 4;
+        D_800E0494[voice].sample = sample;
+    }
+    return voice;
+}
 
 /* Forgets a sample on a voice, stopping the voice if it is still playing it. */
 void func_8005D0C8(SfxBank *bank, s32 program, u32 voice)
@@ -153,9 +183,135 @@ s8 func_8005D2F0(Object *object)
     return func_8005A444(&object->velocity.z);
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D34C);
+#define EVENTS(object) ((EventTrigger *)&(object)->velocity.z)
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8005CCB0", func_8005D5C8);
+/* Shows, hides or animates an object once the conditions of its events are met. */
+void func_8005D34C(Object *object)
+{
+    s32 flags = object->flags;
+    s32 i;
+
+    object->flags = flags & 0xFF87EFFF;
+    if ((object->nodeFlags & NODE_VISIBLE) && !(flags & 0x800)) {
+        object->flags |= 0x1000;
+        object->nodeFlags &= ~NODE_VISIBLE;
+    }
+    if (func_8005A444(&object->velocity.z, 3)) {
+        for (i = 0; i < 3; i++) {
+            if (EVENTS(object)[i].condition) {
+                switch (EVENTS(object)[i].action) {
+                case 3:
+                    object->flags = (object->flags | 0x800) & ~0x420C;
+                    object->nodeFlags |= NODE_VISIBLE;
+                    break;
+                case 4:
+                    object->flags |= 0x1000;
+                    object->nodeFlags &= ~NODE_VISIBLE;
+                    break;
+                case 1:
+                    if ((object->flags & 0x24000) != 0x4000) {
+                    if (object->flags & 0x44000) {
+                        object->flags &= ~0x40000;
+                    } else {
+                        object->flags |= 0x100004;
+                    }
+                    object->flags = (object->flags & ~0x20000) | 0x4000;
+                    }
+                    break;
+                case 2:
+                    if ((object->flags & 0x24000) != 0x24000) {
+                    if (object->flags & 0x44000) {
+                        object->flags &= ~0x40000;
+                    } else {
+                        object->flags |= 0x200200;
+                    }
+                    object->flags |= 0x24000;
+                    }
+                    break;
+                case 5:
+                    if (object->flags & 0x4000) {
+                        object->flags = (object->flags & ~0x4000) | 0x40000;
+                    }
+                    break;
+                case 6:
+                    object->flags = (object->flags | 0x4000) & ~0x40000;
+                    break;
+                case 9:
+                    object->flags |= 0xA0000;
+                    break;
+                case 7:
+                    object->flags = (object->flags & ~0x20000) | 0x80000;
+                    break;
+                case 8:
+                    object->flags = (object->flags | 0x400) & 0xFFC1BFFF;
+                    return;
+                case 10:
+                    return;
+                }
+            }
+        }
+    }
+    if (object->flags & 0x84000) {
+        if (object->flags & 0x4000) {
+            object->flags |= 0x400000;
+        }
+        func_8003083C(object, (object->flags & 0x20000) ? -1 : 1);
+    }
+}
+
+#define COUNTER(object) ((CounterTrigger *)&(object)->velocity.z)
+
+/* Changes one of the counters when its condition is met, or shows and hides itself by one. */
+void func_8005D5C8(Object *object)
+{
+    s32 flags = object->flags;
+    s32 met;
+    s32 count;
+
+    object->flags = flags & 0xFFBFEFFF;
+    if (COUNTER(object)->condition == 0) {
+        if (COUNTER(object)->change == 0) {
+            met = D_80123DD8[object->unk90] == COUNTER(object)->value;
+        } else if (COUNTER(object)->change < 0) {
+            met = D_80123DD8[object->unk90] < COUNTER(object)->value;
+        } else {
+            met = D_80123DD8[object->unk90] > COUNTER(object)->value;
+        }
+        if (met) {
+            if (object->nodeFlags & NODE_VISIBLE) {
+                object->flags |= 0x1000;
+                object->nodeFlags &= ~NODE_VISIBLE;
+            }
+        } else if (!(object->nodeFlags & NODE_VISIBLE)) {
+            object->flags = (object->flags | 0x800) & ~0x420C;
+            object->nodeFlags |= NODE_VISIBLE;
+        }
+    } else {
+        if ((object->nodeFlags & NODE_VISIBLE) && !(flags & 0x800)) {
+            object->flags |= 0x1000;
+            object->nodeFlags &= ~NODE_VISIBLE;
+        }
+        if (func_8005A444(&object->velocity.z, 1)) {
+            if (COUNTER(object)->change == 0) {
+                count = COUNTER(object)->value;
+            } else {
+                count = D_80123DD8[object->unk90] + COUNTER(object)->value;
+                if (count < 0) {
+                    count = 0;
+                } else if (count > 99) {
+                    count = 99;
+                }
+            }
+            D_80123DD8[object->unk90] = count;
+        }
+    }
+    if (object->flags & 0x84000) {
+        if (object->flags & 0x4000) {
+            object->flags |= 0x400000;
+        }
+        func_8003083C(object, (object->flags & 0x20000) ? -1 : 1);
+    }
+}
 
 s32 func_8005D800(void)
 {

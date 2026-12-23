@@ -2,6 +2,7 @@
 #define U_80040340_H
 
 #include "object.h"
+#include "u_8005C068.h"
 
 /* Pairs an object with another one. Guess: what a projectile or weapon is linked to. */
 typedef struct {
@@ -14,8 +15,6 @@ typedef struct {
 
 s32 func_80044278(ObjectLink *link, s32 count, s32 key, Object **other);
 
-/* Where a sound of a warrior or projectile comes from, and how loud it is there. */
-void func_8005C384(Vec3 *position, s32 range, s32 *level, s32 *pan);
 void func_800442D8(Object *object, Weapon *weapon);
 void func_800443A4(Object *object, Weapon *weapon);
 s32 func_800407A4(Object *owner, Attack *attack, Object *target);

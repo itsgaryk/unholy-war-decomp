@@ -49,7 +49,7 @@ retry:
     return dest;
 }
 
-s32 func_8009CDA0(void)
+s8 func_8009CDA0(void)
 {
     s32 status;
 

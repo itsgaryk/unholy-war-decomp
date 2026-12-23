@@ -14,6 +14,23 @@ typedef struct {
     u32 orderTable[ORDER_TABLE_LENGTH];
 } FrameBuffer;
 
+/* The first word of a drawing packet: the packet after it and the number of words in this one. */
+#define PACKET_TAG(next, words) (((u32)(next) & 0xFFFFFF) | ((words) << 24))
+
+/* A packet that sets the drawing mode. */
+#define SET_DRAW_MODE(packet, next, mode)       \
+    do {                                        \
+        (packet)[0] = PACKET_TAG(next, 1);      \
+        (packet)[1] = 0xE1000000 | (mode);      \
+    } while (0)
+
+/* Remember the last packet of the list being built and where the next one goes. */
+#define END_PACKETS(last, next)          \
+    do {                                 \
+        D_800DE934 = (last);             \
+        SCRATCHPAD->nextPrim = (next);   \
+    } while (0)
+
 extern FrameBuffer D_800E0B28[2];
 extern s16 D_800DE95C;
 extern s32 D_800DE854[];

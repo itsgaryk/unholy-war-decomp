@@ -105,16 +105,6 @@ void func_8009978C(u32 *pixels)
     DrawSync(0);
 }
 
-/* The first word of a drawing packet: the packet after it and the number of words in this one. */
-#define PACKET_TAG(next, words) (((u32)(next) & 0xFFFFFF) | ((words) << 24))
-
-/* A packet that sets the drawing mode. */
-#define SET_DRAW_MODE(packet, next, mode)       \
-    do {                                        \
-        (packet)[0] = PACKET_TAG(next, 1);      \
-        (packet)[1] = 0xE1000000 | (mode);      \
-    } while (0)
-
 /* Copies the shown picture into the buffer being drawn, darkened by how far level is below 1.0. */
 void func_80099834(s32 level)
 {

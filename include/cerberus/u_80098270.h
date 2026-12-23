@@ -16,7 +16,7 @@ typedef struct {
 extern TextWindow *D_800DDD58;
 extern RECT D_800C90E4[];
 
-void func_80098B2C(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_80098B2C(s32 position, s32 size, u32 level, u32 color);
 void func_80098D6C(s32 color);
 void func_80098E50(s32 arg0, s32 arg1);
 void func_80098E9C(u8 *pixels, s32 index, s8 wait);
