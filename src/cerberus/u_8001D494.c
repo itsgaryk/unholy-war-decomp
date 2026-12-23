@@ -140,8 +140,9 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
                 shown = part;
             }
             if (shown->faceCount != 0) {
-                if (anim != NULL) {index = track; if (index >= 0 && model->unk80 != 0) {func_8002ECE0(frame, &anim->tracks[4][index], (Mesh *)model, shown);}
-}
+                if (anim != NULL) {
+                    SHAPE_MODEL_PART(frame, anim, track, index, model, shown)
+                }
                 /* The products in a loop inside this one: the branches and registers need it. */
                 do {
                     WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);
@@ -167,8 +168,9 @@ void func_8001D494(Object *object, ObjectNode *node, MeshPart *part, s32 track)
                 shown = part;
             }
             if (shown->faceCount != 0) {
-                if (anim != NULL && i == 0) {index = track; if (index >= 0 && model->unk80 != 0) {func_8002ECE0(frame, &anim->tracks[4][index], (Mesh *)model, shown);}
-}
+                if (anim != NULL && i == 0) {
+                    SHAPE_MODEL_PART(frame, anim, track, index, model, shown)
+                }
                 func_800929C4(model->vertices, &((ModelFace *)model->faces)[shown->firstFace],
                               shown->faceCount);
             }
@@ -526,13 +528,22 @@ void func_8001E6B8(Object *parent)
     })
 
 /* How large a shadow is, for how high above it the object is: from 1 down to a half. */
-#define GET_SHADOW_SCALE(height, scale)                                                      \
-    if ((height) <= 0xA000) {                                                                \
-        scale = 0x1000;                                                                      \
-    } else if ((height) > 0x64000) {                                                         \
-        scale = 0x800;                                                                       \
-    } else {                                                                                 \
-        scale = 0x1000 - FixedMul(FixedMul((height) - 0xA000, 45, 12), 0x800, 12);           \
+#define GET_SHADOW_SCALE(height, scale)                                                       \
+    do {                                                                                      \
+        if ((height) <= 0xA000) {                                                             \
+            scale = 0x1000;                                                                   \
+        } else if ((height) <= 0x64000) {                                                     \
+            scale = 0x1000 - FixedMul(FixedMul((height) - 0xA000, 45, 12), 0x800, 12);        \
+        } else {                                                                              \
+            scale = 0x800;                                                                    \
+        }                                                                                     \
+    } while (0)
+
+#define VEC_SUB_PLAIN(to, a, b)                                               \
+    {                                                                         \
+        (to).x = (a).x - (b).x;                                               \
+        (to).y = (a).y - (b).y;                                               \
+        (to).z = (a).z - (b).z;                                               \
     }
 
 /* Gets an object ready to be drawn: whether it is in view, its colour, and its shadow. */
@@ -541,12 +552,11 @@ void func_8001F108(Object *object)
     Vec3 place;
     Camera *camera;
     ObjectNode *shadow;
-    s32 visible;
+    s8 visible;
     s32 i;
     s32 brightness;
     s32 ambient;
     s32 lit;
-    s32 height;
     s32 scale;
     s16 width;
     s16 length;
@@ -557,9 +567,11 @@ void func_8001F108(Object *object)
     if (visible) {
         CVECTOR color;
         Vec3 ground;
+        s32 height;
+        s32 rise;
 
         object->flags |= 1;
-        VEC_SUB(&place, &object->lastPosition, &object->unk40);
+        place.x = object->lastPosition.x - object->unk40.x; place.y = object->lastPosition.y - object->unk40.y; place.z = object->lastPosition.z - object->unk40.z;
         if ((s8)func_8001D090(&place, object->flags & 0x10 ? -1 : object->unk7A)) {
             if (object->flags & 0x4000000) {
                 SCRATCHPAD->unkAC = D_8011D644[0].id;
@@ -575,16 +587,16 @@ void func_8001F108(Object *object)
                     visible = 0;
                     goto hidden;
                 }
-                SCRATCHPAD->unkA4 = lit | ((((u32)object->flags >> 17) << 29) | 0x1000000);
+{ u32 word = (((u32)object->flags >> 17) << 29) | 0x1000000; SCRATCHPAD->unkA4 = lit | word; }
             } else {
                 if (object->flags & 0x1000) {
                     s32 level = (D_800DE93C >> 5) + 0x7F;
 
+                    shade = &color;
                     if ((u32)level > 0xFF) {
                         level = 0xFF;
                     }
                     *(s32 *)&color = ((level & 0xFF) << 16) | ((level & 0xFF) << 8) | level;
-                    shade = &color;
                     brightness = 0x1000 - D_800DE93C;
                     ambient = 0x1000;
                 } else {
@@ -616,45 +628,36 @@ void func_8001F108(Object *object)
                 if (object->unkC8->flags & 4) {
                     object->unkC8->flags &= ~4;
                 } else if (!(object->unkC8->flags & 1)) {
-                    VEC_SUB(&ground, &object->unkC8->position, &object->unkC8->unk40);
-                    height = object->position.y - object->unk40.y - ground.y;
+                    VEC_SUB_PLAIN(ground, object->unkC8->position, object->unkC8->unk40);
+                    rise = object->position.y - object->unk40.y - ground.y;
                     SCRATCHPAD->shadowCenter.vx = ground.x >> 5;
                     SCRATCHPAD->shadowCenter.vy = ground.y >> 5;
                     SCRATCHPAD->shadowCenter.vz = ground.z >> 5;
-                    GET_SHADOW_SCALE(height, scale)
-                    SCRATCHPAD->shadowCenter.pad = scale;
+                    GET_SHADOW_SCALE(rise, SCRATCHPAD->shadowCenter.pad);
                     g_flags |= 0x20000;
                 }
             }
         } else {
             shadow = object->unkC8;
-            if (shadow != NULL) {
-                if ((shadow->flags & 5) || object->ground == NULL) {
-                    if (shadow != NULL) {
-                        if (object->ground != NULL) {
-                            shadow->flags &= ~4;
-                        } else {
-                            shadow->flags |= 4;
-                        }
-                        shadow = NULL;
-                    }
-                } else {
-                    VEC_SUB(&g_viewPosition, &shadow->position, &shadow->unk40);
+if (shadow != NULL) { if ((shadow->flags & 4) || (shadow->flags & 1) || object->ground == NULL) { if (shadow != NULL) { if (object->ground != NULL) { shadow->flags &= ~4; } else { shadow->flags |= 4; } shadow = NULL; }
+} else {
+
+                    VEC_SUB_PLAIN(g_viewPosition, shadow->position, shadow->unk40);
                     height = object->position.y - object->unk40.y - g_viewPosition.y;
+                    shadow->unk60.half[1] = object->targetHeading;
                     width = shadow->unk5C;
                     length = shadow->unk5E;
-                    shadow->unk60.half[1] = object->targetHeading;
                     if (height > 0xA000) {
                         if (height > 0x64000) {
-                            scale = 0x800;
+                            height = 0x800;
                         } else {
-                            scale = 0x1000 - FixedMul(FixedMul(height - 0xA000, 45, 12), 0x800, 12);
+height = FixedMul(height - 0xA000, 45, 12);
+                            height = 0x1000 - FixedMul(height, 0x800, 12);
                         }
-                        shadow->unk5C = width * scale >> 12;
-                        shadow->unk5E = length * scale >> 12;
+                        shadow->unk5C = width * height >> 12;
+                        shadow->unk5E = length * height >> 12;
                     }
-                }
-            }
+} }
         }
     }
 hidden:
