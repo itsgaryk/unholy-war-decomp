@@ -18,6 +18,6 @@ mkdir -p "$(dirname "$out")"
 ".tools/gcc-$GCC/cc1" -quiet -mcpu=8000 -mgas -fgnu-linker -msoft-float -O2 -G8 -w \
     -o "$out.s" "$out.i"
 .tools/venv/bin/python .tools/maspsx/maspsx.py --aspsx-version=$ASPSX --expand-div \
-    --use-comm-section --macro-inc -G8 < "$out.s" > "$out.m"
+    --use-comm-section --use-comm-for-lcomm --macro-inc -G8 < "$out.s" > "$out.m"
 mipsel-linux-gnu-as -EL -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 \
     -I. "-Ibuild/$target/include" -o "$out" "$out.m"

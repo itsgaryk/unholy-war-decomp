@@ -2,6 +2,8 @@
 #define U_80099EA8_H
 
 #include "types.h"
+#include "u_80095D20.h"
+#include "u_8009794C.h"
 
 /* PSY-Q's gte_SetGeomOffset: the screen position of the projection centre. */
 #define gte_SetGeomOffset(r1, r2) \
@@ -28,10 +30,7 @@ extern u8 *D_8001C26C;     /* pointer into that data, moved with it */
 
 /* Functions of other areas. */
 void func_80083ADC(void *arg0);
-void func_80097738(s32 arg0);
 void func_8009794C(void);
-void func_80097924(void);
-void func_80097AD8(s32 arg0, s32 color, s32 arg2);
 void func_800991D4(s8 clear);
 void func_8005B0D4();
 s32 func_8005D800(void);

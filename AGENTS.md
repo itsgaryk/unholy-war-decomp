@@ -66,6 +66,10 @@ GCC 2.7.2 with one changed number (below) and `-O2 -G8 -mcpu=8000`, then Sony's 
 - **Variables reached through `$gp`** are defined at the top of the unit that owns them (`s32
   D_800DE93C;`, no `extern`, no value). All others are only declared `extern` in the owning unit's
   header. The data itself still comes from the generated assembly.
+- A small struct or array whose later members also go through `$gp` was `static` in the original: the old
+  assembler reaches `symbol+offset` that way only for a static. Write it as one at file level, under its
+  `D_` address name (a static inside a function gets a made-up name that the generated data can't place).
+  Two units must never use the same static name: the linker would merge them without an error.
 - `include/sdk.h` holds the Sony library declarations that are used.
 - Shared types: `include/object.h` (objects, weapons, attacks, warriors, sides), `include/scratch.h`
   (scratchpad), `include/gte.h` (coprocessor macros), `include/fixed.h` (`Vec3`, `FixedMul`). Run
