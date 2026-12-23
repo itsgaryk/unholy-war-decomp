@@ -8,10 +8,6 @@ char *D_800DE6B0;
 char *D_800DE6B8;
 
 /* Opens the message box with a text of up to five lines, sized to fit it. */
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800821EC", func_800821EC);
-#else
-/* What is left: one instruction order (the text address is loaded before the first call, not after it) and the message height is stored before the player byte instead of after it. */
 void func_800821EC(char *text)
 {
     TextSize size;
@@ -19,8 +15,8 @@ void func_800821EC(char *text)
     char *end;
 
     func_8005CBDC((SfxBank *)D_800DE9B0, 0x16);
+    strcpy(D_800E09A8.text, text);
     line = D_800E09A8.text;
-    strcpy(line, text);
     D_800E09A8.source = line;
     D_800E09A8.lineCount = 0;
     D_800E09A8.width = 0;
@@ -61,4 +57,3 @@ void func_800821EC(char *text)
         func_8005E9FC(&D_800E09A8.pulse, 7, 0x70000, 0xFF007F);
     }
 }
-#endif

@@ -563,7 +563,7 @@ cerberus,8007EBAC,40,func_8007EBAC,u_8007E290,front-end,matched
 cerberus,8007EBD4,56,func_8007EBD4,u_8007E290,front-end,matched
 cerberus,8007EC0C,56,func_8007EC0C,u_8007E290,front-end,matched
 cerberus,8007EC44,160,func_8007EC44,u_8007EC44,front-end,matched
-cerberus,8007ECE4,228,func_8007ECE4,u_8007EC44,front-end,draft
+cerberus,8007ECE4,228,func_8007ECE4,u_8007EC44,front-end,matched
 cerberus,8007EDC8,748,func_8007EDC8,u_8007EC44,front-end,todo
 cerberus,8007F0B4,300,func_8007F0B4,u_8007EC44,front-end,matched
 cerberus,8007F1E0,516,func_8007F1E0,u_8007EC44,front-end,todo
@@ -581,7 +581,7 @@ cerberus,8008199C,52,func_8008199C,u_8007EC44,front-end,matched
 cerberus,800819D0,428,func_800819D0,u_8007EC44,front-end,draft
 cerberus,80081B7C,228,func_80081B7C,u_8007EC44,front-end,todo
 cerberus,80081C60,1420,func_80081C60,u_8007EC44,front-end,todo
-cerberus,800821EC,684,func_800821EC,u_800821EC,front-end,draft
+cerberus,800821EC,684,func_800821EC,u_800821EC,front-end,matched
 cerberus,80082498,120,func_80082498,u_80082498,strategy,matched
 cerberus,80082510,136,func_80082510,u_80082498,strategy,matched
 cerberus,80082598,52,func_80082598,u_80082498,strategy,matched
