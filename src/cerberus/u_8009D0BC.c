@@ -105,7 +105,7 @@ void func_8009D330(u16 voice, s32 frequency)
     SpuSetVoiceAttr(&attr);
 }
 
-void func_8009D384(u16 voice, SfxSample *sample)
+void func_8009D384(u16 voice, SfxSample *sample, s32 arg2, s32 arg3, s32 arg4)
 {
     SpuVoiceAttr attr;
     u32 bit;
@@ -192,7 +192,7 @@ void func_8009D5CC(u8 *addr, u32 size)
     SpuRead(addr, size);
 }
 
-s32 func_8009D5EC(void)
+s8 func_8009D5EC(void)
 {
     return SpuIsTransferCompleted(0) != 0;
 }

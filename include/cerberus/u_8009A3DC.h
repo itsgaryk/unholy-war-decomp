@@ -31,6 +31,7 @@ void func_8009A4FC(void);
 void func_8009A58C(void);
 void func_8009A814(s32 seq);
 void func_8009A884(void);
+void func_8009A9D4(void);
 void func_8009A92C(MusicHandle *music);
 void func_8009A978(s16 volume);
 s32 func_8009A9C4(void);
