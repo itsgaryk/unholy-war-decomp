@@ -65,14 +65,6 @@ typedef struct {
     Vec3 position;
 } PowerClock;
 
-/* Where the view of the map goes when a turn starts. */
-typedef struct {
-    Vec3 *to;
-    s16 pitch;
-    s16 height;
-    s32 distance;
-} ViewGoal;
-
 /* The results at the end of a match. They come in one after another. */
 typedef struct {
     char *titles[3];
@@ -115,7 +107,7 @@ void func_80079138(s32 side);
 s8 func_80079224(MapPos *pos, s32 side);
 Vec3 *func_80079284(s32 side);
 s32 func_80079318(MapPos *pos, s32 side, s32 character);
-s32 func_8007992C(s32 side);
+s8 func_8007992C(s32 side);
 void func_80079D40(SavedMatch *slots, s32 index);
 void func_80079E78(SaveLabel *labels, SavedMatch *slots);
 s32 func_80079F08(s32 side);

@@ -297,7 +297,7 @@ void func_800796A8(s32 side, MapPos *center)
     }
 }
 
-s32 func_8007992C(s32 side)
+s8 func_8007992C(s32 side)
 {
     LoseHome(1 - side);
     if (func_8003DBEC(1 - side) && D_8011C1C8.teams[1 - side].home.pos.x == -1) {

@@ -152,6 +152,12 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
   for the register allocator than two copies that are merged later (func_800634F0).
 - `s32 bit = 1 << i;` and then `mask & bit` keeps the shift by itself. `mask & (1 << i)` becomes
   `(mask >> i) & 1` (func_8006D6F8).
+- An address made from the register of another global (`addiu $a0, $s0, 0x6F`) proves that both are
+  members of one struct: the compiler never relates two symbols (`TurnState` in func_8006F3AC).
+- A global used in an inline function is reached directly each time; the same lines written out in
+  the caller keep its address in a register. Two forms of one block in a function show which is which.
+- When all else in a very large function matches but the saved registers are shifted, one local was
+  used for several values. Try every subset of the candidates by script: 128 variants take seconds.
 - Names go in `config/<target>/symbols.game.txt` as `name = 0xADDRESS; // type:func` or `// size:0x4`.
   Run `make` after a rename.
 

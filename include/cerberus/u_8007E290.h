@@ -7,7 +7,7 @@
 
 extern s32 D_800DE7C8;
 extern s32 D_800DE7CC;
-extern s32 D_800DE98C;
+extern TeamUnit *D_800DE98C;
 extern Object *D_800DE7D8[2];
 extern MapPos D_800DE8CC; /* where the power is used */
 

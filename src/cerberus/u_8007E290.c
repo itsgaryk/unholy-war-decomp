@@ -5,7 +5,7 @@
 
 s32 D_800DE7C8;
 s32 D_800DE7CC;
-s32 D_800DE98C;
+TeamUnit *D_800DE98C;
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8007E290", func_8007E290);
 
@@ -20,7 +20,7 @@ s32 func_8007E9D8(s32 arg)
 {
     s32 result;
 
-    D_800DE98C = 0;
+    D_800DE98C = NULL;
     result = func_8007E290();
     if (result == 3) {
         if (D_8011DFB0.time != 0x2000) {

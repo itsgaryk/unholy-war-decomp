@@ -2242,7 +2242,7 @@ void func_8006BC14(void)
 
 void func_8006C1E8(void)
 {
-    if (D_8011BEB4.marks[0] != NULL || D_800DE914 == 0) {
+    if (D_8011BEB4.objects[0] != NULL || D_800DE914 == 0) {
         if (D_8011BEB0 != -1) {
             return;
         }
@@ -2262,7 +2262,7 @@ void func_8006C1E8(void)
                 VEC_SUBTRACT(&delta, &D_8011BEB4.from);
                 pitch = -func_8005BE40(delta.y, D_800DE958->unk04) & 0xFFF;
                 func_8009ED08(&mark->rotation, pitch, func_8005BD64(delta.z, delta.x));
-                D_8011BEB4.marks[i] = mark;
+                D_8011BEB4.objects[i] = mark;
             }
         }
     }

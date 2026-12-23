@@ -103,13 +103,6 @@ enum {
     HOVER_RISE
 };
 
-/* The cells that the current piece can go to next, and the marks shown there. */
-typedef struct {
-    Vec3 from;
-    Vec3 unk0C;
-    Object *marks[6];
-} MoveMarks;
-
 /* Turns the last member of MoveParams into the step of the mover. */
 #define SET_MOVER_STEP(mover)                                                 \
     do {                                                                      \
