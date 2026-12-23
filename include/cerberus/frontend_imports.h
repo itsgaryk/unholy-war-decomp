@@ -25,7 +25,7 @@ void func_800992E4(void);
 void func_8009978C(s32 a);
 void func_800993E4(void);
 void func_80099834(s32 a);
-void func_800986F0(s32 xy, s32 a, s32 b, s32 c);
+s32 func_800986F0(s32 xy, s32 a, s32 b, s32 c);
 u32 func_8005BAE0(void);
 #include "u_8005C068.h"
 void func_80034480(void);

@@ -459,7 +459,7 @@ cerberus,80062078,680,func_80062078,u_8006082C,front-end,draft
 cerberus,80062320,2284,func_80062320,u_8006082C,front-end,todo
 cerberus,80062C0C,1768,func_80062C0C,u_8006082C,front-end,todo
 cerberus,800632F4,508,func_800632F4,u_8006082C,front-end,matched
-cerberus,800634F0,2988,func_800634F0,u_800634F0,strategy,todo
+cerberus,800634F0,2988,func_800634F0,u_800634F0,strategy,matched
 cerberus,8006409C,1508,func_8006409C,u_800634F0,strategy,matched
 cerberus,80064680,356,func_80064680,u_800634F0,strategy,draft
 cerberus,800647E4,56,func_800647E4,u_800634F0,strategy,matched
@@ -481,7 +481,7 @@ cerberus,80068A44,1268,func_80068A44,u_800634F0,strategy,matched
 cerberus,80068F38,88,func_80068F38,u_800634F0,strategy,matched
 cerberus,80068F90,440,func_80068F90,u_800634F0,strategy,matched
 cerberus,80069148,3828,func_80069148,u_800634F0,strategy,matched
-cerberus,8006A03C,2384,func_8006A03C,u_800634F0,strategy,todo
+cerberus,8006A03C,2384,func_8006A03C,u_800634F0,strategy,matched
 cerberus,8006A98C,592,func_8006A98C,u_800634F0,strategy,matched
 cerberus,8006ABDC,3072,func_8006ABDC,u_800634F0,strategy,matched
 cerberus,8006B7DC,1080,func_8006B7DC,u_800634F0,strategy,matched
@@ -492,7 +492,7 @@ cerberus,8006C520,1308,func_8006C520,u_8006C520,front-end,todo
 cerberus,8006CA3C,496,func_8006CA3C,u_8006CA3C,strategy,matched
 cerberus,8006CC2C,2308,func_8006CC2C,u_8006CA3C,strategy,matched
 cerberus,8006D530,456,func_8006D530,u_8006CA3C,strategy,matched
-cerberus,8006D6F8,3420,func_8006D6F8,u_8006CA3C,strategy,todo
+cerberus,8006D6F8,3420,func_8006D6F8,u_8006CA3C,strategy,matched
 cerberus,8006E454,588,func_8006E454,u_8006CA3C,strategy,matched
 cerberus,8006E6A0,1364,func_8006E6A0,u_8006CA3C,strategy,matched
 cerberus,8006EBF4,1720,func_8006EBF4,u_8006CA3C,strategy,matched
