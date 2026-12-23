@@ -38,14 +38,6 @@ Plan *D_800DE8B4;     /* and what to do with it */
         }                                                                     \
     } while (0)
 
-/* The view as it is now, but from a distance instead of a place. */
-#define GET_VIEW(copy)                                                        \
-    {                                                                         \
-        *(copy) = D_80124764[0].view;                                                 \
-        VEC_SUBTRACT(&(copy)->from, &(copy)->to);                             \
-        (copy)->from.x = VEC_LENGTH_LONG(&(copy)->from);                      \
-    }
-
 /* Takes away the pieces that were only thought of. */
 static __inline__ void DropPlanned(void)
 {
@@ -92,8 +84,6 @@ static __inline__ s8 ComesAfter(u8 *a, u8 *b)
     }
     return result;
 }
-
-#define SAME_CELL(a, b) ((a)->x == (b)->x && (a)->y == (b)->y)
 
 /* How far a piece is into its turn when it gets to a cell. */
 static __inline__ s32 StepsInTurn(MapPos *pos, PieceInfo *info)

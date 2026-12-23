@@ -302,7 +302,7 @@ typedef struct {
     s32 unk10;
     s32 unk14;
     s32 unk18;
-    u8 unk1C[4];
+    s32 unk1C;
     s32 unk20;
     u8 unk24[4];
     s32 unk28;
@@ -379,7 +379,8 @@ typedef struct {
     Weapon *weapons[3];
     Weapon *unkAC;
     Weapon *unkB0[1];
-    s32 unkB4;
+    s16 unkB4;
+    s16 unkB6;
     s32 unkB8;
     u8 unkBC[2];
     s16 unkBE;

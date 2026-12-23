@@ -4,6 +4,8 @@
 #include "u_8004D55C.h"
 #include "u_800539F8.h"
 #include "u_8008824C.h"
+#include "u_80034748.h"
+#include "u_80079138.h"
 #include "u_80098270.h"
 
 /* Starts or stops the effect that goes with the other weapon. */
@@ -19,7 +21,115 @@ static __inline__ void ToggleEffect(Swapper *own)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8008824C", func_8008824C);
+/* Puts the other weapon in the second slot. */
+static __inline__ void SwapWeapons(WarriorData *data)
+{
+    Weapon *weapon = data->unk45C.weapon;
+
+    data->unk45C.weapon = data->weapons[1].weapon;
+    data->weapons[1].weapon = weapon;
+    ToggleEffect(data->unk4C0);
+}
+
+/* Lets two warriors change headings and the way they move. */
+static __inline__ void ExchangeMotion(Object *object, Object *other, WarriorData *otherData)
+{
+    WarriorData *data;
+    s32 flags;
+    s8 unk04;
+    u8 unk05;
+    s32 unk48;
+    Vec3 velocity;
+
+    object->targetHeading = other->heading;
+    other->targetHeading = object->heading;
+    object->heading = object->targetHeading;
+    other->heading = other->targetHeading;
+    data = object->data;
+    flags = object->flags;
+    unk04 = data->mover.unk04;
+    unk05 = data->mover.unk05;
+    unk48 = data->mover.unk48;
+    velocity = object->velocity;
+    data->mover.unk04 = otherData->mover.unk04;
+    data->mover.unk05 = otherData->mover.unk05;
+    data->mover.unk48 = otherData->mover.unk48;
+    object->flags &= ~0x20;
+    object->flags |= other->flags & 0x20;
+    object->velocity = other->velocity;
+    otherData->mover.unk04 = unk04;
+    otherData->mover.unk05 = unk05;
+    otherData->mover.unk48 = unk48;
+    flags &= 0x20;
+    other->flags = (other->flags & ~0x20) | flags;
+    other->velocity = velocity;
+}
+
+/* Sends an effect to a warrior, where it arrives after 12 frames. */
+#define SEND_TO(effect, to)                                                                        \
+    do {                                                                                           \
+        (effect)->timer = 13;                                                                      \
+        VEC_SUB(&(effect)->velocity, &(to)->position, &(effect)->position);                        \
+        (effect)->velocity.y += (to)->unk76 << 5;                                                  \
+        VEC_SCALE(&(effect)->velocity, &(effect)->velocity, FIXED_ONE / 12, 12);                   \
+    } while (0)
+
+void func_8008824C(Object *object)
+{
+    WarriorData *data = object->data;
+    Swapper *own = data->unk4C0;
+    Weapon *weapon;
+    Object *other;
+    Object *effect;
+    s8 pressed;
+
+    func_80056108(object, data);
+    weapon = data->weapons[2].weapon;
+    data->weapons[2].weapon = NULL;
+    func_80056DDC(object, data);
+    data->weapons[2].weapon = weapon;
+    if ((own->swapped & 1) && data->unk474[1] != NULL) {
+        SwapWeapons(data);
+    }
+    pressed = (data->flags & 8) != 0;
+    func_80056C10(object, data);
+    if (own->timer != 0 && --own->timer == 0) {
+        effect = own->effect = func_80035204(own->unk34[0]);
+        if (effect != NULL) {
+            effect->flags &= ~0x800000;
+            own->effect->position = object->position;
+            func_80051EFC(own->effect, object, object, 0);
+            own->effect->lastPosition = own->effect->position;
+            own->effect->unk74 = own->effect->unk76 = own->effect->unk78 =
+                own->effect->unk7A = 0x180;
+        }
+        func_8005CBDC(data->side->sounds, 5);
+    }
+    if (object->unk91 != 3 && data->unk3F8 == 0 && pressed) {
+        if (data->energy < func_80043548(weapon)) {
+            data->flags |= 0x80;
+        } else {
+            other = func_800572CC(1 - data->side->side);
+            if (other != NULL && !(other->nodeFlags & NODE_VISIBLE) && other->unk4C == NULL) {
+                WarriorData *otherData = other->data;
+
+                if (otherData->unk3F8 == 0 && otherData->mover.unk10 == 0 &&
+                    otherData->mover.totals[10] == 0) {
+                    ExchangeMotion(object, other, otherData);
+                    func_80052E60(object, &other->position, 10);
+                    func_80052E60(other, &object->position, 10);
+                    data->energy -= func_80043548(weapon);
+                    data->weapons[2].target = other;
+                    effect = func_800449C8(object, object, &data->weapons[2]);
+                    SEND_TO(effect, other);
+                    data->weapons[2].target = object;
+                    effect = func_800449C8(other, object, &data->weapons[2]);
+                    SEND_TO(effect, object);
+                }
+            }
+        }
+    }
+}
 
 s32 func_800887C4(Object *object, WarriorData *data)
 {

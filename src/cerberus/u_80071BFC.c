@@ -186,7 +186,255 @@ s32 func_800728D4(Object *object, s32 event, void *arg)
     return -1;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80071BFC", func_80072B54);
+#define LEAP_COST 0 /* energy: the leap is free, unlike the attacks of others */
+
+/* Ends everything that changes how a warrior moves. */
+static __inline__ void DropChanges(MoverData *mover)
+{
+    s32 i;
+
+    for (i = 0; i < 20; i++) {
+        mover->changes[i].frames = 0;
+    }
+}
+
+static __inline__ void DropEffects(MoverData *mover)
+{
+    s32 i;
+
+    for (i = 0; i < 7; i++) {
+        mover->effects[i].unk00 = NULL;
+    }
+}
+
+/* Moves the warrior with a Leaper. The special attack charges for 30 frames while the button is
+ * held. Then the warrior rises out of sight, marks appear on the ground, and the landing hits
+ * the others. */
+void func_80072B54(Object *object)
+{
+    WarriorData *data = object->data;
+    Leaper *own = data->unk4C0;
+    Object *other = func_800572CC(1 - data->side->side);
+    Object *effect;
+
+    if (own->state >= LEAP_AIM && own->state <= LEAP_LAND) {
+        if ((object->flags & 0x40) || (data->flags & 0x20000) ||
+            (other != NULL && object->position.y <= other->position.y)) {
+            if (data->health > 0) {
+                if (!(object->flags & 0x40) &&
+                    object->position.y - object->unkC8->position.y > 0xF000) {
+                    object->unk93 = 1;
+                    object->unk90 = 0;
+                    object->unk91 = 0;
+                    data->unk3F8 = 1;
+                    object->nodeFlags |= NODE_VISIBLE;
+                    object->flags |= 0x100;
+                    own->time = 0;
+                }
+                if (other != NULL) {
+                    ((WarriorData *)other->data)->entry.unk06 = 0;
+                }
+                if (own->mark != NULL) {
+                    own->mark->nodeFlags |= NODE_DELETE;
+                }
+                if (own->ownMark != NULL) {
+                    own->ownMark->nodeFlags |= NODE_DELETE;
+                }
+                data->mover.unk10 = 0;
+                func_8005D0C8(data->side->sounds, 6, own->voice);
+                own->voice = -1;
+                func_800449C8(object, object, &data->weapons[2]);
+                data->health = 0;
+            }
+        } else {
+            if (own->mark != NULL && other != NULL && ((WarriorData *)other->data)->unk3F8 != 0) {
+                own->mark->nodeFlags |= NODE_DELETE;
+                own->mark = NULL;
+            }
+            if (own->ownMark != NULL) {
+                own->ownMark->position = object->unkC8->position;
+            }
+        }
+    }
+    func_80056108(object, data);
+    if (own->state == LEAP_NONE) {
+        if (object->unk91 == 3) {
+            if (data->flags & 8) {
+                if (own->time == 0) {
+                    if (data->energy >= LEAP_COST) {
+                        data->energy -= LEAP_COST;
+                        own->time++;
+                    } else {
+                        data->flags |= 0x80;
+                    }
+                } else if (++own->time == 30) {
+                    own->time = 29;
+                }
+                data->flags &= ~8;
+            }
+            func_80056DDC(object, data);
+            func_80056C10(object, data);
+            return;
+        }
+        if (data->unk3F8 != 0 ||
+            (other != NULL && ((WarriorData *)other->data)->unk3F8 != 0)) {
+            data->flags &= ~8;
+        }
+        if (data->flags & 8) {
+            if (own->time == 0) {
+                if (data->energy >= LEAP_COST) {
+                    data->energy -= LEAP_COST;
+                    own->time++;
+                } else {
+                    data->flags |= 0x80;
+                }
+            } else if (++own->time == 30) {
+                data->mover.unk10 = -10000;
+                func_800526F0(&data->unk4A8);
+                func_800526F0(&data->unk4A4);
+                if (data->unk3D3 >= 0) {
+                    func_8005D0C8(data->side->sounds, 0, data->unk3D3);
+                }
+                data->unk3D3 = -2;
+                effect = func_80035204(own->models[0]);
+                if (effect != NULL) {
+                    *(MATRIX *)&effect->rotation = *(MATRIX *)&object->rotation;
+                    effect->lastPosition = effect->position;
+                    effect->unk74 = effect->unk76 = effect->unk78 = effect->unk7A = 0x1900;
+                }
+                own->voice = func_8005CF68(data->side->sounds, 5, -1, -1);
+                own->volume = 0x1000;
+                own->volumeStep = 0x51;
+                own->height = 0x1E000;
+                data->side->unkB6 = 500;
+                data->mover.move = data->side->move;
+                SET_MOVER_STEP(&data->mover);
+                data->flags |= 0x100;
+                object->velocity.x = object->velocity.z = 0;
+                object->flags |= 0x400;
+                data->mover.move.unk0C <<= 2;
+                data->mover.move.unk04 <<= 1;
+                own->time = 10;
+                own->state = LEAP_START;
+                own->tilt = 0x3FF;
+                data->side->flags &= ~4;
+                data->mover.unk50.x = data->mover.unk50.y = data->mover.unk50.z = 0;
+                object->unkBA = 0;
+                DropChanges(&data->mover);
+            }
+        } else {
+            own->time = 0;
+        }
+        data->flags &= ~8;
+        func_80056DDC(object, data);
+    } else if (own->state == LEAP_START) {
+        DropChanges(&data->mover);
+        if (--own->time == 0) {
+            own->state = LEAP_RISE;
+            own->time = 50;
+        }
+    } else if (own->state == LEAP_RISE) {
+        if (own->voice != -1) {
+            s32 volume = own->volume - own->volumeStep;
+
+            if (volume < 0) {
+                volume = 0;
+            }
+            if (volume != own->volume) {
+                own->volume = volume;
+                func_8005CE74(data->side->sounds, 5, own->voice, (s16)volume);
+            }
+        }
+        if (--own->time == 0) {
+            func_8005D0C8(data->side->sounds, 5, own->voice);
+            own->voice = -1;
+            own->state = LEAP_TOP;
+            own->height = 0x32000;
+            own->time = 10;
+        } else if (own->time == 30) {
+            if (other != NULL) {
+                ((WarriorData *)other->data)->entry.unk06 = 1;
+            }
+            data->entry.unk06 = 1;
+            func_8005CBDC(data->side->sounds, 8);
+        }
+    } else if (own->state == LEAP_TOP) {
+        if (--own->time == 0) {
+            if (other != NULL) {
+                own->mark = func_800518CC(own->models[1]);
+                if (own->mark != NULL) {
+                    func_80051EFC(own->mark, other, other, 0);
+                }
+            } else {
+                own->mark = NULL;
+            }
+            own->ownMark = func_800518CC(own->models[1]);
+            if (own->ownMark != NULL) {
+                own->ownMark->position = object->unkC8->position;
+                own->ownMark->flags &= ~0x20;
+            }
+            func_8005CBDC(data->side->sounds, 7);
+            own->soundDelay = 30;
+            object->flags &= ~0x400;
+            own->state = LEAP_AIM;
+            own->time = 10;
+            own->tilt = -0x3FF;
+        }
+    } else {
+        if (own->voice != -1) {
+            s32 pitch = own->pitch + own->pitchStep;
+            s32 volume;
+
+            if (pitch > 0x3000) {
+                pitch = 0x3000;
+            }
+            if (pitch != own->pitch) {
+                own->pitch = pitch;
+                func_8005CD84(data->side->sounds, 6, own->voice, (s16)pitch);
+            }
+            volume = own->volume + own->volumeStep;
+            if (volume > 0x1000) {
+                volume = 0x1000;
+            }
+            if (volume != own->volume) {
+                own->volume = volume;
+                func_8005CE74(data->side->sounds, 6, own->voice, (s16)volume);
+            }
+        } else if (--own->soundDelay == 0) {
+            own->voice = func_8005CF68(data->side->sounds, 6, 0, -1);
+            own->pitch = 0x1000;
+            own->pitchStep = 0x2D;
+            own->volume = 0;
+            own->volumeStep = 0x88;
+        }
+        if (own->state == LEAP_AIM) {
+            if (--own->time == 0) {
+                own->height = 0xF000;
+                own->state = LEAP_FALL;
+                own->time = 60;
+                data->mover.move.unk10 = -0x3000;
+                data->mover.move.unk20 = 0xE66;
+                data->mover.move.unk1C = 0x4CC;
+                data->mover.unk12 = 0x800;
+                data->mover.move.unk18 <<= 1;
+            }
+        } else if (own->state == LEAP_FALL) {
+            if (--own->time == 0) {
+                own->height = 0x46000;
+                own->time = 30;
+                own->state = LEAP_LAND;
+            }
+        } else if (own->state == LEAP_LAND) {
+            if (own->time != 0) {
+                own->time--;
+            }
+        }
+    }
+    if (own->state != LEAP_NONE) {
+        DropEffects(&data->mover);
+    }
+    func_80056C10(object, data);
+}
 
 s32 func_8007357C(Object *object, WarriorData *data)
 {
@@ -410,9 +658,333 @@ s32 func_8007357C(Object *object, WarriorData *data)
     return buttons;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80071BFC", func_8007459C);
+/* The piece on a cell, its side, and what it would lose. */
+static __inline__ TeamUnit *GetHitPiece(MapPos *pos, s32 damage, s32 *side, s32 *lost)
+{
+    TeamUnit *piece;
+    s32 unit;
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80071BFC", func_80075334);
+    do { /* as in a macro; without it the registers differ */
+        CellOwner *owner = CELL_OWNER(pos);
+
+        *side = owner->side;
+        unit = owner->unit;
+    } while (0);
+    piece = &D_8011C1C8.teams[*side].units[unit];
+    *lost = damage;
+    if (piece->health < damage) {
+        *lost = piece->health;
+    }
+    return piece;
+}
+
+s32 func_8007459C(Object *object, s32 event, void *arg)
+{
+    WarriorData *data;
+    Leaper *own;
+
+    if (object != NULL) {
+        data = object->data;
+        own = data->unk4C0;
+    }
+    switch (event) {
+    case 0:
+        if (arg == NULL) {
+            func_800539F8(object, event, NULL);
+            D_801246DC[data->side->side] = func_80072B54;
+            own->time = 0;
+            own->state = LEAP_NONE;
+            own->tilt = 0;
+            func_80098F48((u8 *)own, 0, sizeof(Chase));
+        } else {
+            AddNode(&own->chase.nodes, arg);
+        }
+        break;
+    case 1:
+        data->side->unkC4 = 0;
+        func_8003517C((void **)own->models, 2, object->flags & 0x8000);
+        func_80040028(&own->sheet, 1, data->side->unkB8);
+        break;
+    case 2:
+        func_800401DC(&own->sheet, 1);
+        if (own->models[0] != NULL) {
+            func_800351FC((void **)own->models, 2);
+        }
+        break;
+    case 10:
+        if (!(g_flags & 2) && own->tilt != 0) {
+            if (object->unkB8 != own->tilt) {
+                object->unkB8 = func_800524D0(own->tilt, object->unkB8, 0x6B);
+                func_8009ED08(&object->rotation, -object->unkB8, object->heading + 0x800);
+            }
+            return 0;
+        }
+        object->unkB8 = 0;
+        break;
+    case 11:
+        if (!(g_flags & 2) && own->state != LEAP_NONE) {
+            if (own->state < LEAP_TOP) {
+                return D_800DE6BC[3];
+            }
+            if (own->state == LEAP_TOP || object->unkB8 != own->tilt) {
+                return 0;
+            }
+            return func_800539F8(object, event, arg) & ~D_800DE6BC[3];
+        }
+        return func_800539F8(object, event, arg);
+    case 14:
+        if (own->state >= LEAP_NONE) {
+            break;
+        }
+        if (own->state >= 0) {
+            View *view = arg;
+
+            if (own->time >= 2) {
+                s32 part = (FIXED_ONE << 12) / ((own->time - 1) << 12);
+
+                if (own->state == LEAP_START) {
+                    Vec3 delta;
+
+                    delta.x = object->position.x - view->to.x;
+                    delta.y = object->position.y - view->to.y;
+                    delta.z = object->position.z - view->to.z;
+                    VEC_SCALE(&delta, &delta, part, 12);
+                    VEC_ADD(&view->to, &view->to, &delta);
+                    delta.x = object->position.x - view->from.x;
+                    delta.y = object->position.y - view->from.y;
+                    delta.z = object->position.z - view->from.z;
+                    delta.y += own->height;
+                    VEC_SCALE(&delta, &delta, part, 12);
+                    VEC_ADD(&view->from, &view->from, &delta);
+                } else {
+                    s32 height = view->from.y - view->to.y;
+
+                    view->to = object->position;
+                    view->from = object->position;
+                    height += FixedMul(own->height - height, part, 12);
+                    view->from.y += height;
+                }
+            } else {
+                view->to = object->position;
+                view->from = object->position;
+                view->from.y += own->height;
+            }
+            D_80124764[0].flags &= ~1;
+            return 0;
+        }
+        break;
+    case 15:
+        if ((own->state == LEAP_NONE && own->time != 0) || own->state == LEAP_START) {
+            Picture *image;
+            s32 width;
+
+            if (own->state == LEAP_NONE) {
+                width = (own->time * 106 + 29) / 30;
+            } else {
+                width = 106;
+            }
+            func_8004045C(&own->sheet, 0, &image);
+            if (data->side->side == 0) {
+                func_80098270(XY(20, 200), 0, (s32)image, 0);
+                func_8004045C(&own->sheet, 1, &image);
+                func_80098270(XY((20 + PICTURE_WIDTH(image)) & 0xFFFF, 200), 0, (s32)image, 0);
+                func_80098B2C(XY(24, 204), XY(width & 0xFFFF, 16), 0x1000, 0x80);
+                func_8004045C(&own->sheet, 2, &image);
+                func_80098270(XY(26, 206), 0, (s32)image, 2);
+                func_8004045C(&own->sheet, 3, &image);
+                func_80098270(XY((26 + PICTURE_WIDTH(image)) & 0xFFFF, 206), 0, (s32)image, 2);
+            } else {
+                func_80098270(XY((300 - PICTURE_WIDTH(image) * 2) & 0xFFFF, 200), 0, (s32)image, 0);
+                func_8004045C(&own->sheet, 1, &image);
+                func_80098270(XY((300 - PICTURE_WIDTH(image)) & 0xFFFF, 200), 0, (s32)image, 0);
+                func_80098B2C(XY((296 - width) & 0xFFFF, 204), XY(width & 0xFFFF, 16), 0x1000,
+                              0x80);
+                func_8004045C(&own->sheet, 2, &image);
+                func_80098270(XY((294 - PICTURE_WIDTH(image) * 2) & 0xFFFF, 206), 0, (s32)image, 2);
+                func_8004045C(&own->sheet, 3, &image);
+                func_80098270(XY((294 - PICTURE_WIDTH(image)) & 0xFFFF, 206), 0, (s32)image, 2);
+            }
+        }
+        break;
+    case 18:
+        if (arg != NULL) {
+            s32 sector;
+
+            *(s32 *)arg = !(object->flags & 0x20) && object->ground != NULL &&
+                                  (sector = OBJECT_SECTOR(object)) >= 0 &&
+                                  (D_800DE988->level->sectors + sector)->flags << 24 < 0
+                              ? 0
+                              : 6;
+        } else {
+            return func_8007357C(object, data);
+        }
+        break;
+    case 19: {
+        Mover *mover = arg;
+
+        if ((mover->flags & 2) && (mover->unk16 & 0x10)) {
+            s32 i;
+
+            for (i = 0; i < 6; i++) {
+                MapPos pos;
+
+                pos.x = mover->to->x + D_800C5F64[i].x;
+                pos.y = mover->to->y + D_800C5F64[i].y;
+                if (func_8003D2F4(&pos) &&
+                    (mover->unk2C = func_8007E144(&pos, &mover->cost)) != 0) {
+                    s32 damage = (u32)mover->unk2C >> 16;
+                    s32 score = -((mover->unit->health << 12) /
+                                  ((Side *)D_800DE8EC)[mover->unit->character].maxHealth) *
+                                ((Side *)D_800DE8EC)[mover->unit->character].unk3E;
+                    MapCell *cell;
+                    s32 flags;
+                    MapPos *hit = &D_80123E3C[D_800DE914];
+
+                    do {
+                        s32 side;
+                        s32 lost;
+                        s32 value;
+                        TeamUnit *piece;
+
+                        hit--;
+                        piece = GetHitPiece(hit, damage, &side, &lost);
+                        value = (lost << 12) / ((Side *)D_800DE8EC)[piece->character].maxHealth *
+                               ((Side *)D_800DE8EC)[piece->character].unk3E;
+                        if (side == mover->side) {
+                            score -= value;
+                        } else {
+                            score += value;
+                        }
+                    } while (hit != D_80123E3C);
+                    cell = MAP_CELL(&pos);
+                    flags = 2;
+                    if (cell->distance != 0) {
+                        flags = mover->flags & 1;
+                        if (flags != 0 && mover->info->power >= cell->distance >> 12) {
+                            flags |= 2;
+                        }
+                    }
+                    if ((flags & 3) == 1 && D_8011C1C8.state.highlight == 1) {
+                        if (score > 0) {
+                            score >>= 1;
+                        } else {
+                            score <<= 1;
+                        }
+                    }
+                    func_800A7284(mover, &pos, cell->distance, flags | 0x10, score);
+                }
+            }
+        }
+        break;
+    }
+    case 3:
+    case 5:
+        func_800539F8(object, event, arg);
+        own->time = 0;
+        break;
+    default:
+        return func_800539F8(object, event, arg);
+    }
+    return -1;
+}
+
+static __inline__ s32 IsOpponentAway(WarriorData *data)
+{
+    Object *opponent = func_800572CC(1 - data->side->side);
+
+    return opponent != NULL && ((WarriorData *)opponent->data)->unk3F8 != 0;
+}
+
+/* Moves the warrior with a Diver. The special attack charges while the button is held, and then
+ * drops shots from random directions on the place where the opponent will be. */
+void func_80075334(Object *object)
+{
+    WarriorData *data = object->data;
+    Diver *own = data->unk4C0;
+    Object *other;
+
+    func_80056108(object, data);
+    func_80056DDC(object, data);
+    switch (own->state) {
+    case DIVER_IDLE:
+        if (data->flags & 8) {
+            if (func_8002F134(object) != 0) {
+                data->flags &= ~8;
+            } else {
+                s16 cost = func_80043548(own->weapon);
+
+                if (data->energy < cost) {
+                    data->flags = (data->flags & ~8) | 0x80;
+                } else {
+                    data->energy -= cost;
+                    own->state = DIVER_CHARGING;
+                }
+            }
+        }
+        break;
+    case DIVER_CHARGING: {
+        s8 pressed;
+        s8 charging;
+        Object *opponent;
+
+        data->unk3D0++;
+        data->unk3D6 = 1;
+        pressed = (data->flags & 8) != 0;
+        data->flags &= ~8;
+        if (!(charging = func_8002F134(object) == 7) || !pressed || (object->flags & 0x20) ||
+            data->unk3F8 != 0 ||
+            ((opponent = func_800572CC(1 - data->side->side)) != NULL &&
+             ((WarriorData *)opponent->data)->unk3F8 != 0)) {
+            if (charging) {
+                func_8002F238(object, -0x180, 0);
+            }
+            own->state = DIVER_IDLE;
+        } else if (func_8002F164(object) >= FIXED_ONE) {
+            own->state = DIVER_FIRING;
+            own->time = 300;
+            own->delay = 15 + func_8005BAE0() % 15;
+        }
+        break;
+    }
+    case DIVER_FIRING:
+        data->flags &= ~8;
+        if (--own->time == 0) {
+            own->state = DIVER_IDLE;
+        } else if (--own->delay == 0) {
+            other = func_800572CC(1 - data->side->side);
+            if (other != NULL) {
+                Vec3 position;
+                Vec3 lastPosition;
+                Vec3 delta;
+                s32 range = func_80043764(own->weapon) * 15;
+                s32 heading;
+                s32 pitch;
+
+                VEC_SCALE(&delta, &other->velocity, 15 * FIXED_ONE, 12);
+                position = object->position;
+                lastPosition = other->lastPosition;
+                VEC_ADD(&other->lastPosition, &other->lastPosition, &delta);
+                heading = func_8005BAE0() & 0xFFF;
+                pitch = 0x400 - ((func_8005BAE0() & 0xFFF) >> 3);
+                delta.x = FixedMul(FixedMul(range, func_8005BC24(heading) >> 2, 12),
+                                   func_8005BC24(0x400 - pitch) >> 2, 12);
+                delta.y = FixedMul(range, func_8005BC24(pitch) >> 2, 12);
+                delta.z = FixedMul(FixedMul(range, func_8005BC24(0x400 - heading) >> 2, 12),
+                                   func_8005BC24(0x400 - pitch) >> 2, 12);
+                VEC_ADD(&object->position, &other->lastPosition, &delta);
+                data->weapons[2].weapon = own->weapon;
+                data->weapons[2].target = other;
+                func_800449C8(object, object, &data->weapons[2]);
+                data->weapons[2].weapon = NULL;
+                object->position = position;
+                other->lastPosition = lastPosition;
+            }
+            own->delay = 15 + func_8005BAE0() % 15;
+        }
+        break;
+    }
+    func_80056C10(object, data);
+}
 
 s32 func_800758C0(Object *object, WarriorData *data)
 {
@@ -549,7 +1121,119 @@ end:
     return buttons;
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80071BFC", func_800766FC);
+s32 func_800766FC(Object *object, s32 event, void *arg)
+{
+    WarriorData *data;
+    Diver *own;
+
+    if (object != NULL) {
+        data = object->data;
+        own = data->unk4C0;
+    }
+    switch (event) {
+    case 1:
+        own->weapon = data->weapons[2].weapon;
+        data->weapons[2].weapon = NULL;
+        func_80040028(&own->sheet, 1, data->side->unkB8);
+        break;
+    case 2:
+        func_800401DC(&own->sheet, 1);
+        data->weapons[2].weapon = own->weapon;
+        own->weapon = NULL;
+        break;
+    case 0:
+        if (arg == NULL) {
+            func_800539F8(object, event, NULL);
+            D_801246DC[data->side->side] = func_80075334;
+            func_80098F48((u8 *)own, 0, sizeof(Chase));
+        } else {
+            LinkedNode *node = arg;
+
+            if (node->unk5D == 0) {
+                AddNode(&own->chase.nodes, node);
+            }
+        }
+        break;
+    case 11: {
+        s32 buttons = func_800539F8(object, event, arg);
+
+        if (own->state == DIVER_CHARGING) {
+            buttons &= ~(D_800DE6BC[3] | 0xF000 | D_800DE6BC[0] | D_800DE6BC[1]);
+        }
+        return buttons;
+    }
+    case 15:
+        if ((own->state == DIVER_CHARGING && func_8002F134(object) == 7) ||
+            (own->state == DIVER_FIRING && own->time > 284)) {
+            Picture *image;
+            s32 width;
+
+            if (own->state == DIVER_FIRING) {
+                width = 106;
+            } else {
+                width = func_8002F164(object);
+                width = (width * 106) >> 12;
+                if (width == 0) {
+                    width = 1;
+                }
+            }
+            func_8004045C(&own->sheet, 0, &image);
+            if (data->side->side == 0) {
+                func_80098270(XY(20, 200), 0, (s32)image, 0);
+                func_80098B2C(XY(33, 204), XY(width & 0xFFFF, 17), 0x1000, 0x80);
+                func_8004045C(&own->sheet, 1, &image);
+                func_80098270(XY(36, 205), 0, (s32)image, 2);
+            } else {
+                func_80098270(XY((300 - PICTURE_WIDTH(image)) & 0xFFFF, 200), 0, (s32)image, 0);
+                func_80098B2C(XY((287 - width) & 0xFFFF, 204), XY(width & 0xFFFF, 17), 0x1000,
+                              0x80);
+                func_8004045C(&own->sheet, 1, &image);
+                func_80098270(XY((284 - PICTURE_WIDTH(image)) & 0xFFFF, 205), 0, (s32)image, 2);
+            }
+        }
+        break;
+    case 18:
+        if (arg != NULL) {
+            *(s32 *)arg = data->mover.unk0C != 0 ? 6 : 4;
+        } else {
+            return func_800758C0(object, data);
+        }
+        break;
+    case 19: {
+        Mover *mover = arg;
+
+        if (mover->flags & 2) {
+            mover->unk2C = func_8007E144((MapPos *)mover->to, &mover->cost);
+            if (mover->unk2C != 0) {
+                s32 side;
+                s32 unit;
+                TeamUnit *piece;
+
+                GET_CELL_OWNER(mover->to, &side, &unit);
+                piece = &D_8011C1C8.teams[side].units[unit];
+                if (piece->unk01 == 0) {
+                    s32 health = piece->health;
+                    s32 damage = (u32)mover->unk2C >> 16;
+                    s32 score;
+
+                    if (health < damage) {
+                        damage = health;
+                    }
+                    score = (((piece->maxHealth >> 1) - (health - damage)) << 12) /
+                            piece->maxHealth * ((Side *)D_800DE8EC)[piece->character].unk3E;
+                    if (score > 0) {
+                        func_800A7FF4(mover, score);
+                    }
+                }
+            }
+        }
+        break;
+    }
+    default:
+        return func_800539F8(object, event, arg);
+    }
+    return -1;
+}
 
 s32 func_80076C70(Object *object, WarriorData *data)
 {
