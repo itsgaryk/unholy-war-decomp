@@ -194,10 +194,6 @@ INCLUDE_RODATA("build/cerberus/asm/nonmatchings/u_8006082C", D_80018C8C);
 
 INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_80062C0C);
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_8006082C", func_800632F4);
-#else
-/* What is left: 2 words: in the counting loop the original loads flags before shifting 1. */
 void func_800632F4(s32 player, s8 *list, s32 *values)
 {
     SelectState *state = &D_800E06FC[player];
@@ -243,7 +239,8 @@ void func_800632F4(s32 player, s8 *list, s32 *values)
         return;
     }
     while (left-- != 0) {
-        state->flags |= 1 << n;
+        u16 flags = state->flags;
+        state->flags = flags | (1 << n);
         state->characters[n++] = first++;
         state->count++;
     }
@@ -263,4 +260,3 @@ void func_800632F4(s32 player, s8 *list, s32 *values)
         }
     }
 }
-#endif
