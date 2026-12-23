@@ -21,10 +21,10 @@ void func_8008ACB0(s32 a)
     func_8009D0BC(8);
     header = (s32)D_800DE944 + func_8009CED0(D_800DE91C++);
     func_8009A3DC(header, (s32)D_800DE944 + func_8009CED0(D_800DE91C++), a, &D_800E0AD4);
-    D_800DE800[0] = D_800E0AD4.seq;
+    D_800DE800[0] = D_800E0AD4.track.seq;
     for (i = 1; i < 4; i++) {
         D_800DE800[i] = SsSeqOpen((u32 *)(D_800DE944 + func_8009CED0(D_800DE91C++)),
-                                  D_800E0AD4.vab);
+                                  D_800E0AD4.track.vab);
     }
 }
 
@@ -33,7 +33,7 @@ __inline__ void func_8008ADB0(void)
     s32 i;
 
     func_8009A884();
-    if (D_800E0AD4.vab != -1) {
+    if (D_800E0AD4.track.vab != -1) {
         for (i = 1; i < 4; i++) {
             SsSeqClose(D_800DE800[i]);
         }

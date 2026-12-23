@@ -1,7 +1,10 @@
 #include "common.h"
+#include "u_8005A098.h"
+#include "u_80095D20.h"
 #include "u_800991D4.h"
 #include "scratch.h"
 #include "u_8009A3DC.h"
+#include "u_80099EA8.h"
 #include "u_8009CC78.h"
 
 u8 D_800DE84C; /* the buffer being drawn into */
@@ -68,7 +71,59 @@ void func_800992E4(void)
     }
 }
 
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_800991D4", func_800993E4);
+/* The last caller in a frame ends its packet list and has the buffer drawn. */
+void func_800993E4(void)
+{
+    FrameBuffer *frame;
+    u32 *first;
+    u32 *last;
+    u32 *table;
+
+    if (D_800DE850 == 0 || --D_800DE850 != 0) {
+        return;
+    }
+    if (D_800DE968 != 0) {
+        DrawSync(0);
+    }
+    if (D_800DE960 != NULL) {
+        VSync(0);
+    }
+    frame = &D_800E0B28[1 - D_800DE84C];
+    if (D_800DE860 != NULL) {
+        last = D_800DE864;
+        first = D_800DE860;
+    } else {
+        last = NULL;
+        first = NULL;
+    }
+    if (first == NULL) {
+        first = &SCRATCHPAD->orderingTable[0x7FF];
+    }
+    if (last != NULL) {
+        *last &= 0xFF000000;
+        *last |= (u32)&SCRATCHPAD->orderingTable[0x7FF] & 0xFFFFFF;
+    }
+    table = SCRATCHPAD->orderingTable;
+    last = &table[-1];
+    if (D_800DE900 < 0) {
+        char text[24];
+
+        sprintf(text, "%u %u %u", D_800DE8F4, D_800DE85C,
+                (u8 *)SCRATCHPAD->nextPrim - frame->primitives);
+        func_800986F0(0xD20014, text, 0, D_8011BF38);
+    }
+    if (D_800DE96C != 0) {
+        SET_NEXT(last, D_800DE96C);
+        last = D_800DE934;
+    }
+    *last |= 0xFFFFFF;
+    D_800DE964 = first;
+    PutDrawEnv(&frame->draw);
+    D_800DE968 = 1;
+    D_800DE854[1 - D_800DE84C] = GET_TIME();
+    DrawOTag(first);
+    D_800DE84C = 1 - D_800DE84C;
+}
 
 /* Swaps buffers and draws the finished list, with another one linked in front of it if given. */
 void func_80099664(u32 *list)
@@ -205,15 +260,13 @@ void func_80099A84(u32 position, u32 size, u32 top, u32 bottom)
 /* Run when drawing ends: has the finished buffer shown at the next frame and times it. */
 void func_80099B34(void)
 {
-    s32 count;
+    u32 now;
 
     if (D_800DE968 != 0) {
         D_800DE968 = 0;
-        do {
-            count = GetRCnt(RCntCNT2);
-        } while (count < 0);
+        now = GET_TIME();
         D_800DE960 = &D_800E0B28[D_800DE84C].disp;
-        D_800DE85C = ((u32)(count * 1000) >> 12) + ((SCRATCHPAD->ticks * 15625) >> 1) - D_800DE854[D_800DE84C];
+        D_800DE85C = now - D_800DE854[D_800DE84C];
     }
 }
 
