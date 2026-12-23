@@ -6,6 +6,8 @@
 #include "u_8001D088.h"
 
 void func_8002D78C(s32 time, KeyTrack *track, Vec3 *value);
+void func_8002E79C(s32 time, KeyTrack *track, s16 *value);
+s32 func_80031220(View *view, s32 time);
 
 extern s16 D_800DFE58;
 
