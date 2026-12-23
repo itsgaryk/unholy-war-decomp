@@ -520,7 +520,7 @@ void SsSetTickMode(s32 tick_mode);
 void SsSetTableSize(char *table, s16 s_max, s16 t_max);
 void SsSetMono(void);
 void SsSetStereo(void);
-char SsSetReservedVoice(char voices);
+char SsSetReservedVoice(unsigned char voices);
 s16 SsVabFakeHead(u8 *addr, s16 vabid, u32 sbaddr);
 s16 SsVabFakeBody(s16 vabid);
 void SsVabClose(s16 vabid);

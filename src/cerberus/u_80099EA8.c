@@ -94,16 +94,19 @@ s8 func_8009A070(void)
     return 1;
 }
 
-#ifndef NON_MATCHING
-INCLUDE_ASM("build/cerberus/asm/nonmatchings/u_80099EA8", main);
-#else
-/* What is left: register choice in the pointer adjustment and the start-up flag. */
+/* Correct a pointer into data that has been moved down by distance bytes. */
+#define RELOCATE(pointer, distance)  \
+    do {                             \
+        s32 distance_ = (distance);  \
+        (pointer) -= distance_;      \
+    } while (0)
+
 int main(int argc, s32 *argv)
 {
     s8 demo;
 
     memcpy(SCRATCHPAD, D_8001C268, 0x400);
-    D_8001C26C = (u8 *)((s32)D_8001C26C - ((s32)D_8001C268 - 0x1F800000));
+    RELOCATE(D_8001C26C, D_8001C268 - (u8 *)SCRATCHPAD);
     printf("The Unholy War: %d,%d\n", argc, argv[0]);
     demo = argv[0] == 0;
     if (demo) {
@@ -133,4 +136,3 @@ int main(int argc, s32 *argv)
     printf("The Unholy War: end of demo\n");
     return 0;
 }
-#endif
