@@ -6,7 +6,8 @@
 
 /* A place that a path over the ground comes through: an edge between two faces. */
 typedef struct {
-    s16 unk00;
+    u8 leftFlags;  /* STEP_ flags; 0x08: the way may turn around this end? */
+    u8 rightFlags;
     u8 sector; /* 0xFF for none? */
     s8 kind;   /* negative at the end? */
     Passage *passage;
@@ -33,13 +34,17 @@ typedef struct {
 #define LENGTH_XZ(v)                                                          \
     (SQUARE_XZ(v) < 0 ? SquareRoot12((u32)SQUARE_XZ(v) >> 2) << 1 : SquareRoot12(SQUARE_XZ(v)))
 
-/* The end of a path while it is followed. */
+/* The end of a path while it is followed. What can be reached from there in a straight line lies
+ * between two directions. */
 typedef struct {
-    s16 unk00;
+    u8 leftStep; /* the edge that left comes from, */
+    u8 rightStep; /* and right */
     u8 step;  /* the first one that has not been passed */
     u8 count; /* of D_800DE9D0 */
     s32 length;
     Vec3 position;
+    Vec3 left;
+    Vec3 right;
 } PathTracer;
 
 extern PathEdge D_800DF010[];
