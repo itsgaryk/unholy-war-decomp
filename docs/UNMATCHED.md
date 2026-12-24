@@ -60,8 +60,8 @@ machine code and the port's version of a function from the same memory, and comp
 outside the stack and the coprocessor. This compares the drafts as the port compiles them, not as the original
 compiler does.
 
-- **In play:** demo fights, runs with random buttons, and four strategy matches against the computer of
-  160,000 ticks (21 minutes) each. No difference.
+- **In play:** demo fights, runs with random buttons, and [whole matches](PORT.md#whole-matches) to their
+  results screen. No difference.
 - **With altered inputs:** about 750,000 calls with altered arguments and memory, for the branches that play
   did not reach. About half of them count: in the others the original itself fails.
 
@@ -76,8 +76,8 @@ original turns by. The game never calls that function.
 | `AimWeapons` | 471 of 494 | Can't run: a matrix turned over in its own place, and an angle below 0 after `& 0xFFF` |
 | The other 14 | All | |
 
-`ShadeViewport` and `TurnObjectTowards` were only checked with altered inputs, since nothing calls them, and
-so was `ShowMatchResults`, as no run got to the end of a match.
+`ShadeViewport` and `TurnObjectTowards` were only checked with altered inputs, since nothing calls them.
+`ShowMatchResults` ran at the end of 17 matches.
 
 Differences are left only for inputs that the game can't give: a score above 300 or a side other than 0 and 1
 (`ShowMatchResults`), a material that neither moves, shines nor has coordinates at its corners
