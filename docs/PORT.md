@@ -275,11 +275,31 @@ Wine in a cloud container needs `wine`, `wine32:i386` and `wine64`, and an empty
 | 4b | **Movies** | `port/movie.c`, `port/movie_decoder.*` | done |
 | 4c | **Memory card** | `port/card.c` | 1 |
 | 4d | **Parked functions** checked | drafts in `src/` | done |
-| 5 | **Playable**: a fight, then a strategy match, in lockstep with the original | fixes everywhere, one owner per area | all |
+| 5 | **Playable**: a fight, then a strategy match, in lockstep with the original ([results](#whole-matches)) | fixes everywhere, one owner per area | done |
 | 6 | **Release**: settings, disc file chooser, error messages, instructions, zip file | `port/`, README | 5 |
 
 2a to 2e share no files, nor do 4a to 4d, so any three can run at once. Changes to the shared headers go through one
 owner, as in [WORKFLOW.md](WORKFLOW.md).
+
+## Whole matches
+
+Checked on 24 December 2026 in lockstep ([tools/reference](../tools/reference/README.md)), with all of the
+game's memory compared once a tick:
+
+- 17 strategy matches on 8 of the 12 maps, against the computer at all its levels, to the results screen and
+  on to saving and the next match. In 14 of them the computer played both sides (`--computer-plays`), in
+  3 the player's buttons were pressed by chance.
+- The end of the last map, and saving and loading a match again and again.
+- 4 fights of two whole teams outside the strategy mode, with the two hidden characters.
+
+One mistake was found and corrected: a value that the computer player's `PlanTurn` reads before it is set. The
+original has whatever is left on its stack there, so in rare cases its computer player may choose another
+plan than the port's. After that there was no difference.
+
+All runs together reached 750 of 791 functions and 87% of the instructions. 33 of the other 41 functions are
+called by nothing, or only by one of these. The game might reach the other eight: `FinishMove` (a mad warrior's
+walk), `SteerShot`, `UpdateSummonPlace`, `PickPointInObject`, `AttachNodeObjects`, `MakeRotationX`,
+`SubdivideFlatFace` and `ReturnZeroHandler`, which does nothing.
 
 **The first milestone is step 3**: a window on Windows that shows the title screen and lets you move through
 the menus with a keyboard or controller.

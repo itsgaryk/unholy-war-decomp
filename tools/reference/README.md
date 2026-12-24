@@ -52,7 +52,8 @@ run and lists the instructions that the original never reached. `--coverage-file
 ```
 
 `strategy_buttons.py <seed> 1500 > FILE` writes such a file for a strategy match against the computer, which
-random buttons alone never start. `--map` and `--opponent` choose another match, `--fight N` a fight of two
+random buttons alone never start. `--map` and `--opponent` choose another match, `--player save` saves and loads it
+again and again, and `--fight N` is a fight of two
 teams. The movies are left out, unless `--movies` is given, so the title is there
 at once.
 
