@@ -45,8 +45,8 @@ sorting and will shift as the code is understood.
 | M4 Playable on Windows | 🚧 [Playable](docs/PORT.md), with sound, movies and saving; whole matches run like the original. No release yet |
 | M5 Other platforms | ⚪ Later |
 
-Work is tracked in the Linear project
-[The Unholy War Decomp](https://linear.app/itsgaryk/project/the-unholy-war-decomp-5b75f08ef804).
+The matching and naming are documented in this repository. The rest of the work is tracked in the Linear
+project [The Unholy War Decomp](https://linear.app/itsgaryk/project/the-unholy-war-decomp-5b75f08ef804).
 
 ## Playing on Windows
 
@@ -91,4 +91,5 @@ The last line must print `boot: byte-exact` and `cerberus: byte-exact`.
 | [`AGENTS.md`](AGENTS.md) | How to match a function, and the rules for source |
 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | How work is divided and merged |
 | [`docs/UNMATCHED.md`](docs/UNMATCHED.md) | The functions that do not match, and why |
+| [`docs/NAMES.md`](docs/NAMES.md) | What has no name yet, and why |
 | `disc/`, `build/` | Your game files and everything generated. Never committed. |
