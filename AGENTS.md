@@ -21,7 +21,8 @@ Run `make setup`, `make extract DISC=...` and `make` once first (see the README)
 | `P tools/decomp.py rules [unit]` | Checks the source rules |
 | `P tools/rename.py <list>` | Renames symbols, struct members and units everywhere |
 
-`P` is `.tools/venv/bin/python`.
+`P` is `.tools/venv/bin/python`. Both executables have a `main`: `diff main` shows the boot program's, `diff
+8009A1CC` the game's.
 
 ## The compiler
 
@@ -102,6 +103,15 @@ GCC 2.7.2 with two changed numbers (below) and `-O2 -G8 -mcpu=8000`, then Sony's
   `s8 result` and return it once at the end.
 - `lui` for `SCRATCHPAD` kept in a saved register, against one at each use: `SCRATCHPAD->` and
   `g_scratch.` were mixed in one function.
+  A read-modify-write of a scratchpad member often needs `SCRATCHPAD->`.
+- A load of a plain global moves past a store through a struct pointer, but not past a store through a
+  `u32 *`.
+- A choice between two values that comes out as `sltu` and `negu`, where the original branches, was a
+  `switch`, or two calls in `if`/`else`.
+- `MapPos *pos = &array[i]` inside a loop, with `other[i]` left indexed, sets the loop up in the
+  original's order.
+- An element of a small array is not reached through `$gp`. If the original does that, the element is a
+  variable of its own (`g_lastSfxVoice`).
 - A loop counter only disappears (its test becomes a compare of addresses) if no other loop uses that
   variable. Addresses set up after the test at the start of a loop: `if (n) { a = ...; do { } while }`.
 - `(array + i)->member` puts the address in a register, `array[i].member` uses the symbol each time.
@@ -183,8 +193,9 @@ certain gets `/* Name guessed. */` at its definition or declaration.
 Rename with `tools/rename.py`, which takes a list and does every file at once (`rename.py --help`
 shows the forms: functions, globals, `Struct.member` and units), then run `make progress`. It adds a
 renamed function or global to `config/<target>/symbols.game.txt` as `name = 0xADDRESS;`, so the
-address stays findable: notes, tickets and `docs/` refer to addresses. A unit keeps its address in
+address stays findable: notes and older commits refer to addresses. A unit keeps its address in
 `config/<target>/splat.yaml`. A comment at a definition no longer needs to repeat the name.
+What still has no name, and what to watch for with the tool: [docs/NAMES.md](docs/NAMES.md).
 
 Four spaces, braces of functions on their own line and others at the end of the line, C89, at most
 100 columns, `/* */` comments. No original source survives, so this style is our choice.
