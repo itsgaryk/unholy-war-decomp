@@ -10,6 +10,7 @@
 #include "port.h"
 #include "host.h"
 #include "disc.h"
+#include "in_between.h"
 #include "renderer.h"
 #include "settings.h"
 
@@ -58,6 +59,7 @@ static const char g_usage[] =
     "  --write-sound F write the sound to the .wav file F\n"
     "  --no-movies     leave the movies out\n"
     "  --choose-disc   ask for the disc image again\n"
+    "  --show-rate     say each second how many turns the game made and how many pictures were shown\n"
     "  --verbose       say which library functions are not done yet\n"
     "  --self-test     check the program without a disc\n"
     "  --draw-test     check the drawing, in a window but without a disc\n";
@@ -167,6 +169,8 @@ int main(int argc, char **argv)
             return 0;
         } else if (strcmp(argv[i], "--verbose") == 0) {
             g_options.verbose = 1;
+        } else if (strcmp(argv[i], "--show-rate") == 0) {
+            g_options.showRate = 1;
         } else if (strcmp(argv[i], "--self-test") == 0) {
             selfTest = 1;
         } else if (strcmp(argv[i], "--draw-test") == 0) {
@@ -199,6 +203,7 @@ int main(int argc, char **argv)
     Host_Open();
     if (Host_HasWindow()) {
         Render_Open();
+        g_inBetween = Settings_GetNumber("frame_rate", 30, 60) > 30;
     }
     while (1) {
         Memory_LoadGame();

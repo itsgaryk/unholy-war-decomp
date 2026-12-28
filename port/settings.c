@@ -26,6 +26,9 @@ static Setting g_settings[] = {
     {"fullscreen", "0", "1 starts in full screen. F11 or Alt+Enter switches while the game runs."},
     {"window_width", "960", "The window's size, when it isn't full screen."},
     {"window_height", "720", NULL},
+    {"frame_rate", "60",
+     "60 adds a picture between each two of the game, for smoother movement. 30 is as on the console.\n"
+     "# The game's speed is the same."},
     {"volume", "100", "0 (silent) to 100"},
     {"key_up", "Up",
      "The keys of controller 1, by their names on a US keyboard. They go by the place of the key,\n"

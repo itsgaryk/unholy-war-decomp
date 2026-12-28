@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "port.h"
+#include "in_between.h"
 #include "sdk.h"
 #include "port_gte.h"
 
@@ -39,6 +40,10 @@ typedef struct {
 } Gte;
 
 static Gte g_gte;
+
+/* Only for in_between.c: where vertices were loaded from, and what the three points come from */
+static const void *g_vertexFrom[3];
+static PointSource g_sources[3];
 
 /* FLAG. Bits for each axis or color start with x or red, the highest. */
 #define FLAG_ERROR 0x80000000 /* one of ERRORS */
@@ -176,6 +181,16 @@ static void Project(const s16 *vertex, s32 isLast)
         SetResult(position);
         g_gte.points[2][i] = Limit(position >> 16, -0x400, 0x3FF, FLAG_POINT(i));
     }
+    if (g_inBetween) {
+        s32 number = (vertex - g_gte.vertices[0]) / 3;
+
+        g_sources[0] = g_sources[1];
+        g_sources[1] = g_sources[2];
+        g_sources[2].matrix = InBetween_GetMatrix(g_gte.rotation[0], g_gte.translation,
+                                                  g_gte.screenDistance, g_gte.offset);
+        memcpy(g_sources[2].vertex, vertex, sizeof(g_sources[2].vertex));
+        g_sources[2].from = g_vertexFrom[number];
+    }
     if (isLast) {
         fade = (s64)quotient * g_gte.fadeScale + g_gte.fadeOffset;
         SetResult(fade);
@@ -236,18 +251,21 @@ static void Rotate(s16 matrix[3][3], const s16 *from, const s32 *start, s32 shif
 void gte_ldv0(const void *r0)
 {
     memcpy(g_gte.vertices[0], r0, sizeof(g_gte.vertices[0]));
+    g_vertexFrom[0] = r0;
 }
 
 void gte_ldv01(const void *r0, const void *r1)
 {
     gte_ldv0(r0);
     memcpy(g_gte.vertices[1], r1, sizeof(g_gte.vertices[1]));
+    g_vertexFrom[1] = r1;
 }
 
 void gte_ldv3(const void *r0, const void *r1, const void *r2)
 {
     gte_ldv01(r0, r1);
     memcpy(g_gte.vertices[2], r2, sizeof(g_gte.vertices[2]));
+    g_vertexFrom[2] = r2;
 }
 
 void gte_ldrgb(const void *r0)
@@ -466,22 +484,30 @@ void gte_llir(void)
 
 /* Store */
 
+static void StorePoint(void *to, s32 number)
+{
+    memcpy(to, g_gte.points[number], 4);
+    if (g_inBetween) {
+        InBetween_StorePoint(to, &g_sources[number]);
+    }
+}
+
 void gte_stsxy(void *r0)
 {
-    memcpy(r0, g_gte.points[2], 4);
+    StorePoint(r0, 2);
 }
 
 void gte_stsxy01(void *r0, void *r1)
 {
-    memcpy(r0, g_gte.points[0], 4);
-    memcpy(r1, g_gte.points[1], 4);
+    StorePoint(r0, 0);
+    StorePoint(r1, 1);
 }
 
 void gte_stsxy3(void *r0, void *r1, void *r2)
 {
-    memcpy(r0, g_gte.points[0], 4);
-    memcpy(r1, g_gte.points[1], 4);
-    memcpy(r2, g_gte.points[2], 4);
+    StorePoint(r0, 0);
+    StorePoint(r1, 1);
+    StorePoint(r2, 2);
 }
 
 void gte_stsxy3_f3(void *r0)

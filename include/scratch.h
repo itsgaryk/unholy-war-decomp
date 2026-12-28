@@ -71,6 +71,19 @@ typedef struct {
 #define LET_TICKS_PASS()
 #endif
 
+/* For the port's pictures between two of the game (port/in_between.h). MARK_THING names the node or prop
+ * that is drawn next, at g_viewPosition, or NULL for what doesn't move. COPY_POINT is for a corner of a
+ * packet that is made from the x of one that was stored before and the y of another. */
+#ifdef PORT
+void Port_MarkThing(const void *node);
+void Port_CopyPoint(void *to, const void *fromX, const void *fromY);
+#define MARK_THING(node) Port_MarkThing(node)
+#define COPY_POINT(to, fromX, fromY) Port_CopyPoint(to, fromX, fromY)
+#else
+#define MARK_THING(node)
+#define COPY_POINT(to, fromX, fromY)
+#endif
+
 #ifdef PORT
 #include "port_stack.h" /* the macros below, without moving the real stack */
 #else

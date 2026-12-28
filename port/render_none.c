@@ -25,7 +25,15 @@ void Render_Move(s32 x, s32 y, s32 width, s32 height, s32 toX, s32 toY)
 {
 }
 
-void Render_Show(s32 x, s32 y, s32 width, s32 height, s32 rgb24)
+void Render_StartBetween(void)
+{
+}
+
+void Render_EndBetween(void)
+{
+}
+
+void Render_Show(s32 x, s32 y, s32 width, s32 height, s32 rgb24, s32 between)
 {
 }
 

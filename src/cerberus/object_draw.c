@@ -124,6 +124,7 @@ void DrawPart(Object *object, ObjectNode *node, MeshPart *part, s32 track)
             return;
         }
     }
+    MARK_THING(node);
     g_flags &= ~1;
     for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         g_drawCamera = camera;
@@ -225,6 +226,7 @@ void DrawProps(void)
             camera = g_cameras;
             AnimateModel(model->model);
             g_partMatrix = *(MATRIX *)&model->rotation;
+            MARK_THING(model);
             do {
                 g_drawCamera = camera;
                 ready = 0;
@@ -951,6 +953,7 @@ void DrawPartFaces(ObjectNode *node)
         return;
     }
     g_partMatrix = *(MATRIX *)&node->rotation;
+    MARK_THING(node);
     g_flags &= ~1;
     for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         g_drawCamera = camera;
@@ -1104,6 +1107,7 @@ void DrawShapedPartFaces(ObjectNode *node, s32 track)
         time = node->unk54.word >> 12;
     }
     *(RotMatrix *)&g_partMatrix = node->rotation;
+    MARK_THING(node);
     g_flags &= ~1;
     for (i = 0, camera = g_cameras; i < 1; i++, camera++) {
         g_drawCamera = camera;

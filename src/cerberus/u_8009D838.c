@@ -496,6 +496,10 @@ typedef union {
         packet->xy1 = (screen)[1].word;                                                            \
         packet->xy2 = (screen)[2].word;                                                            \
         packet->xy3 = (screen)[3].word;                                                            \
+        COPY_POINT(&packet->xy0, &(screen)[0], &(screen)[0]);                                      \
+        COPY_POINT(&packet->xy1, &(screen)[1], &(screen)[1]);                                      \
+        COPY_POINT(&packet->xy2, &(screen)[2], &(screen)[2]);                                      \
+        COPY_POINT(&packet->xy3, &(screen)[3], &(screen)[3]);                                      \
         END_PACKET(packet, 12);                                                                    \
     } while (0)
 
@@ -585,6 +589,10 @@ void SubdivideShadedTexturedFace(SplitCorner *from, u32 *colors, ScreenPoint *po
         packet->xy1 = (screen)[1].word;                                                            \
         packet->xy2 = (screen)[2].word;                                                            \
         packet->xy3 = (screen)[3].word;                                                            \
+        COPY_POINT(&packet->xy0, &(screen)[0], &(screen)[0]);                                      \
+        COPY_POINT(&packet->xy1, &(screen)[1], &(screen)[1]);                                      \
+        COPY_POINT(&packet->xy2, &(screen)[2], &(screen)[2]);                                      \
+        COPY_POINT(&packet->xy3, &(screen)[3], &(screen)[3]);                                      \
         END_PACKET(packet, 9);                                                                     \
     } while (0)
 
@@ -655,6 +663,10 @@ void SubdivideTexturedFace(SplitCorner *from, u32 *colors, ScreenPoint *points)
         packet->xy1 = (screen)[1].word;                                                            \
         packet->xy2 = (screen)[2].word;                                                            \
         packet->xy3 = (screen)[3].word;                                                            \
+        COPY_POINT(&packet->xy0, &(screen)[0], &(screen)[0]);                                      \
+        COPY_POINT(&packet->xy1, &(screen)[1], &(screen)[1]);                                      \
+        COPY_POINT(&packet->xy2, &(screen)[2], &(screen)[2]);                                      \
+        COPY_POINT(&packet->xy3, &(screen)[3], &(screen)[3]);                                      \
         END_PACKET(packet, 8);                                                                     \
     } while (0)
 
@@ -734,6 +746,10 @@ void SubdivideShadedFace(SplitCorner *from, u32 *colors, ScreenPoint *points)
         packet->xy1 = (screen)[1].word;                                                            \
         packet->xy2 = (screen)[2].word;                                                            \
         packet->xy3 = (screen)[3].word;                                                            \
+        COPY_POINT(&packet->xy0, &(screen)[0], &(screen)[0]);                                      \
+        COPY_POINT(&packet->xy1, &(screen)[1], &(screen)[1]);                                      \
+        COPY_POINT(&packet->xy2, &(screen)[2], &(screen)[2]);                                      \
+        COPY_POINT(&packet->xy3, &(screen)[3], &(screen)[3]);                                      \
         END_PACKET(packet, 5);                                                                     \
     } while (0)
 
