@@ -8,6 +8,7 @@
  */
 #include "port.h"
 #include "host.h"
+#include "in_between.h"
 #include "renderer.h"
 #include "sdk.h"
 
@@ -45,6 +46,17 @@ static s32 g_drawing; /* a list was given and the game hasn't been told that it 
 
 static DISPENV g_shown;
 static s32 g_isShowing;
+/* The picture that is put before the game's: see in_between.h. Both are shown from here, as evenly as
+ * can be, and not when the game asks for its own. */
+#define PICTURE_TIME 16660 /* a little less than half a turn, so that they can't fall behind */
+/* The game's turns are 31 or 39 ms long. The pictures of an early one wait this long at most. */
+#define LONGEST_WAIT 7900
+static s32 g_isMoving;     /* corners are drawn where they are halfway */
+static u64 g_nextTime;     /* when the next one is due */
+static s32 g_waiting;      /* pictures that are still to be shown: 2, both, or 1, the game's own */
+static DISPENV g_waitingArea;
+static s32 g_showsBetween; /* what is in the window is not the game's own */
+
 static s32 g_shownChanged; /* it has to be shown again although the game hasn't asked for it */
 
 /* Links the table from its last entry to its first, which ends the list. */
@@ -65,10 +77,17 @@ static s32 GetSigned(u32 value, s32 bits)
     return (s32)(value << (32 - bits)) >> (32 - bits);
 }
 
-static void SetPlace(RenderVertex *vertex, u32 word)
+static void SetPlace(RenderVertex *vertex, const u32 *word)
 {
-    vertex->x = GetSigned(word, 11) + g_state.offsetX;
-    vertex->y = GetSigned(word >> 16, 11) + g_state.offsetY;
+    float x;
+    float y;
+
+    vertex->x = GetSigned(*word, 11) + g_state.offsetX;
+    vertex->y = GetSigned(*word >> 16, 11) + g_state.offsetY;
+    if (g_isMoving && InBetween_GetShift(word, &x, &y)) {
+        vertex->x += x;
+        vertex->y += y;
+    }
 }
 
 static void SetColor(RenderVertex *vertex, u32 word)
@@ -202,7 +221,7 @@ static s32 DrawPolygon(const u32 *words, s32 count)
         if (i == 0 || (bits & COMMAND_SHADED)) {
             SetColor(&v[i], words[at++]);
         }
-        SetPlace(&v[i], words[at++]);
+        SetPlace(&v[i], &words[at++]);
         if (bits & COMMAND_TEXTURED) {
             SetTexturePlace(&v[i], words[at]);
             v[i].flags |= bits & COMMAND_UNLIT ? DRAW_TEXTURED | DRAW_UNLIT : DRAW_TEXTURED;
@@ -272,7 +291,7 @@ static s32 DrawRectangle(const u32 *words, s32 count)
     StartVertices(v, 4, words[0]);
     SetPages(v, 4);
     for (i = 0; i < 4; i++) {
-        SetPlace(&v[i], words[1]);
+        SetPlace(&v[i], &words[1]);
         if (bits & COMMAND_TEXTURED) {
             SetTexturePlace(&v[i], words[2]);
             v[i].clut = words[2] >> 16;
@@ -337,7 +356,7 @@ static s32 DrawLines(const u32 *words, s32 count)
         v[0].flags |= DRAW_DITHERED;
         v[1].flags |= DRAW_DITHERED;
     }
-    SetPlace(&v[0], words[1]);
+    SetPlace(&v[0], &words[1]);
     do {
         if (at + step > count) {
             return at + step;
@@ -345,7 +364,7 @@ static s32 DrawLines(const u32 *words, s32 count)
         if (bits & COMMAND_SHADED) {
             SetColor(&v[1], words[at]);
         }
-        SetPlace(&v[1], words[at + step - 1]);
+        SetPlace(&v[1], &words[at + step - 1]);
         DrawLine(&v[0], &v[1]);
         v[0] = v[1];
         at += step;
@@ -437,12 +456,28 @@ static void DrawPacket(const u32 *words, s32 count)
     }
 }
 
-void DrawOTag(u32 *p)
+/* Draws the faces of the last picture that belong before a packet and are not in this one. */
+static void DrawLeaving(const u32 *p)
+{
+    s32 page = g_state.page;
+    u32 *face;
+
+    while ((face = InBetween_GetLeaving(p)) != NULL) {
+        DrawPacket(face + 1, *face >> 24);
+        g_state.page = page;
+    }
+}
+
+static void DrawList(u32 *p)
 {
     s32 left = MAX_PACKETS;
 
     while (1) {
         u32 tag = *p;
+
+        if (g_isMoving) {
+            DrawLeaving(p);
+        }
 
         DrawPacket(p + 1, tag >> 24);
         if ((tag & 0xFFFFFF) == LIST_END) {
@@ -453,18 +488,113 @@ void DrawOTag(u32 *p)
         }
         p = (u32 *)(PACKET_ADDRESS | (tag & 0xFFFFFF));
     }
+}
+
+/* For --show-rate */
+static void CountRate(s32 turns, s32 pictures)
+{
+    static u64 start;
+    static s32 allTurns;
+    static s32 allPictures;
+    static s32 longest;
+    static u64 last;
+    u64 now = Port_GetTime();
+
+    if (!g_options.showRate) {
+        return;
+    }
+    if (now - start >= 1000000) {
+        Port_Log("%d turns, %d pictures, %d ms at most between two", allTurns, allPictures,
+                 longest / 1000);
+        start = now;
+        allTurns = allPictures = longest = 0;
+    }
+    allTurns += turns;
+    allPictures += pictures;
+    if (pictures != 0) {
+        if (now - last > longest) {
+            longest = now - last;
+        }
+        last = now;
+    }
+}
+
+/* Shows the picture halfway and the game's own, each when it is due. */
+static void ShowWaiting(void)
+{
+    u64 now = Port_GetTime();
+
+    if (g_waiting == 0 || now < g_nextTime) {
+        return;
+    }
+    /* One that is late moves those after it. */
+    g_nextTime = (now - g_nextTime > PICTURE_TIME / 2 ? now : g_nextTime) + PICTURE_TIME;
+    g_shown = g_waitingArea;
+    g_waiting--;
+    g_showsBetween = g_waiting != 0;
+    if (g_isShowing) {
+        CountRate(0, 1);
+        Render_Show(g_shown.disp.x, g_shown.disp.y, g_shown.disp.w, g_shown.disp.h, 0,
+                    g_showsBetween);
+    }
+}
+
+/* Has the pictures shown that belong to a list which was drawn into the frame of the clip. */
+static void StartWaiting(void)
+{
+    DISPENV area = {{0}};
+    u64 now = Port_GetTime();
+
+    area.disp.x = g_state.clipLeft;
+    area.disp.y = g_state.clipTop;
+    area.disp.w = g_state.clipRight - g_state.clipLeft + 1;
+    area.disp.h = g_state.clipBottom - g_state.clipTop + 1;
+    g_waitingArea = area;
+    g_waiting = 2;
+    if (g_nextTime > now + LONGEST_WAIT) {
+        g_nextTime = now + LONGEST_WAIT;
+    } else if (g_nextTime + PICTURE_TIME < now) {
+        g_nextTime = now;
+    }
+}
+
+void DrawOTag(u32 *p)
+{
+    s32 isBetween = g_inBetween && InBetween_Prepare(p);
+
+    CountRate(1, 0);
+    g_waiting = 0;
+    if (isBetween) {
+        s32 page = g_state.page;
+
+        Render_StartBetween();
+        g_isMoving = 1;
+        DrawList(p);
+        g_isMoving = 0;
+        Render_EndBetween();
+        g_state.page = page;
+    }
+    DrawList(p);
+    if (g_inBetween) {
+        InBetween_Finish();
+    }
+    if (isBetween) {
+        StartWaiting();
+    }
     g_drawing = 1;
 }
 
 static void ShowAgain(void)
 {
     g_shownChanged = 0;
+    g_showsBetween = 0;
     if (!Host_HasWindow()) {
         return;
     }
     if (g_isShowing && g_shown.disp.w > 0 && g_shown.disp.h > 0) {
+        CountRate(0, 1);
         Render_Show(g_shown.disp.x, g_shown.disp.y, g_shown.disp.w, g_shown.disp.h,
-                    g_shown.isrgb24);
+                    g_shown.isrgb24, 0);
     } else {
         Render_ShowNothing();
     }
@@ -481,6 +611,7 @@ void Gpu_Update(void)
             g_drawnHandler();
         }
     }
+    ShowWaiting();
     if (Host_HasWindow()) {
         s32 width;
         s32 height;
@@ -517,6 +648,15 @@ DISPENV *SetDefDispEnv(DISPENV *env, s32 x, s32 y, s32 w, s32 h)
 /* Shows the picture that the game has finished. */
 DISPENV *PutDispEnv(DISPENV *env)
 {
+    /* The picture may already be on its way. */
+    if (g_waiting != 0 && env->disp.y == g_waitingArea.disp.y && !env->isrgb24) {
+        return env;
+    }
+    if (g_inBetween && env->disp.y == g_shown.disp.y && env->disp.x == g_shown.disp.x &&
+        env->isrgb24 == g_shown.isrgb24 && !g_shownChanged && !g_showsBetween) {
+        return env;
+    }
+    g_waiting = 0;
     g_shown = *env;
     ShowAgain();
     return env;

@@ -48,6 +48,7 @@ static GLuint g_showProgram;
 static GLint g_areaUniform;
 static GLint g_viewUniform;
 static GLint g_scaleUniform;
+static GLint g_pictureUniform;
 static GLuint g_drawArray;
 static GLuint g_showArray;
 
@@ -317,6 +318,7 @@ void Render_Open(void)
     g_areaUniform = g_gl.GetUniformLocation(g_showProgram, "area");
     g_viewUniform = g_gl.GetUniformLocation(g_showProgram, "view");
     g_scaleUniform = g_gl.GetUniformLocation(g_showProgram, "scale");
+    g_pictureUniform = g_gl.GetUniformLocation(g_showProgram, "picture");
 
     g_gl.GenVertexArrays(1, &g_showArray);
     g_gl.GenVertexArrays(1, &g_drawArray);
@@ -339,6 +341,34 @@ void Render_Open(void)
     ATTRIBUTE(5, 4, GL_UNSIGNED_BYTE, windowMaskU);
 }
 
+/* The second picture, for what is drawn between two of the game's */
+static GLuint g_between;
+static GLuint g_betweenTarget;
+static s32 g_betweenScale; /* 0: there is none */
+static GLuint g_drawTarget; /* where to draw: 0 for the picture itself */
+
+static void MakeBetween(void)
+{
+    if (g_betweenScale == g_scale) {
+        return;
+    }
+    if (g_betweenScale != 0) {
+        g_gl.DeleteFramebuffers(1, &g_betweenTarget);
+        g_gl.DeleteTextures(1, &g_between);
+    }
+    g_betweenScale = g_scale;
+    g_gl.ActiveTexture(GL_TEXTURE2);
+    g_between = MakeTexture(GL_RGBA8, PICTURE_WIDTH * g_scale, PICTURE_HEIGHT * g_scale, GL_RGBA,
+                            GL_UNSIGNED_BYTE);
+    g_gl.ActiveTexture(GL_TEXTURE0);
+    g_gl.GenFramebuffers(1, &g_betweenTarget);
+    g_gl.BindFramebuffer(GL_FRAMEBUFFER, g_betweenTarget);
+    g_gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_between, 0);
+    if (g_gl.CheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        Port_Fail("The graphics driver can't draw into a second picture of this size.");
+    }
+}
+
 static void SetScissor(s32 x, s32 y, s32 width, s32 height)
 {
     g_gl.Enable(GL_SCISSOR_TEST);
@@ -358,7 +388,7 @@ static void Flush(void)
     if (g_vertexCount == 0) {
         return;
     }
-    g_gl.BindFramebuffer(GL_FRAMEBUFFER, g_pictureTarget);
+    g_gl.BindFramebuffer(GL_FRAMEBUFFER, g_drawTarget != 0 ? g_drawTarget : g_pictureTarget);
     g_gl.Viewport(0, 0, PICTURE_WIDTH * g_scale, PICTURE_HEIGHT * g_scale);
     SetScissor(g_clip[0], g_clip[1], g_clip[2], g_clip[3]);
     g_gl.UseProgram(g_drawProgram);
@@ -477,6 +507,29 @@ void Render_Move(s32 x, s32 y, s32 width, s32 height, s32 toX, s32 toY)
                          (toY + height) * g_scale, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
+void Render_StartBetween(void)
+{
+    s32 left = g_clip[0] * g_scale;
+    s32 bottom = g_clip[1] * g_scale;
+    s32 right = left + g_clip[2] * g_scale;
+    s32 top = bottom + g_clip[3] * g_scale;
+
+    Flush();
+    MakeBetween();
+    g_gl.BindFramebuffer(GL_FRAMEBUFFER, g_betweenTarget);
+    g_gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_pictureTarget);
+    g_gl.Disable(GL_SCISSOR_TEST);
+    g_gl.BlitFramebuffer(left, bottom, right, top, left, bottom, right, top, GL_COLOR_BUFFER_BIT,
+                         GL_NEAREST);
+    g_drawTarget = g_betweenTarget;
+}
+
+void Render_EndBetween(void)
+{
+    Flush();
+    g_drawTarget = 0;
+}
+
 /* Clears the window and returns its size. */
 static void StartWindow(s32 *width, s32 *height)
 {
@@ -490,7 +543,7 @@ static void StartWindow(s32 *width, s32 *height)
     g_gl.Clear(GL_COLOR_BUFFER_BIT);
 }
 
-void Render_Show(s32 x, s32 y, s32 width, s32 height, s32 rgb24)
+void Render_Show(s32 x, s32 y, s32 width, s32 height, s32 rgb24, s32 between)
 {
     s32 windowWidth;
     s32 windowHeight;
@@ -515,6 +568,8 @@ void Render_Show(s32 x, s32 y, s32 width, s32 height, s32 rgb24)
         g_gl.Uniform4i(g_areaUniform, x, y, width, height);
         g_gl.Uniform4i(g_viewUniform, left, bottom, viewWidth, viewHeight);
         g_gl.Uniform1i(g_scaleUniform, rgb24 ? 0 : g_scale);
+        /* The number of its texture unit. One of another size is too old. */
+        g_gl.Uniform1i(g_pictureUniform, between && g_betweenScale == g_scale ? 2 : 1);
         g_gl.DrawArrays(GL_TRIANGLES, 0, 3);
     }
     Host_ShowFrame();

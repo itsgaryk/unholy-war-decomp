@@ -56,8 +56,14 @@ void Render_Fill(s32 x, s32 y, s32 width, s32 height, u16 color);
 void Render_Load(s32 x, s32 y, s32 width, s32 height, const u16 *pixels);
 void Render_Move(s32 x, s32 y, s32 width, s32 height, s32 toX, s32 toY); /* within the picture */
 
-/* Shows a part of the picture memory in the window. With rgb24 it holds colours of three bytes. */
-void Render_Show(s32 x, s32 y, s32 width, s32 height, s32 rgb24);
+/* What is drawn between these two goes to a second picture, which starts as a copy of the first one's part
+ * inside the clip. */
+void Render_StartBetween(void);
+void Render_EndBetween(void);
+
+/* Shows a part of the picture memory in the window, or of the second picture. With rgb24 it holds colours
+ * of three bytes. */
+void Render_Show(s32 x, s32 y, s32 width, s32 height, s32 rgb24, s32 between);
 void Render_ShowNothing(void);
 
 /* One of the console's pixels of the picture, for tests */

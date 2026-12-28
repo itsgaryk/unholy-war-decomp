@@ -168,8 +168,31 @@ window, up to 8 times the original's. The parts to get right were:
 - packets link by the lower 24 bits of an address. The upper 8 are always 0x80, because all packets
   are in the memory block.
 
-Defaults are the original picture shape (4:3) and frame rate. Widescreen, or more than 30 frames a
-second, would change game code and is not part of this plan.
+The picture has the original shape (4:3). Widescreen would change game code and is not part of this plan.
+
+### 60 pictures a second
+
+The game's own clock gives 30 turns a second, and its speed, its rules and the comparison with the original
+depend on that. So the turns stay, and `in_between.c` adds a picture halfway between each two. With
+`frame_rate = 30` in `unholy-war.ini` it does nothing.
+
+- `gte.c` notes for each corner that it projects the vertex, the matrix and the address in the packet where
+  it goes. `MARK_THING` in the game's drawing functions says which node or prop is being drawn, and
+  `COPY_POINT` that a corner is copied. The original build defines both as nothing.
+- When the game gives a list to `DrawOTag`, the corners are moved to the middle between now and a turn
+  earlier, in 3D, and the list is drawn into a second picture first. A thing is found in the last turn by the
+  address of its node. The ground and all that is new only follow the camera.
+- Faces that have left the screen since the last turn are added, as their edge can still be seen halfway.
+- After a jump of the camera, or a turn of more than 0.1 seconds, there is no picture in between.
+- `draw_list.c` shows both pictures 16.7 ms apart. The game's own is shown about 8 ms later than without this.
+- Text, bars and other flat pictures are not moved: they change 30 times a second. Movies have their own
+  rate.
+- The setup screens load their background each turn and wait for the blank, as in the original. Some of their turns take
+  50 ms, so they reach 52 to 60 pictures a second.
+- Nothing is written to the game's memory: with `--fixed-clock`, the checksum at the end is the same for
+  30 and 60.
+
+`--show-rate` says each second how many turns and pictures there were.
 
 ### Time
 

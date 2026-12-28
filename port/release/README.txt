@@ -51,6 +51,9 @@ unholy-war.ini, next to the program, appears at the first start. Open it with
 Notepad to change the keys, the volume, the window's size, full screen or the
 disc image. Delete it to get the defaults back.
 
+The game shows 60 pictures a second. "frame_rate = 30" shows only its own, as
+on the console. The speed of the game is the same.
+
 
 Saved games
 -----------

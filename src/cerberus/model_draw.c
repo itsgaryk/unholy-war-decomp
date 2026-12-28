@@ -1279,6 +1279,7 @@ void DrawSquareShadow(ObjectNode *shadow)
     Material *material;
     TexturedQuad *packet;
 
+    MARK_THING(shadow);
     WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);
     TurnLoadedMatrixYX((RotMatrix *)&g_partToView, shadow->unk60.half[0], shadow->unk60.half[1]);
     gte_ldtr(g_partToView.t[0] >> 5, g_partToView.t[1] >> 5, g_partToView.t[2] >> 5);
@@ -1327,6 +1328,8 @@ void DrawSquareShadow(ObjectNode *shadow)
                                                                                                    \
         *(c) = c_;                                                                                 \
         *(d) = d_;                                                                                 \
+        COPY_POINT(c, b, a);                                                                       \
+        COPY_POINT(d, a, b);                                                                       \
     } while (0)
 
 /* The corners of an upright sprite, two of them projected. */
@@ -1488,6 +1491,7 @@ void DrawBillboard(ObjectNode *node)
     u32 *at; /* the last corner, then the place in the ordering table, then the colours */
     Material *material;
 
+    MARK_THING(node);
     WORLD_TO_VIEW(&g_viewPosition, (Vec3 *)g_partToView.t);
     width = sprite->width;
     height = sprite->height;
@@ -1801,6 +1805,8 @@ void DrawTrail(Trail *trail, ModelVertex *vertices, ModelFace *face)
             step++;
             packet->xy0 = packet[-1].xy2;
             packet->xy1 = packet[-1].xy3;
+            COPY_POINT(&packet->xy0, &packet[-1].xy2, &packet[-1].xy2);
+            COPY_POINT(&packet->xy1, &packet[-1].xy3, &packet[-1].xy3);
         } while (--i != 0);
         trail->steps->matrix = g_partMatrix;
         SCRATCHPAD->nextPrim = packet;
@@ -1846,6 +1852,7 @@ void DrawTrail(Trail *trail, ModelVertex *vertices, ModelFace *face)
             shade += trail->shadeStep * count;
             left -= count;
         }
+        MARK_THING(NULL); /* what is behind the thing stays where it is */
         PROJECT_STEP(&trail->steps[i]);
         packet = SCRATCHPAD->nextPrim;
         gte_stsxy01(&packet->xy0, &packet->xy2);
@@ -1886,6 +1893,8 @@ void DrawTrail(Trail *trail, ModelVertex *vertices, ModelFace *face)
                 packet++;
                 packet->xy0 = packet[-1].xy1;
                 packet->xy2 = packet[-1].xy3;
+                COPY_POINT(&packet->xy0, &packet[-1].xy1, &packet[-1].xy1);
+                COPY_POINT(&packet->xy2, &packet[-1].xy3, &packet[-1].xy3);
             }
         } while (i != trail->current);
         SCRATCHPAD->nextPrim = packet;
