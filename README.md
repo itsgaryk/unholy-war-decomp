@@ -88,7 +88,9 @@ The last line must print `boot: byte-exact` and `cerberus: byte-exact`.
 | `config/` | How each executable is split, and the names of functions and variables |
 | `tools/` | Build and matching tools |
 | `progress/functions.csv` | Every game function and its status |
-| [`AGENTS.md`](AGENTS.md) | How to match a function, and the rules for source |
+| [`AGENTS.md`](AGENTS.md) | Where to start, the commands and the rules for source |
+| [`docs/PORT.md`](docs/PORT.md) | The Windows build |
+| [`docs/MATCHING.md`](docs/MATCHING.md) | How to match a function |
 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | How work is divided and merged |
 | [`docs/UNMATCHED.md`](docs/UNMATCHED.md) | The functions that do not match, and why |
 | [`docs/NAMES.md`](docs/NAMES.md) | What has no name yet, and why |
