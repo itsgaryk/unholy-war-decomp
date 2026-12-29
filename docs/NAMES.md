@@ -63,7 +63,13 @@ made for.
 
 ## Using the rename tool
 
-`tools/rename.py` does most of the work, but:
+Rename with `tools/rename.py`, which takes a list and does every file at once (`rename.py --help`
+shows the forms: functions, globals, `Struct.member` and units), then run `make progress`. It adds a
+renamed function or global to `config/<target>/symbols.game.txt` as `name = 0xADDRESS;`, so the
+address stays findable: notes and older commits refer to addresses. A unit keeps its address in
+`config/<target>/splat.yaml`. A comment at a definition no longer needs to repeat the name.
+
+It does most of the work, but:
 
 - It refuses the whole list of functions and variables if one new name is already used, or an old one is not
   found. Members are renamed first, so they may be done by then. Read what it prints.
@@ -71,7 +77,7 @@ made for.
   `IS_LEAVING` for `Light.unk40`. `make progress` catches that. What it can't decide, it lists as "fix by hand".
 - It can't rename members that are pointers to functions. A member named like a macro's parameter (`anim`)
   breaks the build.
-- It also changes the examples in AGENTS.md. Put those back.
+- It also changes the examples in AGENTS.md and MATCHING.md. Put those back.
 - A unit must not have the name of a data file (`messages`). After a unit is renamed, delete
   `build/cerberus/asm`, or run `rm -rf build` and `make extract` again: old files there hide mistakes.
 - It moves files with `git mv`, so undo a trial with `git reset --hard`.
